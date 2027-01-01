@@ -1,0 +1,2656 @@
+; stick: the bones of the stick figure, by motion_rig.py
+skeleton stick
+x -150
+y -190
+size 300 210
+fps 30
+bone root
+bone root.spin y -62
+bone root.spin.hips y 8
+bone root.spin.hips.trunk rotation -90 length 44
+bone root.spin.hips.trunk.head x 44 length 22
+bone root.spin.hips.trunk.head.face x 22
+bone root.spin.hips.trunk.arm_left x 44 rotation 206 length 23
+bone root.spin.hips.trunk.arm_left.fore x 23 rotation -12 length 21
+bone root.spin.hips.trunk.arm_right x 44 rotation 154 length 23
+bone root.spin.hips.trunk.arm_right.fore x 23 rotation 12 length 21
+bone root.spin.hips.leg_left rotation 103.17 length 25.7
+bone root.spin.hips.leg_left.shin x 25.7 rotation -6.32 length 25.7 inherit noScale
+bone root.spin.hips.leg_right rotation 76.83 length 25.7
+bone root.spin.hips.leg_right.shin x 25.7 rotation 6.32 length 25.7 inherit noScale
+slot root.spin.hips.leg_left.edge attachment shape
+slot root.spin.hips.leg_left.shin.edge attachment shape
+slot root.spin.hips.leg_right.edge attachment shape
+slot root.spin.hips.leg_right.shin.edge attachment shape
+slot root.spin.hips.trunk.edge attachment shape
+slot root.spin.hips.leg_left.fill attachment shape
+slot root.spin.hips.leg_left.shin.fill attachment shape
+slot root.spin.hips.leg_right.fill attachment shape
+slot root.spin.hips.leg_right.shin.fill attachment shape
+slot root.spin.hips.trunk.fill attachment shape
+slot root.spin.hips.trunk.head.edge attachment shape
+slot root.spin.hips.trunk.head.fill attachment shape
+slot root.spin.hips.trunk.head.face.eyes attachment open
+slot root.spin.hips.trunk.head.face.mouth attachment flat
+slot root.spin.hips.trunk.arm_left.edge attachment shape
+slot root.spin.hips.trunk.arm_left.fill attachment shape
+slot root.spin.hips.trunk.arm_left.fore.edge attachment shape
+slot root.spin.hips.trunk.arm_left.fore.fill attachment shape
+slot root.spin.hips.trunk.arm_right.edge attachment shape
+slot root.spin.hips.trunk.arm_right.fill attachment shape
+slot root.spin.hips.trunk.arm_right.fore.edge attachment shape
+slot root.spin.hips.trunk.arm_right.fore.fill attachment shape
+skin default
+attachment root.spin.hips.leg_left.edge.shape region
+line 0 0 25.7 0 color 2e2d33ff stroke 5.4
+end
+attachment root.spin.hips.leg_left.shin.edge.shape region
+line 0 0 25.7 0 color 2e2d33ff stroke 5.4
+end
+attachment root.spin.hips.leg_right.edge.shape region
+line 0 0 25.7 0 color 2e2d33ff stroke 5.4
+end
+attachment root.spin.hips.leg_right.shin.edge.shape region
+line 0 0 25.7 0 color 2e2d33ff stroke 5.4
+end
+attachment root.spin.hips.trunk.edge.shape region
+line 0 0 44 0 color 2e2d33ff stroke 5.4
+end
+attachment root.spin.hips.leg_left.fill.shape region
+line 0 0 25.7 0 color eef0f6ff stroke 3.4
+end
+attachment root.spin.hips.leg_left.shin.fill.shape region
+line 0 0 25.7 0 color eef0f6ff stroke 3.4
+end
+attachment root.spin.hips.leg_right.fill.shape region
+line 0 0 25.7 0 color eef0f6ff stroke 3.4
+end
+attachment root.spin.hips.leg_right.shin.fill.shape region
+line 0 0 25.7 0 color eef0f6ff stroke 3.4
+end
+attachment root.spin.hips.trunk.fill.shape region
+line 0 0 44 0 color eef0f6ff stroke 3.4
+end
+attachment root.spin.hips.trunk.head.edge.shape region
+circle 22 0 12.5 color 2e2d33ff
+line 0 0 22 0 color 2e2d33ff stroke 5.4
+end
+attachment root.spin.hips.trunk.head.fill.shape region
+line 0 0 14 0 color eef0f6ff stroke 3.4
+circle 22 0 11.5 color eef0f6ff
+end
+attachment root.spin.hips.trunk.head.face.eyes.open region
+line 0.5 -4.1 2.5 -4.1 color 2e2d33ff stroke 2
+line 0.5 4.1 2.5 4.1 color 2e2d33ff stroke 2
+end
+attachment root.spin.hips.trunk.head.face.eyes.wide region
+circle 1.5 -4.1 2.7 color 2e2d33ff
+circle 1.5 -4.1 1.1 color eef0f6ff
+circle 1.5 4.1 2.7 color 2e2d33ff
+circle 1.5 4.1 1.1 color eef0f6ff
+end
+attachment root.spin.hips.trunk.head.face.eyes.shut region
+line 0.9 -5.9 0.3 -4.1 color 2e2d33ff stroke 1.2
+line 0.3 -4.1 0.9 -2.3 color 2e2d33ff stroke 1.2
+line 0.9 2.3 0.3 4.1 color 2e2d33ff stroke 1.2
+line 0.3 4.1 0.9 5.9 color 2e2d33ff stroke 1.2
+end
+attachment root.spin.hips.trunk.head.face.eyes.pain region
+line 3.5 -5.6 1.5 -2.8 color 2e2d33ff stroke 1.2
+line 1.5 -2.8 -0.5 -5.6 color 2e2d33ff stroke 1.2
+line 3.5 5.6 1.5 2.8 color 2e2d33ff stroke 1.2
+line 1.5 2.8 -0.5 5.6 color 2e2d33ff stroke 1.2
+end
+attachment root.spin.hips.trunk.head.face.eyes.dizzy region
+line 0 -5.6 3 -2.6 color 2e2d33ff stroke 1.2
+line 0 -2.6 3 -5.6 color 2e2d33ff stroke 1.2
+line 0 2.6 3 5.6 color 2e2d33ff stroke 1.2
+line 0 5.6 3 2.6 color 2e2d33ff stroke 1.2
+end
+attachment root.spin.hips.trunk.head.face.eyes.sad region
+line 0.5 -4.1 1.7 -4.1 color 2e2d33ff stroke 2.2
+line 3.7 -5.7 4.9 -2.7 color 2e2d33ff stroke 1.1
+line 0.5 4.1 1.7 4.1 color 2e2d33ff stroke 2.2
+line 3.7 5.7 4.9 2.7 color 2e2d33ff stroke 1.1
+end
+attachment root.spin.hips.trunk.head.face.eyes.angry region
+line 0.5 -4.1 1.7 -4.1 color 2e2d33ff stroke 2.2
+line 5.1 -5.9 3.3 -2.5 color 2e2d33ff stroke 1.2
+line 0.5 4.1 1.7 4.1 color 2e2d33ff stroke 2.2
+line 5.1 5.9 3.3 2.5 color 2e2d33ff stroke 1.2
+end
+attachment root.spin.hips.trunk.head.face.mouth.flat region
+line -5 -1.6 -5 1.6 color 2e2d33ff stroke 1.2
+end
+attachment root.spin.hips.trunk.head.face.mouth.smile region
+line -4.6 -3 -5.8 -1.2 color 2e2d33ff stroke 1.2
+line -5.8 -1.2 -5.8 1.2 color 2e2d33ff stroke 1.2
+line -5.8 1.2 -4.6 3 color 2e2d33ff stroke 1.2
+end
+attachment root.spin.hips.trunk.head.face.mouth.frown region
+line -6.4 -2.6 -5.2 -1 color 2e2d33ff stroke 1.2
+line -5.2 -1 -5.2 1 color 2e2d33ff stroke 1.2
+line -5.2 1 -6.4 2.6 color 2e2d33ff stroke 1.2
+end
+attachment root.spin.hips.trunk.head.face.mouth.open region
+circle -5.4 0 2.3 color 2e2d33ff
+end
+attachment root.spin.hips.trunk.head.face.mouth.grit region
+line -5 -2.4 -5 2.4 color 2e2d33ff stroke 3.2
+line -5 -1.8 -5 1.8 color eef0f6ff stroke 1
+end
+attachment root.spin.hips.trunk.arm_left.edge.shape region
+line 6 0 23.0 0 color 2e2d33ff stroke 5.4
+end
+attachment root.spin.hips.trunk.arm_left.fill.shape region
+line 0 0 23.0 0 color eef0f6ff stroke 3.4
+end
+attachment root.spin.hips.trunk.arm_left.fore.edge.shape region
+line 0 0 21.0 0 color 2e2d33ff stroke 5.4
+end
+attachment root.spin.hips.trunk.arm_left.fore.fill.shape region
+line 0 0 21.0 0 color eef0f6ff stroke 3.4
+end
+attachment root.spin.hips.trunk.arm_right.edge.shape region
+line 6 0 23.0 0 color 2e2d33ff stroke 5.4
+end
+attachment root.spin.hips.trunk.arm_right.fill.shape region
+line 0 0 23.0 0 color eef0f6ff stroke 3.4
+end
+attachment root.spin.hips.trunk.arm_right.fore.edge.shape region
+line 0 0 21.0 0 color 2e2d33ff stroke 5.4
+end
+attachment root.spin.hips.trunk.arm_right.fore.fill.shape region
+line 0 0 21.0 0 color eef0f6ff stroke 3.4
+end
+end
+; He stands and breathes.
+animation stand
+time 0
+root.spin.hips.leg_left.rotate(deg 1.87)
+root.spin.hips.leg_left.scalex(0.992)
+root.spin.hips.leg_right.rotate(deg -1.87)
+root.spin.hips.leg_right.scalex(0.992)
+root.spin.hips.leg_left.shin.rotate(deg -3.34)
+root.spin.hips.leg_left.shin.scalex(0.992)
+root.spin.hips.leg_right.shin.rotate(deg 3.34)
+root.spin.hips.leg_right.shin.scalex(0.992)
+root.spin.hips.translatey(1)
+root.spin.hips.trunk.rotate(deg 0)
+root.spin.hips.trunk.arm_left.rotate(deg 0)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 0)
+root.spin.hips.trunk.arm_right.rotate(deg 0)
+root.spin.hips.trunk.arm_right.fore.rotate(deg 0)
+root.spin.hips.trunk.head.rotate(deg 0)
+root.spin.hips.trunk.head.face.translatex(0)
+root.spin.hips.trunk.head.face.translatey(0)
+time 0.1
+root.spin.hips.leg_left.shin.rotate(deg -6.07)
+root.spin.hips.leg_right.shin.rotate(deg 6.07)
+time 0.2
+root.spin.hips.leg_left.rotate(deg 4.34)
+root.spin.hips.leg_right.rotate(deg -4.34)
+root.spin.hips.leg_left.shin.rotate(deg -8.01)
+root.spin.hips.leg_right.shin.rotate(deg 8.01)
+time 0.3
+root.spin.hips.leg_left.shin.rotate(deg -9.18)
+root.spin.hips.leg_right.shin.rotate(deg 9.18)
+time 0.4
+root.spin.hips.leg_left.rotate(deg 5.19)
+root.spin.hips.leg_left.scalex(0.979)
+root.spin.hips.leg_right.rotate(deg -5.19)
+root.spin.hips.leg_right.scalex(0.979)
+root.spin.hips.leg_left.shin.rotate(deg -9.58)
+root.spin.hips.leg_left.shin.scalex(0.979)
+root.spin.hips.leg_right.shin.rotate(deg 9.58)
+root.spin.hips.leg_right.shin.scalex(0.979)
+root.spin.hips.translatey(2)
+root.spin.hips.trunk.arm_left.rotate(deg 1)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -1)
+root.spin.hips.trunk.arm_right.rotate(deg -1)
+root.spin.hips.trunk.arm_right.fore.rotate(deg 1)
+time 0.5
+root.spin.hips.leg_left.shin.rotate(deg -9.18)
+root.spin.hips.leg_right.shin.rotate(deg 9.18)
+time 0.6333
+root.spin.hips.leg_left.rotate(deg 4.04)
+root.spin.hips.leg_right.rotate(deg -4.04)
+root.spin.hips.leg_left.shin.rotate(deg -7.45)
+root.spin.hips.leg_right.shin.rotate(deg 7.45)
+time 0.7667
+root.spin.hips.leg_left.shin.rotate(deg -4.35)
+root.spin.hips.leg_right.shin.rotate(deg 4.35)
+time 0.9
+root.spin.hips.leg_left.rotate(deg 0.12)
+root.spin.hips.leg_left.scalex(0.997)
+root.spin.hips.leg_right.rotate(deg -0.12)
+root.spin.hips.leg_right.scalex(0.997)
+root.spin.hips.leg_left.shin.rotate(deg 0)
+root.spin.hips.leg_left.shin.scalex(0.997)
+root.spin.hips.leg_right.shin.rotate(deg 0)
+root.spin.hips.leg_right.shin.scalex(0.997)
+time 1.1333
+root.spin.hips.translatey(0.03)
+root.spin.hips.trunk.arm_left.rotate(deg -0.97)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 0.97)
+root.spin.hips.trunk.arm_right.rotate(deg 0.97)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -0.97)
+time 1.5
+root.spin.hips.leg_left.rotate(deg 0.12)
+root.spin.hips.leg_right.rotate(deg -0.12)
+root.spin.hips.leg_left.shin.rotate(deg 0)
+root.spin.hips.leg_right.shin.rotate(deg 0)
+time 1.6
+root.spin.hips.leg_left.rotate(deg 1.87)
+root.spin.hips.leg_left.scalex(0.992)
+root.spin.hips.leg_right.rotate(deg -1.87)
+root.spin.hips.leg_right.scalex(0.992)
+root.spin.hips.leg_left.shin.rotate(deg -3.34)
+root.spin.hips.leg_left.shin.scalex(0.992)
+root.spin.hips.leg_right.shin.rotate(deg 3.34)
+root.spin.hips.leg_right.shin.scalex(0.992)
+root.spin.hips.translatey(1)
+root.spin.hips.trunk.rotate(deg 0)
+root.spin.hips.trunk.arm_left.rotate(deg 0)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 0)
+root.spin.hips.trunk.arm_right.rotate(deg 0)
+root.spin.hips.trunk.arm_right.fore.rotate(deg 0)
+root.spin.hips.trunk.head.rotate(deg 0)
+root.spin.hips.trunk.head.face.translatex(0)
+root.spin.hips.trunk.head.face.translatey(0)
+end
+; He walks in his place, to the right.
+animation walk
+time 0
+root.spin.hips.leg_left.rotate(deg -14.33)
+root.spin.hips.leg_left.scalex(1)
+root.spin.hips.leg_right.rotate(deg -21.23)
+root.spin.hips.leg_right.scalex(1)
+root.spin.hips.leg_left.shin.rotate(deg 41.88)
+root.spin.hips.leg_left.shin.scalex(1)
+root.spin.hips.leg_right.shin.rotate(deg 29.24)
+root.spin.hips.leg_right.shin.scalex(1)
+root.spin.hips.translatey(4.1)
+root.spin.hips.trunk.rotate(deg 3.44)
+root.spin.hips.trunk.arm_left.rotate(deg -51)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -10)
+root.spin.hips.trunk.arm_right.rotate(deg 51)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -22)
+root.spin.hips.trunk.head.rotate(deg -1.38)
+root.spin.hips.trunk.head.face.translatex(0)
+root.spin.hips.trunk.head.face.translatey(2.08)
+time 0.0333
+root.spin.hips.leg_left.rotate(deg -20.17)
+root.spin.hips.leg_right.rotate(deg -20.54)
+root.spin.hips.leg_left.shin.rotate(deg 54.02)
+root.spin.hips.leg_right.shin.rotate(deg 28.82)
+root.spin.hips.trunk.arm_left.rotate(deg -50.33)
+root.spin.hips.trunk.arm_right.rotate(deg 50.33)
+time 0.0667
+root.spin.hips.leg_right.rotate(deg -18.54)
+root.spin.hips.leg_left.shin.rotate(deg 62.86)
+root.spin.hips.leg_right.shin.rotate(deg 27.61)
+root.spin.hips.translatey(3.46)
+root.spin.hips.trunk.arm_left.rotate(deg -48.34)
+root.spin.hips.trunk.arm_right.rotate(deg 48.34)
+time 0.1
+root.spin.hips.leg_right.rotate(deg -15.4)
+root.spin.hips.leg_left.shin.rotate(deg 69.55)
+root.spin.hips.trunk.arm_left.rotate(deg -45.15)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -8.6)
+root.spin.hips.trunk.arm_right.rotate(deg 45.15)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -23.4)
+time 0.1333
+root.spin.hips.leg_left.shin.rotate(deg 74.49)
+root.spin.hips.trunk.arm_left.rotate(deg -40.93)
+root.spin.hips.trunk.arm_right.rotate(deg 40.93)
+time 0.1667
+root.spin.hips.leg_left.rotate(deg -41.3)
+root.spin.hips.leg_left.shin.rotate(deg 77.86)
+root.spin.hips.leg_right.shin.rotate(deg 21.37)
+root.spin.hips.translatey(1.4)
+root.spin.hips.trunk.arm_left.rotate(deg -35.9)
+root.spin.hips.trunk.arm_right.rotate(deg 35.9)
+time 0.2
+root.spin.hips.leg_right.rotate(deg -2.71)
+root.spin.hips.leg_left.shin.rotate(deg 79.72)
+root.spin.hips.leg_right.shin.rotate(deg 19.88)
+time 0.2333
+root.spin.hips.leg_left.rotate(deg -51.19)
+root.spin.hips.leg_left.shin.rotate(deg 80.09)
+root.spin.hips.leg_right.shin.rotate(deg 19.55)
+root.spin.hips.translatey(0.91)
+time 0.2667
+root.spin.hips.leg_left.rotate(deg -55.06)
+root.spin.hips.leg_right.rotate(deg 4.36)
+root.spin.hips.leg_left.shin.rotate(deg 78.98)
+root.spin.hips.leg_right.shin.rotate(deg 20.5)
+root.spin.hips.trunk.arm_left.rotate(deg -18.83)
+root.spin.hips.trunk.arm_right.rotate(deg 18.83)
+time 0.3
+root.spin.hips.leg_left.rotate(deg -57.77)
+root.spin.hips.leg_left.shin.rotate(deg 76.37)
+time 0.3333
+root.spin.hips.leg_left.rotate(deg -58.99)
+root.spin.hips.leg_right.rotate(deg 8.86)
+root.spin.hips.leg_left.shin.rotate(deg 72.23)
+root.spin.hips.trunk.arm_left.rotate(deg -8.84)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 0.12)
+root.spin.hips.trunk.arm_right.rotate(deg 8.84)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -32.12)
+time 0.3667
+root.spin.hips.leg_left.rotate(deg -58.47)
+root.spin.hips.leg_left.shin.rotate(deg 66.44)
+root.spin.hips.leg_right.shin.rotate(deg 26.75)
+root.spin.hips.trunk.arm_left.rotate(deg -5.11)
+root.spin.hips.trunk.arm_right.rotate(deg 5.11)
+time 0.4
+root.spin.hips.leg_left.rotate(deg -55.96)
+root.spin.hips.leg_right.rotate(deg 11.4)
+root.spin.hips.leg_left.shin.rotate(deg 58.75)
+root.spin.hips.leg_right.shin.rotate(deg 28.31)
+root.spin.hips.trunk.arm_left.rotate(deg -2.51)
+root.spin.hips.trunk.arm_right.rotate(deg 2.51)
+time 0.4333
+root.spin.hips.leg_left.rotate(deg -51.11)
+root.spin.hips.leg_right.rotate(deg 11.94)
+root.spin.hips.leg_left.shin.rotate(deg 48.49)
+root.spin.hips.leg_right.shin.rotate(deg 29.13)
+root.spin.hips.translatey(4.06)
+root.spin.hips.trunk.arm_left.rotate(deg -1.17)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 1.96)
+root.spin.hips.trunk.arm_right.rotate(deg 1.17)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -33.96)
+time 0.4667
+root.spin.hips.leg_left.rotate(deg -47.4)
+root.spin.hips.leg_right.rotate(deg 8.94)
+root.spin.hips.leg_left.shin.rotate(deg 41.77)
+root.spin.hips.leg_right.shin.rotate(deg 35.85)
+root.spin.hips.trunk.arm_left.rotate(deg -1.17)
+root.spin.hips.trunk.arm_right.rotate(deg 1.17)
+time 0.5
+root.spin.hips.leg_left.rotate(deg -46.03)
+root.spin.hips.leg_left.shin.rotate(deg 40.95)
+root.spin.hips.leg_right.shin.rotate(deg 46.11)
+root.spin.hips.translatey(3.73)
+root.spin.hips.trunk.arm_left.rotate(deg -2.51)
+root.spin.hips.trunk.arm_right.rotate(deg 2.51)
+time 0.5333
+root.spin.hips.leg_left.rotate(deg -43.43)
+root.spin.hips.leg_left.shin.rotate(deg 39.39)
+root.spin.hips.leg_right.shin.rotate(deg 53.8)
+root.spin.hips.trunk.arm_left.rotate(deg -5.11)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 1.01)
+root.spin.hips.trunk.arm_right.rotate(deg 5.11)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -33.01)
+time 0.5667
+root.spin.hips.leg_left.rotate(deg -39.84)
+root.spin.hips.leg_right.shin.rotate(deg 59.59)
+root.spin.hips.trunk.arm_left.rotate(deg -8.84)
+root.spin.hips.trunk.arm_right.rotate(deg 8.84)
+time 0.6
+root.spin.hips.leg_right.shin.rotate(deg 63.73)
+root.spin.hips.trunk.arm_left.rotate(deg -13.5)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -1)
+root.spin.hips.trunk.arm_right.rotate(deg 13.5)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -31)
+time 0.6333
+root.spin.hips.leg_left.shin.rotate(deg 33.14)
+root.spin.hips.leg_right.shin.rotate(deg 66.34)
+time 0.6667
+root.spin.hips.leg_left.rotate(deg -27.03)
+root.spin.hips.leg_right.rotate(deg -22.58)
+root.spin.hips.leg_left.shin.rotate(deg 32.19)
+root.spin.hips.leg_right.shin.rotate(deg 67.45)
+root.spin.hips.translatey(0.91)
+time 0.7
+root.spin.hips.leg_right.rotate(deg -26.91)
+root.spin.hips.leg_left.shin.rotate(deg 32.52)
+root.spin.hips.leg_right.shin.rotate(deg 67.08)
+time 0.7333
+root.spin.hips.leg_left.rotate(deg -20.63)
+root.spin.hips.leg_right.rotate(deg -30.24)
+root.spin.hips.leg_left.shin.rotate(deg 34.01)
+root.spin.hips.leg_right.shin.rotate(deg 65.22)
+root.spin.hips.translatey(1.4)
+root.spin.hips.trunk.arm_left.rotate(deg -35.9)
+root.spin.hips.trunk.arm_right.rotate(deg 35.9)
+time 0.7667
+root.spin.hips.leg_left.rotate(deg -18.4)
+root.spin.hips.leg_right.rotate(deg -32.25)
+root.spin.hips.leg_right.shin.rotate(deg 61.85)
+root.spin.hips.trunk.arm_left.rotate(deg -40.93)
+root.spin.hips.trunk.arm_right.rotate(deg 40.93)
+time 0.8
+root.spin.hips.leg_right.rotate(deg -32.63)
+root.spin.hips.leg_right.shin.rotate(deg 56.91)
+root.spin.hips.trunk.arm_left.rotate(deg -45.15)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -8.6)
+root.spin.hips.trunk.arm_right.rotate(deg 45.15)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -23.4)
+time 0.8333
+root.spin.hips.leg_left.rotate(deg -15.39)
+root.spin.hips.leg_right.rotate(deg -31.15)
+root.spin.hips.leg_left.shin.rotate(deg 40.25)
+root.spin.hips.leg_right.shin.rotate(deg 50.22)
+root.spin.hips.translatey(3.46)
+root.spin.hips.trunk.arm_left.rotate(deg -48.34)
+root.spin.hips.trunk.arm_right.rotate(deg 48.34)
+time 0.8667
+root.spin.hips.leg_right.rotate(deg -27.52)
+root.spin.hips.leg_left.shin.rotate(deg 41.46)
+root.spin.hips.leg_right.shin.rotate(deg 41.38)
+root.spin.hips.trunk.arm_left.rotate(deg -50.33)
+root.spin.hips.trunk.arm_right.rotate(deg 50.33)
+time 0.9
+root.spin.hips.leg_left.rotate(deg -14.33)
+root.spin.hips.leg_left.scalex(1)
+root.spin.hips.leg_right.rotate(deg -21.23)
+root.spin.hips.leg_right.scalex(1)
+root.spin.hips.leg_left.shin.rotate(deg 41.88)
+root.spin.hips.leg_left.shin.scalex(1)
+root.spin.hips.leg_right.shin.rotate(deg 29.24)
+root.spin.hips.leg_right.shin.scalex(1)
+root.spin.hips.translatey(4.1)
+root.spin.hips.trunk.rotate(deg 3.44)
+root.spin.hips.trunk.arm_left.rotate(deg -51)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -10)
+root.spin.hips.trunk.arm_right.rotate(deg 51)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -22)
+root.spin.hips.trunk.head.rotate(deg -1.38)
+root.spin.hips.trunk.head.face.translatex(0)
+root.spin.hips.trunk.head.face.translatey(2.08)
+end
+; He runs in his place, to the right.
+animation run
+time 0
+root.spin.hips.leg_left.rotate(deg -7.41)
+root.spin.hips.leg_left.scalex(1)
+root.spin.hips.leg_right.rotate(deg -35.92)
+root.spin.hips.leg_right.scalex(1)
+root.spin.hips.leg_left.shin.rotate(deg 49.66)
+root.spin.hips.leg_left.shin.scalex(1)
+root.spin.hips.leg_right.shin.rotate(deg 37.02)
+root.spin.hips.leg_right.shin.scalex(1)
+root.spin.hips.translatey(8.6)
+root.spin.hips.trunk.rotate(deg 14.32)
+root.spin.hips.trunk.arm_left.rotate(deg -70)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -66)
+root.spin.hips.trunk.arm_right.rotate(deg 70)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -78)
+root.spin.hips.trunk.head.rotate(deg -5.73)
+root.spin.hips.trunk.head.face.translatex(0)
+root.spin.hips.trunk.head.face.translatey(2.08)
+time 0.0329
+root.spin.hips.leg_right.rotate(deg -34.96)
+root.spin.hips.leg_left.shin.rotate(deg 80.2)
+root.spin.hips.leg_right.shin.rotate(deg 38.73)
+root.spin.hips.translatey(8.18)
+root.spin.hips.trunk.arm_left.rotate(deg -67.03)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -65.59)
+root.spin.hips.trunk.arm_right.rotate(deg 67.03)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -78.41)
+time 0.0659
+root.spin.hips.leg_left.rotate(deg -32.92)
+root.spin.hips.leg_right.rotate(deg -31.68)
+root.spin.hips.leg_left.shin.rotate(deg 102.13)
+root.spin.hips.trunk.arm_left.rotate(deg -58.52)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -64.43)
+root.spin.hips.trunk.arm_right.rotate(deg 58.52)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -79.57)
+time 0.0988
+root.spin.hips.leg_left.rotate(deg -49.19)
+root.spin.hips.leg_right.rotate(deg -25.58)
+root.spin.hips.leg_left.shin.rotate(deg 118.21)
+root.spin.hips.leg_right.shin.rotate(deg 46.57)
+root.spin.hips.trunk.arm_left.rotate(deg -45.61)
+root.spin.hips.trunk.arm_right.rotate(deg 45.61)
+time 0.1318
+root.spin.hips.leg_left.rotate(deg -68.6)
+root.spin.hips.leg_right.rotate(deg -16.82)
+root.spin.hips.leg_left.shin.rotate(deg 126.22)
+root.spin.hips.leg_right.shin.rotate(deg 48.56)
+root.spin.hips.translatey(5.43)
+time 0.1647
+root.spin.hips.leg_left.rotate(deg -84.71)
+root.spin.hips.leg_left.shin.rotate(deg 123.44)
+root.spin.hips.leg_right.shin.rotate(deg 47.87)
+root.spin.hips.translatey(5.64)
+root.spin.hips.trunk.arm_left.rotate(deg -13.96)
+root.spin.hips.trunk.arm_right.rotate(deg 13.96)
+time 0.1976
+root.spin.hips.leg_left.rotate(deg -90.46)
+root.spin.hips.leg_right.rotate(deg 4.23)
+root.spin.hips.leg_left.shin.rotate(deg 110.98)
+root.spin.hips.leg_right.shin.rotate(deg 44.78)
+root.spin.hips.trunk.arm_left.rotate(deg 0.52)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -56.38)
+root.spin.hips.trunk.arm_right.rotate(deg -0.52)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -87.62)
+time 0.2306
+root.spin.hips.leg_left.rotate(deg -85.68)
+root.spin.hips.leg_right.rotate(deg 13.09)
+root.spin.hips.leg_left.shin.rotate(deg 91.89)
+root.spin.hips.leg_right.shin.rotate(deg 40.58)
+root.spin.hips.trunk.arm_left.rotate(deg 11.41)
+root.spin.hips.trunk.arm_right.rotate(deg -11.41)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -89.1)
+time 0.2635
+root.spin.hips.leg_left.rotate(deg -72.43)
+root.spin.hips.leg_right.rotate(deg 18.24)
+root.spin.hips.leg_left.shin.rotate(deg 66.61)
+root.spin.hips.leg_right.shin.rotate(deg 37.47)
+root.spin.hips.translatey(8.49)
+root.spin.hips.trunk.arm_left.rotate(deg 17.25)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -54.1)
+root.spin.hips.trunk.arm_right.rotate(deg -17.25)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -89.9)
+time 0.2965
+root.spin.hips.leg_left.rotate(deg -62.03)
+root.spin.hips.leg_right.rotate(deg 12.14)
+root.spin.hips.leg_left.shin.rotate(deg 50.11)
+root.spin.hips.leg_right.shin.rotate(deg 53.97)
+root.spin.hips.translatey(8.49)
+root.spin.hips.trunk.arm_left.rotate(deg 17.25)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -54.1)
+root.spin.hips.trunk.arm_right.rotate(deg -17.25)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -89.9)
+time 0.3294
+root.spin.hips.leg_left.rotate(deg -59.99)
+root.spin.hips.leg_right.rotate(deg 0.11)
+root.spin.hips.leg_left.shin.rotate(deg 53.22)
+root.spin.hips.leg_right.shin.rotate(deg 79.25)
+root.spin.hips.trunk.arm_left.rotate(deg 11.41)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -54.9)
+root.spin.hips.trunk.arm_right.rotate(deg -11.41)
+time 0.3624
+root.spin.hips.leg_left.rotate(deg -55.33)
+root.spin.hips.leg_right.rotate(deg -14.2)
+root.spin.hips.leg_left.shin.rotate(deg 57.42)
+root.spin.hips.leg_right.shin.rotate(deg 98.34)
+root.spin.hips.trunk.arm_left.rotate(deg 0.52)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -56.38)
+root.spin.hips.trunk.arm_right.rotate(deg -0.52)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -87.62)
+time 0.3953
+root.spin.hips.leg_left.rotate(deg -47.83)
+root.spin.hips.leg_left.shin.rotate(deg 60.51)
+root.spin.hips.leg_right.shin.rotate(deg 110.81)
+root.spin.hips.translatey(5.64)
+root.spin.hips.trunk.arm_left.rotate(deg -13.96)
+root.spin.hips.trunk.arm_right.rotate(deg 13.96)
+time 0.4282
+root.spin.hips.leg_left.rotate(deg -38.06)
+root.spin.hips.leg_right.rotate(deg -51.31)
+root.spin.hips.leg_left.shin.rotate(deg 61.2)
+root.spin.hips.leg_right.shin.rotate(deg 113.58)
+root.spin.hips.translatey(5.43)
+time 0.4612
+root.spin.hips.leg_left.rotate(deg -27.31)
+root.spin.hips.leg_right.rotate(deg -62.7)
+root.spin.hips.leg_left.shin.rotate(deg 59.21)
+root.spin.hips.leg_right.shin.rotate(deg 105.57)
+root.spin.hips.trunk.arm_left.rotate(deg -45.61)
+root.spin.hips.trunk.arm_right.rotate(deg 45.61)
+time 0.4941
+root.spin.hips.leg_left.rotate(deg -17.33)
+root.spin.hips.leg_right.rotate(deg -62.89)
+root.spin.hips.leg_right.shin.rotate(deg 89.49)
+root.spin.hips.trunk.arm_left.rotate(deg -58.52)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -64.43)
+root.spin.hips.trunk.arm_right.rotate(deg 58.52)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -79.57)
+time 0.5271
+root.spin.hips.leg_left.rotate(deg -10.09)
+root.spin.hips.leg_right.rotate(deg -53.73)
+root.spin.hips.leg_left.shin.rotate(deg 51.37)
+root.spin.hips.leg_right.shin.rotate(deg 67.56)
+root.spin.hips.translatey(8.18)
+root.spin.hips.trunk.arm_left.rotate(deg -67.03)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -65.59)
+root.spin.hips.trunk.arm_right.rotate(deg 67.03)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -78.41)
+time 0.56
+root.spin.hips.leg_left.rotate(deg -7.41)
+root.spin.hips.leg_left.scalex(1)
+root.spin.hips.leg_right.rotate(deg -35.92)
+root.spin.hips.leg_right.scalex(1)
+root.spin.hips.leg_left.shin.rotate(deg 49.66)
+root.spin.hips.leg_left.shin.scalex(1)
+root.spin.hips.leg_right.shin.rotate(deg 37.02)
+root.spin.hips.leg_right.shin.scalex(1)
+root.spin.hips.translatey(8.6)
+root.spin.hips.trunk.rotate(deg 14.32)
+root.spin.hips.trunk.arm_left.rotate(deg -70)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -66)
+root.spin.hips.trunk.arm_right.rotate(deg 70)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -78)
+root.spin.hips.trunk.head.rotate(deg -5.73)
+root.spin.hips.trunk.head.face.translatex(0)
+root.spin.hips.trunk.head.face.translatey(2.08)
+end
+; He goes on the tips of his feet, low and slow.
+animation sneak
+time 0
+root.spin.hips.leg_left.rotate(deg -29.69)
+root.spin.hips.leg_left.scalex(1)
+root.spin.hips.leg_right.rotate(deg -47.06)
+root.spin.hips.leg_right.scalex(1)
+root.spin.hips.leg_left.shin.rotate(deg 83.07)
+root.spin.hips.leg_left.shin.scalex(1)
+root.spin.hips.leg_right.shin.rotate(deg 70.43)
+root.spin.hips.leg_right.shin.scalex(1)
+root.spin.hips.translatey(13.6)
+root.spin.hips.trunk.rotate(deg 12.61)
+root.spin.hips.trunk.arm_left.rotate(deg -80)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -52)
+root.spin.hips.trunk.arm_right.rotate(deg -36)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -76)
+root.spin.hips.trunk.head.rotate(deg -5.04)
+root.spin.hips.trunk.head.face.translatex(0)
+root.spin.hips.trunk.head.face.translatey(2.08)
+time 0.0333
+root.spin.hips.leg_right.rotate(deg -46.86)
+root.spin.hips.leg_left.shin.rotate(deg 89.35)
+time 0.1
+root.spin.hips.leg_left.rotate(deg -36.93)
+root.spin.hips.leg_right.rotate(deg -45.26)
+root.spin.hips.leg_left.shin.rotate(deg 100.52)
+time 0.1667
+root.spin.hips.leg_left.rotate(deg -42.99)
+root.spin.hips.leg_left.shin.rotate(deg 109.97)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -79.65)
+time 0.2
+root.spin.hips.leg_left.rotate(deg -46.55)
+root.spin.hips.leg_right.rotate(deg -40.2)
+root.spin.hips.leg_left.shin.rotate(deg 114.05)
+time 0.2333
+root.spin.hips.trunk.arm_left.rotate(deg -84.76)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -47.24)
+root.spin.hips.trunk.arm_right.rotate(deg -31.24)
+time 0.2667
+root.spin.hips.leg_left.rotate(deg -54.75)
+root.spin.hips.leg_left.shin.rotate(deg 120.73)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -81.2)
+time 0.3
+root.spin.hips.leg_right.rotate(deg -32.91)
+root.spin.hips.leg_left.shin.rotate(deg 123.22)
+time 0.3333
+root.spin.hips.leg_left.shin.rotate(deg 125.06)
+time 0.3667
+root.spin.hips.leg_left.shin.rotate(deg 126.2)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -81.95)
+time 0.4
+root.spin.hips.leg_left.rotate(deg -73.3)
+root.spin.hips.leg_left.shin.rotate(deg 126.58)
+root.spin.hips.leg_right.shin.rotate(deg 69.33)
+root.spin.hips.translatey(10.4)
+root.spin.hips.trunk.arm_left.rotate(deg -86)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -46)
+root.spin.hips.trunk.arm_right.rotate(deg -30)
+time 0.4333
+root.spin.hips.leg_left.shin.rotate(deg 126.2)
+time 0.4667
+root.spin.hips.leg_left.rotate(deg -81.07)
+root.spin.hips.leg_left.shin.rotate(deg 125.06)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -81.8)
+time 0.5
+root.spin.hips.leg_left.rotate(deg -83.94)
+root.spin.hips.leg_right.rotate(deg -16.63)
+root.spin.hips.leg_left.shin.rotate(deg 123.22)
+root.spin.hips.trunk.arm_left.rotate(deg -85.54)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -46.46)
+root.spin.hips.trunk.arm_right.rotate(deg -30.46)
+time 0.5333
+root.spin.hips.leg_left.rotate(deg -86)
+root.spin.hips.leg_left.shin.rotate(deg 120.73)
+time 0.5667
+root.spin.hips.leg_left.rotate(deg -87.2)
+root.spin.hips.leg_right.rotate(deg -11.87)
+time 0.6
+root.spin.hips.leg_left.rotate(deg -87.52)
+root.spin.hips.leg_left.shin.rotate(deg 114.05)
+root.spin.hips.trunk.arm_left.rotate(deg -84.24)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -47.76)
+root.spin.hips.trunk.arm_right.rotate(deg -31.76)
+time 0.6333
+root.spin.hips.leg_left.rotate(deg -86.99)
+root.spin.hips.leg_right.rotate(deg -7.92)
+root.spin.hips.leg_left.shin.rotate(deg 109.97)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -79.65)
+time 0.6667
+root.spin.hips.leg_left.rotate(deg -85.67)
+time 0.7
+root.spin.hips.leg_left.rotate(deg -83.6)
+root.spin.hips.leg_left.shin.rotate(deg 100.52)
+time 0.7333
+root.spin.hips.leg_left.rotate(deg -80.83)
+root.spin.hips.leg_right.rotate(deg -4.12)
+time 0.7667
+root.spin.hips.leg_left.shin.rotate(deg 89.35)
+time 0.8
+root.spin.hips.leg_left.rotate(deg -73.4)
+root.spin.hips.leg_right.rotate(deg -3.35)
+root.spin.hips.leg_left.shin.rotate(deg 83.07)
+root.spin.hips.leg_right.shin.rotate(deg 70.43)
+root.spin.hips.translatey(13.6)
+time 0.8333
+root.spin.hips.leg_left.rotate(deg -73.19)
+root.spin.hips.leg_right.shin.rotate(deg 76.71)
+time 0.9
+root.spin.hips.leg_left.rotate(deg -71.59)
+root.spin.hips.leg_right.rotate(deg -10.6)
+root.spin.hips.leg_right.shin.rotate(deg 87.88)
+root.spin.hips.translatey(13.13)
+time 0.9667
+root.spin.hips.leg_right.rotate(deg -16.66)
+root.spin.hips.leg_right.shin.rotate(deg 97.33)
+root.spin.hips.trunk.arm_left.rotate(deg -76.35)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -55.65)
+root.spin.hips.trunk.arm_right.rotate(deg -39.65)
+time 1
+root.spin.hips.leg_left.rotate(deg -66.54)
+root.spin.hips.leg_right.rotate(deg -20.21)
+root.spin.hips.leg_right.shin.rotate(deg 101.41)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -71.76)
+time 1.0667
+root.spin.hips.leg_right.rotate(deg -28.41)
+root.spin.hips.leg_right.shin.rotate(deg 108.09)
+time 1.1
+root.spin.hips.leg_left.rotate(deg -59.24)
+root.spin.hips.leg_right.shin.rotate(deg 110.58)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -70.46)
+time 1.1333
+root.spin.hips.leg_right.shin.rotate(deg 112.42)
+root.spin.hips.translatey(10.61)
+root.spin.hips.trunk.arm_left.rotate(deg -74.2)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -57.8)
+root.spin.hips.trunk.arm_right.rotate(deg -41.8)
+time 1.1667
+root.spin.hips.leg_right.shin.rotate(deg 113.56)
+time 1.2
+root.spin.hips.leg_right.rotate(deg -46.96)
+root.spin.hips.leg_left.shin.rotate(deg 81.97)
+root.spin.hips.leg_right.shin.rotate(deg 113.94)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -70)
+time 1.2333
+root.spin.hips.leg_right.rotate(deg -51.13)
+root.spin.hips.leg_right.shin.rotate(deg 113.56)
+root.spin.hips.translatey(10.45)
+root.spin.hips.trunk.arm_left.rotate(deg -74.05)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -57.95)
+root.spin.hips.trunk.arm_right.rotate(deg -41.95)
+time 1.2667
+root.spin.hips.leg_right.rotate(deg -54.73)
+root.spin.hips.leg_right.shin.rotate(deg 112.42)
+time 1.3
+root.spin.hips.leg_left.rotate(deg -42.96)
+root.spin.hips.leg_right.rotate(deg -57.61)
+root.spin.hips.leg_right.shin.rotate(deg 110.58)
+time 1.3333
+root.spin.hips.leg_right.rotate(deg -59.67)
+root.spin.hips.leg_right.shin.rotate(deg 108.09)
+root.spin.hips.trunk.arm_left.rotate(deg -74.8)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -57.2)
+root.spin.hips.trunk.arm_right.rotate(deg -41.2)
+time 1.3667
+root.spin.hips.leg_right.rotate(deg -60.86)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -71.24)
+time 1.4
+root.spin.hips.leg_left.rotate(deg -36.11)
+root.spin.hips.leg_right.rotate(deg -61.18)
+root.spin.hips.leg_right.shin.rotate(deg 101.41)
+time 1.4333
+root.spin.hips.leg_right.rotate(deg -60.66)
+root.spin.hips.leg_right.shin.rotate(deg 97.33)
+root.spin.hips.trunk.arm_left.rotate(deg -76.35)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -55.65)
+root.spin.hips.trunk.arm_right.rotate(deg -39.65)
+time 1.4667
+root.spin.hips.leg_right.rotate(deg -59.34)
+time 1.5
+root.spin.hips.leg_left.rotate(deg -31.39)
+root.spin.hips.leg_right.shin.rotate(deg 87.88)
+root.spin.hips.translatey(13.13)
+time 1.5333
+root.spin.hips.leg_right.rotate(deg -54.5)
+time 1.5667
+root.spin.hips.leg_left.rotate(deg -29.88)
+root.spin.hips.leg_right.shin.rotate(deg 76.71)
+time 1.6
+root.spin.hips.leg_left.rotate(deg -29.69)
+root.spin.hips.leg_left.scalex(1)
+root.spin.hips.leg_right.rotate(deg -47.06)
+root.spin.hips.leg_right.scalex(1)
+root.spin.hips.leg_left.shin.rotate(deg 83.07)
+root.spin.hips.leg_left.shin.scalex(1)
+root.spin.hips.leg_right.shin.rotate(deg 70.43)
+root.spin.hips.leg_right.shin.scalex(1)
+root.spin.hips.translatey(13.6)
+root.spin.hips.trunk.rotate(deg 12.61)
+root.spin.hips.trunk.arm_left.rotate(deg -80)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -52)
+root.spin.hips.trunk.arm_right.rotate(deg -36)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -76)
+root.spin.hips.trunk.head.rotate(deg -5.04)
+root.spin.hips.trunk.head.face.translatex(0)
+root.spin.hips.trunk.head.face.translatey(2.08)
+end
+; He stays low, and he is ready.
+animation crouch
+time 0
+root.spin.hips.leg_left.rotate(deg 32.08)
+root.spin.hips.leg_left.scalex(0.846)
+root.spin.hips.leg_right.rotate(deg -32.08)
+root.spin.hips.leg_right.scalex(0.846)
+root.spin.hips.leg_left.shin.rotate(deg -42.73)
+root.spin.hips.leg_left.shin.scalex(0.846)
+root.spin.hips.leg_right.shin.rotate(deg 42.73)
+root.spin.hips.leg_right.shin.scalex(0.846)
+root.spin.hips.translatey(14)
+root.spin.hips.trunk.rotate(deg 9.17)
+root.spin.hips.trunk.arm_left.rotate(deg 14)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 46)
+root.spin.hips.trunk.arm_right.rotate(deg -14)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -46)
+root.spin.hips.trunk.head.rotate(deg -3.67)
+root.spin.hips.trunk.head.face.translatex(0)
+root.spin.hips.trunk.head.face.translatey(0)
+time 0.1667
+root.spin.hips.leg_left.rotate(deg 33.44)
+root.spin.hips.leg_right.rotate(deg -33.44)
+time 0.2
+root.spin.hips.leg_left.shin.rotate(deg -44.89)
+root.spin.hips.leg_right.shin.rotate(deg 44.89)
+time 0.3
+root.spin.hips.leg_left.rotate(deg 33.86)
+root.spin.hips.leg_right.rotate(deg -33.86)
+root.spin.hips.translatey(15)
+time 0.3333
+root.spin.hips.leg_left.scalex(0.835)
+root.spin.hips.leg_right.scalex(0.835)
+root.spin.hips.leg_left.shin.rotate(deg -45.19)
+root.spin.hips.leg_left.shin.scalex(0.835)
+root.spin.hips.leg_right.shin.rotate(deg 45.19)
+root.spin.hips.leg_right.shin.scalex(0.835)
+time 0.4333
+root.spin.hips.leg_left.rotate(deg 33.44)
+root.spin.hips.leg_right.rotate(deg -33.44)
+time 0.4667
+root.spin.hips.leg_left.shin.rotate(deg -44.34)
+root.spin.hips.leg_right.shin.rotate(deg 44.34)
+time 0.7667
+root.spin.hips.leg_left.shin.rotate(deg -40.8)
+root.spin.hips.leg_right.shin.rotate(deg 40.8)
+time 0.8667
+root.spin.hips.leg_left.rotate(deg 30.35)
+root.spin.hips.leg_right.rotate(deg -30.35)
+root.spin.hips.translatey(13.02)
+time 0.9
+root.spin.hips.leg_left.scalex(0.858)
+root.spin.hips.leg_right.scalex(0.858)
+root.spin.hips.leg_left.shin.rotate(deg -40.21)
+root.spin.hips.leg_left.shin.scalex(0.858)
+root.spin.hips.leg_right.shin.rotate(deg 40.21)
+root.spin.hips.leg_right.shin.scalex(0.858)
+time 1
+root.spin.hips.leg_left.rotate(deg 30.56)
+root.spin.hips.leg_right.rotate(deg -30.56)
+time 1.0333
+root.spin.hips.leg_left.shin.rotate(deg -40.8)
+root.spin.hips.leg_right.shin.rotate(deg 40.8)
+time 1.2
+root.spin.hips.leg_left.rotate(deg 32.08)
+root.spin.hips.leg_left.scalex(0.846)
+root.spin.hips.leg_right.rotate(deg -32.08)
+root.spin.hips.leg_right.scalex(0.846)
+root.spin.hips.leg_left.shin.rotate(deg -42.73)
+root.spin.hips.leg_left.shin.scalex(0.846)
+root.spin.hips.leg_right.shin.rotate(deg 42.73)
+root.spin.hips.leg_right.shin.scalex(0.846)
+root.spin.hips.translatey(14)
+root.spin.hips.trunk.rotate(deg 9.17)
+root.spin.hips.trunk.arm_left.rotate(deg 14)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 46)
+root.spin.hips.trunk.arm_right.rotate(deg -14)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -46)
+root.spin.hips.trunk.head.rotate(deg -3.67)
+root.spin.hips.trunk.head.face.translatex(0)
+root.spin.hips.trunk.head.face.translatey(0)
+end
+; He sits on the ground with his legs crossed.
+animation sit
+time 0
+root.spin.hips.leg_left.rotate(deg 81.41)
+root.spin.hips.leg_left.scalex(0.976)
+root.spin.hips.leg_right.rotate(deg -81.41)
+root.spin.hips.leg_right.scalex(0.976)
+root.spin.hips.leg_left.shin.rotate(deg -159.28)
+root.spin.hips.leg_left.shin.scalex(1.317)
+root.spin.hips.leg_right.shin.rotate(deg 159.28)
+root.spin.hips.leg_right.shin.scalex(1.317)
+root.spin.hips.translatey(42)
+root.spin.hips.trunk.rotate(deg 0)
+root.spin.hips.trunk.arm_left.rotate(deg 14)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -8)
+root.spin.hips.trunk.arm_right.rotate(deg -14)
+root.spin.hips.trunk.arm_right.fore.rotate(deg 8)
+root.spin.hips.trunk.head.rotate(deg 0)
+root.spin.hips.trunk.head.face.translatex(0)
+root.spin.hips.trunk.head.face.translatey(0)
+time 0.5
+root.spin.hips.trunk.rotate(deg 1.15)
+root.spin.hips.trunk.head.rotate(deg 1.26)
+time 1.4333
+root.spin.hips.trunk.rotate(deg -1.12)
+root.spin.hips.trunk.head.rotate(deg -1.23)
+time 1.7
+root.spin.hips.trunk.head.rotate(deg -1.02)
+time 2
+root.spin.hips.leg_left.rotate(deg 81.41)
+root.spin.hips.leg_left.scalex(0.976)
+root.spin.hips.leg_right.rotate(deg -81.41)
+root.spin.hips.leg_right.scalex(0.976)
+root.spin.hips.leg_left.shin.rotate(deg -159.28)
+root.spin.hips.leg_left.shin.scalex(1.317)
+root.spin.hips.leg_right.shin.rotate(deg 159.28)
+root.spin.hips.leg_right.shin.scalex(1.317)
+root.spin.hips.translatey(42)
+root.spin.hips.trunk.rotate(deg 0)
+root.spin.hips.trunk.arm_left.rotate(deg 14)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -8)
+root.spin.hips.trunk.arm_right.rotate(deg -14)
+root.spin.hips.trunk.arm_right.fore.rotate(deg 8)
+root.spin.hips.trunk.head.rotate(deg 0)
+root.spin.hips.trunk.head.face.translatex(0)
+root.spin.hips.trunk.head.face.translatey(0)
+end
+; He gets up from the ground.
+animation get_up
+time 0
+root.spin.hips.leg_left.rotate(deg 77.68)
+root.spin.hips.leg_left.scalex(0.613)
+root.spin.hips.leg_right.rotate(deg -77.68)
+root.spin.hips.leg_right.scalex(0.613)
+root.spin.hips.leg_left.shin.rotate(deg -109.9)
+root.spin.hips.leg_left.shin.scalex(0.613)
+root.spin.hips.leg_right.shin.rotate(deg 109.9)
+root.spin.hips.leg_right.shin.scalex(0.613)
+root.spin.hips.translatey(37)
+root.spin.hips.trunk.rotate(deg 0)
+root.spin.hips.trunk.arm_left.rotate(deg 14)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -8)
+root.spin.hips.trunk.arm_right.rotate(deg -14)
+root.spin.hips.trunk.arm_right.fore.rotate(deg 8)
+root.spin.hips.trunk.head.rotate(deg 0)
+root.spin.hips.trunk.head.face.translatex(0)
+root.spin.hips.trunk.head.face.translatey(0)
+time 0.0333
+root.spin.hips.leg_left.rotate(deg 75.37)
+root.spin.hips.leg_right.rotate(deg -75.37)
+root.spin.hips.leg_left.shin.rotate(deg -107.84)
+root.spin.hips.leg_right.shin.rotate(deg 107.84)
+root.spin.hips.translatey(36.29)
+time 0.0667
+root.spin.hips.leg_left.rotate(deg 69.42)
+root.spin.hips.leg_left.scalex(0.63)
+root.spin.hips.leg_right.rotate(deg -69.42)
+root.spin.hips.leg_right.scalex(0.63)
+root.spin.hips.leg_left.shin.rotate(deg -102.12)
+root.spin.hips.leg_left.shin.scalex(0.63)
+root.spin.hips.leg_right.shin.rotate(deg 102.12)
+root.spin.hips.leg_right.shin.scalex(0.63)
+root.spin.hips.translatey(34.33)
+time 0.1
+root.spin.hips.leg_left.rotate(deg 61.39)
+root.spin.hips.leg_right.rotate(deg -61.39)
+root.spin.hips.leg_left.shin.rotate(deg -93.51)
+root.spin.hips.leg_right.shin.rotate(deg 93.51)
+root.spin.hips.translatey(31.38)
+root.spin.hips.trunk.rotate(deg 8.1)
+root.spin.hips.trunk.head.rotate(deg -3.24)
+time 0.1333
+root.spin.hips.leg_left.scalex(0.684)
+root.spin.hips.leg_right.scalex(0.684)
+root.spin.hips.leg_left.shin.rotate(deg -82.96)
+root.spin.hips.leg_left.shin.scalex(0.684)
+root.spin.hips.leg_right.shin.rotate(deg 82.96)
+root.spin.hips.leg_right.shin.scalex(0.684)
+root.spin.hips.translatey(27.67)
+time 0.1667
+root.spin.hips.trunk.rotate(deg 11.07)
+time 0.2
+root.spin.hips.leg_left.rotate(deg 35.51)
+root.spin.hips.leg_right.rotate(deg -35.51)
+root.spin.hips.trunk.rotate(deg 11.46)
+root.spin.hips.trunk.head.rotate(deg -4.58)
+time 0.2333
+root.spin.hips.leg_left.rotate(deg 27.9)
+root.spin.hips.leg_right.rotate(deg -27.9)
+root.spin.hips.leg_left.shin.rotate(deg -48.09)
+root.spin.hips.leg_right.shin.rotate(deg 48.09)
+root.spin.hips.translatey(14.54)
+root.spin.hips.trunk.rotate(deg 11.07)
+time 0.2667
+root.spin.hips.leg_left.rotate(deg 21)
+root.spin.hips.leg_right.rotate(deg -21)
+time 0.3
+root.spin.hips.leg_left.scalex(0.919)
+root.spin.hips.leg_right.scalex(0.919)
+root.spin.hips.leg_left.shin.rotate(deg -26.61)
+root.spin.hips.leg_left.shin.scalex(0.919)
+root.spin.hips.leg_right.shin.rotate(deg 26.61)
+root.spin.hips.leg_right.shin.scalex(0.919)
+root.spin.hips.translatey(6.62)
+root.spin.hips.trunk.rotate(deg 8.1)
+root.spin.hips.trunk.head.rotate(deg -3.24)
+time 0.3333
+root.spin.hips.leg_left.rotate(deg 9.15)
+root.spin.hips.leg_right.rotate(deg -9.15)
+root.spin.hips.leg_left.shin.rotate(deg -16.78)
+root.spin.hips.leg_right.shin.rotate(deg 16.78)
+root.spin.hips.translatey(3.67)
+time 0.3667
+root.spin.hips.leg_left.rotate(deg 4.35)
+root.spin.hips.leg_left.scalex(0.983)
+root.spin.hips.leg_right.rotate(deg -4.35)
+root.spin.hips.leg_right.scalex(0.983)
+root.spin.hips.leg_left.shin.rotate(deg -8.02)
+root.spin.hips.leg_left.shin.scalex(0.983)
+root.spin.hips.leg_right.shin.rotate(deg 8.02)
+root.spin.hips.leg_right.shin.scalex(0.983)
+root.spin.hips.translatey(1.71)
+time 0.4
+root.spin.hips.leg_left.rotate(deg 1.87)
+root.spin.hips.leg_left.scalex(0.992)
+root.spin.hips.leg_right.rotate(deg -1.87)
+root.spin.hips.leg_right.scalex(0.992)
+root.spin.hips.leg_left.shin.rotate(deg -3.34)
+root.spin.hips.leg_left.shin.scalex(0.992)
+root.spin.hips.leg_right.shin.rotate(deg 3.34)
+root.spin.hips.leg_right.shin.scalex(0.992)
+root.spin.hips.translatey(1)
+root.spin.hips.trunk.rotate(deg 0)
+root.spin.hips.trunk.arm_left.rotate(deg 0)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 0)
+root.spin.hips.trunk.arm_right.rotate(deg 0)
+root.spin.hips.trunk.arm_right.fore.rotate(deg 0)
+root.spin.hips.trunk.head.rotate(deg 0)
+root.spin.hips.trunk.head.face.translatex(0)
+root.spin.hips.trunk.head.face.translatey(0)
+end
+; He bends down, he jumps, and his knees take the landing. The way up is in the motion `hop`.
+animation jump
+time 0
+root.spin.hips.leg_left.rotate(deg 0)
+root.spin.hips.leg_left.scalex(0.997)
+root.spin.hips.leg_right.rotate(deg 0)
+root.spin.hips.leg_right.scalex(0.997)
+root.spin.hips.leg_left.shin.rotate(deg 0)
+root.spin.hips.leg_left.shin.scalex(0.997)
+root.spin.hips.leg_right.shin.rotate(deg 0)
+root.spin.hips.leg_right.shin.scalex(0.997)
+root.spin.hips.translatey(0)
+root.spin.hips.trunk.rotate(deg 0)
+root.spin.hips.trunk.arm_left.rotate(deg 0)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 0)
+root.spin.hips.trunk.arm_right.rotate(deg 0)
+root.spin.hips.trunk.arm_right.fore.rotate(deg 0)
+root.spin.hips.trunk.head.rotate(deg 0)
+root.spin.hips.trunk.head.face.translatex(0)
+root.spin.hips.trunk.head.face.translatey(0)
+time 0.0333
+root.spin.hips.leg_left.rotate(deg 15.4)
+root.spin.hips.leg_right.rotate(deg -15.4)
+root.spin.hips.leg_left.shin.rotate(deg -27.7)
+root.spin.hips.leg_right.shin.rotate(deg 27.7)
+root.spin.hips.translatey(6.99)
+root.spin.hips.trunk.arm_left.rotate(deg -21.44)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 21.44)
+root.spin.hips.trunk.arm_right.rotate(deg 21.44)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -21.44)
+time 0.0667
+root.spin.hips.leg_left.rotate(deg 24.33)
+root.spin.hips.leg_left.scalex(0.847)
+root.spin.hips.leg_right.rotate(deg -24.33)
+root.spin.hips.leg_right.scalex(0.847)
+root.spin.hips.leg_left.shin.rotate(deg -42.45)
+root.spin.hips.leg_left.shin.scalex(0.847)
+root.spin.hips.leg_right.shin.rotate(deg 42.45)
+root.spin.hips.leg_right.shin.scalex(0.847)
+root.spin.hips.translatey(12.37)
+root.spin.hips.trunk.arm_left.rotate(deg -37.94)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 37.94)
+root.spin.hips.trunk.arm_right.rotate(deg 37.94)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -37.94)
+time 0.1
+root.spin.hips.leg_left.rotate(deg 28.5)
+root.spin.hips.leg_left.scalex(0.817)
+root.spin.hips.leg_right.rotate(deg -28.5)
+root.spin.hips.leg_right.scalex(0.817)
+root.spin.hips.leg_left.shin.rotate(deg -49.01)
+root.spin.hips.leg_left.shin.scalex(0.817)
+root.spin.hips.leg_right.shin.rotate(deg 49.01)
+root.spin.hips.leg_right.shin.scalex(0.817)
+root.spin.hips.translatey(14.9)
+root.spin.hips.trunk.arm_left.rotate(deg -45.69)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 45.69)
+root.spin.hips.trunk.arm_right.rotate(deg 45.69)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -45.69)
+time 0.1333
+root.spin.hips.leg_left.rotate(deg 27)
+root.spin.hips.leg_left.scalex(0.828)
+root.spin.hips.leg_right.rotate(deg -27)
+root.spin.hips.leg_right.scalex(0.828)
+root.spin.hips.leg_left.shin.rotate(deg -46.67)
+root.spin.hips.leg_left.shin.scalex(0.828)
+root.spin.hips.leg_right.shin.rotate(deg 46.67)
+root.spin.hips.leg_right.shin.scalex(0.828)
+root.spin.hips.translatey(13.99)
+root.spin.hips.trunk.arm_left.rotate(deg -42.91)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 42.91)
+root.spin.hips.trunk.arm_right.rotate(deg 42.91)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -42.91)
+time 0.1667
+root.spin.hips.leg_left.rotate(deg 20.23)
+root.spin.hips.leg_left.scalex(0.878)
+root.spin.hips.leg_right.rotate(deg -20.23)
+root.spin.hips.leg_right.scalex(0.878)
+root.spin.hips.leg_left.shin.rotate(deg -35.79)
+root.spin.hips.leg_left.shin.scalex(0.878)
+root.spin.hips.leg_right.shin.rotate(deg 35.79)
+root.spin.hips.leg_right.shin.scalex(0.878)
+root.spin.hips.translatey(9.86)
+root.spin.hips.trunk.arm_left.rotate(deg -30.25)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 30.25)
+root.spin.hips.trunk.arm_right.rotate(deg 30.25)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -30.25)
+time 0.2
+root.spin.hips.leg_left.rotate(deg 8.71)
+root.spin.hips.leg_left.scalex(0.959)
+root.spin.hips.leg_right.rotate(deg -8.71)
+root.spin.hips.leg_right.scalex(0.959)
+root.spin.hips.leg_left.shin.rotate(deg -15.99)
+root.spin.hips.leg_left.shin.scalex(0.959)
+root.spin.hips.leg_right.shin.rotate(deg 15.99)
+root.spin.hips.leg_right.shin.scalex(0.959)
+root.spin.hips.translatey(3.46)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 10.61)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -10.61)
+time 0.2333
+root.spin.hips.leg_left.rotate(deg 3.17)
+root.spin.hips.leg_left.scalex(0.987)
+root.spin.hips.leg_right.rotate(deg -5.82)
+root.spin.hips.leg_right.scalex(0.976)
+root.spin.hips.leg_left.shin.rotate(deg -5.81)
+root.spin.hips.leg_left.shin.scalex(0.987)
+root.spin.hips.leg_right.shin.rotate(deg 10.75)
+root.spin.hips.leg_right.shin.scalex(0.976)
+root.spin.hips.translatey(0)
+root.spin.hips.trunk.arm_left.rotate(deg 35.49)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 0)
+root.spin.hips.trunk.arm_right.rotate(deg -35.49)
+root.spin.hips.trunk.arm_right.fore.rotate(deg 0)
+time 0.2667
+root.spin.hips.leg_left.rotate(deg 9.55)
+root.spin.hips.leg_right.rotate(deg -14.42)
+root.spin.hips.leg_left.shin.rotate(deg -17.5)
+root.spin.hips.leg_right.shin.rotate(deg 26.03)
+root.spin.hips.trunk.arm_left.rotate(deg 56.26)
+root.spin.hips.trunk.arm_right.rotate(deg -56.26)
+time 0.3
+root.spin.hips.leg_left.rotate(deg 14.01)
+root.spin.hips.leg_right.rotate(deg -21)
+root.spin.hips.leg_right.scalex(0.872)
+root.spin.hips.leg_left.shin.rotate(deg -25.31)
+root.spin.hips.leg_right.shin.rotate(deg 37.06)
+root.spin.hips.leg_right.shin.scalex(0.872)
+root.spin.hips.trunk.arm_left.rotate(deg 75.04)
+root.spin.hips.trunk.arm_right.rotate(deg -75.04)
+time 0.3333
+root.spin.hips.leg_left.rotate(deg 17.55)
+root.spin.hips.leg_right.rotate(deg -26.61)
+root.spin.hips.leg_left.shin.rotate(deg -31.34)
+root.spin.hips.leg_right.shin.rotate(deg 46.06)
+root.spin.hips.trunk.arm_left.rotate(deg 91.2)
+root.spin.hips.trunk.arm_right.rotate(deg -91.2)
+time 0.3667
+root.spin.hips.leg_left.rotate(deg 20.33)
+root.spin.hips.leg_left.scalex(0.877)
+root.spin.hips.leg_right.rotate(deg -31.26)
+root.spin.hips.leg_right.scalex(0.798)
+root.spin.hips.leg_left.shin.rotate(deg -35.96)
+root.spin.hips.leg_left.shin.scalex(0.877)
+root.spin.hips.leg_right.shin.rotate(deg 53.25)
+root.spin.hips.leg_right.shin.scalex(0.798)
+root.spin.hips.trunk.arm_left.rotate(deg 104.15)
+root.spin.hips.trunk.arm_right.rotate(deg -104.15)
+time 0.4
+root.spin.hips.leg_left.rotate(deg 22.32)
+root.spin.hips.leg_right.rotate(deg -34.74)
+root.spin.hips.leg_left.shin.rotate(deg -39.21)
+root.spin.hips.leg_right.shin.rotate(deg 58.48)
+root.spin.hips.trunk.arm_left.rotate(deg 113.44)
+root.spin.hips.trunk.arm_right.rotate(deg -113.44)
+time 0.4333
+root.spin.hips.leg_left.rotate(deg 23.46)
+root.spin.hips.leg_right.rotate(deg -36.8)
+root.spin.hips.leg_left.shin.rotate(deg -41.05)
+root.spin.hips.leg_right.shin.rotate(deg 61.51)
+root.spin.hips.trunk.arm_left.rotate(deg 118.75)
+root.spin.hips.trunk.arm_right.rotate(deg -118.75)
+time 0.4667
+root.spin.hips.leg_left.rotate(deg 23.7)
+root.spin.hips.leg_left.scalex(0.852)
+root.spin.hips.leg_right.rotate(deg -37.25)
+root.spin.hips.leg_right.scalex(0.76)
+root.spin.hips.leg_left.shin.rotate(deg -41.44)
+root.spin.hips.leg_left.shin.scalex(0.852)
+root.spin.hips.leg_right.shin.rotate(deg 62.17)
+root.spin.hips.leg_right.shin.scalex(0.76)
+root.spin.hips.trunk.arm_left.rotate(deg 119.89)
+root.spin.hips.trunk.arm_right.rotate(deg -119.89)
+time 0.5
+root.spin.hips.leg_left.rotate(deg 23.04)
+root.spin.hips.leg_right.rotate(deg -36.05)
+root.spin.hips.leg_left.shin.rotate(deg -40.38)
+root.spin.hips.leg_right.shin.rotate(deg 60.41)
+root.spin.hips.trunk.arm_left.rotate(deg 116.82)
+root.spin.hips.trunk.arm_right.rotate(deg -116.82)
+time 0.5333
+root.spin.hips.leg_left.rotate(deg 21.5)
+root.spin.hips.leg_right.rotate(deg -33.3)
+root.spin.hips.leg_left.shin.rotate(deg -37.88)
+root.spin.hips.leg_right.shin.rotate(deg 56.34)
+root.spin.hips.trunk.arm_left.rotate(deg 109.64)
+root.spin.hips.trunk.arm_right.rotate(deg -109.64)
+time 0.5667
+root.spin.hips.leg_left.rotate(deg 19.15)
+root.spin.hips.leg_left.scalex(0.886)
+root.spin.hips.leg_right.rotate(deg -29.25)
+root.spin.hips.leg_right.scalex(0.812)
+root.spin.hips.leg_left.shin.rotate(deg -34)
+root.spin.hips.leg_left.shin.scalex(0.886)
+root.spin.hips.leg_right.shin.rotate(deg 50.17)
+root.spin.hips.leg_right.shin.scalex(0.812)
+root.spin.hips.trunk.arm_left.rotate(deg 98.62)
+root.spin.hips.trunk.arm_right.rotate(deg -98.62)
+time 0.6
+root.spin.hips.leg_left.rotate(deg 16.02)
+root.spin.hips.leg_right.rotate(deg -24.14)
+root.spin.hips.leg_left.shin.rotate(deg -28.76)
+root.spin.hips.leg_right.shin.rotate(deg 42.14)
+root.spin.hips.trunk.arm_left.rotate(deg 84.13)
+root.spin.hips.trunk.arm_right.rotate(deg -84.13)
+time 0.6333
+root.spin.hips.leg_left.rotate(deg 12.09)
+root.spin.hips.leg_right.rotate(deg -18.12)
+root.spin.hips.leg_right.scalex(0.894)
+root.spin.hips.leg_left.shin.rotate(deg -21.99)
+root.spin.hips.leg_right.shin.rotate(deg 32.28)
+root.spin.hips.leg_right.shin.scalex(0.894)
+root.spin.hips.trunk.arm_left.rotate(deg 66.69)
+root.spin.hips.trunk.arm_right.rotate(deg -66.69)
+time 0.6667
+root.spin.hips.leg_left.rotate(deg 7.02)
+root.spin.hips.leg_right.rotate(deg -10.9)
+root.spin.hips.leg_left.shin.rotate(deg -12.95)
+root.spin.hips.leg_right.shin.rotate(deg 19.89)
+root.spin.hips.trunk.arm_left.rotate(deg 46.91)
+root.spin.hips.trunk.arm_right.rotate(deg -46.91)
+time 0.7
+root.spin.hips.leg_left.rotate(deg 0.03)
+root.spin.hips.leg_left.scalex(0.997)
+root.spin.hips.leg_right.rotate(deg -0.05)
+root.spin.hips.leg_right.scalex(0.997)
+root.spin.hips.leg_left.shin.rotate(deg 0)
+root.spin.hips.leg_left.shin.scalex(0.997)
+root.spin.hips.leg_right.shin.rotate(deg 0)
+root.spin.hips.leg_right.shin.scalex(0.997)
+root.spin.hips.translatey(0)
+root.spin.hips.trunk.arm_left.rotate(deg 25.48)
+root.spin.hips.trunk.arm_right.rotate(deg -25.48)
+time 0.7333
+root.spin.hips.leg_left.rotate(deg 13.15)
+root.spin.hips.leg_right.rotate(deg -13.15)
+root.spin.hips.leg_left.shin.rotate(deg -23.83)
+root.spin.hips.leg_right.shin.rotate(deg 23.83)
+root.spin.hips.translatey(5.72)
+root.spin.hips.trunk.arm_left.rotate(deg 3.15)
+root.spin.hips.trunk.arm_right.rotate(deg -3.15)
+time 0.7667
+root.spin.hips.leg_left.rotate(deg 20.89)
+root.spin.hips.leg_left.scalex(0.873)
+root.spin.hips.leg_right.rotate(deg -20.89)
+root.spin.hips.leg_right.scalex(0.873)
+root.spin.hips.leg_left.shin.rotate(deg -36.87)
+root.spin.hips.leg_left.shin.scalex(0.873)
+root.spin.hips.leg_right.shin.rotate(deg 36.87)
+root.spin.hips.leg_right.shin.scalex(0.873)
+root.spin.hips.translatey(10.26)
+root.spin.hips.trunk.arm_left.rotate(deg 0)
+root.spin.hips.trunk.arm_right.rotate(deg 0)
+time 0.8
+root.spin.hips.leg_left.rotate(deg 23.72)
+root.spin.hips.leg_left.scalex(0.852)
+root.spin.hips.leg_right.rotate(deg -23.72)
+root.spin.hips.leg_right.scalex(0.852)
+root.spin.hips.leg_left.shin.rotate(deg -41.48)
+root.spin.hips.leg_left.shin.scalex(0.852)
+root.spin.hips.leg_right.shin.rotate(deg 41.48)
+root.spin.hips.leg_right.shin.scalex(0.852)
+root.spin.hips.translatey(12)
+time 0.8333
+root.spin.hips.leg_left.rotate(deg 21.2)
+root.spin.hips.leg_left.scalex(0.871)
+root.spin.hips.leg_right.rotate(deg -21.2)
+root.spin.hips.leg_right.scalex(0.871)
+root.spin.hips.leg_left.shin.rotate(deg -37.39)
+root.spin.hips.leg_left.shin.scalex(0.871)
+root.spin.hips.leg_right.shin.rotate(deg 37.39)
+root.spin.hips.leg_right.shin.scalex(0.871)
+root.spin.hips.translatey(10.46)
+time 0.8667
+root.spin.hips.leg_left.rotate(deg 13.75)
+root.spin.hips.leg_right.rotate(deg -13.75)
+root.spin.hips.leg_left.shin.rotate(deg -24.86)
+root.spin.hips.leg_right.shin.rotate(deg 24.86)
+root.spin.hips.translatey(6.05)
+time 0.9
+root.spin.hips.leg_left.rotate(deg 0)
+root.spin.hips.leg_left.scalex(0.997)
+root.spin.hips.leg_right.rotate(deg 0)
+root.spin.hips.leg_right.scalex(0.997)
+root.spin.hips.leg_left.shin.rotate(deg 0)
+root.spin.hips.leg_left.shin.scalex(0.997)
+root.spin.hips.leg_right.shin.rotate(deg 0)
+root.spin.hips.leg_right.shin.scalex(0.997)
+root.spin.hips.translatey(0)
+root.spin.hips.trunk.rotate(deg 0)
+root.spin.hips.trunk.arm_left.rotate(deg 0)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 0)
+root.spin.hips.trunk.arm_right.rotate(deg 0)
+root.spin.hips.trunk.arm_right.fore.rotate(deg 0)
+root.spin.hips.trunk.head.rotate(deg 0)
+root.spin.hips.trunk.head.face.translatex(0)
+root.spin.hips.trunk.head.face.translatey(0)
+end
+; His arms and legs fly out, as of a person who turns over in the air.
+animation tumble
+time 0
+root.spin.hips.leg_left.rotate(deg 22.12)
+root.spin.hips.leg_left.scalex(0.922)
+root.spin.hips.leg_right.rotate(deg -16.9)
+root.spin.hips.leg_right.scalex(0.939)
+root.spin.hips.leg_left.shin.rotate(deg -25.79)
+root.spin.hips.leg_left.shin.scalex(0.922)
+root.spin.hips.leg_right.shin.rotate(deg 21.59)
+root.spin.hips.leg_right.shin.scalex(0.939)
+root.spin.hips.translatey(5)
+root.spin.hips.trunk.rotate(deg 0)
+root.spin.hips.trunk.arm_left.rotate(deg 78)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 36)
+root.spin.hips.trunk.arm_right.rotate(deg -70)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -26)
+root.spin.hips.trunk.head.rotate(deg 0)
+root.spin.hips.trunk.head.face.translatex(0)
+root.spin.hips.trunk.head.face.translatey(0)
+time 0.0659
+root.spin.hips.leg_left.shin.rotate(deg -23.56)
+root.spin.hips.leg_right.shin.rotate(deg 19.51)
+root.spin.hips.trunk.arm_left.rotate(deg 87.43)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 26.57)
+root.spin.hips.trunk.arm_right.rotate(deg -60.57)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -35.43)
+time 0.0988
+root.spin.hips.leg_left.rotate(deg 23.72)
+root.spin.hips.leg_right.rotate(deg -18.58)
+root.spin.hips.trunk.arm_left.rotate(deg 90.53)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 23.47)
+root.spin.hips.trunk.arm_right.rotate(deg -57.47)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -38.53)
+time 0.1318
+root.spin.hips.leg_left.scalex(0.936)
+root.spin.hips.leg_right.scalex(0.951)
+root.spin.hips.leg_left.shin.rotate(deg -22.36)
+root.spin.hips.leg_left.shin.scalex(0.936)
+root.spin.hips.leg_right.shin.rotate(deg 18.38)
+root.spin.hips.leg_right.shin.scalex(0.951)
+root.spin.hips.trunk.arm_left.rotate(deg 91.94)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 22.06)
+root.spin.hips.trunk.arm_right.rotate(deg -56.06)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -39.94)
+time 0.1647
+root.spin.hips.leg_left.rotate(deg 23.82)
+root.spin.hips.leg_right.rotate(deg -18.69)
+root.spin.hips.trunk.arm_left.rotate(deg 91.47)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 22.53)
+root.spin.hips.trunk.arm_right.rotate(deg -56.53)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -39.47)
+time 0.1976
+root.spin.hips.leg_left.shin.rotate(deg -23.11)
+root.spin.hips.leg_right.shin.rotate(deg 19.09)
+root.spin.hips.trunk.arm_left.rotate(deg 89.17)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 24.83)
+root.spin.hips.trunk.arm_right.rotate(deg -58.83)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -37.17)
+time 0.2306
+root.spin.hips.leg_left.rotate(deg 23.11)
+root.spin.hips.leg_right.rotate(deg -17.94)
+root.spin.hips.trunk.arm_left.rotate(deg 85.37)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 28.63)
+root.spin.hips.trunk.arm_right.rotate(deg -62.63)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -33.37)
+time 0.3294
+root.spin.hips.leg_left.shin.rotate(deg -27.32)
+root.spin.hips.leg_right.shin.rotate(deg 22.97)
+root.spin.hips.trunk.arm_left.rotate(deg 70.63)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 43.37)
+root.spin.hips.trunk.arm_right.rotate(deg -77.37)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -18.63)
+time 0.3624
+root.spin.hips.leg_left.rotate(deg 20.35)
+root.spin.hips.leg_right.rotate(deg -15.05)
+root.spin.hips.trunk.arm_left.rotate(deg 66.83)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 47.17)
+root.spin.hips.trunk.arm_right.rotate(deg -81.17)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -14.83)
+time 0.3953
+root.spin.hips.leg_left.scalex(0.911)
+root.spin.hips.leg_right.scalex(0.93)
+root.spin.hips.leg_left.shin.rotate(deg -28.44)
+root.spin.hips.leg_left.shin.scalex(0.911)
+root.spin.hips.leg_right.shin.rotate(deg 23.96)
+root.spin.hips.leg_right.shin.scalex(0.93)
+root.spin.hips.trunk.arm_left.rotate(deg 64.53)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 49.47)
+root.spin.hips.trunk.arm_right.rotate(deg -83.47)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -12.53)
+time 0.4282
+root.spin.hips.leg_left.rotate(deg 19.86)
+root.spin.hips.leg_right.rotate(deg -14.55)
+root.spin.hips.trunk.arm_left.rotate(deg 64.06)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 49.94)
+root.spin.hips.trunk.arm_right.rotate(deg -83.94)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -12.06)
+time 0.4612
+root.spin.hips.leg_left.shin.rotate(deg -28.27)
+root.spin.hips.leg_right.shin.rotate(deg 23.81)
+root.spin.hips.trunk.arm_left.rotate(deg 65.47)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 48.53)
+root.spin.hips.trunk.arm_right.rotate(deg -82.53)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -13.47)
+time 0.4941
+root.spin.hips.leg_right.rotate(deg -15.36)
+root.spin.hips.trunk.arm_left.rotate(deg 68.57)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 45.43)
+root.spin.hips.trunk.arm_right.rotate(deg -79.43)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -16.57)
+time 0.56
+root.spin.hips.leg_left.rotate(deg 22.12)
+root.spin.hips.leg_left.scalex(0.922)
+root.spin.hips.leg_right.rotate(deg -16.9)
+root.spin.hips.leg_right.scalex(0.939)
+root.spin.hips.leg_left.shin.rotate(deg -25.79)
+root.spin.hips.leg_left.shin.scalex(0.922)
+root.spin.hips.leg_right.shin.rotate(deg 21.59)
+root.spin.hips.leg_right.shin.scalex(0.939)
+root.spin.hips.translatey(5)
+root.spin.hips.trunk.rotate(deg 0)
+root.spin.hips.trunk.arm_left.rotate(deg 78)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 36)
+root.spin.hips.trunk.arm_right.rotate(deg -70)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -26)
+root.spin.hips.trunk.head.rotate(deg 0)
+root.spin.hips.trunk.head.face.translatex(0)
+root.spin.hips.trunk.head.face.translatey(0)
+end
+; He goes back from a blow, and he sways until he has his feet.
+animation stagger
+time 0
+root.spin.hips.leg_left.rotate(deg 8.77)
+root.spin.hips.leg_left.scalex(0.997)
+root.spin.hips.leg_right.rotate(deg -8.77)
+root.spin.hips.leg_right.scalex(0.997)
+root.spin.hips.leg_left.shin.rotate(deg 0)
+root.spin.hips.leg_left.shin.scalex(0.997)
+root.spin.hips.leg_right.shin.rotate(deg 0)
+root.spin.hips.leg_right.shin.scalex(0.997)
+root.spin.hips.translatey(1)
+root.spin.hips.trunk.rotate(deg -19.48)
+root.spin.hips.trunk.arm_left.rotate(deg 50)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 10)
+root.spin.hips.trunk.arm_right.rotate(deg -74)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -18)
+root.spin.hips.trunk.head.rotate(deg 13.58)
+root.spin.hips.trunk.head.face.translatex(0)
+root.spin.hips.trunk.head.face.translatey(0)
+time 0.0333
+root.spin.hips.leg_left.shin.rotate(deg 0)
+root.spin.hips.leg_right.shin.rotate(deg 0)
+root.spin.hips.trunk.arm_left.rotate(deg 42.65)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 10.92)
+root.spin.hips.trunk.arm_right.rotate(deg -63.12)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -19.02)
+root.spin.hips.trunk.head.rotate(deg 12.26)
+time 0.0667
+root.spin.hips.leg_left.rotate(deg 9.26)
+root.spin.hips.leg_left.scalex(0.995)
+root.spin.hips.leg_right.rotate(deg -9.26)
+root.spin.hips.leg_right.scalex(0.995)
+root.spin.hips.leg_left.shin.rotate(deg -0.91)
+root.spin.hips.leg_left.shin.scalex(0.995)
+root.spin.hips.leg_right.shin.rotate(deg 0.91)
+root.spin.hips.leg_right.shin.scalex(0.995)
+root.spin.hips.trunk.arm_left.rotate(deg 32.9)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 14.93)
+root.spin.hips.trunk.arm_right.rotate(deg -48.69)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -24.65)
+root.spin.hips.trunk.head.rotate(deg 9.41)
+time 0.1
+root.spin.hips.leg_left.rotate(deg 12.51)
+root.spin.hips.leg_right.rotate(deg -12.51)
+root.spin.hips.leg_left.shin.rotate(deg -7.4)
+root.spin.hips.leg_right.shin.rotate(deg 7.4)
+root.spin.hips.trunk.rotate(deg -3.54)
+time 0.1333
+root.spin.hips.leg_left.rotate(deg 14.67)
+root.spin.hips.leg_right.rotate(deg -14.67)
+root.spin.hips.leg_left.shin.rotate(deg -11.71)
+root.spin.hips.leg_right.shin.rotate(deg 11.71)
+root.spin.hips.trunk.rotate(deg 0.26)
+root.spin.hips.trunk.arm_left.rotate(deg 11.51)
+root.spin.hips.trunk.arm_right.rotate(deg -17.04)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -41.43)
+time 0.1667
+root.spin.hips.trunk.rotate(deg 2.67)
+root.spin.hips.trunk.arm_left.rotate(deg 2.01)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 32.04)
+root.spin.hips.trunk.arm_right.rotate(deg -2.97)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -49.23)
+root.spin.hips.trunk.head.rotate(deg -2.16)
+time 0.2
+root.spin.hips.leg_left.rotate(deg 17.8)
+root.spin.hips.leg_right.rotate(deg -17.8)
+root.spin.hips.leg_left.shin.rotate(deg -18.05)
+root.spin.hips.leg_right.shin.rotate(deg 18.05)
+root.spin.hips.trunk.rotate(deg 3.78)
+root.spin.hips.trunk.arm_left.rotate(deg -5.76)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 36.15)
+root.spin.hips.trunk.arm_right.rotate(deg 8.52)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -55.13)
+root.spin.hips.trunk.head.rotate(deg -4.88)
+time 0.2333
+root.spin.hips.trunk.rotate(deg 3.9)
+root.spin.hips.trunk.arm_left.rotate(deg -11.42)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 38.56)
+root.spin.hips.trunk.arm_right.rotate(deg 16.9)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -58.51)
+root.spin.hips.trunk.head.rotate(deg -6.32)
+time 0.2667
+root.spin.hips.leg_left.rotate(deg 20.01)
+root.spin.hips.leg_right.rotate(deg -20.01)
+root.spin.hips.leg_left.shin.rotate(deg -22.74)
+root.spin.hips.leg_right.shin.rotate(deg 22.74)
+root.spin.hips.translatey(6.95)
+root.spin.hips.trunk.arm_left.rotate(deg -14.89)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 39.12)
+root.spin.hips.trunk.arm_right.rotate(deg 22.04)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -59.19)
+root.spin.hips.trunk.head.rotate(deg -6.42)
+time 0.3
+root.spin.hips.trunk.arm_left.rotate(deg -16.3)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 37.94)
+root.spin.hips.trunk.arm_right.rotate(deg 24.12)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -57.3)
+root.spin.hips.trunk.head.rotate(deg -5.39)
+time 0.3333
+root.spin.hips.leg_left.scalex(0.92)
+root.spin.hips.leg_right.scalex(0.92)
+root.spin.hips.leg_left.shin.scalex(0.92)
+root.spin.hips.leg_right.shin.scalex(0.92)
+root.spin.hips.trunk.arm_left.rotate(deg -15.94)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 35.25)
+root.spin.hips.trunk.arm_right.rotate(deg 23.59)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -53.21)
+time 0.3667
+root.spin.hips.leg_left.rotate(deg 22.03)
+root.spin.hips.leg_right.rotate(deg -22.03)
+root.spin.hips.leg_left.shin.rotate(deg -27.61)
+root.spin.hips.leg_right.shin.rotate(deg 27.61)
+root.spin.hips.trunk.rotate(deg 2.22)
+root.spin.hips.trunk.arm_left.rotate(deg -14.19)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 31.44)
+root.spin.hips.trunk.arm_right.rotate(deg 21.01)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -47.45)
+time 0.4
+root.spin.hips.translatey(8.61)
+root.spin.hips.trunk.arm_right.rotate(deg 17.03)
+root.spin.hips.trunk.head.rotate(deg 0.36)
+time 0.4333
+root.spin.hips.leg_left.shin.rotate(deg -29.57)
+root.spin.hips.leg_right.shin.rotate(deg 29.57)
+root.spin.hips.trunk.head.rotate(deg 1.73)
+time 0.4667
+root.spin.hips.trunk.arm_right.fore.rotate(deg -26.25)
+root.spin.hips.trunk.head.rotate(deg 2.4)
+time 0.5
+root.spin.hips.leg_left.rotate(deg 22.45)
+root.spin.hips.leg_right.rotate(deg -22.45)
+root.spin.hips.leg_left.shin.rotate(deg -30.52)
+root.spin.hips.leg_right.shin.rotate(deg 30.52)
+root.spin.hips.translatey(9)
+root.spin.hips.trunk.rotate(deg 2.63)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 12.89)
+root.spin.hips.trunk.arm_right.rotate(deg 2.85)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -19.66)
+root.spin.hips.trunk.head.rotate(deg 2.35)
+time 0.5333
+root.spin.hips.leg_left.scalex(0.901)
+root.spin.hips.leg_right.scalex(0.901)
+root.spin.hips.leg_left.shin.scalex(0.901)
+root.spin.hips.leg_right.shin.scalex(0.901)
+root.spin.hips.trunk.arm_left.rotate(deg 0.71)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 9.07)
+root.spin.hips.trunk.arm_right.rotate(deg -1.06)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -13.95)
+time 0.5667
+root.spin.hips.leg_left.shin.rotate(deg -30.49)
+root.spin.hips.leg_right.shin.rotate(deg 30.49)
+root.spin.hips.trunk.rotate(deg 1.4)
+root.spin.hips.trunk.arm_left.rotate(deg 2.75)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 5.99)
+root.spin.hips.trunk.arm_right.rotate(deg -4.07)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -9.32)
+time 0.6
+root.spin.hips.translatey(8.61)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 3.68)
+root.spin.hips.trunk.arm_right.rotate(deg -6.11)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -5.86)
+time 0.6333
+root.spin.hips.leg_left.rotate(deg 20.34)
+root.spin.hips.leg_right.rotate(deg -20.34)
+root.spin.hips.leg_left.shin.rotate(deg -29.46)
+root.spin.hips.leg_right.shin.rotate(deg 29.46)
+root.spin.hips.trunk.arm_left.rotate(deg 4.85)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 2.12)
+root.spin.hips.trunk.arm_right.rotate(deg -7.17)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -3.51)
+root.spin.hips.trunk.head.rotate(deg -0.77)
+time 0.6667
+root.spin.hips.trunk.rotate(deg -1.76)
+root.spin.hips.trunk.arm_right.rotate(deg -7.37)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -2.17)
+root.spin.hips.trunk.head.rotate(deg -1.1)
+time 0.7
+root.spin.hips.leg_left.shin.rotate(deg -27.47)
+root.spin.hips.leg_right.shin.rotate(deg 27.47)
+root.spin.hips.trunk.arm_left.rotate(deg 4.63)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 0.93)
+root.spin.hips.trunk.arm_right.rotate(deg -6.85)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -1.67)
+time 0.7333
+root.spin.hips.leg_left.scalex(0.921)
+root.spin.hips.leg_right.scalex(0.921)
+root.spin.hips.leg_left.shin.scalex(0.921)
+root.spin.hips.leg_right.shin.scalex(0.921)
+root.spin.hips.translatey(6.95)
+root.spin.hips.trunk.rotate(deg -2.67)
+time 0.7667
+root.spin.hips.leg_left.rotate(deg 15.92)
+root.spin.hips.leg_right.rotate(deg -15.92)
+root.spin.hips.leg_left.shin.rotate(deg -24.51)
+root.spin.hips.leg_right.shin.rotate(deg 24.51)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -2.33)
+time 0.8
+root.spin.hips.trunk.rotate(deg -1.9)
+time 0.8333
+root.spin.hips.leg_left.shin.rotate(deg -20.55)
+root.spin.hips.leg_right.shin.rotate(deg 20.55)
+root.spin.hips.trunk.head.rotate(deg 0.57)
+time 0.9
+root.spin.hips.leg_left.rotate(deg 9.35)
+root.spin.hips.leg_right.rotate(deg -9.35)
+root.spin.hips.leg_left.shin.rotate(deg -15.42)
+root.spin.hips.leg_right.shin.rotate(deg 15.42)
+root.spin.hips.trunk.rotate(deg 0.24)
+root.spin.hips.trunk.arm_left.rotate(deg -0.57)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 3.38)
+root.spin.hips.trunk.arm_right.rotate(deg 0.85)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -5.16)
+time 0.9667
+root.spin.hips.leg_left.rotate(deg 4.89)
+root.spin.hips.leg_right.rotate(deg -4.89)
+root.spin.hips.leg_left.shin.rotate(deg -8.45)
+root.spin.hips.leg_right.shin.rotate(deg 8.45)
+time 1
+root.spin.hips.leg_left.rotate(deg 1.87)
+root.spin.hips.leg_left.scalex(0.992)
+root.spin.hips.leg_right.rotate(deg -1.87)
+root.spin.hips.leg_right.scalex(0.992)
+root.spin.hips.leg_left.shin.rotate(deg -3.34)
+root.spin.hips.leg_left.shin.scalex(0.992)
+root.spin.hips.leg_right.shin.rotate(deg 3.34)
+root.spin.hips.leg_right.shin.scalex(0.992)
+root.spin.hips.translatey(1)
+root.spin.hips.trunk.rotate(deg 0.59)
+root.spin.hips.trunk.arm_left.rotate(deg -1.52)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 3.52)
+root.spin.hips.trunk.arm_right.rotate(deg 2.25)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -5.32)
+root.spin.hips.trunk.head.rotate(deg -0.24)
+root.spin.hips.trunk.head.face.translatex(0)
+root.spin.hips.trunk.head.face.translatey(0)
+end
+; The way up and down of a jump of 46 pixels.
+animation hop layered true
+time 0
+root.translatey(0)
+time 0.2
+root.translatey(0)
+time 0.2333
+root.translatey(-5.14)
+time 0.3
+root.translatey(-23.77)
+time 0.3333
+root.translatey(-31.64)
+time 0.3667
+root.translatey(-38.05)
+time 0.4
+root.translatey(-42.69)
+time 0.4333
+root.translatey(-45.37)
+time 0.4667
+root.translatey(-45.94)
+time 0.5
+root.translatey(-44.39)
+time 0.5333
+root.translatey(-40.79)
+time 0.5667
+root.translatey(-35.3)
+time 0.6
+root.translatey(-28.18)
+time 0.6333
+root.translatey(-19.75)
+time 0.7
+root.translatey(-0.59)
+time 0.7333
+root.translatey(0)
+time 0.9
+root.translatey(0)
+end
+; A blow pushes him 46 pixels to the left.
+animation pushed layered true
+time 0
+root.translatex(0)
+root.translatey(0)
+time 0.0325
+root.translatex(-10.78)
+root.translatey(-8.42)
+time 0.065
+root.translatex(-20.12)
+root.translatey(-15.56)
+time 0.0975
+root.translatex(-28.03)
+root.translatey(-20.33)
+time 0.13
+root.translatex(-34.5)
+root.translatey(-22)
+time 0.1625
+root.translatex(-39.53)
+root.translatey(-20.33)
+time 0.195
+root.translatex(-43.12)
+root.translatey(-15.56)
+time 0.2275
+root.translatex(-45.28)
+root.translatey(-8.42)
+time 0.26
+root.translatex(-46)
+root.translatey(0)
+end
+; A heavy blow throws him 100 pixels to the left, and he turns over one time.
+animation thrown layered true
+time 0
+root.translatex(0)
+root.translatey(0)
+root.spin.rotate(deg 0)
+time 0.0329
+root.spin.rotate(deg -3.59)
+time 0.0659
+root.translatey(-16.62)
+root.spin.rotate(deg -13.78)
+time 0.0988
+root.translatex(-25.27)
+root.translatey(-24.22)
+root.spin.rotate(deg -29.68)
+time 0.1318
+root.translatey(-30.99)
+root.spin.rotate(deg -50.41)
+time 0.1647
+root.translatex(-40.69)
+root.translatey(-36.71)
+root.spin.rotate(deg -75.11)
+time 0.1976
+root.translatey(-41.18)
+root.spin.rotate(deg -102.88)
+time 0.2306
+root.translatex(-54.88)
+root.translatey(-44.24)
+root.spin.rotate(deg -132.85)
+time 0.2635
+root.translatey(-45.8)
+time 0.2965
+root.translatex(-67.72)
+root.translatey(-45.8)
+time 0.3294
+root.translatey(-44.24)
+root.spin.rotate(deg -227.15)
+time 0.3624
+root.translatex(-79.03)
+root.translatey(-41.18)
+root.spin.rotate(deg -257.12)
+time 0.3953
+root.translatey(-36.71)
+root.spin.rotate(deg -284.89)
+time 0.4282
+root.translatex(-88.59)
+root.translatey(-30.99)
+root.spin.rotate(deg -309.59)
+time 0.4612
+root.translatey(-24.22)
+root.spin.rotate(deg -330.32)
+time 0.4941
+root.translatex(-95.96)
+root.translatey(-16.62)
+root.spin.rotate(deg -346.22)
+time 0.5271
+root.translatex(-98.57)
+root.spin.rotate(deg -356.41)
+time 0.56
+root.translatex(-100)
+root.translatey(0)
+root.spin.rotate(deg -360)
+end
+; He rolls 110 pixels to the right.
+animation rolled layered true
+time 0
+root.translatex(0)
+root.translatey(0)
+root.spin.rotate(deg 0)
+time 0.0333
+root.translatex(0.72)
+root.translatey(9.27)
+root.spin.rotate(deg 2.37)
+time 0.0667
+root.translatex(2.8)
+root.translatey(13.03)
+root.spin.rotate(deg 9.17)
+time 0.1
+root.translatex(6.09)
+root.translatey(15.81)
+root.spin.rotate(deg 19.94)
+time 0.1333
+root.translatex(10.45)
+root.translatey(18.01)
+root.spin.rotate(deg 34.21)
+time 0.1667
+root.translatex(15.74)
+root.spin.rotate(deg 51.51)
+time 0.2
+root.translatey(21.22)
+root.spin.rotate(deg 71.37)
+time 0.2333
+root.translatex(28.52)
+root.spin.rotate(deg 93.33)
+time 0.2667
+root.translatey(23.16)
+root.spin.rotate(deg 116.93)
+time 0.3
+root.translatex(43.29)
+root.spin.rotate(deg 141.69)
+time 0.3333
+root.translatey(23.97)
+time 0.4
+root.translatey(23.7)
+root.spin.rotate(deg 218.31)
+time 0.4333
+root.translatex(74.27)
+root.spin.rotate(deg 243.07)
+time 0.4667
+root.translatey(22.33)
+root.spin.rotate(deg 266.67)
+time 0.5
+root.translatex(88.19)
+root.spin.rotate(deg 288.63)
+time 0.5333
+root.translatex(94.26)
+root.spin.rotate(deg 308.49)
+time 0.5667
+root.translatex(99.55)
+root.translatey(18.01)
+root.spin.rotate(deg 325.79)
+time 0.6
+root.translatex(103.91)
+root.spin.rotate(deg 340.06)
+time 0.6333
+root.translatex(107.2)
+root.translatey(13.03)
+root.spin.rotate(deg 350.83)
+time 0.6667
+root.translatex(109.28)
+root.translatey(9.27)
+root.spin.rotate(deg 357.63)
+time 0.7
+root.translatex(110)
+root.translatey(0)
+root.spin.rotate(deg 360)
+end
+; He goes 120 pixels to the right, faster than the eye.
+animation dashed layered true
+time 0
+root.translatex(0)
+root.translatey(0)
+time 0.0314
+root.translatex(11.86)
+time 0.0629
+root.translatex(32.88)
+root.translatey(-4.69)
+time 0.0943
+root.translatey(-5.85)
+time 0.1257
+root.translatex(80.43)
+root.translatey(-5.85)
+time 0.1571
+root.translatex(100.56)
+root.translatey(-4.69)
+time 0.1886
+root.translatex(114.65)
+time 0.22
+root.translatex(120)
+root.translatey(0)
+end
+; The way of one turn of `walk`: 56 pixels to the right.
+animation walked layered true
+time 0
+root.translatex(0)
+time 0.9
+root.translatex(56)
+end
+; He floats over the ground.
+animation floats layered true
+time 0
+root.translatey(-12)
+time 0.2667
+root.translatey(-14.23)
+time 0.5
+root.translatey(-15)
+time 0.7333
+root.translatey(-14.23)
+time 1.2
+root.translatey(-10.24)
+time 1.4333
+root.translatey(-9.07)
+time 1.7
+root.translatey(-9.57)
+time 2
+root.translatey(-12)
+end
+; He goes round a place, as in a wind.
+animation circles layered true
+time 0
+root.translatex(0)
+root.translatey(-21)
+root.spin.rotate(deg 0)
+time 0.1333
+root.translatey(-21.54)
+time 0.2
+root.translatex(17)
+root.spin.rotate(deg 4.5)
+time 0.2667
+root.translatey(-23.11)
+time 0.3333
+root.translatex(26.05)
+root.spin.rotate(deg 6.89)
+time 0.4
+root.translatex(29.44)
+time 0.4333
+root.translatey(-26.2)
+time 0.4667
+root.translatex(31.95)
+root.spin.rotate(deg 8.46)
+time 0.5333
+root.translatex(33.48)
+time 0.6
+root.translatex(34)
+root.spin.rotate(deg 9)
+time 0.6667
+root.translatex(33.48)
+time 0.7333
+root.translatex(31.95)
+root.spin.rotate(deg 8.46)
+time 0.8
+root.translatex(29.44)
+time 0.8667
+root.translatex(26.05)
+root.spin.rotate(deg 6.89)
+time 0.9
+root.translatey(-36.36)
+time 0.9333
+root.translatex(21.85)
+time 1.0333
+root.translatex(14.37)
+root.spin.rotate(deg 3.8)
+time 1.0667
+root.translatey(-38.46)
+time 1.2
+root.translatey(-39)
+time 1.3333
+root.translatex(-11.63)
+root.translatey(-38.46)
+time 1.4667
+root.translatex(-21.85)
+root.translatey(-36.89)
+root.spin.rotate(deg -5.79)
+time 1.5333
+root.translatex(-26.05)
+time 1.6
+root.translatex(-29.44)
+root.spin.rotate(deg -7.79)
+time 1.6333
+root.translatey(-33.8)
+time 1.6667
+root.translatex(-31.95)
+time 1.7333
+root.translatex(-33.48)
+root.spin.rotate(deg -8.86)
+time 1.8
+root.translatex(-34)
+time 1.8667
+root.translatex(-33.48)
+root.spin.rotate(deg -8.86)
+time 1.9333
+root.translatex(-31.95)
+time 2.0333
+root.translatex(-27.85)
+root.spin.rotate(deg -7.37)
+time 2.1
+root.translatex(-24.04)
+root.translatey(-23.64)
+time 2.2
+root.translatex(-17)
+root.spin.rotate(deg -4.5)
+time 2.2667
+root.translatey(-21.54)
+time 2.4
+root.translatex(0)
+root.translatey(-21)
+root.spin.rotate(deg 0)
+end
+; His right arm waves.
+animation wave layered true
+time 0
+root.spin.hips.trunk.arm_right.rotate(deg -74)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -72)
+time 0.0333
+root.spin.hips.trunk.arm_right.fore.rotate(deg -80.13)
+time 0.0667
+root.spin.hips.trunk.arm_right.fore.rotate(deg -86.86)
+time 0.1
+root.spin.hips.trunk.arm_right.fore.rotate(deg -91.02)
+time 0.1333
+root.spin.hips.trunk.arm_right.fore.rotate(deg -91.89)
+time 0.1667
+root.spin.hips.trunk.arm_right.fore.rotate(deg -89.32)
+time 0.2
+root.spin.hips.trunk.arm_right.fore.rotate(deg -83.76)
+time 0.3
+root.spin.hips.trunk.arm_right.fore.rotate(deg -60.24)
+time 0.3333
+root.spin.hips.trunk.arm_right.fore.rotate(deg -54.68)
+time 0.3667
+root.spin.hips.trunk.arm_right.fore.rotate(deg -52.11)
+time 0.4
+root.spin.hips.trunk.arm_right.fore.rotate(deg -52.98)
+time 0.4333
+root.spin.hips.trunk.arm_right.fore.rotate(deg -57.14)
+time 0.4667
+root.spin.hips.trunk.arm_right.fore.rotate(deg -63.87)
+time 0.5
+root.spin.hips.trunk.arm_right.rotate(deg -74)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -72)
+end
+; His right arm points to the right.
+animation point layered true
+time 0
+root.spin.hips.trunk.arm_right.rotate(deg -66)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -10)
+time 0.3
+root.spin.hips.trunk.arm_right.rotate(deg -66.95)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -9.05)
+time 0.7333
+root.spin.hips.trunk.arm_right.rotate(deg -65.01)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -10.99)
+time 1
+root.spin.hips.trunk.arm_right.rotate(deg -66)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -10)
+end
+; His hands are up.
+animation hands_up layered true
+time 0
+root.spin.hips.trunk.arm_left.rotate(deg 34)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 116)
+root.spin.hips.trunk.arm_right.rotate(deg -34)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -116)
+time 0.1667
+root.spin.hips.trunk.arm_right.rotate(deg -35.73)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -114.27)
+time 0.2333
+root.spin.hips.trunk.arm_left.rotate(deg 35.99)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 114.01)
+time 0.3
+root.spin.hips.trunk.arm_right.rotate(deg -35.9)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -114.1)
+time 0.3667
+root.spin.hips.trunk.arm_left.rotate(deg 35.49)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 114.51)
+time 0.6
+root.spin.hips.trunk.arm_left.rotate(deg 32.82)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 117.18)
+time 0.6333
+root.spin.hips.trunk.arm_right.rotate(deg -32.51)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -117.49)
+time 0.7333
+root.spin.hips.trunk.arm_left.rotate(deg 32.01)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 117.99)
+root.spin.hips.trunk.arm_right.rotate(deg -32.01)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -117.99)
+time 0.8667
+root.spin.hips.trunk.arm_left.rotate(deg 32.51)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 117.49)
+root.spin.hips.trunk.arm_right.rotate(deg -32.51)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -117.49)
+time 1
+root.spin.hips.trunk.arm_left.rotate(deg 34)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 116)
+root.spin.hips.trunk.arm_right.rotate(deg -34)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -116)
+end
+; His arms go about over his head.
+animation flail layered true
+time 0
+root.spin.hips.trunk.arm_left.rotate(deg 86)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 68)
+root.spin.hips.trunk.arm_right.rotate(deg -86)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -68)
+time 0.0333
+root.spin.hips.trunk.arm_left.rotate(deg 94)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 71)
+root.spin.hips.trunk.arm_right.rotate(deg -78)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -65)
+time 0.0667
+root.spin.hips.trunk.arm_left.rotate(deg 99.86)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 73.2)
+root.spin.hips.trunk.arm_right.rotate(deg -72.14)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -62.8)
+time 0.1
+root.spin.hips.trunk.arm_left.rotate(deg 102)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 74)
+root.spin.hips.trunk.arm_right.rotate(deg -70)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -62)
+time 0.1333
+root.spin.hips.trunk.arm_left.rotate(deg 99.86)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 73.2)
+root.spin.hips.trunk.arm_right.rotate(deg -72.14)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -62.8)
+time 0.1667
+root.spin.hips.trunk.arm_left.rotate(deg 94)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 71)
+root.spin.hips.trunk.arm_right.rotate(deg -78)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -65)
+time 0.2333
+root.spin.hips.trunk.arm_left.rotate(deg 78)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 65)
+root.spin.hips.trunk.arm_right.rotate(deg -94)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -71)
+time 0.2667
+root.spin.hips.trunk.arm_left.rotate(deg 72.14)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 62.8)
+root.spin.hips.trunk.arm_right.rotate(deg -99.86)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -73.2)
+time 0.3
+root.spin.hips.trunk.arm_left.rotate(deg 70)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 62)
+root.spin.hips.trunk.arm_right.rotate(deg -102)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -74)
+time 0.3333
+root.spin.hips.trunk.arm_left.rotate(deg 72.14)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 62.8)
+root.spin.hips.trunk.arm_right.rotate(deg -99.86)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -73.2)
+time 0.3667
+root.spin.hips.trunk.arm_left.rotate(deg 78)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 65)
+root.spin.hips.trunk.arm_right.rotate(deg -94)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -71)
+time 0.4
+root.spin.hips.trunk.arm_left.rotate(deg 86)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 68)
+root.spin.hips.trunk.arm_right.rotate(deg -86)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -68)
+end
+; He shows how strong his arms are.
+animation flex layered true
+time 0
+root.spin.hips.trunk.arm_left.rotate(deg 64)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 108)
+root.spin.hips.trunk.arm_right.rotate(deg -64)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -108)
+time 0.1333
+root.spin.hips.trunk.arm_left.rotate(deg 67.72)
+root.spin.hips.trunk.arm_right.rotate(deg -67.72)
+time 0.2333
+root.spin.hips.trunk.arm_left.rotate(deg 68.97)
+root.spin.hips.trunk.arm_right.rotate(deg -68.97)
+time 0.3
+root.spin.hips.trunk.arm_left.rotate(deg 68.76)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 108.95)
+root.spin.hips.trunk.arm_right.rotate(deg -68.76)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -108.95)
+time 0.3667
+root.spin.hips.trunk.arm_left.rotate(deg 67.72)
+root.spin.hips.trunk.arm_right.rotate(deg -67.72)
+time 0.6
+root.spin.hips.trunk.arm_left.rotate(deg 61.06)
+root.spin.hips.trunk.arm_right.rotate(deg -61.06)
+time 0.6667
+root.spin.hips.trunk.arm_left.rotate(deg 59.67)
+root.spin.hips.trunk.arm_right.rotate(deg -59.67)
+time 0.7333
+root.spin.hips.trunk.arm_left.rotate(deg 59.03)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 107.01)
+root.spin.hips.trunk.arm_right.rotate(deg -59.03)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -107.01)
+time 0.8
+root.spin.hips.trunk.arm_left.rotate(deg 59.24)
+root.spin.hips.trunk.arm_right.rotate(deg -59.24)
+time 0.8667
+root.spin.hips.trunk.arm_left.rotate(deg 60.28)
+root.spin.hips.trunk.arm_right.rotate(deg -60.28)
+time 1
+root.spin.hips.trunk.arm_left.rotate(deg 64)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 108)
+root.spin.hips.trunk.arm_right.rotate(deg -64)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -108)
+end
+; He claps.
+animation clap layered true
+time 0
+root.spin.hips.trunk.arm_left.rotate(deg 28)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -80)
+root.spin.hips.trunk.arm_right.rotate(deg -28)
+root.spin.hips.trunk.arm_right.fore.rotate(deg 80)
+time 0.0333
+root.spin.hips.trunk.arm_left.rotate(deg 26.66)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -83.08)
+root.spin.hips.trunk.arm_right.rotate(deg -26.66)
+root.spin.hips.trunk.arm_right.fore.rotate(deg 83.08)
+time 0.0667
+root.spin.hips.trunk.arm_left.rotate(deg 23)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -91.5)
+root.spin.hips.trunk.arm_right.rotate(deg -23)
+root.spin.hips.trunk.arm_right.fore.rotate(deg 91.5)
+time 0.1333
+root.spin.hips.trunk.arm_left.rotate(deg 13)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -114.5)
+root.spin.hips.trunk.arm_right.rotate(deg -13)
+root.spin.hips.trunk.arm_right.fore.rotate(deg 114.5)
+time 0.1667
+root.spin.hips.trunk.arm_left.rotate(deg 9.34)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -122.92)
+root.spin.hips.trunk.arm_right.rotate(deg -9.34)
+root.spin.hips.trunk.arm_right.fore.rotate(deg 122.92)
+time 0.2
+root.spin.hips.trunk.arm_left.rotate(deg 8)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -126)
+root.spin.hips.trunk.arm_right.rotate(deg -8)
+root.spin.hips.trunk.arm_right.fore.rotate(deg 126)
+time 0.2333
+root.spin.hips.trunk.arm_left.rotate(deg 9.34)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -122.92)
+root.spin.hips.trunk.arm_right.rotate(deg -9.34)
+root.spin.hips.trunk.arm_right.fore.rotate(deg 122.92)
+time 0.2667
+root.spin.hips.trunk.arm_left.rotate(deg 13)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -114.5)
+root.spin.hips.trunk.arm_right.rotate(deg -13)
+root.spin.hips.trunk.arm_right.fore.rotate(deg 114.5)
+time 0.3333
+root.spin.hips.trunk.arm_left.rotate(deg 23)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -91.5)
+root.spin.hips.trunk.arm_right.rotate(deg -23)
+root.spin.hips.trunk.arm_right.fore.rotate(deg 91.5)
+time 0.3667
+root.spin.hips.trunk.arm_left.rotate(deg 26.66)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -83.08)
+root.spin.hips.trunk.arm_right.rotate(deg -26.66)
+root.spin.hips.trunk.arm_right.fore.rotate(deg 83.08)
+time 0.4
+root.spin.hips.trunk.arm_left.rotate(deg 28)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -80)
+root.spin.hips.trunk.arm_right.rotate(deg -28)
+root.spin.hips.trunk.arm_right.fore.rotate(deg 80)
+end
+; His hands are on his head.
+animation hold_head layered true
+time 0
+root.spin.hips.trunk.arm_left.rotate(deg 88)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 106)
+root.spin.hips.trunk.arm_right.rotate(deg -88)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -106)
+time 1
+root.spin.hips.trunk.arm_left.rotate(deg 88)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 106)
+root.spin.hips.trunk.arm_right.rotate(deg -88)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -106)
+end
+; His hands are on his chest.
+animation hold_chest layered true
+time 0
+root.spin.hips.trunk.arm_left.rotate(deg 20)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -129)
+root.spin.hips.trunk.arm_right.rotate(deg -14)
+root.spin.hips.trunk.arm_right.fore.rotate(deg 100)
+time 1
+root.spin.hips.trunk.arm_left.rotate(deg 20)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -129)
+root.spin.hips.trunk.arm_right.rotate(deg -14)
+root.spin.hips.trunk.arm_right.fore.rotate(deg 100)
+end
+; His hands are on his hips.
+animation on_hips layered true
+time 0
+root.spin.hips.trunk.arm_left.rotate(deg 20)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -74)
+root.spin.hips.trunk.arm_right.rotate(deg -20)
+root.spin.hips.trunk.arm_right.fore.rotate(deg 74)
+time 1
+root.spin.hips.trunk.arm_left.rotate(deg 20)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -74)
+root.spin.hips.trunk.arm_right.rotate(deg -20)
+root.spin.hips.trunk.arm_right.fore.rotate(deg 74)
+end
+; Additive: his chest goes up and down.
+animation breathe layered true
+time 0
+root.spin.hips.translatey(0)
+root.spin.hips.trunk.arm_left.rotate(deg 0)
+root.spin.hips.trunk.arm_right.rotate(deg 0)
+time 0.2667
+root.spin.hips.trunk.arm_left.rotate(deg 1.49)
+root.spin.hips.trunk.arm_right.rotate(deg -1.49)
+time 0.5
+root.spin.hips.translatey(1)
+root.spin.hips.trunk.arm_left.rotate(deg 2)
+root.spin.hips.trunk.arm_right.rotate(deg -2)
+time 0.7333
+root.spin.hips.trunk.arm_left.rotate(deg 1.49)
+root.spin.hips.trunk.arm_right.rotate(deg -1.49)
+time 1.2
+root.spin.hips.trunk.arm_left.rotate(deg -1.18)
+root.spin.hips.trunk.arm_right.rotate(deg 1.18)
+time 1.4333
+root.spin.hips.translatey(-0.98)
+root.spin.hips.trunk.arm_left.rotate(deg -1.96)
+root.spin.hips.trunk.arm_right.rotate(deg 1.96)
+time 1.7
+root.spin.hips.trunk.arm_left.rotate(deg -1.62)
+root.spin.hips.trunk.arm_right.rotate(deg 1.62)
+time 2
+root.spin.hips.translatey(0)
+root.spin.hips.trunk.arm_left.rotate(deg 0)
+root.spin.hips.trunk.arm_right.rotate(deg 0)
+end
+; Additive: he sways from side to side.
+animation sway layered true
+time 0
+root.spin.hips.trunk.rotate(deg 0)
+root.spin.hips.trunk.head.rotate(deg -3.22)
+time 0.2333
+root.spin.hips.trunk.rotate(deg 5.55)
+time 0.3667
+root.spin.hips.trunk.head.rotate(deg 3.37)
+time 0.4
+root.spin.hips.trunk.rotate(deg 7)
+time 0.5
+root.spin.hips.trunk.rotate(deg 6.47)
+time 0.5667
+root.spin.hips.trunk.head.rotate(deg 4.99)
+time 0.6
+root.spin.hips.trunk.rotate(deg 4.95)
+time 0.6667
+root.spin.hips.trunk.head.rotate(deg 4.7)
+time 0.7667
+root.spin.hips.trunk.head.rotate(deg 3.69)
+time 0.9667
+root.spin.hips.trunk.rotate(deg -4.26)
+time 1.1333
+root.spin.hips.trunk.rotate(deg -6.76)
+root.spin.hips.trunk.head.rotate(deg -2.86)
+time 1.2333
+root.spin.hips.trunk.rotate(deg -6.94)
+time 1.2667
+root.spin.hips.trunk.head.rotate(deg -4.53)
+time 1.3333
+root.spin.hips.trunk.rotate(deg -6.06)
+time 1.4333
+root.spin.hips.trunk.rotate(deg -4.26)
+root.spin.hips.trunk.head.rotate(deg -4.88)
+time 1.6
+root.spin.hips.trunk.rotate(deg 0)
+root.spin.hips.trunk.head.rotate(deg -3.22)
+end
+; Additive: his head says yes.
+animation nod layered true
+time 0
+root.spin.hips.trunk.head.face.translatex(0)
+root.spin.hips.trunk.head.rotate(deg 0)
+time 0.0667
+root.spin.hips.trunk.head.rotate(deg 1.93)
+time 0.1333
+root.spin.hips.trunk.head.rotate(deg 2.95)
+time 0.2
+root.spin.hips.trunk.head.rotate(deg 2.6)
+time 0.3
+root.spin.hips.trunk.head.face.translatex(-3.2)
+time 0.3667
+root.spin.hips.trunk.head.rotate(deg -1.93)
+time 0.4333
+root.spin.hips.trunk.head.rotate(deg -2.95)
+time 0.5
+root.spin.hips.trunk.head.rotate(deg -2.6)
+time 0.6
+root.spin.hips.trunk.head.face.translatex(0)
+root.spin.hips.trunk.head.rotate(deg 0)
+end
+; Additive: he shakes with cold, with fear or with a shock.
+animation shake layered true
+time 0
+root.spin.translatex(0)
+root.spin.hips.trunk.rotate(deg 0)
+time 0.04
+root.spin.translatex(1.6)
+root.spin.hips.trunk.rotate(deg -1.5)
+time 0.08
+root.spin.translatex(-1.6)
+root.spin.hips.trunk.rotate(deg 1.5)
+time 0.12
+root.spin.translatex(1.6)
+root.spin.hips.trunk.rotate(deg -1.5)
+time 0.16
+root.spin.translatex(-1.6)
+root.spin.hips.trunk.rotate(deg 1.5)
+time 0.2
+root.spin.translatex(0)
+root.spin.hips.trunk.rotate(deg 0)
+end
+; The face alone.
+animation face_happy layered true
+time 0
+root.spin.hips.trunk.head.face.eyes.attachment(open)
+root.spin.hips.trunk.head.face.mouth.attachment(smile)
+end
+; The face alone.
+animation face_angry layered true
+time 0
+root.spin.hips.trunk.head.face.eyes.attachment(angry)
+root.spin.hips.trunk.head.face.mouth.attachment(flat)
+end
+; The face alone.
+animation face_scared layered true
+time 0
+root.spin.hips.trunk.head.face.eyes.attachment(wide)
+root.spin.hips.trunk.head.face.mouth.attachment(open)
+end
+; The face alone.
+animation face_dizzy layered true
+time 0
+root.spin.hips.trunk.head.face.eyes.attachment(dizzy)
+root.spin.hips.trunk.head.face.mouth.attachment(open)
+end
+; The face alone.
+animation face_pain layered true
+time 0
+root.spin.hips.trunk.head.face.eyes.attachment(pain)
+root.spin.hips.trunk.head.face.mouth.attachment(grit)
+end
+; The face alone.
+animation face_asleep layered true
+time 0
+root.spin.hips.trunk.head.face.eyes.attachment(shut)
+root.spin.hips.trunk.head.face.mouth.attachment(flat)
+end
+; The face alone.
+animation face_glad layered true
+time 0
+root.spin.hips.trunk.head.face.eyes.attachment(shut)
+root.spin.hips.trunk.head.face.mouth.attachment(smile)
+end
+; The face alone.
+animation face_sad layered true
+time 0
+root.spin.hips.trunk.head.face.eyes.attachment(sad)
+root.spin.hips.trunk.head.face.mouth.attachment(frown)
+end
+; The color of the body alone.
+animation color_fire layered true
+time 0
+root.spin.hips.leg_left.fill.rgba(ffc088ff)
+root.spin.hips.leg_left.shin.fill.rgba(ffc088ff)
+root.spin.hips.leg_right.fill.rgba(ffc088ff)
+root.spin.hips.leg_right.shin.fill.rgba(ffc088ff)
+root.spin.hips.trunk.fill.rgba(ffc088ff)
+root.spin.hips.trunk.arm_left.fill.rgba(ffc088ff)
+root.spin.hips.trunk.arm_right.fill.rgba(ffc088ff)
+root.spin.hips.trunk.arm_left.fore.fill.rgba(ffc088ff)
+root.spin.hips.trunk.arm_right.fore.fill.rgba(ffc088ff)
+root.spin.hips.trunk.head.fill.rgba(ffc088ff)
+end
+; The color of the body alone.
+animation color_ice layered true
+time 0
+root.spin.hips.leg_left.fill.rgba(b8e0ffff)
+root.spin.hips.leg_left.shin.fill.rgba(b8e0ffff)
+root.spin.hips.leg_right.fill.rgba(b8e0ffff)
+root.spin.hips.leg_right.shin.fill.rgba(b8e0ffff)
+root.spin.hips.trunk.fill.rgba(b8e0ffff)
+root.spin.hips.trunk.arm_left.fill.rgba(b8e0ffff)
+root.spin.hips.trunk.arm_right.fill.rgba(b8e0ffff)
+root.spin.hips.trunk.arm_left.fore.fill.rgba(b8e0ffff)
+root.spin.hips.trunk.arm_right.fore.fill.rgba(b8e0ffff)
+root.spin.hips.trunk.head.fill.rgba(b8e0ffff)
+end
+; The color of the body alone.
+animation color_storm layered true
+time 0
+root.spin.hips.leg_left.fill.rgba(a8bcffff)
+root.spin.hips.leg_left.shin.fill.rgba(a8bcffff)
+root.spin.hips.leg_right.fill.rgba(a8bcffff)
+root.spin.hips.leg_right.shin.fill.rgba(a8bcffff)
+root.spin.hips.trunk.fill.rgba(a8bcffff)
+root.spin.hips.trunk.arm_left.fill.rgba(a8bcffff)
+root.spin.hips.trunk.arm_right.fill.rgba(a8bcffff)
+root.spin.hips.trunk.arm_left.fore.fill.rgba(a8bcffff)
+root.spin.hips.trunk.arm_right.fore.fill.rgba(a8bcffff)
+root.spin.hips.trunk.head.fill.rgba(a8bcffff)
+end
+; The color of the body alone.
+animation color_poison layered true
+time 0
+root.spin.hips.leg_left.fill.rgba(c0e888ff)
+root.spin.hips.leg_left.shin.fill.rgba(c0e888ff)
+root.spin.hips.leg_right.fill.rgba(c0e888ff)
+root.spin.hips.leg_right.shin.fill.rgba(c0e888ff)
+root.spin.hips.trunk.fill.rgba(c0e888ff)
+root.spin.hips.trunk.arm_left.fill.rgba(c0e888ff)
+root.spin.hips.trunk.arm_right.fill.rgba(c0e888ff)
+root.spin.hips.trunk.arm_left.fore.fill.rgba(c0e888ff)
+root.spin.hips.trunk.arm_right.fore.fill.rgba(c0e888ff)
+root.spin.hips.trunk.head.fill.rgba(c0e888ff)
+end
+; The color of the body alone.
+animation color_blood layered true
+time 0
+root.spin.hips.leg_left.fill.rgba(ffa0a0ff)
+root.spin.hips.leg_left.shin.fill.rgba(ffa0a0ff)
+root.spin.hips.leg_right.fill.rgba(ffa0a0ff)
+root.spin.hips.leg_right.shin.fill.rgba(ffa0a0ff)
+root.spin.hips.trunk.fill.rgba(ffa0a0ff)
+root.spin.hips.trunk.arm_left.fill.rgba(ffa0a0ff)
+root.spin.hips.trunk.arm_right.fill.rgba(ffa0a0ff)
+root.spin.hips.trunk.arm_left.fore.fill.rgba(ffa0a0ff)
+root.spin.hips.trunk.arm_right.fore.fill.rgba(ffa0a0ff)
+root.spin.hips.trunk.head.fill.rgba(ffa0a0ff)
+end
+; The color of the body alone.
+animation color_void layered true
+time 0
+root.spin.hips.leg_left.fill.rgba(bca4ffff)
+root.spin.hips.leg_left.shin.fill.rgba(bca4ffff)
+root.spin.hips.leg_right.fill.rgba(bca4ffff)
+root.spin.hips.leg_right.shin.fill.rgba(bca4ffff)
+root.spin.hips.trunk.fill.rgba(bca4ffff)
+root.spin.hips.trunk.arm_left.fill.rgba(bca4ffff)
+root.spin.hips.trunk.arm_right.fill.rgba(bca4ffff)
+root.spin.hips.trunk.arm_left.fore.fill.rgba(bca4ffff)
+root.spin.hips.trunk.arm_right.fore.fill.rgba(bca4ffff)
+root.spin.hips.trunk.head.fill.rgba(bca4ffff)
+end
+; The color of the body alone.
+animation color_light layered true
+time 0
+root.spin.hips.leg_left.fill.rgba(fff0a8ff)
+root.spin.hips.leg_left.shin.fill.rgba(fff0a8ff)
+root.spin.hips.leg_right.fill.rgba(fff0a8ff)
+root.spin.hips.leg_right.shin.fill.rgba(fff0a8ff)
+root.spin.hips.trunk.fill.rgba(fff0a8ff)
+root.spin.hips.trunk.arm_left.fill.rgba(fff0a8ff)
+root.spin.hips.trunk.arm_right.fill.rgba(fff0a8ff)
+root.spin.hips.trunk.arm_left.fore.fill.rgba(fff0a8ff)
+root.spin.hips.trunk.arm_right.fore.fill.rgba(fff0a8ff)
+root.spin.hips.trunk.head.fill.rgba(fff0a8ff)
+end
+; The color of the body alone.
+animation color_stone layered true
+time 0
+root.spin.hips.leg_left.fill.rgba(a8a4b0ff)
+root.spin.hips.leg_left.shin.fill.rgba(a8a4b0ff)
+root.spin.hips.leg_right.fill.rgba(a8a4b0ff)
+root.spin.hips.leg_right.shin.fill.rgba(a8a4b0ff)
+root.spin.hips.trunk.fill.rgba(a8a4b0ff)
+root.spin.hips.trunk.arm_left.fill.rgba(a8a4b0ff)
+root.spin.hips.trunk.arm_right.fill.rgba(a8a4b0ff)
+root.spin.hips.trunk.arm_left.fore.fill.rgba(a8a4b0ff)
+root.spin.hips.trunk.arm_right.fore.fill.rgba(a8a4b0ff)
+root.spin.hips.trunk.head.fill.rgba(a8a4b0ff)
+end

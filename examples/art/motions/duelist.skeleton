@@ -1,0 +1,350 @@
+; duelist_on_bones: the bones of the stick figure, by motion_rig.py
+skeleton duelist_on_bones
+x -150
+y -190
+size 300 210
+fps 30
+images .
+bone root
+bone root.spin y -62
+slot root.spin.picture attachment duelist
+skin default
+attachment root.spin.picture.duelist region y -8 width 262 height 140
+end
+animation hop layered true
+time 0
+root.translatey(0)
+time 0.2
+root.translatey(0)
+time 0.2333
+root.translatey(-5.14)
+time 0.3
+root.translatey(-23.77)
+time 0.3333
+root.translatey(-31.64)
+time 0.3667
+root.translatey(-38.05)
+time 0.4
+root.translatey(-42.69)
+time 0.4333
+root.translatey(-45.37)
+time 0.4667
+root.translatey(-45.94)
+time 0.5
+root.translatey(-44.39)
+time 0.5333
+root.translatey(-40.79)
+time 0.5667
+root.translatey(-35.3)
+time 0.6
+root.translatey(-28.18)
+time 0.6333
+root.translatey(-19.75)
+time 0.7
+root.translatey(-0.59)
+time 0.7333
+root.translatey(0)
+time 0.9
+root.translatey(0)
+end
+animation pushed layered true
+time 0
+root.translatex(0)
+root.translatey(0)
+time 0.0325
+root.translatex(-10.78)
+root.translatey(-8.42)
+time 0.065
+root.translatex(-20.12)
+root.translatey(-15.56)
+time 0.0975
+root.translatex(-28.03)
+root.translatey(-20.33)
+time 0.13
+root.translatex(-34.5)
+root.translatey(-22)
+time 0.1625
+root.translatex(-39.53)
+root.translatey(-20.33)
+time 0.195
+root.translatex(-43.12)
+root.translatey(-15.56)
+time 0.2275
+root.translatex(-45.28)
+root.translatey(-8.42)
+time 0.26
+root.translatex(-46)
+root.translatey(0)
+end
+animation thrown layered true
+time 0
+root.translatex(0)
+root.translatey(0)
+root.spin.rotate(deg 0)
+time 0.0329
+root.spin.rotate(deg -3.59)
+time 0.0659
+root.translatey(-16.62)
+root.spin.rotate(deg -13.78)
+time 0.0988
+root.translatex(-25.27)
+root.translatey(-24.22)
+root.spin.rotate(deg -29.68)
+time 0.1318
+root.translatey(-30.99)
+root.spin.rotate(deg -50.41)
+time 0.1647
+root.translatex(-40.69)
+root.translatey(-36.71)
+root.spin.rotate(deg -75.11)
+time 0.1976
+root.translatey(-41.18)
+root.spin.rotate(deg -102.88)
+time 0.2306
+root.translatex(-54.88)
+root.translatey(-44.24)
+root.spin.rotate(deg -132.85)
+time 0.2635
+root.translatey(-45.8)
+time 0.2965
+root.translatex(-67.72)
+root.translatey(-45.8)
+time 0.3294
+root.translatey(-44.24)
+root.spin.rotate(deg -227.15)
+time 0.3624
+root.translatex(-79.03)
+root.translatey(-41.18)
+root.spin.rotate(deg -257.12)
+time 0.3953
+root.translatey(-36.71)
+root.spin.rotate(deg -284.89)
+time 0.4282
+root.translatex(-88.59)
+root.translatey(-30.99)
+root.spin.rotate(deg -309.59)
+time 0.4612
+root.translatey(-24.22)
+root.spin.rotate(deg -330.32)
+time 0.4941
+root.translatex(-95.96)
+root.translatey(-16.62)
+root.spin.rotate(deg -346.22)
+time 0.5271
+root.translatex(-98.57)
+root.spin.rotate(deg -356.41)
+time 0.56
+root.translatex(-100)
+root.translatey(0)
+root.spin.rotate(deg -360)
+end
+animation rolled layered true
+time 0
+root.translatex(0)
+root.translatey(0)
+root.spin.rotate(deg 0)
+time 0.0333
+root.translatex(0.72)
+root.translatey(9.27)
+root.spin.rotate(deg 2.37)
+time 0.0667
+root.translatex(2.8)
+root.translatey(13.03)
+root.spin.rotate(deg 9.17)
+time 0.1
+root.translatex(6.09)
+root.translatey(15.81)
+root.spin.rotate(deg 19.94)
+time 0.1333
+root.translatex(10.45)
+root.translatey(18.01)
+root.spin.rotate(deg 34.21)
+time 0.1667
+root.translatex(15.74)
+root.spin.rotate(deg 51.51)
+time 0.2
+root.translatey(21.22)
+root.spin.rotate(deg 71.37)
+time 0.2333
+root.translatex(28.52)
+root.spin.rotate(deg 93.33)
+time 0.2667
+root.translatey(23.16)
+root.spin.rotate(deg 116.93)
+time 0.3
+root.translatex(43.29)
+root.spin.rotate(deg 141.69)
+time 0.3333
+root.translatey(23.97)
+time 0.4
+root.translatey(23.7)
+root.spin.rotate(deg 218.31)
+time 0.4333
+root.translatex(74.27)
+root.spin.rotate(deg 243.07)
+time 0.4667
+root.translatey(22.33)
+root.spin.rotate(deg 266.67)
+time 0.5
+root.translatex(88.19)
+root.spin.rotate(deg 288.63)
+time 0.5333
+root.translatex(94.26)
+root.spin.rotate(deg 308.49)
+time 0.5667
+root.translatex(99.55)
+root.translatey(18.01)
+root.spin.rotate(deg 325.79)
+time 0.6
+root.translatex(103.91)
+root.spin.rotate(deg 340.06)
+time 0.6333
+root.translatex(107.2)
+root.translatey(13.03)
+root.spin.rotate(deg 350.83)
+time 0.6667
+root.translatex(109.28)
+root.translatey(9.27)
+root.spin.rotate(deg 357.63)
+time 0.7
+root.translatex(110)
+root.translatey(0)
+root.spin.rotate(deg 360)
+end
+animation dashed layered true
+time 0
+root.translatex(0)
+root.translatey(0)
+time 0.0314
+root.translatex(11.86)
+time 0.0629
+root.translatex(32.88)
+root.translatey(-4.69)
+time 0.0943
+root.translatey(-5.85)
+time 0.1257
+root.translatex(80.43)
+root.translatey(-5.85)
+time 0.1571
+root.translatex(100.56)
+root.translatey(-4.69)
+time 0.1886
+root.translatex(114.65)
+time 0.22
+root.translatex(120)
+root.translatey(0)
+end
+animation walked layered true
+time 0
+root.translatex(0)
+time 0.9
+root.translatex(56)
+end
+animation floats layered true
+time 0
+root.translatey(-12)
+time 0.2667
+root.translatey(-14.23)
+time 0.5
+root.translatey(-15)
+time 0.7333
+root.translatey(-14.23)
+time 1.2
+root.translatey(-10.24)
+time 1.4333
+root.translatey(-9.07)
+time 1.7
+root.translatey(-9.57)
+time 2
+root.translatey(-12)
+end
+animation circles layered true
+time 0
+root.translatex(0)
+root.translatey(-21)
+root.spin.rotate(deg 0)
+time 0.1333
+root.translatey(-21.54)
+time 0.2
+root.translatex(17)
+root.spin.rotate(deg 4.5)
+time 0.2667
+root.translatey(-23.11)
+time 0.3333
+root.translatex(26.05)
+root.spin.rotate(deg 6.89)
+time 0.4
+root.translatex(29.44)
+time 0.4333
+root.translatey(-26.2)
+time 0.4667
+root.translatex(31.95)
+root.spin.rotate(deg 8.46)
+time 0.5333
+root.translatex(33.48)
+time 0.6
+root.translatex(34)
+root.spin.rotate(deg 9)
+time 0.6667
+root.translatex(33.48)
+time 0.7333
+root.translatex(31.95)
+root.spin.rotate(deg 8.46)
+time 0.8
+root.translatex(29.44)
+time 0.8667
+root.translatex(26.05)
+root.spin.rotate(deg 6.89)
+time 0.9
+root.translatey(-36.36)
+time 0.9333
+root.translatex(21.85)
+time 1.0333
+root.translatex(14.37)
+root.spin.rotate(deg 3.8)
+time 1.0667
+root.translatey(-38.46)
+time 1.2
+root.translatey(-39)
+time 1.3333
+root.translatex(-11.63)
+root.translatey(-38.46)
+time 1.4667
+root.translatex(-21.85)
+root.translatey(-36.89)
+root.spin.rotate(deg -5.79)
+time 1.5333
+root.translatex(-26.05)
+time 1.6
+root.translatex(-29.44)
+root.spin.rotate(deg -7.79)
+time 1.6333
+root.translatey(-33.8)
+time 1.6667
+root.translatex(-31.95)
+time 1.7333
+root.translatex(-33.48)
+root.spin.rotate(deg -8.86)
+time 1.8
+root.translatex(-34)
+time 1.8667
+root.translatex(-33.48)
+root.spin.rotate(deg -8.86)
+time 1.9333
+root.translatex(-31.95)
+time 2.0333
+root.translatex(-27.85)
+root.spin.rotate(deg -7.37)
+time 2.1
+root.translatex(-24.04)
+root.translatey(-23.64)
+time 2.2
+root.translatex(-17)
+root.spin.rotate(deg -4.5)
+time 2.2667
+root.translatey(-21.54)
+time 2.4
+root.translatex(0)
+root.translatey(-21)
+root.spin.rotate(deg 0)
+end

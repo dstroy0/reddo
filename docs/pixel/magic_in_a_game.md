@@ -85,6 +85,9 @@ The sheets of `magic_casts` have no movement for your person. Start the movement
 
 Your person can have a movement of its own. To do what the figure does, move your person as below. Each time is from the hit.
 
+The same movements are also [motions of a skeleton](../skeleton/motions.md): `pushed` with `stagger`, and `thrown` with `tumble`, then `sit`
+and `get_up`. A character with a skeleton or one picture can take them from there.
+
 ### It pushes him back
 
 | Time | Movement |

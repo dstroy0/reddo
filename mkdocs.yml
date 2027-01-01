@@ -148,6 +148,7 @@ nav:
           - Deform keys: skeleton/deform.md
           - Events and sounds: skeleton/events.md
           - Ghosting: skeleton/ghosting.md
+          - Motions that go on top of each other: skeleton/motions.md
           - The Preview: skeleton/preview.md
           - Color and Metrics: skeleton/panes.md
       - Import and export:

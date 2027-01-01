@@ -1,0 +1,9 @@
+{
+  "class": "export-gif",
+  "animationType": "all",
+  "outputType": "filePerAnimation",
+  "fps": 30,
+  "maxBounds": true,
+  "transparency": false,
+  "background": "14121fff"
+}
