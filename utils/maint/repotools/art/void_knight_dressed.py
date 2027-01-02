@@ -317,14 +317,18 @@ def front(x, ground):
 
 
 def rear(x, ground):
+    """From behind. The sword is in his right hand, as from the front."""
     top, hip, chin = ground - SHOULDER_HIGH, ground - HIP_HIGH, ground - CHIN
-    out = []
+    held, angle = (x + 79, top + 107), 0.28
+    hold = (held[0] + 2, held[1] + 12)
+    out = void_sword(hold, angle)
     for side in (-1, 1):
         out += greave((x + side * HIPS, hip), (x + side * 27, ground - ANKLE), -side, 0)
     out += cuirass(x, ground, True)
     for side in (-1, 1):
-        wrist = (x + side * 78, top + 109)
-        out += gauntlet((x + side * 50, top + 12), wrist, -side) + hand("hand", wrist, math.pi / 2, 0, IRON_HAND, HAND_SIZE)
+        wrist = held if side > 0 else (x - 78, top + 109)
+        out += gauntlet((x + side * 50, top + 12), wrist, -side)
+        out += grip("sword hand", wrist, hold, angle, False, IRON_HAND, HAND_SIZE) if side > 0 else hand("free hand", wrist, math.pi / 2, 0, IRON_HAND, HAND_SIZE)
     edge = [(x - 38, top), (x + 38, top), (x + 54, top + 80), (x + 62, ground - 34)] + torn(x - 62, x + 62, ground - 18, 8, 28, 11) + [(x - 62, ground - 34), (x - 54, top + 80)]
     out += cape(edge, [[(x + step * 0.5, top + 16), (x + step, ground - 30)] for step in (-44, -18, 8, 34)])
     return out + pauldron(x - 53, top + 6, -1, None) + pauldron(x + 53, top + 6, 1, None) + helmet_back(x, chin)

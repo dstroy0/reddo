@@ -26,7 +26,11 @@
 // the bytes of the name of an image
 #define REDDO2D_SHEET_NAME 128u
 
-// A layer of a sheet: its name with no view before it, and its view. `bone` is the name of the bone that takes it
+// A layer of a sheet: its name with no view before it, and its view. `skin` is the skin that its images go into,
+// EMBED_NULL for the skin `default`. A weapon in a skin of its own is apart from the character, and it shows with that
+// skin alone.
+//
+// `bone` is the name of the bone that takes it
 // whole, EMBED_NULL for the bone that the cut finds. `other` is a second such bone, EMBED_NULL for none. The layer then
 // goes to the nearer one. Thus one name does for the left arm and for the right arm
 typedef struct
@@ -35,6 +39,7 @@ typedef struct
     unsigned int view;
     const char *bone;
     const char *other;
+    const char *skin;
 } Reddo2dSheetLayer;
 
 // The call that gives the pixels of the layer `layer`, a raster with the size of the sheet. It lasts until the next

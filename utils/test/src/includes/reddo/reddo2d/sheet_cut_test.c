@@ -26,6 +26,8 @@ static char s_out[CHECK_BYTES];
 
 // the second bone of the layer `hat`, EMBED_NULL for none
 static const char *s_other;
+// the skin of the layer `hat`, EMBED_NULL for the skin `default`
+static const char *s_skin;
 
 // the images that came: the name of each, and the count of its pixels
 static char s_name[CHECK_IMAGES][REDDO2D_SHEET_NAME];
@@ -125,8 +127,10 @@ static unsigned int cut(const char *bone, const char *pose)
     static Reddo2dSheetLayer s_given[CHECK_LAYERS];
     for (unsigned int at = 0u; at < CHECK_LAYERS; at += 1u)
     {
-        s_given[at] = (Reddo2dSheetLayer){
-            .view = s_layers[at].view, .bone = (s_layers[at].name[0] == 'h') ? bone : EMBED_NULL, .other = s_other};
+        s_given[at] = (Reddo2dSheetLayer){.view = s_layers[at].view,
+                                          .bone = (s_layers[at].name[0] == 'h') ? bone : EMBED_NULL,
+                                          .other = s_other,
+                                          .skin = (s_layers[at].name[0] == 'h') ? s_skin : EMBED_NULL};
         EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = s_given[at].name, .src = s_layers[at].name,
                    .cap = REDDO2D_SHEET_NAME);
     }
@@ -292,6 +296,22 @@ int program_main(int word_count, char **words)
                    (slots_of("m.hips.two", "art_front") == 0u),
                "a layer with two bones goes to the nearer one");
     s_other = EMBED_NULL;
+    s_skin = "weapon";
+    const int parted = cut("m.hips.two", EMBED_NULL) == REDDO2D_READ;
+    unsigned int inside = 0u;
+    for (unsigned int at = 0u; parted && (at < s_made.count.attachments); at += 1u)
+    {
+        const Reddo2dAttachment *const own = &s_made.attachments[at];
+        const int weapon = EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = s_made.skins[own->skin].name,
+                                      .other = "weapon", .cap = REDDO2D_CHAIN_BYTES) != 0;
+        const int hat = EMBED_CALL(cellul.has, CatenaFinitaCfg, .src = s_made.slots[own->slot].name, .other = "_hat",
+                                   .other_len = 4u, .cap = REDDO2D_CHAIN_BYTES) != 0;
+        inside += (weapon && hat) ? 1u : 0u;
+        inside = (weapon != hat) ? CHECK_IMAGES : inside;
+    }
+    check_that((s_made.count.skins == 2u) && (inside == 3u),
+               "a layer with a skin goes into that skin alone, and nothing else is in it");
+    s_skin = EMBED_NULL;
     check_that(cut("m.tail", EMBED_NULL) == REDDO2D_NAME_UNKNOWN, "a bone that the body does not have is a refusal");
     check_that((cut(EMBED_NULL, "bent") == REDDO2D_READ) && (slots_of("m.hips.trunk.right.low", "art_front") == 1u),
                "a forearm that bends on the sheet goes on its own bone with the pose of the sheet");

@@ -187,7 +187,7 @@ These lines make a paladin that walks to each side with a hammer:
 ```sh
 hand=man.spin.hips.trunk.arm_left.fore.hand.hold
 rpx --macro paladin_character.macro --run save-as paladin_sheet
-reddo rig paladin_sheet.rpx warrior_body.skeleton paladin.skeleton --front 140 273 --side 384 273 --back 628 273 --pose paladin \
+reddo rig paladin_sheet.rpx warrior_body.skeleton paladin.skeleton --front 140 273 --side 384 273 --back 628 273 --pose paladin --skin weapon \
     --on haft $hand --on "foot of the haft" $hand --on "head of the hammer" $hand --on "point of the hammer" $hand --on "light of the hammer" $hand
 reddo import stick.skeleton --merge paladin.skeleton
 reddo turn paladin.skeleton walk run wave --pitch 20 --hold paladin man.spin.hips.trunk.arm_left
@@ -201,6 +201,8 @@ reddo turn paladin.skeleton walk run wave --pitch 20 --hold paladin man.spin.hip
   `void_knight_body.skeleton` that of the tenth.
 - `--on <layer> <bone>` puts a layer on a bone whole. Use it for a hammer that a hand holds. The bone `hold` of a hand goes with the hand and stays
   upright. A layer with two such words goes to the nearer bone.
+- `--skin <name>` puts the layers of each `--on` after it into the skin of that name. The weapon is then apart from the character: the skeleton
+  shows it with that skin alone, and another weapon can take its place in a skin of its own.
 - `--hold <pose> <bone>` of `reddo turn` keeps a limb in the pose of the sheet. The arm with the hammer then goes with the shoulder and does not swing.
 - The names of the layers say nothing to the command. The side and the back follow the front, where two layers have one name.
 

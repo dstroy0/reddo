@@ -19,6 +19,8 @@ its run.
 | A12 | one slider for two plays of a motion at two times of a mix. Each play has its own today, and a skeleton has 64 constraints. The library has no room for `knocked_down*2` | open |
 | A13 | the turn of `raze` and of the other figures with a body, with a `side` for their shoulders and hips | open |
 | A14 | the pose of a sheet from the sheet itself. The poses of the warriors come from the joints of the art, and a sheet from another hand has no such joints | open |
+| A19 | views of a sheet at 45 and 135 degrees, drawn for the character. They take the place of the drawings that the cut makes | open |
+| A20 | a sheet of a weapon with its own views, so that it turns with the hand and does not get flat | open |
 | A17 | the ten wizards on bones. They wear robes, and their body is not that of the warriors | open |
 | A18 | a program that does not end. One time in about 200 exports, 7 of 16 at one time took a processor each and did not end. 88 more runs did not show it again | open |
 | A15 | a drawing between two others: the front and the side of a part as one mesh, which goes from one to the other with the yaw | open |

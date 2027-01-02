@@ -754,33 +754,56 @@ static void cut_region_put(const Cut *cut, VerbaLinea *out, const CutImage *imag
     mmgr_line_ch(out, '\n');
 }
 
-// The attachment of each image in the skin `default`, and then those of the drawings between the views. A thing that a
-// hand holds has its drawing of the front or of the back there too
-static void cut_skin_put(const Cut *cut, VerbaLinea *out)
+// The skin of the image `image`, EMBED_NULL for the skin `default`
+static const char *cut_skin_of(const Cut *cut, const CutImage *image)
+{
+    return cut->args->layers_read[image->layer].skin;
+}
+
+// 1 where the two names of skins are one, EMBED_NULL for the skin `default`
+static int cut_skin_same(const char *one, const char *two)
+{
+    const int named = (one != EMBED_NULL) && (two != EMBED_NULL);
+    return named ? (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = one, .other = two, .cap = REDDO2D_CHAIN_BYTES) != 0)
+                 : (one == two);
+}
+
+// The attachments of the image `image` onto the new text. A thing that a hand holds has its drawing of the front or of
+// the back between the views too
+static void cut_image_attached(const Cut *cut, VerbaLinea *out, const CutImage *image)
 {
     static const unsigned int s_yaws[REDDO2D_SHEET_VIEWS][2] = {{45u, 315u}, {0u, 0u}, {135u, 225u}};
-    const CutRoom *const room = cut->room;
-    skeleton_statement_put(out, SKELETON_RULES_SKIN);
-    mmgr_line_put(out, "default\n");
-    for (unsigned int at = 0u; at < room->images; at += 1u)
+    skeleton_statement_put(out, SKELETON_RULES_ATTACHMENT);
+    cut_slot_named(cut, out, image);
+    mmgr_line_put(out, ".art_");
+    mmgr_line_put(out, s_cut_view[image->view]);
+    cut_region_put(cut, out, image);
+    const int held = (image->given != 0u) && (image->view != REDDO2D_SHEET_SIDE) && (cut->room->rounds != 0u);
+    for (unsigned int yaw = 0u; held && (yaw < 2u); yaw += 1u)
     {
-        const CutImage *const image = &room->image[at];
         skeleton_statement_put(out, SKELETON_RULES_ATTACHMENT);
         cut_slot_named(cut, out, image);
         mmgr_line_put(out, ".art_");
-        mmgr_line_put(out, s_cut_view[image->view]);
+        mmgr_line_decimal(out, s_yaws[image->view][yaw], 1u);
         cut_region_put(cut, out, image);
-        const int held = (image->given != 0u) && (image->view != REDDO2D_SHEET_SIDE) && (room->rounds != 0u);
-        for (unsigned int yaw = 0u; held && (yaw < 2u); yaw += 1u)
+    }
+}
+
+// The skin `skin` with the attachment of each of its images. The skin `default` has the drawings between the views too
+static void cut_skin_put(const Cut *cut, VerbaLinea *out, const char *skin)
+{
+    const CutRoom *const room = cut->room;
+    skeleton_statement_put(out, SKELETON_RULES_SKIN);
+    mmgr_line_put(out, (skin != EMBED_NULL) ? skin : "default");
+    mmgr_line_ch(out, '\n');
+    for (unsigned int at = 0u; at < room->images; at += 1u)
+    {
+        if (cut_skin_same(cut_skin_of(cut, &room->image[at]), skin))
         {
-            skeleton_statement_put(out, SKELETON_RULES_ATTACHMENT);
-            cut_slot_named(cut, out, image);
-            mmgr_line_put(out, ".art_");
-            mmgr_line_decimal(out, s_yaws[image->view][yaw], 1u);
-            cut_region_put(cut, out, image);
+            cut_image_attached(cut, out, &room->image[at]);
         }
     }
-    for (unsigned int at = 0u; at < room->rounds; at += 1u)
+    for (unsigned int at = 0u; (skin == EMBED_NULL) && (at < room->rounds); at += 1u)
     {
         skeleton_statement_put(out, SKELETON_RULES_ATTACHMENT);
         cut_round_named(cut, out, &room->round[at]);
@@ -789,6 +812,26 @@ static void cut_skin_put(const Cut *cut, VerbaLinea *out)
         cut_region_put(cut, out, &room->round[at]);
     }
     skeleton_end_put(out);
+}
+
+// the skin `default`, and then each other skin of the images once
+static void cut_skins_put(const Cut *cut, VerbaLinea *out)
+{
+    const CutRoom *const room = cut->room;
+    cut_skin_put(cut, out, EMBED_NULL);
+    for (unsigned int at = 0u; at < room->images; at += 1u)
+    {
+        const char *const skin = cut_skin_of(cut, &room->image[at]);
+        int first = skin != EMBED_NULL;
+        for (unsigned int before = 0u; first && (before < at); before += 1u)
+        {
+            first = !cut_skin_same(cut_skin_of(cut, &room->image[before]), skin);
+        }
+        if (first)
+        {
+            cut_skin_put(cut, out, skin);
+        }
+    }
 }
 
 // the lines of the text from the walk to the line `line`, or to the end for 0
@@ -874,7 +917,7 @@ unsigned int reddo2d_sheet_cut_made(const Reddo2dSheetCutCfg *args)
         cut_lines_put(&walk, out, edit_slot_line(skeleton));
         cut_slots_put(&cut, out);
         cut_lines_put(&walk, out, edit_skin_line(skeleton));
-        cut_skin_put(&cut, out);
+        cut_skins_put(&cut, out);
         cut_animations_put(&cut, &walk, out);
         answer = mmgr_line_ok(out) ? REDDO2D_READ : REDDO2D_NO_CELL;
     }

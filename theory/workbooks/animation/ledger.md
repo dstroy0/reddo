@@ -78,7 +78,7 @@ The same check plays a mix of three steps and compares it with the motions thems
 | jaguar, at a scale of 0.895 | the shield is flat at 45 degrees, and the feathers of the head curl there |
 | longbowman | the neck of the helmet lies on the cheek at 45 degrees |
 | shortbowman, bolaman | the face at 45 degrees has a part of the side and a part of the front |
-| void knight | the sheet has no sword from behind |
+| void knight | the spikes of the head and of the shoulders are rough at 45 degrees |
 
 | State of the cut | What came | Settles |
 |---|---|---|

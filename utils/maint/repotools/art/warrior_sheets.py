@@ -95,10 +95,13 @@ def fitted(lines, left, top, right, bottom, most=1.7):
     return moved(lines, lambda x, y: ((left + right) / 2 + size * (x - (low_x + high_x) / 2), (top + bottom) / 2 + size * (y - (low_y + high_y) / 2)))
 
 
-def things(large, first, second):
+PLACES = ((542, 300, 641, 479), (648, 300, 749, 381), (648, 398, 749, 479))
+
+
+def things(large, first, second, places=PLACES):
     """The large weapon and the two small things. Each is its name and its lines, or its name and the three tones of a cloth."""
     out = []
-    for (word, thing), (left, top, right, bottom) in zip((large, first, second), ((542, 300, 641, 479), (648, 300, 749, 381), (648, 398, 749, 479))):
+    for (word, thing), (left, top, right, bottom) in zip((large, first, second), places):
         name = "panel " + word.lower()
         if isinstance(thing, tuple):
             dark, middle, bright = thing
@@ -247,7 +250,7 @@ SHEETS = {
                 (("STEEL", paladin.STEEL_DARK, paladin.STEEL, paladin.STEEL_LIGHT), ("GOLD", paladin.GOLD_DARK, paladin.GOLD, paladin.GOLD_LIGHT), ("TABARD", paladin.WHITE_DARK, paladin.WHITE, paladin.WHITE_LIGHT),
                  ("CAPE", paladin.BLUE_DARK, paladin.BLUE, paladin.BLUE_LIGHT), ("WOOD", paladin.WOOD_DARK, paladin.WOOD, paladin.WOOD_LIGHT), ("LIGHT", paladin.GOLD, paladin.LIGHT_WARM, paladin.LIGHT), ("SHINE", paladin.STEEL_DEEP, paladin.STEEL_DARK, paladin.STEEL_SHINE))),
     "void_knight": ("THE VOID KNIGHT", void_knight.VOID_MID, void_knight.front, void_knight.profile, void_knight.rear, void_knight_head, 1.35, void_knight.PLATE, "HUNTING",
-                    (("SWORD", lambda: void_knight.void_sword((0, 0), UP)), ("SKULL", lambda: void_knight.skull(0, 0, 2.2)), ("CAPE", (void_knight.CLOTH_DEEP, void_knight.CLOTH, void_knight.CLOTH_LIGHT))),
+                    (("SWORD", lambda: void_knight.void_sword((0, 0), 0)), ("SKULL", lambda: void_knight.skull(0, 0, 2.2)), ("CAPE", (void_knight.CLOTH_DEEP, void_knight.CLOTH, void_knight.CLOTH_LIGHT))),
                     (("PLATE", void_knight.PLATE_DARK, void_knight.PLATE, void_knight.PLATE_LIGHT), ("SHINE", void_knight.PLATE, void_knight.PLATE_LIGHT, void_knight.PLATE_SHINE), ("VOID", void_knight.VOID, void_knight.VOID_DARK, void_knight.VOID_MID),
                      ("GLOW", void_knight.VOID_MID, void_knight.VOID_LIGHT, void_knight.VOID_WHITE), ("BONE", void_knight.BONE_DARK, void_knight.BONE, void_knight.BONE_LIGHT), ("CAPE", void_knight.CLOTH_DEEP, void_knight.CLOTH, void_knight.CLOTH_LIGHT),
                      ("GRIP", "1c0f12", "3a1c20", "5c2f30"))),
@@ -269,6 +272,9 @@ SHEETS = {
 }
 # the knight is larger than the page. His views have another size and other places, and room for the sword
 KNIGHT, KNIGHT_PLACES = 0.585, (262, 446, 660)
+# the page of the knight is this much wider, for the sword from behind. The panel of the sword then lies over the two others
+WIDER = 160
+WIDE_PLACES = ((542, 300, 909, 381), (542, 398, 801, 479), (808, 398, 909, 479))
 # these two are as high as the title, and their views are a little smaller
 SMALLER = {"legionary": 0.965, "jaguar": 0.895}
 
@@ -281,7 +287,9 @@ def views(name, front, side, back):
         for place, word, lines in ((140, "front", front(0, 0)), (384, "side", side(0, 0)), (628, "back", front(0, 0, True))):
             out += prefixed(moved(lines, lambda x, y: (place + size * x, GROUND + size * y)), word)
         return out
-    out = ["new-layer heights"] + recolored(page["heights"], COLORS) + ["new-layer ground"]
+    # the dashes are 8 apart, and the page is a whole number of them wider
+    dashes = recolored(page["heights"], COLORS)
+    out = ["new-layer heights"] + dashes + moved(dashes, lambda x, y: (x + WIDER, y)) + ["new-layer ground"]
     for place, word, wide in zip(KNIGHT_PLACES, ("FRONT", "SIDE", "BACK"), (74, 58, 74)):
         out += painted("a0977f", ellipse(place, GROUND + 1, wide, 7, 30)) + label(word, place, 286)
     for place, word, drawn in zip(KNIGHT_PLACES, ("front", "side", "back"), (front, side, back)):
@@ -293,9 +301,13 @@ def sheet(name):
     words, color, front, side, back, head, size, cloth, fifth, three, tones = SHEETS[name]
     page = dict(OLD)
     out = ["; %s: drawn by rpx" % name] + [each for each in page[""] if not each.startswith(";")]
-    out += ["new-layer paper"] + recolored(page["paper"], COLORS) + title(words, color) + views(name, front, side, back)
+    paper, places = recolored(page["paper"], COLORS), PLACES
+    if back is not None:
+        out = [each.replace("new-sprite 768 ", "new-sprite %d " % (768 + WIDER)) for each in out]
+        paper, places = moved(paper, lambda x, y: (x + WIDER if x > 384 else x, y)), WIDE_PLACES
+    out += ["new-layer paper"] + paper + title(words, color) + views(name, front, side, back)
     out += moods(("CALM", "ANGRY", "SHOCKED", "LAUGHING", fifth), head, cloth, size)
-    return out + things(*[(word, thing() if callable(thing) else thing) for word, thing in three]) + swatches(tones)
+    return out + things(*[(word, thing() if callable(thing) else thing) for word, thing in three], places=places) + swatches(tones)
 
 
 if __name__ == "__main__":

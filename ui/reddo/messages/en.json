@@ -411,7 +411,7 @@
     "reddo.profile-volume": "Volume",
     "reddo.project-too-many-open": "too many folders are open",
     "reddo.refused": "reddo: {path}: {reason}",
-    "reddo.rig-usage": "Usage: reddo rig <sheet> <body> <skeleton> [--front|--side|--back <x> <y>]... [--scale <n>] [--pose <name>] [--on <layer> <bone>]...",
+    "reddo.rig-usage": "Usage: reddo rig <sheet> <body> <skeleton> [--front|--side|--back <x> <y>]... [--scale <n>] [--pose <name>] [[--skin <name>] --on <layer> <bone>]...",
     "reddo.snap-align": "Align Selected",
     "reddo.snap-all-axes": "All Axes",
     "reddo.snap-copy": "Copy from Active Object",

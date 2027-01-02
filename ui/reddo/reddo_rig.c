@@ -10,6 +10,9 @@
 // the pose of the character on the sheet, which the body has as animations. `--on <layer> <bone>` puts each layer of
 // that name on that bone whole. A layer that has
 // two bones goes to the nearer one
+//
+// The layers of each `--on` after a `--skin <name>` go into the skin of that name. A weapon is then apart from the
+// character, and it shows with its skin alone
 #include "../../includes/reddo/pixel/pixel.h"
 #include "../../includes/reddo/reddo2d/sheet_cut.h"
 #include "../../includes/reddo/reddo2d/statement.h"
@@ -33,7 +36,8 @@ typedef struct
     float place[REDDO2D_SHEET_VIEWS][2];
     float scale;
     const char *pose;
-    const char *on[RIG_ONS][2];
+    const char *skin;
+    const char *on[RIG_ONS][3];
     unsigned int ons;
     Reddo2dSheetLayer layer[RIG_LAYERS];
     unsigned int at[RIG_LAYERS];
@@ -85,10 +89,12 @@ static int rig_run_read(const ReddoWordsCfg *args, ReddoRigRun *run)
             at -= 1;
             continue;
         }
-        if (rig_word_is(args->words[at], "--pose"))
+        const int skin = rig_word_is(args->words[at], "--skin");
+        if (skin || rig_word_is(args->words[at], "--pose"))
         {
             reads = (at + 1) < args->count;
-            run->pose = reads ? args->words[at + 1] : EMBED_NULL;
+            const char **const word = skin ? &run->skin : &run->pose;
+            *word = reads ? args->words[at + 1] : EMBED_NULL;
             at -= 1;
             continue;
         }
@@ -106,6 +112,7 @@ static int rig_run_read(const ReddoWordsCfg *args, ReddoRigRun *run)
         {
             run->on[run->ons][0] = args->words[at + 1];
             run->on[run->ons][1] = args->words[at + 2];
+            run->on[run->ons][2] = run->skin;
             run->ons += 1u;
             continue;
         }
@@ -145,6 +152,7 @@ static int rig_layers_found(ReddoRigRun *run)
                 {
                     made->other = (made->bone != EMBED_NULL) ? run->on[on][1] : EMBED_NULL;
                     made->bone = (made->bone != EMBED_NULL) ? made->bone : run->on[on][1];
+                    made->skin = run->on[on][2];
                 }
             }
             run->at[run->layers] = at;
