@@ -427,6 +427,7 @@ static void live_joint(const SceneView *view, const SceneLive *instance, const L
                                      live_kept((radius * instance->size) / SCENE_WHOLE),
                                      capsule->color,
                                      joint->light,
+                                     joint->dark,
                                      slot,
                                      {body.x, body.y, body.tip_x, body.tip_y},
                                      body.held};
@@ -446,6 +447,7 @@ static void live_picture(const SceneView *view, const SceneLive *instance, const
     {
         SceneTriangle triangle = {.picture = picture,
                                   .light = joint->light,
+                                  .dark = joint->dark,
                                   .slot = slot,
                                   .body = {body.x, body.y, body.tip_x, body.tip_y},
                                   .held = body.held};

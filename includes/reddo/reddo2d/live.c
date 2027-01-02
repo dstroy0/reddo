@@ -72,9 +72,11 @@ int bake_live_pictured(const Reddo2dSkeleton *skeleton, const unsigned char *une
                        const Reddo2dAttachment *attachment, const Raster *image, unsigned int alone)
 {
     const int large = (image->width > REDDO2D_LIVE_SIDE) || (image->height > REDDO2D_LIVE_SIDE);
-    if ((alone != 0u) || large || bake_mesh_is(attachment))
+    // two capsules side by side overlap, and a blend that is not normal would show the overlap
+    const int blends = skeleton->slots[attachment->slot].value[REDDO2D_SLOT_BLEND] != 0.0;
+    if ((alone != 0u) || large || blends || bake_mesh_is(attachment))
     {
-        return (alone != 0u) || large;
+        return (alone != 0u) || large || blends;
     }
     const double *const value = attachment->value;
     float size[2];
@@ -169,7 +171,7 @@ static int live_stroked(const Reddo2dSkeleton *skeleton)
 }
 
 // The capsules of the strokes of the region `attachment` added to `count`. The answer is 1, or 0 for a shape that is no
-// stroke, and for a round shape on an uneven bone
+// stroke and for a round shape on an uneven bone. It is 0 too for strokes whose overlap a blend would show
 static unsigned int live_strokes_counted(LiveCount *count, const Reddo2dAttachment *attachment)
 {
     const Reddo2dSkeleton *const skeleton = count->args->skeleton_read;
@@ -178,7 +180,8 @@ static unsigned int live_strokes_counted(LiveCount *count, const Reddo2dAttachme
         const Reddo2dShape *const drawn = &skeleton->shapes[attachment->first_shape + shape];
         const int round = (drawn->kind == REDDO2D_SHAPE_CIRCLE) || (drawn->kind == REDDO2D_SHAPE_DOT);
         const int stretched = round && (count->uneven[skeleton->slots[attachment->slot].bone] != 0u);
-        if (stretched || (live_shape_counted(drawn, &count->counts.capsules) == 0u))
+        const int blends = skeleton->slots[attachment->slot].value[REDDO2D_SLOT_BLEND] != 0.0;
+        if (stretched || blends || (live_shape_counted(drawn, &count->counts.capsules) == 0u))
         {
             return 0u;
         }
@@ -198,19 +201,13 @@ unsigned int reddo2d_live_counted(const Reddo2dLiveCfg *args)
     count.counts.offsets = bake_live_offsets(skeleton, count.deformed, EMBED_NULL);
     unsigned int drawn = 0u;
     *args->counts_out = (Reddo2dLiveCounts){0};
-    for (unsigned int at = 0u; at < skeleton->count.slots; at += 1u)
-    {
-        const Reddo2dSlot *const slot = &skeleton->slots[at];
-        if (((slot->given & (1u << REDDO2D_SLOT_DARK)) != 0u) || (slot->value[REDDO2D_SLOT_BLEND] != 0.0))
-        {
-            return 0u;
-        }
-    }
     for (unsigned int at = 0u; at < skeleton->count.attachments; at += 1u)
     {
         const Reddo2dAttachment *const attachment = &skeleton->attachments[at];
         const unsigned int type = attachment->type;
-        const int kept = (type == REDDO2D_ATTACHMENT_BOUNDINGBOX) || (type == REDDO2D_ATTACHMENT_POINT);
+        // no game draws a path or a placeholder, and the pose already has what a path moves
+        const int kept = (type == REDDO2D_ATTACHMENT_BOUNDINGBOX) || (type == REDDO2D_ATTACHMENT_POINT) ||
+                         (type == REDDO2D_ATTACHMENT_PATH) || (type == REDDO2D_ATTACHMENT_PLACEHOLDER);
         const int region = type == REDDO2D_ATTACHMENT_REGION;
         const int strokes = region && (attachment->shapes > 0u);
         const int image = (region && !strokes) || bake_mesh_is(attachment);

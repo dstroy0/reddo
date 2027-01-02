@@ -78,8 +78,12 @@ The region of each frame holds its root and the root of the next frame in its `r
 attachment has no `root`.
 
 A game plays a skeleton live where each region draws strokes or an image, and each mesh moves an image. A
-stroke is a `line`, `quad` or `cubic` with a `stroke`, a `dot`, or a `circle` with no `stroke`. Each `slot` then blends
-`normal`, with no `dark`. The other attachments are a `boundingbox` or a `point`.
+stroke is a `line`, `quad` or `cubic` with a `stroke`, a `dot`, or a `circle` with no `stroke`. The other attachments are
+a `boundingbox`, a `point` or a `path`.
+
+Each `slot` can have a `dark` color. The `slot` of an image can have each `blend`. Its image then mixes with all that the
+game draws behind it, as in the runtimes of Spine. The `slot` of a stroke must blend `normal`, as the ends of two strokes
+overlap.
 
 An image that plays live is a PNG file, and each image of a sequence plays live too. The game draws it in one of two ways:
 
@@ -89,7 +93,7 @@ An image that plays live is a PNG file, and each image of a sequence plays live 
 
 In a skeleton with no stroke, each image is a picture. In a skeleton with strokes, an image with no side past 64 pixels
 is strokes where its pixels stay square. Each larger image is a picture, and so is an image with wide pixels or two
-scales.
+scales. An image whose `slot` does not blend `normal` is a picture too.
 
 A mesh bends an image by the weights of its vertices. A linked mesh, a mesh with a sequence and a mesh that a key deforms
 play live too. The ragdoll takes the image of a region as one circle in its middle.

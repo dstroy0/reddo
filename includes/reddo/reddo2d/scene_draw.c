@@ -660,6 +660,30 @@ static embed_u32 draw_product(embed_u32 one, embed_u32 other)
            draw_channel(one, other, 24u);
 }
 
+// The dark color `dark` of a joint through the light `light` of its instance, both BGR. The light has its alpha in it,
+// and the draw of the limb multiplies by that alpha. Thus the color of the instance alone goes onto the dark color
+static embed_u32 draw_dark(embed_u32 dark, embed_u32 light)
+{
+    const embed_u32 alpha = light >> 24u;
+    const int tints = (alpha != 0u) && (REDDO2D_LIVE_DARK(dark) != 0u);
+    embed_u32 color = 0u;
+    for (unsigned int shift = 0u; tints && (shift < 24u); shift += 8u)
+    {
+        const embed_u32 part = ((((light >> shift) & 0xffu) * 255u) + (alpha / 2u)) / alpha;
+        color |= ((part > 255u) ? 255u : part) << shift;
+    }
+    return draw_product(REDDO2D_LIVE_DARK(dark), color) & 0x00ffffffu;
+}
+
+// the color `color` of a capsule through the light and the dark color of a tint, as the compositor tints a pixel
+static embed_u32 draw_capsule_color(embed_u32 color, embed_u32 light, embed_u32 dark)
+{
+    embed_u32 made = 0u;
+    EMBED_CALL(compositor_blend.row_scalar, CompositorBlendCfg, .target = &made, .source = &color, .count = 1u,
+               .light = light, .dark = dark, .mode = COMPOSITOR_NORMAL);
+    return made;
+}
+
 // The draw of the limbs of a live instance. It holds the draw, the light of the tint of the instance, and its role in
 // the shadows. Last is the image of the page of its pictures
 typedef struct
@@ -700,13 +724,15 @@ static void draw_capsule(void *context, const SceneCapsule *capsule)
         return;
     }
     const embed_u32 light = draw_product(capsule->light, live->light);
-    const int recorded =
-        EMBED_CALL(compositor_compositor_record.capsule, CompositorCapsuleCfg, .compositor = draw->compositor,
-                   .surface = draw->surface, .layer = REDDO2D_LAYER_INSTANCES, .x0 = draw_capsule_kept(end[0]),
-                   .y0 = draw_capsule_kept(end[1]), .x1 = draw_capsule_kept(end[2]), .y1 = draw_capsule_kept(end[3]),
-                   .radius = draw_capsule_kept(radius), .color = draw_product(capsule->color, light),
-                   .shadow = live->role.shadow, .cutoff = live->role.cutoff, .caster_layers = live->role.caster_layers,
-                   .rendering = live->role.rendering, .unlit = live->role.unlit);
+    const embed_u32 dark = draw_dark(capsule->dark, live->light);
+    const embed_u32 color =
+        (dark == 0u) ? draw_product(capsule->color, light) : draw_capsule_color(capsule->color, light, dark);
+    const int recorded = EMBED_CALL(
+        compositor_compositor_record.capsule, CompositorCapsuleCfg, .compositor = draw->compositor,
+        .surface = draw->surface, .layer = REDDO2D_LAYER_INSTANCES, .x0 = draw_capsule_kept(end[0]),
+        .y0 = draw_capsule_kept(end[1]), .x1 = draw_capsule_kept(end[2]), .y1 = draw_capsule_kept(end[3]),
+        .radius = draw_capsule_kept(radius), .color = color, .shadow = live->role.shadow, .cutoff = live->role.cutoff,
+        .caster_layers = live->role.caster_layers, .rendering = live->role.rendering, .unlit = live->role.unlit);
     draw->refused += recorded ? 0u : 1u;
 }
 
@@ -727,8 +753,8 @@ static void draw_triangle(void *context, const SceneTriangle *triangle)
                                   .height = picture->height,
                                   .filter = COMPOSITOR_FILTER_LINEAR,
                                   .light = draw_product(triangle->light, live->light),
-                                  .dark = COMPOSITOR_DARK_NONE,
-                                  .mode = COMPOSITOR_NORMAL,
+                                  .dark = draw_dark(triangle->dark, live->light),
+                                  .mode = REDDO2D_LIVE_BLEND(triangle->dark),
                                   .shadow = live->role.shadow,
                                   .cutoff = live->role.cutoff,
                                   .caster_layers = live->role.caster_layers,

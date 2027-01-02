@@ -60,7 +60,7 @@ embed_u32 bake_light(const Reddo2dPoseSlot *slot, const Reddo2dAttachment *attac
 }
 
 // the dark color of a `slot` as BGR, COMPOSITOR_DARK_NONE where it has none
-static embed_u32 frame_dark(const Reddo2dPoseSlot *slot)
+embed_u32 bake_dark(const Reddo2dPoseSlot *slot)
 {
     if (slot->has_dark == 0u)
     {
@@ -279,7 +279,7 @@ static unsigned int frame_layer_blended(Bake *bake, unsigned int slot, unsigned 
     // the blend code of a `slot` is a whole number from 0 to 3
     const embed_u32 mode = (embed_u32)bake->skeleton->slots[slot].value[REDDO2D_SLOT_BLEND];
     const embed_u32 light = bake_light(posed, bake_attachment_of(bake, at));
-    const embed_u32 dark = frame_dark(posed);
+    const embed_u32 dark = bake_dark(posed);
     for (unsigned int y = 0u; y < box[3]; y += 1u)
     {
         const embed_word start = ((embed_word)(box[1] + y) * bake->width) + box[0];

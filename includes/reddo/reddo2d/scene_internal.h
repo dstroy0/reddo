@@ -184,6 +184,7 @@ typedef struct
     embed_i32 radius;
     embed_u32 color;
     embed_u32 light;
+    embed_u32 dark;
     unsigned int slot;
     embed_i32 body[4];
     int held;
@@ -201,6 +202,7 @@ typedef struct
     double corners[3][2];
     double texels[3][2];
     embed_u32 light;
+    embed_u32 dark;
     unsigned int slot;
     embed_i32 body[4];
     int held;

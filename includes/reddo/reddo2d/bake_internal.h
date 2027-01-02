@@ -397,6 +397,8 @@ unsigned int bake_frame_posed(Bake *bake, unsigned int *box);
 void *bake_cell_taken(const Reddo2dBakeCfg *args, embed_word bytes);
 // The light color of the `slot` `slot` and its attachment, BGRA multiplied by its alpha (bake_frame.c)
 embed_u32 bake_light(const Reddo2dPoseSlot *slot, const Reddo2dAttachment *attachment);
+// the dark color of the `slot` `slot` as BGR, COMPOSITOR_DARK_NONE where it has none (bake_frame.c)
+embed_u32 bake_dark(const Reddo2dPoseSlot *slot);
 // The transform from the units of an image to the units of the bone of `attachment`, into `local` (bake_art.c). `size`
 // is the width and the height of the image there. `box` is the left, the top, the width and the height of the image in
 // its own units. The middle of the box goes at the place of the attachment

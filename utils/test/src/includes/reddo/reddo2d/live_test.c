@@ -211,6 +211,39 @@ static int image_pictured(unsigned int capsules)
            (s_counts.texels == 4u) && (s_counts.indexes == 6u) && (s_counts.bones == 1u);
 }
 
+// The counts of a skeleton with the line of a stroke and an image. Their slots have the keys `stroke` and `image`, and
+// `more` goes at the end of its skin. The answer is 1 where it plays live
+static unsigned int slots_live(const char *stroke, const char *image, const char *more)
+{
+    char text[1024];
+    VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
+    mmgr_line_put(&line, "skeleton pixels\nx -16\ny -16\nsize 32 32\nfps 2\nbone root\nslot root.neck attachment line");
+    mmgr_line_put(&line, stroke);
+    mmgr_line_put(&line, "\nslot root.art attachment look");
+    mmgr_line_put(&line, image);
+    mmgr_line_put(&line, "\nskin default\nattachment root.neck.line region\nline 0 0 4 0 color ff0000ff stroke 2\nend\n"
+                         "attachment root.art.look region path face\n");
+    mmgr_line_put(&line, more);
+    mmgr_line_put(&line, "end\nanimation still\ntime 0\nend\n");
+    check_that((mmgr_line_finish(&line) != 0u) && (read_of(text) == REDDO2D_READ), "the skeleton with two slots reads");
+    return EMBED_CALL(reddo2d_live.counted, Reddo2dLiveCfg, .skeleton_read = &s_skeleton, .parts_read = s_parts,
+                      .parts_count = 4u, .rasters = s_rasters, .counts_out = &s_counts);
+}
+
+// a dark color plays live, and so does the blend of an image and a path
+static void slots_checked(void)
+{
+    check_that((slots_live(" dark 102030", " dark 302010", "") == 1u) && (s_counts.pictures == 0u),
+               "a skeleton with dark colors plays live, and its small image keeps its capsules");
+    check_that((slots_live("", " blend additive", "") == 1u) && (s_counts.pictures == 1u) && (s_counts.capsules == 1u),
+               "an image whose slot does not blend normal is a picture");
+    check_that(slots_live(" blend additive", "", "") == 0u, "a stroke whose slot does not blend normal is not live");
+    check_that(
+        slots_live("", "", "attachment root.art.way path\nvertices 0 -10 0 0 0 10\nvertices 0 20 0 30 0 40\nend\n") ==
+            1u,
+        "a path draws nothing, and its skeleton plays live");
+}
+
 // a small image with square pixels plays live next to a stroke as capsules, and each other image is a picture
 static void images_counted_checked(void)
 {
@@ -752,6 +785,7 @@ int program_main(int word_count, char **words)
     baked_checked();
     joints_checked();
     rig_checked();
+    slots_checked();
     images_counted_checked();
     image_baked_checked();
     carried_checked();

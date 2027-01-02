@@ -894,6 +894,9 @@ void bake_live_posed(Bake *bake, unsigned int frame)
         joint->matrix[5] = live_fixed(bone->world_y - bake->pose.y);
         joint->pen = live_fixed(arith_root_f32(arith_abs_f32((bone->a * bone->d) - (bone->b * bone->c))));
         joint->light = (region == EMBED_NULL) ? 0u : bake_light(&bake->pose.slots[slot], &skeleton->attachments[at]);
+        // the blend code of a `slot` is a whole number from 0 to 3
+        joint->dark =
+            bake_dark(&bake->pose.slots[slot]) | ((embed_u32)skeleton->slots[slot].value[REDDO2D_SLOT_BLEND] << 24u);
     }
     bake_live_matrices_put(bake, frame);
     bake_live_offsets_put(bake, frame);

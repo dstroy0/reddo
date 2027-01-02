@@ -3,9 +3,9 @@
 // live.h: the live limbs of a skeleton. A skeleton whose regions are strokes and images plays live. Its bake paints no
 // page of frames. It keeps the joints of each frame instead, and the draw puts each limb through the compositor.
 //
-// A stroke is a `line`, a `quad` or a `cubic` with a pen, a `dot`, or a `circle` with no pen. Each `slot` blends
-// normal, with no dark color. The bake cuts each curve into REDDO2D_LIVE_STEPS capsules once. Each capsule has its ends
-// and its radius in the units of its bone.
+// A stroke is a `line`, a `quad` or a `cubic` with a pen, a `dot`, or a `circle` with no pen. Its `slot` blends
+// normal, as two strokes overlap at a joint and each other blend would show that. The bake cuts each curve into
+// REDDO2D_LIVE_STEPS capsules once. Each capsule has its ends and its radius in the units of its bone.
 //
 // An image is a PNG file. Most images are pictures. The pixels of a picture go on the page of the skeleton. The draw
 // gives its triangles to the compositor in each frame, as the runtimes of Spine give a region or a mesh to a renderer.
@@ -13,7 +13,7 @@
 //
 // A small image of REDDO2D_LIVE_SIDE pixels a side at most gives capsules instead, in a skeleton that also has strokes.
 // The bake cuts each row of it into runs of one color, and each run is a capsule. Thus it keeps the look of its pixels.
-// The pixels of such a region must stay as wide as they are tall.
+// The pixels of such a region must stay as wide as they are tall, and its `slot` must blend normal.
 //
 // A mesh can move an image, as hair moves on a head. Its picture or its capsules then have vertices, and a vertex
 // has weights. A weight is a place on a bone with its share of the vertex. Thus the image bends with the bones
@@ -61,7 +61,8 @@ typedef struct
 // A joint: the first of the capsules of its attachment and their count, 0 where it draws nothing, or
 // REDDO2D_LIVE_PICTURED. Then the matrix of
 // its bone as a, b, c, d, x and y. A point x, y of the bone goes to a x + b y + x across and c x + d y + y down. Last
-// come the scale of a pen on the bone, and the light color, BGRA multiplied by its alpha
+// come the scale of a pen on the bone, and the light color, BGRA multiplied by its alpha. `dark` has the dark color
+// and the blend (REDDO2D_LIVE_DARK)
 typedef struct
 {
     embed_u32 first;
@@ -69,7 +70,12 @@ typedef struct
     embed_i32 matrix[6];
     embed_i32 pen;
     embed_u32 light;
+    embed_u32 dark;
 } Reddo2dLiveJoint;
+
+// the dark color of a joint as BGR, and the blend of its `slot`, a code of REDDO2D_BLEND_* of skeleton.h
+#define REDDO2D_LIVE_DARK(dark_) ((dark_) & 0x00ffffffu)
+#define REDDO2D_LIVE_BLEND(dark_) ((dark_) >> 24u)
 
 // The most points of the ragdoll of a skeleton: one at the origin and one at the end of each of its bones. Then the
 // place of no point

@@ -54,6 +54,19 @@ static const char s_regions[] = "skin default\n"
                                 "1.1 width 160 height 160\n"
                                 "attachment root.top.mark.mark region path dots x 60 y -40 rotation -30 width 24 "
                                 "height 24\n";
+// slots with a dark color and with each blend of Spine: the large image under three small ones
+static const char s_blended[] = "x -120\ny -100\nsize 240 200\nfps 2\nimages art\n"
+                                "bone root rotation 7\nbone root.top x 3 y -10 rotation 24\n"
+                                "slot root.top.body attachment look color e0ffc0d0 dark 402060\n"
+                                "slot root.top.one attachment mark color ffffffa0 blend additive\n"
+                                "slot root.top.two attachment mark color ffffffc0 dark 103010 blend multiply\n"
+                                "slot root.top.three attachment mark blend screen\n";
+static const char s_blends[] =
+    "skin default\n"
+    "attachment root.top.body.look region path rings width 160 height 160\n"
+    "attachment root.top.one.mark region path soft x -30 y -20 width 48 height 48\n"
+    "attachment root.top.two.mark region path soft x 30 y -20 width 48 height 48\n"
+    "attachment root.top.three.mark region path soft y 30 width 48 height 48 color c0e0ffff\n";
 // the filled shape and the dot lie far outside the view
 static const char s_filled[] = "attachment root.dot.dot region\nrect 400 0 4 4 color ff0000ff\nend\n";
 static const char s_dot[] = "attachment root.dot.dot region\ndot 400 0 color ff0000ff stroke 2\nend\n";
@@ -289,6 +302,16 @@ int program_main(int word_count, char **words)
         s_dots[at] = ((cell % 2u) == 0u) ? 0xffe0c040u : 0xff203060u;
     }
     raster_written("/art/dots.png", &(Raster){.width = 24u, .height = 24u, .pixels = s_dots});
+    static Color s_soft[48u * 48u];
+    for (unsigned int at = 0u; at < (48u * 48u); at += 1u)
+    {
+        // each place is a small whole number
+        const float across = (float)(at % 48u) - 23.5f;
+        const float down = (float)(at / 48u) - 23.5f;
+        const float rim = 1.0f - (arith_root_f32((across * across) + (down * down)) / 22.0f);
+        s_soft[at] = ((Color)(arith_max_f32(rim, 0.0f) * 255.0f) << 24u) | 0x00f0a030u;
+    }
+    raster_written("/art/soft.png", &(Raster){.width = 48u, .height = 48u, .pixels = s_soft});
     static const char s_end[] = "end\nanimation still\ntime 0\nend\n";
     static const char s_slot[] = "slot root.dot attachment dot\n";
     text_written("/live.skeleton",
@@ -300,12 +323,17 @@ int program_main(int word_count, char **words)
                  (const char *const[]){"skeleton look\n", s_sheared, s_regions, s_end, EMBED_NULL});
     text_written("/regions_baked.skeleton",
                  (const char *const[]){"skeleton look\n", s_sheared, s_slot, s_regions, s_filled, s_end, EMBED_NULL});
-    static const char *const s_games[5][2] = {{"/live.game", "live.skeleton"},
+    text_written("/blends.skeleton", (const char *const[]){"skeleton look\n", s_blended, s_blends, s_end, EMBED_NULL});
+    text_written("/blends_baked.skeleton",
+                 (const char *const[]){"skeleton look\n", s_blended, s_slot, s_blends, s_filled, s_end, EMBED_NULL});
+    static const char *const s_games[7][2] = {{"/blends.game", "blends.skeleton"},
+                                              {"/blends_baked.game", "blends_baked.skeleton"},
+                                              {"/live.game", "live.skeleton"},
                                               {"/alone.game", "alone.skeleton"},
                                               {"/baked.game", "baked.skeleton"},
                                               {"/regions.game", "regions.skeleton"},
                                               {"/regions_baked.game", "regions_baked.skeleton"}};
-    for (unsigned int at = 0u; at < 5u; at += 1u)
+    for (unsigned int at = 0u; at < 7u; at += 1u)
     {
         text_written(s_games[at][0],
                      (const char *const[]){"game look\nview 240 200\natlas look ", s_games[at][1],
@@ -333,7 +361,8 @@ int program_main(int word_count, char **words)
                                            "instance sun 6 8\ninstance floor 120 100\ninstance hero 120 100\n",
                                            EMBED_NULL});
     }
-    static const LookPair s_pairs[7] = {
+    static const LookPair s_pairs[8] = {
+        {"/blends.game", "/blends_baked.game", 4u, 1u, "/blends_1.png", "/blends_baked_1.png", 100u},
         {"/live.game", "/baked.game", 1u, 1u, "/live_1.png", "/baked_1.png", 100u},
         {"/live.game", "/baked.game", 1u, LOOK_SCALE, "/live_3.png", "/baked_3.png", 100u},
         {"/alone.game", "/baked.game", 1u, 1u, "/alone_1.png", "/baked_1.png", 100u},
@@ -341,7 +370,7 @@ int program_main(int word_count, char **words)
         {"/regions.game", "/regions_baked.game", 2u, 1u, "/regions_1.png", "/regions_baked_1.png", 100u},
         {"/regions.game", "/regions_baked.game", 2u, LOOK_SCALE, "/regions_3.png", "/regions_baked_3.png", 100u},
         {"/lit.game", "/lit_baked.game", 2u, 1u, "/lit_1.png", "/lit_baked_1.png", 50u}};
-    for (unsigned int at = 0u; at < 7u; at += 1u)
+    for (unsigned int at = 0u; at < 8u; at += 1u)
     {
         looks_compared(&s_pairs[at]);
     }
