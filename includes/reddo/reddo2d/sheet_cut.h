@@ -68,7 +68,8 @@ typedef struct Reddo2dSheetCutCfg Reddo2dSheetCutCfg;
 // `pose` is the name of the pose of the character on the sheet, EMBED_NULL for the setup pose. The animations
 // `<pose>_front`,
 // `<pose>_side` and `<pose>_back` of the body have it for each view, and a view with none takes the setup pose. An arm
-// that bends on the sheet then lies on its own bones. The new text keeps those animations, and no other one.
+// that bends on the sheet then lies on its own bones. The new text keeps each animation whose name
+// begins with `<pose>_`, and no other one.
 //
 // Each image goes to `image_put`, and its path in the text has `folder` before it. An image shows from its own view
 // alone, as its attachment ends with `_front`, `_side` or `_back`. The side of a sheet looks to the left. A limb that

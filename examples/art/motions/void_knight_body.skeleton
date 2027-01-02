@@ -18,11 +18,13 @@ bone man.spin.hips.trunk.shoulders.cap_left x -29.2 rotation -90
 bone man.spin.hips.trunk.shoulders.arm_left.fore x 32.1 rotation -31.6 length 29.1
 bone man.spin.hips.trunk.shoulders.arm_left.fore.hand x 29.1 length 18
 bone man.spin.hips.trunk.shoulders.arm_left.fore.hand.hold rotation 90 inherit onlyTranslation
+bone man.spin.hips.trunk.shoulders.arm_left.fore.hand.hold.grip x 22
 bone man.spin.hips.trunk.shoulders.arm_right x 29.2 rotation 58.4 length 32.1
 bone man.spin.hips.trunk.shoulders.cap_right x 29.2 rotation -90
 bone man.spin.hips.trunk.shoulders.arm_right.fore x 32.1 rotation 31.6 length 29.1
 bone man.spin.hips.trunk.shoulders.arm_right.fore.hand x 29.1 length 18
 bone man.spin.hips.trunk.shoulders.arm_right.fore.hand.hold rotation 90 inherit onlyTranslation
+bone man.spin.hips.trunk.shoulders.arm_right.fore.hand.hold.grip x 22
 bone man.spin.hips.hipline length 10.2 bar true
 bone man.spin.hips.hipline.twist bar true
 bone man.spin.hips.hipline.leg_left x -10.2 rotation 102.1 length 42.9
@@ -36,6 +38,7 @@ ik man.spin.hips.hipline.leg_left.ik bones man.spin.hips.hipline.leg_left man.sp
 ik man.spin.hips.hipline.leg_right.ik bones man.spin.hips.hipline.leg_right man.spin.hips.hipline.leg_right.shin target man.target mix 0
 ik man.spin.hips.trunk.shoulders.arm_left.ik bones man.spin.hips.trunk.shoulders.arm_left man.spin.hips.trunk.shoulders.arm_left.fore target man.target mix 0
 ik man.spin.hips.trunk.shoulders.arm_right.ik bones man.spin.hips.trunk.shoulders.arm_right man.spin.hips.trunk.shoulders.arm_right.fore target man.target mix 0
+ik man.two_hands bones man.spin.hips.trunk.shoulders.arm_right man.spin.hips.trunk.shoulders.arm_right.fore target man.spin.hips.trunk.shoulders.arm_left.fore.hand.hold.grip mix 0 bendPositive false
 ; The pose of each warrior on its sheet, from each side. The word rig of reddo reads them
 animation void_knight_front
 time 0
@@ -155,4 +158,8 @@ man.spin.hips.hipline.leg_left.shin.rotate(deg 26.23)
 man.spin.hips.hipline.leg_right.translate(px 0.18 0.64)
 man.spin.hips.hipline.leg_right.rotate(deg 6.17)
 man.spin.hips.hipline.leg_right.shin.rotate(deg 11.03)
+end
+animation void_knight_two_hands layered true
+time 0
+man.two_hands.mix(1)
 end

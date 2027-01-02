@@ -18,11 +18,13 @@ bone man.spin.hips.trunk.shoulders.cap_left x -22.1 rotation -90
 bone man.spin.hips.trunk.shoulders.arm_left.fore x 36.47 rotation -31.4 length 28.63
 bone man.spin.hips.trunk.shoulders.arm_left.fore.hand x 28.63 length 18
 bone man.spin.hips.trunk.shoulders.arm_left.fore.hand.hold rotation 90 inherit onlyTranslation
+bone man.spin.hips.trunk.shoulders.arm_left.fore.hand.hold.grip x 22
 bone man.spin.hips.trunk.shoulders.arm_right x 22.1 rotation 67.05 length 36.47
 bone man.spin.hips.trunk.shoulders.cap_right x 22.1 rotation -90
 bone man.spin.hips.trunk.shoulders.arm_right.fore x 36.47 rotation 31.4 length 28.63
 bone man.spin.hips.trunk.shoulders.arm_right.fore.hand x 28.63 length 18
 bone man.spin.hips.trunk.shoulders.arm_right.fore.hand.hold rotation 90 inherit onlyTranslation
+bone man.spin.hips.trunk.shoulders.arm_right.fore.hand.hold.grip x 22
 bone man.spin.hips.hipline length 10.2 bar true
 bone man.spin.hips.hipline.twist bar true
 bone man.spin.hips.hipline.leg_left x -10.2 rotation 92.61 length 48.04
@@ -36,6 +38,7 @@ ik man.spin.hips.hipline.leg_left.ik bones man.spin.hips.hipline.leg_left man.sp
 ik man.spin.hips.hipline.leg_right.ik bones man.spin.hips.hipline.leg_right man.spin.hips.hipline.leg_right.shin target man.target mix 0
 ik man.spin.hips.trunk.shoulders.arm_left.ik bones man.spin.hips.trunk.shoulders.arm_left man.spin.hips.trunk.shoulders.arm_left.fore target man.target mix 0
 ik man.spin.hips.trunk.shoulders.arm_right.ik bones man.spin.hips.trunk.shoulders.arm_right man.spin.hips.trunk.shoulders.arm_right.fore target man.target mix 0
+ik man.two_hands bones man.spin.hips.trunk.shoulders.arm_right man.spin.hips.trunk.shoulders.arm_right.fore target man.spin.hips.trunk.shoulders.arm_left.fore.hand.hold.grip mix 0 bendPositive false
 ; The pose of each warrior on its sheet, from each side. The word rig of reddo reads them
 animation duelist_front
 time 0

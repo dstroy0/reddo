@@ -628,6 +628,20 @@ static void mix_kept_put(MergeWalk *walk, VerbaLinea *out, unsigned int line)
     }
 }
 
+// The line that the sliders of the mix go before. They come after the last slider, or before the first constraint. Thus
+// an `ik` and a spring act on the pose that the animations of the mix make, and not on the one before it
+static unsigned int mix_slider_line(const Reddo2dSkeleton *skeleton)
+{
+    unsigned int line = 0u;
+    for (unsigned int at = 0u; at < skeleton->count.constraints; at += 1u)
+    {
+        const int slides = skeleton->constraints[at].kind == REDDO2D_CONSTRAINT_SLIDER;
+        line = slides ? (skeleton->constraints[at].line + 1u) : line;
+    }
+    const int first = (line == 0u) && (skeleton->count.constraints != 0u);
+    return first ? skeleton->constraints[0].line : ((line != 0u) ? line : edit_constraint_line(skeleton));
+}
+
 // The new text written and read whole. The answer is REDDO2D_READ, or a refusal
 static unsigned int mix_written(const Mix *mix)
 {
@@ -645,7 +659,7 @@ static unsigned int mix_written(const Mix *mix)
             merge_walked(&walk, skeleton->constraints[at].line + 1u);
         }
     }
-    mix_kept_put(&walk, out, edit_constraint_line(skeleton));
+    mix_kept_put(&walk, out, mix_slider_line(skeleton));
     mix_sliders_put(mix, out);
     if (own < skeleton->count.animations)
     {

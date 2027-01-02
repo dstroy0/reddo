@@ -251,10 +251,14 @@ the other part, and a mix plays both:
 reddo import void_sword.skeleton --merge void_knight.skeleton --onto man.spin.hips.trunk.shoulders.arm_left.fore.hand.hold
 reddo import stick.skeleton --merge void_knight.skeleton --animation cut
 reddo turn void_knight.skeleton cut --pitch 20
-reddo mix void_knight.skeleton slash_0 stand_0 cut_0 sword_slash
+reddo mix void_knight.skeleton slash_0 stand_0 cut_0 sword_slash void_knight_two_hands
 ```
 
 ![The void knight cuts with the sword, from over the shoulder to the other side](https://raw.githubusercontent.com/dstroy0/reddo/main/examples/art/warriors/rigged/void_knight_slash.gif)
+
+A cut comes to the viewer. The sword goes round a place in the body, in a plane from high at the right to low at the left. Its image thus gets short, its
+point shows, and then it gets long on the other side. The last part of the mix turns an `ik` on that puts the second hand on the handle. The animations of a
+mix come before each other constraint, and the `ik` has the pose that they make.
 
 The skin of the sword has the name of its skeleton, `void_sword`. Another weapon has another skin, and the same `cut` goes with it. The skin `weapon` of the
 knight has the sword as the sheet draws it in his hand, for a walk.

@@ -1048,16 +1048,18 @@ static void cut_animations_put(const Cut *cut, MergeWalk *walk, VerbaLinea *out)
         cut_lines_put(walk, out, 0u);
         return;
     }
+    const embed_word length =
+        EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = cut->args->pose, .cap = REDDO2D_CHAIN_BYTES);
     cut_lines_put(walk, out, skeleton->animations[0].line);
     for (unsigned int at = 0u; at < skeleton->count.animations; at += 1u)
     {
         const unsigned int line =
             ((at + 1u) < skeleton->count.animations) ? skeleton->animations[at + 1u].line : 0xffffffffu;
-        int own = 0;
-        for (unsigned int view = 0u; view < REDDO2D_SHEET_VIEWS; view += 1u)
-        {
-            own = own || (cut_pose_found(cut->args, view) == at);
-        }
+        // the name of the pose, a line, and the rest of the name
+        const char *const name = skeleton->animations[at].name;
+        const int own = EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = name, .other = cut->args->pose,
+                                   .other_len = length, .cap = REDDO2D_CHAIN_BYTES) &&
+                        (name[length] == '_');
         if (own)
         {
             cut_lines_put(walk, out, line);
