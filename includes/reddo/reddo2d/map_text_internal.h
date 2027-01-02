@@ -38,9 +38,14 @@
 // the word of the lines that keep the packed tiles of a file, in the table of words of the ruleset
 #define MAP_TEXT_PACKED 0u
 
-// The ruleset of the program `program` into `rules`, whose cell goes into `cell` for the caller to give back. The
-// answer is REDDO2D_READ, or a refusal of the ruleset
-unsigned int map_text_rules(unsigned int program, Reddo2dRules *rules, void **cell, const CellOwner *owner);
+// The ruleset of the program `program` into `rules`, whose cell goes into `cell` for the caller to give back. With
+// `version` it is the ruleset of that version, and EMBED_NULL is the ruleset that reads each file. The answer is
+// REDDO2D_READ, or a refusal of the ruleset
+unsigned int map_text_rules(unsigned int program, const char *version, Reddo2dRules *rules, void **cell,
+                            const CellOwner *owner);
+// The name of the ruleset `name` for the version `version`, as `1.8`, into `out` of REDDO2D_RULE_BYTES. The answer is
+// REDDO2D_READ, or REDDO2D_NAME_UNKNOWN for a word that is no version
+unsigned int map_text_version_name(const char *name, const char *version, char *out);
 // The record of the element `word`, or of the statement `word` where `element` is 0. EMBED_NULL is none
 const Reddo2dRuleRecord *map_text_record(const Reddo2dRules *rules, StatementWord word, int element);
 // The row of the record `record` for the attribute `word`, or for the key `word` where `attribute` is 0. EMBED_NULL is
@@ -50,6 +55,8 @@ const Reddo2dRule *map_text_row(const Reddo2dRules *rules, const Reddo2dRuleReco
 // The import and the export of map_text.h for a text whose line ends are line feeds alone
 unsigned int map_text_import(const Reddo2dMapTextCfg *args);
 unsigned int map_text_export(const Reddo2dMapTextCfg *args);
+// the same export with the words of the version of `args` (map_text_version.c)
+unsigned int map_text_versioned(const Reddo2dMapTextCfg *args);
 // the code of the root `word` of a map text, REDDO2D_NONE for a word that is no root
 unsigned int map_text_root(StatementWord word);
 // The code of the root `word` of a file of the ruleset `rules`, or of its text where `element` is 0. REDDO2D_NONE is

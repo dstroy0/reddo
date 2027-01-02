@@ -19,13 +19,18 @@ typedef struct Reddo2dMapJsonCfg Reddo2dMapJsonCfg;
 // one of these refusals at the line in `line_out`:
 // - a refusal of the export of the text (map_text.h), or of the read of its file (xml.h)
 // - REDDO2D_TOO_LARGE for a file past its bound, or REDDO2D_NO_CELL
+//
+// `version` is the version of Tiled that the file is for, EMBED_NULL for the newest form. It goes to the export of the
+// text, and a ruleset of its own gives the members. `notes_out` takes the notes of that export
 unsigned int reddo2d_map_json_put(const Reddo2dMapJsonCfg *args);
 
 struct Reddo2dMapJsonCfg
 {
     const char *text;
     unsigned int length;
+    const char *version;
     PlatformText *text_out;
+    PlatformText *notes_out;
     const CellOwner *owner;
     unsigned int *root_out;
     unsigned int *line_out;

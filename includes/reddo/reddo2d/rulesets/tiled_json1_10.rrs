@@ -1,0 +1,319 @@
+rrs 1
+# The ruleset of the JSON files of Tiled 1.10. An export with this version as its target writes by it (map_json.c).
+# The ruleset `tiled_json` reads the files of each version, and its head tells what each word of a member is.
+#
+# The values come from the TMX form of the same version, which the ruleset `tiled1_10` gives.
+# The source is the manual of Tiled 1.10, and the writer of its library libtiled.
+ruleset tiled_json1_10
+version 1.10
+typed type
+print braces 1 order 1
+
+record map at root in layers
+member backgroundcolor value made attribute
+member class value made attribute
+member compressionlevel value made attribute as number else -1
+member editorsettings object in editorsettings made child
+member height value made attribute as number
+member hexsidelength value made attribute as number
+member infinite value made attribute as truth else false
+member layers list made layers
+member nextlayerid value made attribute as number
+member nextobjectid value made attribute as number
+member orientation value made attribute else orthogonal
+member parallaxoriginx value made attribute as number
+member parallaxoriginy value made attribute as number
+member properties list in property made properties
+member renderorder value made attribute else right-down
+member staggeraxis value made attribute
+member staggerindex value made attribute
+member tiledversion value made attribute
+member tileheight value made attribute as number
+member tilesets list in tileset made items named tileset else ""
+member tilewidth value made attribute as number
+member type value made type
+member version value made attribute given true else 1.10
+member width value made attribute as number
+
+record template at root in object
+member object object in object made child whole true
+member tileset object in tileset made child
+member type value made type
+
+record tileset at root in tilewidth bare source
+member backgroundcolor value made attribute
+member class value made attribute
+member columns value made attribute as number
+member editorsettings object in editorsettings made child
+member fillmode value made attribute
+member firstgid value made attribute as number
+member grid object in grid made child
+member image value made image named source
+member imageheight value made image named height as number
+member imagewidth value made image named width as number
+member margin value made attribute as number else 0
+member name value made attribute else ""
+member objectalignment value made attribute
+member properties list in property made properties
+member source value made attribute
+member spacing value made attribute as number else 0
+member terrains list in terrain made items named terraintypes/terrain
+member tilecount value made attribute as number
+member tiledversion value made attribute
+member tileheight value made attribute as number
+member tileoffset object in tileoffset made child
+member tilerendersize value made attribute
+member tiles list in tile made items named tile
+member tilewidth value made attribute as number
+member transformations object in transformations made child
+member transparentcolor value made image named trans as color
+member type value made type
+member version value made attribute given true else 1.10
+member wangsets list in wangset made items named wangsets/wangset
+
+record editorsettings
+member chunksize object in chunksize made child
+member export object in export made child
+
+record chunksize
+member height value made attribute as number
+member width value made attribute as number
+
+record export
+member format value made attribute
+member target value made attribute
+
+record layer at tilelayer in layers
+member chunks list in chunk made chunks named chunk
+member class value made attribute
+member compression value made coding
+member data rows columns width made tiles
+member encoding value made coding
+member height value made high
+member id value made attribute as number
+member locked value made attribute as truth
+member name value made attribute else ""
+member offsetx value made attribute as number
+member offsety value made attribute as number
+member opacity value made attribute as number else 1
+member parallaxx value made attribute as number
+member parallaxy value made attribute as number
+member properties list in property made properties
+member startx value made left
+member starty value made top
+member tintcolor value made attribute
+member type value made type
+member visible value made attribute as truth else true
+member width value made wide
+member x value made attribute as number else 0
+member y value made attribute as number else 0
+
+record chunk
+member data rows columns width made tiles
+member height value made attribute as number else 0
+member width value made attribute as number else 0
+member x value made attribute as number else 0
+member y value made attribute as number else 0
+
+record objectgroup at objectgroup in layers
+member class value made attribute
+member color value made attribute
+member draworder value made attribute else topdown
+member height value made attribute as number
+member id value made attribute as number
+member locked value made attribute as truth
+member name value made attribute else ""
+member objects list in object made items named object else ""
+member offsetx value made attribute as number
+member offsety value made attribute as number
+member opacity value made attribute as number else 1
+member parallaxx value made attribute as number
+member parallaxy value made attribute as number
+member properties list in property made properties
+member tintcolor value made attribute
+member type value made type
+member visible value made attribute as truth else true
+member width value made attribute as number
+member x value made attribute as number else 0
+member y value made attribute as number else 0
+
+record imagelayer at imagelayer in layers
+member class value made attribute
+member height value made attribute as number
+member id value made attribute as number
+member image value made image named source else ""
+member locked value made attribute as truth
+member name value made attribute else ""
+member offsetx value made attribute as number
+member offsety value made attribute as number
+member opacity value made attribute as number else 1
+member parallaxx value made attribute as number
+member parallaxy value made attribute as number
+member properties list in property made properties
+member repeatx value made attribute as truth
+member repeaty value made attribute as truth
+member tintcolor value made attribute
+member transparentcolor value made image named trans as color
+member type value made type
+member visible value made attribute as truth else true
+member width value made attribute as number
+member x value made attribute as number else 0
+member y value made attribute as number else 0
+
+record group at group in layers
+member class value made attribute
+member id value made attribute as number
+member layers list made layers
+member locked value made attribute as truth
+member name value made attribute else ""
+member offsetx value made attribute as number
+member offsety value made attribute as number
+member opacity value made attribute as number else 1
+member parallaxx value made attribute as number
+member parallaxy value made attribute as number
+member properties list in property made properties
+member tintcolor value made attribute
+member type value made type
+member visible value made attribute as truth else true
+member x value made attribute as number else 0
+member y value made attribute as number else 0
+
+record object bare template
+member ellipse value made shape
+member gid value made attribute as number
+member height value made attribute as number else 0
+member id value made attribute as number
+member name value made attribute else ""
+member point value made shape
+member polygon list in polygon made points
+member polyline list in polyline made points
+member properties list in property made properties
+member rotation value made attribute as number else 0
+member template value made attribute
+member text object in text made child
+member type value made attribute else ""
+member visible value made attribute as truth else true
+member width value made attribute as number else 0
+member x value made attribute as number
+member y value made attribute as number
+
+record polygon
+member x value
+member y value
+
+record polyline
+member x value
+member y value
+
+record text
+member bold value made attribute as truth
+member color value made attribute
+member fontfamily value made attribute
+member halign value made attribute
+member italic value made attribute as truth
+member kerning value made attribute as truth
+member pixelsize value made attribute as number
+member strikeout value made attribute as truth
+member text value made text
+member underline value made attribute as truth
+member valign value made attribute
+member wrap value made attribute as truth
+
+record property
+member name value
+member propertytype value
+member type value
+member value value
+
+record grid
+member height value made attribute as number
+member orientation value made attribute
+member width value made attribute as number
+
+record tileoffset
+member x value made attribute as number else 0
+member y value made attribute as number else 0
+
+record transformations
+member hflip value made attribute as truth else false
+member preferuntransformed value made attribute as truth else false
+member rotate value made attribute as truth else false
+member vflip value made attribute as truth else false
+
+record terrain
+member name value made attribute else ""
+member properties list in property made properties
+member tile value made attribute as number else -1
+
+record tile
+member animation list in frame made items named animation/frame
+member height value made attribute as number
+member id value made attribute as number else 0
+member image value made image named source
+member imageheight value made image named height as number
+member imagewidth value made image named width as number
+member objectgroup object in objectgroup made child
+member probability value made attribute as number
+member properties list in property made properties
+member terrain value made corners
+member type value made attribute
+member width value made attribute as number
+member x value made attribute as number
+member y value made attribute as number
+
+record frame
+member duration value made attribute as number else 0
+member tileid value made attribute as number else 0
+
+record wangset
+member class value made attribute
+member colors list in wangcolor made items named wangcolor else ""
+member name value made attribute else ""
+member properties list in property made properties
+member tile value made attribute as number else -1
+member type value made attribute
+member wangtiles list in wangtile made items named wangtile else ""
+
+record wangcolor
+member class value made attribute
+member color value made attribute else ""
+member name value made attribute else ""
+member probability value made attribute as number else 1
+member properties list in property made properties
+member tile value made attribute as number else -1
+
+record wangtile
+member tileid value made attribute as number else 0
+member wangid value made numbers
+
+# the words of the XML file that the export looks for, in the order of TILED_*
+record words at tiled
+code root 0
+code properties 1
+code property 2
+code item 3
+code name 4
+code propertytype 5
+code type 6
+code value 7
+code string 8
+code class 9
+code list 10
+code int 11
+code float 12
+code object 13
+code bool 14
+code image 15
+code points 16
+code data 17
+code chunk 18
+code x 19
+code y 20
+code width 21
+code height 22
+code encoding 23
+code base64 24
+code tile 25
+code gid 26
+code infinite 27
+code id 28

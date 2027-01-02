@@ -4,8 +4,12 @@ rrs 1
 # same. The import and the export both read it.
 #
 # `record <statement> at <element>` begins the attributes of one element, and `row <attribute> <key> <kind>` is one of
-# them. `default` is the value that Tiled takes where the file has none. The import keeps the attributes of a file in
-# their order, and thus the order of the rows changes nothing.
+# them. `default` is the value that Tiled takes where the file has none. `from` names the attribute that is the same
+# thing under another name. The import keeps the attributes of a file in their order, and thus the order of the rows
+# changes nothing.
+#
+# It has the words of each version of Tiled. The rulesets `tiled1_0` to `tiled1_12` have those of one version each, and an
+# export to a version writes by them (map_text_version.c).
 #
 # The element and the attribute that this ruleset does not have stay in the map text too, and the import gives a note.
 # The source is the TMX map format of the manual of Tiled 1.12, and the writer of its library libtiled.
@@ -94,7 +98,7 @@ record tile at tile
 row id id number
 row gid gid number default 0
 row type type text default ""
-row class class text default ""
+row class class text default "" from type
 row terrain terrain text
 row probability probability number default 1
 row x x number default 0
@@ -126,6 +130,19 @@ row tile tile number
 record wangcolor at wangcolor
 row name name text
 row class class text default ""
+row color color text
+row tile tile number
+row probability probability number default 1
+
+# the two records of the colors before version 1.5: those of the edges, and those of the corners
+record wangedgecolor at wangedgecolor type wangcolor in edge
+row name name text
+row color color text
+row tile tile number
+row probability probability number default 1
+
+record wangcornercolor at wangcornercolor type wangcolor in corner
+row name name text
 row color color text
 row tile tile number
 row probability probability number default 1
@@ -231,7 +248,7 @@ row id id number
 row template template text
 row name name text default ""
 row type type text default ""
-row class class text default ""
+row class class text default "" from type
 row gid gid number
 row x x number default 0
 row y y number default 0
@@ -284,6 +301,45 @@ row value value text default ""
 # the word of the lines that keep the packed tiles of a file (map_text_packed.c)
 record words at map_text
 code packed 0
+# the words of a wang set that the step to a version looks for (map_text_version.c)
+code wangset 1
+code wangcolor 2
+code wangid 3
+code type 4
+
+# The words of a value, each at its code. The rulesets of the versions have the same codes
+record words at orientation
+code orthogonal 0
+code isometric 1
+code staggered 2
+code hexagonal 3
+code oblique 4
+
+record words at compression
+code zlib 0
+code gzip 1
+code zstd 2
+
+record words at halign
+code left 0
+code center 1
+code right 2
+code justify 3
+
+# the types of a property, and then those of a wang set
+record words at type
+code string 0
+code bool 1
+code int 2
+code float 3
+code color 4
+code file 5
+code object 6
+code class 7
+code list 8
+code corner 9
+code edge 10
+code mixed 11
 
 # the root of a TX file, with the object that it gives
 record template at template

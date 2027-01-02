@@ -741,6 +741,21 @@ unsigned int reddo2d_export_settings_changed(const Reddo2dExportSettingsCfg *arg
     return answer;
 }
 
+const char *reddo2d_export_settings_version(const Reddo2dExportSettingsCfg *args)
+{
+    const char *value = EMBED_NULL;
+    for (unsigned int at = 0u; at < s_table.count; at += 1u)
+    {
+        const char *const own = s_table.rows[at].name;
+        const embed_word length = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = own, .cap = REDDO2D_SETTING_BYTES);
+        const int named = (s_table.rows[at].form == SETTING_VERSION) && (length < args->length) &&
+                          (args->text[length] == '=') &&
+                          EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = args->text, .other = own, .cap = length);
+        value = named ? (args->text + length + 1u) : value;
+    }
+    return value;
+}
+
 // the terminated text `text`, shorter than `room` bytes, in quotes
 static void setting_quoted(SpineWrite *write, const char *text, unsigned int room)
 {

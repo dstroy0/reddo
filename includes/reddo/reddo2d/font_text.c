@@ -507,7 +507,7 @@ unsigned int reddo2d_font_text_imported(const Reddo2dFontTextCfg *args)
         const Reddo2dMapTextCfg xml = font_xml(args);
         return reddo2d_map_text.imported(&xml);
     }
-    unsigned int answer = map_text_rules(REDDO2D_MAP_TEXT_BMFONT, &rules, &cell, args->owner);
+    unsigned int answer = map_text_rules(REDDO2D_MAP_TEXT_BMFONT, EMBED_NULL, &rules, &cell, args->owner);
     if (answer == REDDO2D_READ)
     {
         answer = (form == 1u) ? font_binary_import(args, &rules) : font_lines_import(args, &rules);
@@ -540,7 +540,7 @@ unsigned int reddo2d_font_text_exported(const Reddo2dFontTextCfg *args)
     }
     Reddo2dRules rules;
     void *cell = EMBED_NULL;
-    unsigned int answer = map_text_rules(REDDO2D_MAP_TEXT_BMFONT, &rules, &cell, args->owner);
+    unsigned int answer = map_text_rules(REDDO2D_MAP_TEXT_BMFONT, EMBED_NULL, &rules, &cell, args->owner);
     if (answer == REDDO2D_READ)
     {
         answer = binary ? font_binary_export(args, &rules) : font_lines_export(args);

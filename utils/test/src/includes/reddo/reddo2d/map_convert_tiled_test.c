@@ -285,6 +285,40 @@ static unsigned int json_of(const char *text)
     return answer;
 }
 
+// the map text `text` as the JSON file of the version `version` into s_file: the answer
+static unsigned int json_versioned(const char *text, const char *version)
+{
+    PlatformText json;
+    unsigned int root = REDDO2D_JSON_ASSET;
+    platform_text_begun(&json, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    const unsigned int answer =
+        EMBED_CALL(reddo2d_map_json.put, Reddo2dMapJsonCfg, .text = text, .length = length_of(text), .version = version,
+                   .text_out = &json, .owner = g_view_owner, .root_out = &root, .line_out = &s_line);
+    text_kept(&json, s_file);
+    return answer;
+}
+
+// The JSON files of the versions of Tiled. Before 1.2 the properties and the tiles are objects
+static void versions_checked(void)
+{
+    static const char s_sheet[] =
+        "tileset version 1.10 name t :\n  tile id 2 type wall :\n    properties :\n"
+        "      property name solid type bool value true\n    end\n  end\n"
+        "  tile id 7 :\n    properties :\n      property name k value v\n    end\n  end\nend\n";
+    check_that((json_versioned(s_sheet, "1.10") == REDDO2D_READ) && holds(s_file, "\"version\":\"1.10\"") &&
+                   holds(s_file, "\"tiles\":[") && holds(s_file, "\"type\":\"wall\""),
+               "the version is a text from 1.6 on, and the tiles are a list");
+    check_that((json_versioned(s_sheet, "1.9") == REDDO2D_READ) && holds(s_file, "\"class\":\"wall\""),
+               "1.9 has the class of a tile");
+    check_that((json_versioned(s_sheet, "1.5") == REDDO2D_READ) && holds(s_file, "\"version\":1.5"),
+               "the version is a number before 1.6");
+    check_that((json_versioned(s_sheet, "1.1") == REDDO2D_READ) && !holds(s_file, "\"version\"") &&
+                   holds(s_file, "\"tileproperties\":") && holds(s_file, "\"solid\":true") &&
+                   holds(s_file, "\"solid\":\"bool\"") && holds(s_file, "\"k\":\"v\""),
+               "1.1 has the properties of the tiles by the numbers of the tiles");
+    check_that(json_versioned(s_sheet, "1.99") == REDDO2D_NAME_UNKNOWN, "an unknown version is a refusal");
+}
+
 // A map reuses the object of a template file. Thus that file has each default, and an object of a map that names the
 // template has its own values alone
 static void template_checked(void)
@@ -352,5 +386,6 @@ int program_main(int word_count, char **words)
     template_checked();
     values_checked();
     exact_checked();
+    versions_checked();
     return check_ended();
 }

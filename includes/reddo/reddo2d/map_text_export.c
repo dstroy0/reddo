@@ -34,7 +34,8 @@ typedef struct
     unsigned int blanks;
 } MapTextExport;
 
-unsigned int map_text_rules(unsigned int program, Reddo2dRules *rules, void **cell, const CellOwner *owner)
+unsigned int map_text_rules(unsigned int program, const char *version, Reddo2dRules *rules, void **cell,
+                            const CellOwner *owner)
 {
     static const char *const s_rulesets[] = {"tiled", "starling", "bmfont"};
     unsigned int line = 0u;
@@ -42,8 +43,13 @@ unsigned int map_text_rules(unsigned int program, Reddo2dRules *rules, void **ce
     {
         return REDDO2D_UNKNOWN;
     }
-    return EMBED_CALL(reddo2d_rules.bundled, Reddo2dRulesCfg, .name = s_rulesets[program], .rules = rules,
-                      .owner = owner, .cell_out = cell, .line_out = &line);
+    char name[REDDO2D_RULE_BYTES];
+    const unsigned int named =
+        (version != EMBED_NULL) ? map_text_version_name(s_rulesets[program], version, name) : REDDO2D_READ;
+    return (named == REDDO2D_READ) ? EMBED_CALL(reddo2d_rules.bundled, Reddo2dRulesCfg,
+                                                .name = (version != EMBED_NULL) ? name : s_rulesets[program],
+                                                .rules = rules, .owner = owner, .cell_out = cell, .line_out = &line)
+                                   : named;
 }
 
 const Reddo2dRuleRecord *map_text_record(const Reddo2dRules *rules, StatementWord word, int element)
@@ -450,7 +456,7 @@ unsigned int map_text_export(const Reddo2dMapTextCfg *args)
     void *cell = EMBED_NULL;
     unsigned int refused_at = 0u;
     *args->line_out = 0u;
-    unsigned int answer = map_text_rules(args->program, &rules, &cell, args->owner);
+    unsigned int answer = map_text_rules(args->program, EMBED_NULL, &rules, &cell, args->owner);
     if (answer == REDDO2D_READ)
     {
         MapTextExport export;

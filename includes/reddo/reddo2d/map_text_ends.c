@@ -89,5 +89,6 @@ unsigned int reddo2d_map_text_imported(const Reddo2dMapTextCfg *args)
 
 unsigned int reddo2d_map_text_exported(const Reddo2dMapTextCfg *args)
 {
-    return ends_paired(args->text, args->length) ? ends_called(args, map_text_export) : map_text_export(args);
+    const MapTextCall call = (args->version != EMBED_NULL) ? map_text_versioned : map_text_export;
+    return ends_paired(args->text, args->length) ? ends_called(args, call) : call(args);
 }

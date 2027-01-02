@@ -30,8 +30,8 @@ typedef struct Reddo2dMapTextCfg Reddo2dMapTextCfg;
 #define REDDO2D_MAP_TEXT_STARLING 1u
 #define REDDO2D_MAP_TEXT_BMFONT 2u
 
-// What the root of a text is: a map, a tileset or a template of Tiled, an atlas, or a bitmap font. Each is a file of its
-// own
+// What the root of a text is: a map, a tileset or a template of Tiled, an atlas, or a bitmap font. Each is a file of
+// its own
 #define REDDO2D_MAP_TEXT_MAP 0u
 #define REDDO2D_MAP_TEXT_TILESET 1u
 #define REDDO2D_MAP_TEXT_TEMPLATE 2u
@@ -56,13 +56,24 @@ unsigned int reddo2d_map_text_imported(const Reddo2dMapTextCfg *args);
 // - REDDO2D_MARKUP for a body with no `end`
 // - REDDO2D_TABLE_FULL for bodies inside each other past their bound
 // - a refusal of the tiles, as above
+//
+// `version` is the version of the program that the file is for, as `1.8`. Then the ruleset of that version gives each
+// word, and `notes_out` takes a note for each thing that the version does not have. EMBED_NULL gives the words of the
+// text, and thus each byte of the file again. More refusals are then REDDO2D_NAME_UNKNOWN for a version with no
+// ruleset, and REDDO2D_UNKNOWN for a thing that the version cannot hold
 unsigned int reddo2d_map_text_exported(const Reddo2dMapTextCfg *args);
+// The versions that the rulesets of `name` are for, as `tiled` or `tiled_json`, onto `words_out` in their order, with a
+// comma between two of them. 1 where `version` is one of them
+int reddo2d_map_text_versions(const Reddo2dMapTextCfg *args);
 
 struct Reddo2dMapTextCfg
 {
     const char *text;
     unsigned int length;
     unsigned int program;
+    const char *version;
+    const char *name;
+    VerbaLinea *words_out;
     PlatformText *text_out;
     PlatformText *notes_out;
     const CellOwner *owner;
@@ -74,11 +85,13 @@ typedef struct
 {
     unsigned int (*imported)(const Reddo2dMapTextCfg *args);
     unsigned int (*exported)(const Reddo2dMapTextCfg *args);
+    int (*versions)(const Reddo2dMapTextCfg *args);
 } Reddo2dMapTextNs;
-EMBED_TABLE_LAYOUT(Reddo2dMapTextNs, imported, exported);
+EMBED_TABLE_LAYOUT(Reddo2dMapTextNs, imported, exported, versions);
 EMBED_TABLE_STORAGE Reddo2dMapTextNs reddo2d_map_text EMBED_UNUSED = {
     .imported = reddo2d_map_text_imported,
     .exported = reddo2d_map_text_exported,
+    .versions = reddo2d_map_text_versions,
 };
 
 #endif

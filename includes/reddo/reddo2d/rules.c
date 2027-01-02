@@ -15,10 +15,11 @@ static const char *const s_statements[] = {"row",   "list", "timeline", "nop",  
 static const char *const s_members[] = {"value", "object", "flat", "list", "rows", "packed", "reference", "folder"};
 static const char *const s_layouts[] = {"none", "line", "lines", "column", "rows", "blank", "wide", "real"};
 static const char *const s_kinds[] = {
-    "number", "truth",    "word",  "text",   "color",  "dark",    "bone",     "slot",  "bones",  "names",  "animation",
-    "switch", "variable", "self",  "object", "cells",  "percent", "alpha",    "speed", "pause",  "turn",   "numbers",
-    "rgba",   "quote",    "label", "map",    "common", "words",   "pairs",    "item",  "weapon", "armor",  "seconds",
-    "bgm",    "bgs",      "me",    "se",     "chars",  "faces",   "pictures", "tile",  "plain",  "before", "bound"};
+    "number", "truth",     "word",   "text",     "color", "dark",    "bone",   "slot",    "bones",
+    "names",  "animation", "switch", "variable", "self",  "object",  "cells",  "percent", "alpha",
+    "speed",  "pause",     "turn",   "numbers",  "rgba",  "quote",   "label",  "map",     "common",
+    "words",  "pairs",     "item",   "weapon",   "armor", "seconds", "bgm",    "bgs",     "me",
+    "se",     "chars",     "faces",  "pictures", "tile",  "plain",   "before", "bound",   "nibbles"};
 // the words of the forms of a field and of the tests of a flag, each in the order of its codes
 static const char *const s_fields[] = {
     "text",      "string",    "ref",          "count",    "signed",     "byte",   "truth",   "long",    "float",
@@ -36,7 +37,7 @@ static const char *const s_tests[] = {"true", "given",   "nonzero", "other", "we
 static const char *const s_makes[] = {"none",  "attribute", "image",    "type",       "child",   "items",   "layers",
                                       "shape", "points",    "text",     "properties", "tiles",   "coding",  "chunks",
                                       "left",  "top",       "wide",     "high",       "numbers", "corners", "filled",
-                                      "own",   "same",      "numbered", "lines"};
+                                      "own",   "same",      "numbered", "lines",      "types",   "nibbles"};
 static const char *const s_ases[] = {"string", "number", "truth", "color"};
 // the words of the forms of a curve, in the order of their codes
 static const char *const s_curves[] = {"absolute", "share"};
@@ -754,7 +755,7 @@ static void rules_typed(const Reddo2dRules *rules, Reddo2dRule *rule, const char
                                             STATEMENT_LIST,   STATEMENT_LIST,  STATEMENT_NAME};
     _Static_assert((EMBED_SIZEOF(s_types) / EMBED_SIZEOF(s_types[0])) == (REDDO2D_RULE_ANIMATION + 1u),
                    "rules.c: each kind of a row must have its type");
-    _Static_assert((EMBED_SIZEOF(s_kinds) / EMBED_SIZEOF(s_kinds[0])) == (REDDO2D_RULE_BOUND + 1u),
+    _Static_assert((EMBED_SIZEOF(s_kinds) / EMBED_SIZEOF(s_kinds[0])) == (REDDO2D_RULE_NIBBLES + 1u),
                    "rules.c: each kind of a row must have its word");
     if (rule->kind == REDDO2D_RULE_BOUND)
     {

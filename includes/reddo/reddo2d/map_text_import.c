@@ -417,7 +417,7 @@ unsigned int map_text_import(const Reddo2dMapTextCfg *args)
     answer = ((answer == REDDO2D_READ) && (parse.source.kind != REDDO2D_MAP_TMX)) ? REDDO2D_UNKNOWN : answer;
     if (answer == REDDO2D_READ)
     {
-        answer = map_text_rules(args->program, &rules, &cell, args->owner);
+        answer = map_text_rules(args->program, EMBED_NULL, &rules, &cell, args->owner);
     }
     if (answer == REDDO2D_READ)
     {

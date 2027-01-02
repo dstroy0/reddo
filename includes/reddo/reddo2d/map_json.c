@@ -9,8 +9,7 @@
 #include "map_json.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "json_text_internal.h"
-#include "map_internal.h"
-#include "map_text.h"
+#include "map_text_internal.h"
 #include "memoria_operor/memoria_operor.h"
 
 // the words of the XML file, each at its code in the table of the ruleset
@@ -42,7 +41,8 @@
 #define TILED_TILE 25u
 #define TILED_GID 26u
 #define TILED_INFINITE 27u
-#define TILED_WORDS 28u
+#define TILED_ID 28u
+#define TILED_WORDS 29u
 
 // A build: the file, the tree, the text of the strings, and the place of the end of each. `bytes` and `ends` have those
 // two in the second run, and `at` is the place of the next string. `infinite` is 1 for a map with chunks.
@@ -409,6 +409,55 @@ static int json_rooted(const MapJson *json, const Reddo2dRuleRecord *record)
     return statement_word_is(json_constant(record->at), json_word(json, TILED_ROOT));
 }
 
+// Whether the element at `node` has more than its number and its properties. A JSON file of Tiled before version 1.2
+// has a list of its own for the properties of the tiles. Thus it leaves a tile out that has no more
+static int json_more(const MapJson *json, unsigned int node)
+{
+    const Reddo2dXmlNode *const element = &json->xml->nodes[node];
+    Reddo2dXmlPiece piece;
+    const unsigned int numbered = json_attribute(json, node, json_word(json, TILED_ID), &piece) ? 1u : 0u;
+    int more = element->attributes > numbered;
+    for (unsigned int at = node + 1u; !more && (at < element->end); at = json->xml->nodes[at].end)
+    {
+        more = (json->xml->nodes[at].kind != REDDO2D_XML_TEXT) &&
+               !EMBED_CALL(reddo2d_xml.is, Reddo2dXmlCfg, .xml_read = json->xml, .piece = json->xml->nodes[at].name,
+                           .name = json_word(json, TILED_PROPERTIES));
+    }
+    return more;
+}
+
+// the value of the attribute `code` of the element at `node` as the name of a member
+static StatementWord json_member_name(MapJson *json, unsigned int node, unsigned int code)
+{
+    Reddo2dXmlPiece piece = {0u, 0u, 0u};
+    (void)json_attribute(json, node, json_word(json, code), &piece);
+    return json_piece(json, piece, "", 0u);
+}
+
+// The things of the member `rule` in the element at `node` as the object `key`, where the number of each is the name of
+// its member. The answer is 1, or 0 for no such thing
+static unsigned int json_numbered_put(MapJson *json, unsigned int node, StatementWord key, const Reddo2dRule *rule)
+{
+    const Reddo2dRuleRecord *const record = json_record_named(json->rules, rule->other);
+    unsigned int own = REDDO2D_NONE;
+    unsigned int count = 0u;
+    for (unsigned int at = json_element(json, node, node, rule->named); at != REDDO2D_NONE;
+         at = json_element(json, node, at, rule->named))
+    {
+        if (json_more(json, at))
+        {
+            own = (count == 0u) ? json_node_put(json->tree, JSON_OBJECT, key, json_none()) : own;
+            json_record_put(json, at, json_member_name(json, at, TILED_ID), record, rule->whole);
+            count += 1u;
+        }
+    }
+    if (count != 0u)
+    {
+        json_node_ended(json->tree, own, count);
+    }
+    return (count != 0u) ? 1u : 0u;
+}
+
 // The items of the member `rule` in the element at `node` as the list `key`. The answer is 1, or 0 for no list. A
 // member with an `else` has a list with no item too
 static unsigned int json_items_put(MapJson *json, unsigned int node, StatementWord key, const Reddo2dRule *rule)
@@ -657,6 +706,25 @@ static StatementWord json_corners(MapJson *json, Reddo2dXmlPiece piece)
     return json_made(json);
 }
 
+// the colors `piece` of a wang id, a hex number with four bits for each, as a list
+static StatementWord json_nibbles(MapJson *json, Reddo2dXmlPiece piece)
+{
+    const StatementWord text = json_raw(json, piece);
+    char hex[REDDO2D_RULE_BYTES] = "0";
+    if (text.length < EMBED_SIZEOF(hex))
+    {
+        EMBED_CALL(memor.cpy, MemoriaCfg, .dst = hex, .src = text.text, .bytes = text.length);
+        hex[text.length] = '\0';
+    }
+    const embed_u32 bits = (embed_u32)EMBED_CALL(cellul.to_ulong_in, TransfiguroCfg, .src = hex, .base = 16u);
+    for (unsigned int at = 0u; (json->bytes == EMBED_NULL) && (at < 8u); at += 1u)
+    {
+        mmgr_line_put(&json->words.line, (at != 0u) ? " " : "");
+        mmgr_line_decimal(&json->words.line, (bits >> (4u * at)) & 15u, 1u);
+    }
+    return json_made(json);
+}
+
 // The properties of the element at `node` as the list `key`: 1, or 0 for an element with none
 static unsigned int json_properties_put(MapJson *json, unsigned int node, StatementWord key, const char *name)
 {
@@ -679,6 +747,71 @@ static unsigned int json_properties_put(MapJson *json, unsigned int node, Statem
     return 1u;
 }
 
+// The properties of the element at `node` as the object `key` of the form before version 1.2: 1, or 0 for an element
+// with none. Each member has the name of its property. `types` is 1 for the type of each in place of its value
+static unsigned int json_flat_put(MapJson *json, unsigned int node, StatementWord key, const Reddo2dRule *rule)
+{
+    const char *const property = json_word(json, TILED_PROPERTY);
+    const unsigned int holder = json_element(json, node, node, rule->named);
+    unsigned int at = (holder != REDDO2D_NONE) ? json_element(json, holder, holder, property) : REDDO2D_NONE;
+    if (at == REDDO2D_NONE)
+    {
+        return 0u;
+    }
+    const unsigned int own = json_node_put(json->tree, JSON_OBJECT, key, json_none());
+    unsigned int count = 0u;
+    while (at != REDDO2D_NONE)
+    {
+        const StatementWord name = json_member_name(json, at, TILED_NAME);
+        if (rule->made == REDDO2D_MADE_TYPES)
+        {
+            (void)json_node_put(json->tree, JSON_STRING, name, json_property_type(json, at));
+        }
+        else
+        {
+            json_property_put(json, at, name);
+        }
+        at = json_element(json, holder, at, property);
+        count += 1u;
+    }
+    json_node_ended(json->tree, own, count);
+    return 1u;
+}
+
+// The same for each element of the member `rule` in the element at `node`, as an object whose names are the numbers of
+// those elements. The answer is 1, or 0 where none has a property
+static unsigned int json_flats_put(MapJson *json, unsigned int node, StatementWord key, const Reddo2dRule *rule)
+{
+    unsigned int own = REDDO2D_NONE;
+    unsigned int count = 0u;
+    for (unsigned int at = json_element(json, node, node, rule->other); at != REDDO2D_NONE;
+         at = json_element(json, node, at, rule->other))
+    {
+        const unsigned int holder = json_element(json, at, at, json_word(json, TILED_PROPERTIES));
+        if ((holder != REDDO2D_NONE) &&
+            (json_element(json, holder, holder, json_word(json, TILED_PROPERTY)) != REDDO2D_NONE))
+        {
+            own = (count == 0u) ? json_node_put(json->tree, JSON_OBJECT, key, json_none()) : own;
+            (void)json_flat_put(json, at, json_member_name(json, at, TILED_ID), rule);
+            count += 1u;
+        }
+    }
+    if (count != 0u)
+    {
+        json_node_ended(json->tree, own, count);
+    }
+    return (count != 0u) ? 1u : 0u;
+}
+
+// the properties of the member `rule` in the form of its kind: the count of the member
+static unsigned int json_ruled_properties_put(MapJson *json, unsigned int node, StatementWord key,
+                                              const Reddo2dRule *rule)
+{
+    return (rule->kind != REDDO2D_JSON_OBJECT) ? json_properties_put(json, node, key, rule->named)
+           : (rule->other[0] != '\0')          ? json_flats_put(json, node, key, rule)
+                                               : json_flat_put(json, node, key, rule);
+}
+
 // The type of the element at `node` of the record `record`. A root has the name of its record, and the same thing
 // inside another file has no type. The answer is the count of the member
 static unsigned int json_type_put(MapJson *json, unsigned int node, StatementWord key, const Reddo2dRuleRecord *record)
@@ -693,17 +826,20 @@ static unsigned int json_type_put(MapJson *json, unsigned int node, StatementWor
 }
 
 // The value of the member `rule` from an attribute of the element at `node`, REDDO2D_NONE for no element. With no such
-// attribute it is the `else` of the member, which a `bare` element does not take. The answer is the count of it
+// attribute it is the `else` of the member, which a `bare` element does not take. A `given` member has its `else` for
+// an attribute that is there. The answer is the count of it
 static unsigned int json_attributed_put(MapJson *json, unsigned int node, StatementWord key, const Reddo2dRule *rule,
                                         int bare)
 {
     Reddo2dXmlPiece piece = {0u, 0u, 0u};
-    if (json_attribute(json, node, rule->named, &piece))
+    const int has = json_attribute(json, node, rule->named, &piece);
+    const int given = rule->given != 0u;
+    if (has && !given)
     {
         json_value_put(json, key, piece, rule->as);
         return 1u;
     }
-    if (bare || (rule->fallen.text == EMBED_NULL))
+    if (given ? !has : (bare || (rule->fallen.text == EMBED_NULL)))
     {
         return 0u;
     }
@@ -729,12 +865,14 @@ static unsigned int json_member_put(MapJson *json, unsigned int node, const Redd
     case REDDO2D_MADE_TYPE:
         return json_type_put(json, node, key, record);
     case REDDO2D_MADE_PROPERTIES:
-        return json_properties_put(json, node, key, rule->named);
+    case REDDO2D_MADE_TYPES:
+        return json_ruled_properties_put(json, node, key, rule);
     case REDDO2D_MADE_LAYERS:
         json_layers_put(json, node, key);
         return 1u;
     case REDDO2D_MADE_ITEMS:
-        return json_items_put(json, node, key, rule);
+        return (rule->kind == REDDO2D_JSON_OBJECT) ? json_numbered_put(json, node, key, rule)
+                                                   : json_items_put(json, node, key, rule);
     case REDDO2D_MADE_CHILD:
         if (child != REDDO2D_NONE)
         {
@@ -767,12 +905,15 @@ static unsigned int json_member_put(MapJson *json, unsigned int node, const Redd
         return json_bounds_put(json, node, rule);
     case REDDO2D_MADE_NUMBERS:
     case REDDO2D_MADE_CORNERS:
+    case REDDO2D_MADE_NIBBLES:
         if (!json_attribute(json, node, rule->named, &piece))
         {
             return 0u;
         }
         (void)json_node_put(json->tree, JSON_NUMBERS, key,
-                            (rule->made == REDDO2D_MADE_NUMBERS) ? json_raw(json, piece) : json_corners(json, piece));
+                            (rule->made == REDDO2D_MADE_NUMBERS)   ? json_raw(json, piece)
+                            : (rule->made == REDDO2D_MADE_NIBBLES) ? json_nibbles(json, piece)
+                                                                   : json_corners(json, piece));
         return 1u;
     default:
         return 0u;
@@ -889,15 +1030,22 @@ static unsigned int json_ruled_put(const Reddo2dXml *xml, unsigned int root, con
     return answer;
 }
 
-// The same by the ruleset of the JSON files of Tiled. The answer is REDDO2D_READ, or a refusal. It is REDDO2D_UNKNOWN
-// for a ruleset without the words of the XML file
-static unsigned int json_built(const Reddo2dXml *xml, unsigned int root, PlatformText *out, const CellOwner *owner)
+// The same by the ruleset of the JSON files of Tiled, or by that of the version `version`. The answer is REDDO2D_READ,
+// or a refusal. It is REDDO2D_UNKNOWN for a ruleset without the words of the XML file
+static unsigned int json_built(const Reddo2dXml *xml, unsigned int root, const char *version, PlatformText *out,
+                               const CellOwner *owner)
 {
+    const char *const ruleset = json_text_ruleset(REDDO2D_JSON_TILED, 0u);
+    char name[REDDO2D_RULE_BYTES];
+    if ((version != EMBED_NULL) && (map_text_version_name(ruleset, version, name) != REDDO2D_READ))
+    {
+        return REDDO2D_NAME_UNKNOWN;
+    }
     Reddo2dRules rules;
     void *cell = EMBED_NULL;
     unsigned int line = 0u;
     unsigned int answer =
-        EMBED_CALL(reddo2d_rules.bundled, Reddo2dRulesCfg, .name = json_text_ruleset(REDDO2D_JSON_TILED, 0u),
+        EMBED_CALL(reddo2d_rules.bundled, Reddo2dRulesCfg, .name = (version != EMBED_NULL) ? name : ruleset,
                    .rules = &rules, .owner = owner, .cell_out = &cell, .line_out = &line);
     if (answer != REDDO2D_READ)
     {
@@ -917,7 +1065,8 @@ unsigned int reddo2d_map_json_put(const Reddo2dMapJsonCfg *args)
     platform_text_begun(&file, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
     unsigned int answer =
         EMBED_CALL(reddo2d_map_text.exported, Reddo2dMapTextCfg, .text = args->text, .length = args->length,
-                   .text_out = &file, .owner = args->owner, .root_out = &root, .line_out = args->line_out);
+                   .version = args->version, .text_out = &file, .notes_out = args->notes_out, .owner = args->owner,
+                   .root_out = &root, .line_out = args->line_out);
     const char *const bytes = (answer == REDDO2D_READ) ? platform_text_bytes(&file) : EMBED_NULL;
     answer = ((answer == REDDO2D_READ) && (bytes == EMBED_NULL)) ? REDDO2D_NO_CELL : answer;
     if (answer == REDDO2D_READ)
@@ -932,7 +1081,8 @@ unsigned int reddo2d_map_json_put(const Reddo2dMapJsonCfg *args)
         {
             first += 1u;
         }
-        answer = (answer == REDDO2D_READ) ? json_built(&parse.xml, first, args->text_out, args->owner) : answer;
+        answer = (answer == REDDO2D_READ) ? json_built(&parse.xml, first, args->version, args->text_out, args->owner)
+                                          : answer;
         map_parse_ended(&parse, args->owner);
     }
     platform_text_ended(&file);

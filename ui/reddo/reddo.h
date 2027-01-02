@@ -336,11 +336,14 @@ int reddo_frames_imported(const char *path);
 // The page `raster` as a PNG file into a cell, which goes into `bytes` for the caller to give back, with its size into
 // `size`. The answer is REDDO2D_READ, or a refusal
 unsigned int reddo_png_made(const Raster *raster, unsigned char **bytes, unsigned long long *size);
-// The text at `path` exported as a file of the program `word` into the folder `folder`. 1, or 0 with the refusal said
-int reddo_asset_exported(const char *path, const char *folder, const char *word);
+// The text at `path` exported as a file of the program `word` into the folder `folder`. `version` is the version of
+// that program that the file is for, EMBED_NULL for the form of the text. 1, or 0 with the refusal said
+int reddo_asset_exported(const char *path, const char *folder, const char *word, const char *version);
 // The levels of the `length` bytes at `bytes`, each as a file of Tiled in the folder `folder`. The bytes are the text
-// of a project of LDtk or of a room of GameMaker at `path`. 1, or 0 with the refusal said (reddo_export_level.c)
-int reddo_levels_exported(const char *path, const char *folder, const char *bytes, unsigned int length);
+// of a project of LDtk or of a room of GameMaker at `path`. `version` is the version of Tiled, as above. 1, or 0 with
+// the refusal said (reddo_export_level.c)
+int reddo_levels_exported(const char *path, const char *folder, const char *bytes, unsigned int length,
+                          const char *version);
 // The project of LDtk whose text is at `path` with the changes of its maps of Tiled in the folder `maps`, as its files
 // in the folder `folder`. 1, or 0 with the refusal said (reddo_export_merge.c)
 int reddo_project_merged(const char *path, const char *folder, const char *maps);

@@ -345,6 +345,36 @@ static int export_run_read(const ReddoWordsCfg *args, ReddoExportRun *run)
     return merges || (run->count == REDDO_EXPORT_ARGUMENTS) || (run->count == 3u);
 }
 
+// The version of the program that the changes of `run` give an asset into `version`, EMBED_NULL for none. An asset
+// takes no other setting: 1, or 0 with the refusal said
+static int export_version_read(const ReddoExportRun *run, const char **version)
+{
+    *version = EMBED_NULL;
+    for (unsigned int at = 0u; at < run->sets_count; at += 1u)
+    {
+        const char *const set = run->sets[at];
+        const embed_word length = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = set, .cap = PATH_MAX_LEN);
+        // a word of a command line is far inside an unsigned int
+        *version = EMBED_CALL(reddo2d_export_settings.version, Reddo2dExportSettingsCfg, .text = set,
+                              .length = (unsigned int)length);
+        if (*version == EMBED_NULL)
+        {
+            char said[PATH_MAX_LEN + ERR_MSG_MAX_LEN];
+            VerbaLinea line = mmgr_line_over(said, EMBED_SIZEOF(said));
+            command_line_message_put(&(MessageCfg){.id = "reddo.export-asset-set",
+                                                   .out = &line,
+                                                   .names = (const char *const[]){"name"},
+                                                   .values = (const char *const[]){set},
+                                                   .count = 1u});
+            mmgr_line_ch(&line, '\n');
+            (void)mmgr_line_finish(&line);
+            EMBED_CALL(reddo_said, ReddoCfg, .text = said);
+            return 0;
+        }
+    }
+    return 1;
+}
+
 int reddo_exported(const ReddoWordsCfg *args)
 {
     // a run of reddo exports one time
@@ -356,15 +386,22 @@ int reddo_exported(const ReddoWordsCfg *args)
         EMBED_CALL(reddo_said, ReddoCfg, .text = "\n");
         return 2;
     }
-    // a text of an asset has one form, and no settings
+    // a text of an asset has one setting, the version of its program
     const char *const program = s_run.words[REDDO_EXPORT_ARGUMENTS - 1u];
-    if (s_run.count > REDDO_EXPORT_ARGUMENTS)
+    const char *version = EMBED_NULL;
+    const int asset = (s_run.count >= REDDO_EXPORT_ARGUMENTS) && reddo_asset_word(program);
+    if (asset && !export_version_read(&s_run, &version))
+    {
+        return 2;
+    }
+    // a project that takes the changes of its maps keeps its own version
+    if ((s_run.count > REDDO_EXPORT_ARGUMENTS) && (version == EMBED_NULL))
     {
         return reddo_project_merged(s_run.words[2], s_run.words[3], s_run.words[REDDO_EXPORT_ARGUMENTS]) ? 0 : 1;
     }
-    if ((s_run.count == REDDO_EXPORT_ARGUMENTS) && reddo_asset_word(program))
+    if (asset)
     {
-        return reddo_asset_exported(s_run.words[2], s_run.words[3], program) ? 0 : 1;
+        return reddo_asset_exported(s_run.words[2], s_run.words[3], program, version) ? 0 : 1;
     }
     // a run of reddo exports by one settings file
     static Reddo2dExportSettings s_settings;

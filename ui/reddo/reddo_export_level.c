@@ -81,7 +81,8 @@ static int level_picture(void *context, const char *name, const embed_u32 *color
     return written;
 }
 
-int reddo_levels_exported(const char *path, const char *folder, const char *bytes, unsigned int length)
+int reddo_levels_exported(const char *path, const char *folder, const char *bytes, unsigned int length,
+                          const char *version)
 {
     unsigned int count = 1u;
     unsigned int answer = REDDO2D_READ;
@@ -119,18 +120,18 @@ int reddo_levels_exported(const char *path, const char *folder, const char *byte
         // a level with no file to read has a note, and the others go on
         const int left = answer == REDDO2D_UNKNOWN;
         const char *text = (answer == REDDO2D_READ) ? platform_text_bytes(&map) : EMBED_NULL;
-        reddo_asset_notes_said(path, &notes);
         answer = ((answer == REDDO2D_READ) && (text == EMBED_NULL)) ? REDDO2D_NO_CELL : answer;
         if (answer == REDDO2D_READ)
         {
             unsigned int root = 0u;
             // the map is below REDDO2D_FILE_BYTES, its bound
             answer = EMBED_CALL(reddo2d_map_text.exported, Reddo2dMapTextCfg, .text = text,
-                                .length = (unsigned int)platform_text_size(&map), .text_out = &file,
-                                .owner = g_reddo_owner, .root_out = &root, .line_out = &line);
+                                .length = (unsigned int)platform_text_size(&map), .version = version, .text_out = &file,
+                                .notes_out = &notes, .owner = g_reddo_owner, .root_out = &root, .line_out = &line);
             text = (answer == REDDO2D_READ) ? platform_text_bytes(&file) : EMBED_NULL;
             answer = ((answer == REDDO2D_READ) && (text == EMBED_NULL)) ? REDDO2D_NO_CELL : answer;
         }
+        reddo_asset_notes_said(path, &notes);
         answer = (answer == REDDO2D_READ) ? level_file_written(folder, name, ".tmx", text, platform_text_size(&file))
                                           : answer;
         answer = left ? REDDO2D_READ : answer;

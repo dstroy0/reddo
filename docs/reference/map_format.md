@@ -69,6 +69,39 @@ A JSON file that a program of JavaScript wrote comes back bit for bit too. So do
 lines. The JSON files of the versions of Tiled before 1.2 have the properties and the tiles in another form. That form
 stays in the text, and the TMX file has them in the form of now.
 
+## A file for one version of Tiled
+
+An export with no more words gives back the version of the file that came in. `--set version=` picks another one, from
+1.0 to 1.12. It works for both forms:
+
+```text
+reddo export level.map out tiled --set version=1.8
+reddo export level.map out tiled_json --set version=1.8
+```
+
+Each version has two rulesets, such as `tiled1_8.rrs` and `tiled_json1_8.rrs`. They tell how each thing goes out.
+
+- **A 1:1 map.** A row gives a key its word in that version. Tiled 1.9 has the type of an object as `class`, and each
+  other version has it as `type`.
+- **A value.** A table gives a value its word there. Tiled 1.2 has no `zstd`, and its table names `zlib` in its place.
+- **A template.** The lines between `begin` and `end` tell what goes out for a thing that the version does not have. A
+  class goes out as single properties before 1.8, each with both names: `stats.hp`. A list does so before 1.12, with the
+  number of each item: `loot.0`.
+- **No line.** A thing with no line stays out.
+
+The export gives a note for each value that changes, for each template, and for each thing that stays out. The note has
+the line of the map text. A thing with the default value of Tiled stays out with no note.
+
+The colors of a wang set change with version 1.5. An earlier version has the edges and the corners apart, and the ids of
+the tiles are hex numbers of four bits for each color. The export turns both, in both directions. A terrain of a version
+before 1.5 stays a terrain, which each later version reads.
+
+The word `err` of a ruleset marks a thing that the version cannot go without. Tiled 1.0 has no infinite map and no
+template, and a map with one of them gives a refusal there.
+
+The JSON files of a version before 1.8 have no `locked`. Those before 1.11 have no size of the image of an image layer.
+The values in a class have no types in any of them. Tiled has the same gaps.
+
 ## Words
 
 Each statement is one element of [the TMX format](https://doc.mapeditor.org/en/stable/reference/tmx-map-format/), and

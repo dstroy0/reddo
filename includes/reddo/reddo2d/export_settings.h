@@ -186,6 +186,9 @@ unsigned int reddo2d_export_settings_packer_read(const Reddo2dExportSettingsCfg 
 // member of the packer of an export is `packAtlas.<name>`, and it turns the pack on. The answer is that of the read
 // above, and REDDO2D_UNKNOWN for a name that the format of the settings does not have
 unsigned int reddo2d_export_settings_changed(const Reddo2dExportSettingsCfg *args);
+// The version in the change `text` of `length` bytes, where that change is of the setting of the version. EMBED_NULL is
+// for a change of another setting. A text of an asset has the version of its own program there
+const char *reddo2d_export_settings_version(const Reddo2dExportSettingsCfg *args);
 // The settings `settings_read` put on `text_out` as the file that Save gives, one member on a line. The members are
 // those of the format of the settings. The answer is REDDO2D_READ, or REDDO2D_TOO_LARGE past the bound of the text
 unsigned int reddo2d_export_settings_written(const Reddo2dExportSettingsCfg *args);
@@ -218,18 +221,20 @@ typedef struct
     unsigned int (*read)(const Reddo2dExportSettingsCfg *args);
     unsigned int (*packer_read)(const Reddo2dExportSettingsCfg *args);
     unsigned int (*changed)(const Reddo2dExportSettingsCfg *args);
+    const char *(*version)(const Reddo2dExportSettingsCfg *args);
     unsigned int (*written)(const Reddo2dExportSettingsCfg *args);
     unsigned int (*packer_written)(const Reddo2dExportSettingsCfg *args);
     const char *(*class_word)(const Reddo2dExportSettingsCfg *args);
     int (*several)(const Reddo2dExportSettingsCfg *args);
 } Reddo2dExportSettingsNs;
-EMBED_TABLE_LAYOUT(Reddo2dExportSettingsNs, begun, read, packer_read, changed, written, packer_written, class_word,
-                   several);
+EMBED_TABLE_LAYOUT(Reddo2dExportSettingsNs, begun, read, packer_read, changed, version, written, packer_written,
+                   class_word, several);
 EMBED_TABLE_STORAGE Reddo2dExportSettingsNs reddo2d_export_settings EMBED_UNUSED = {
     .begun = reddo2d_export_settings_begun,
     .read = reddo2d_export_settings_read,
     .packer_read = reddo2d_export_settings_packer_read,
     .changed = reddo2d_export_settings_changed,
+    .version = reddo2d_export_settings_version,
     .written = reddo2d_export_settings_written,
     .packer_written = reddo2d_export_settings_packer_written,
     .class_word = reddo2d_export_settings_class,

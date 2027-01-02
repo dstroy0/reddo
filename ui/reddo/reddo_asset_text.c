@@ -58,10 +58,11 @@
 
 // What an import or an export takes: the bytes of a file or of a text, its output and its notes. `root` is the place of
 // its root among the ends of the program. `line` is the line or the byte of a refusal. `path` is the path of the text
-// of an export
+// of an export. `version` is the version of the program that the file is for, EMBED_NULL for the form of the text
 typedef struct
 {
     const char *path;
+    const char *version;
     const char *bytes;
     unsigned int length;
     PlatformText *text;
@@ -96,7 +97,8 @@ static unsigned int asset_map_imported(AssetTrip *trip)
 static unsigned int asset_map_exported(AssetTrip *trip)
 {
     return EMBED_CALL(reddo2d_map_text.exported, Reddo2dMapTextCfg, .text = trip->bytes, .length = trip->length,
-                      .text_out = trip->text, .owner = g_reddo_owner, .root_out = &trip->root, .line_out = &trip->line);
+                      .version = trip->version, .text_out = trip->text, .notes_out = trip->notes,
+                      .owner = g_reddo_owner, .root_out = &trip->root, .line_out = &trip->line);
 }
 
 static unsigned int asset_sprite_imported(AssetTrip *trip)
@@ -173,8 +175,8 @@ static unsigned int asset_tiled_json_exported(AssetTrip *trip)
     if (!EMBED_CALL(reddo2d_map_convert.is, Reddo2dMapConvertCfg, .text = trip->bytes, .length = trip->length))
     {
         return EMBED_CALL(reddo2d_map_json.put, Reddo2dMapJsonCfg, .text = trip->bytes, .length = trip->length,
-                          .text_out = trip->text, .owner = g_reddo_owner, .root_out = &trip->root,
-                          .line_out = &trip->line);
+                          .version = trip->version, .text_out = trip->text, .notes_out = trip->notes,
+                          .owner = g_reddo_owner, .root_out = &trip->root, .line_out = &trip->line);
     }
     const Reddo2dJsonTextCfg json = asset_json(trip, REDDO2D_JSON_TILED);
     return reddo2d_json_text.exported(&json);
@@ -1204,9 +1206,38 @@ static int asset_room_exported(const char *path, const char *folder, const char 
     return (answer == REDDO2D_READ) || reddo_file_refused(path, line, answer);
 }
 
-int reddo_asset_exported(const char *path, const char *folder, const char *word)
+// Whether the program `word` has the version `version`, EMBED_NULL for none. A refusal says the versions that it has
+static int asset_versioned(const char *word, const char *version)
+{
+    char versions[ERR_MSG_MAX_LEN];
+    char said[PATH_MAX_LEN + ERR_MSG_MAX_LEN];
+    VerbaLinea list = mmgr_line_over(versions, EMBED_SIZEOF(versions));
+    if ((version == EMBED_NULL) ||
+        EMBED_CALL(reddo2d_map_text.versions, Reddo2dMapTextCfg, .name = word, .version = version, .words_out = &list))
+    {
+        return 1;
+    }
+    (void)mmgr_line_finish(&list);
+    VerbaLinea line = mmgr_line_over(said, EMBED_SIZEOF(said));
+    command_line_message_put(
+        &(MessageCfg){.id = (versions[0] != '\0') ? "reddo.export-version-unknown" : "reddo.export-version-none",
+                      .out = &line,
+                      .names = (const char *const[]){"version", "program", "versions"},
+                      .values = (const char *const[]){version, word, versions},
+                      .count = 3u});
+    mmgr_line_ch(&line, '\n');
+    (void)mmgr_line_finish(&line);
+    EMBED_CALL(reddo_said, ReddoCfg, .text = said);
+    return 0;
+}
+
+int reddo_asset_exported(const char *path, const char *folder, const char *word, const char *version)
 {
     const AssetProgram *const program = asset_program_named(word);
+    if (!asset_versioned(word, version))
+    {
+        return 0;
+    }
     char *bytes = EMBED_NULL;
     unsigned long long size = 0ULL;
     unsigned int answer = (program != EMBED_NULL) ? reddo_asset_read(path, &bytes, &size) : REDDO2D_UNKNOWN;
@@ -1214,9 +1245,10 @@ int reddo_asset_exported(const char *path, const char *folder, const char *word)
     {
         return reddo_file_refused(path, 0u, answer);
     }
-    // the text of a JSON file of Tiled goes out as a map text of it does, and to its own program as it is
+    // The text of a JSON file of Tiled goes out as a map text of it does. To its own program it goes as it is, where
+    // the export has no version
     unsigned int line = 0u;
-    if ((program->exported != asset_tiled_json_exported) &&
+    if (((program->exported != asset_tiled_json_exported) || (version != EMBED_NULL)) &&
         EMBED_CALL(reddo2d_map_convert.is, Reddo2dMapConvertCfg, .text = bytes, .length = (unsigned int)size) &&
         EMBED_CALL(reddo2d_map_convert.tiled, Reddo2dMapConvertCfg, .text = bytes, .length = (unsigned int)size))
     {
@@ -1236,15 +1268,20 @@ int reddo_asset_exported(const char *path, const char *folder, const char *word)
     if (roomed || (other && (program == &s_programs[0])))
     {
         const int gone = roomed ? asset_room_exported(path, folder, bytes, (unsigned int)size, leveled)
-                                : reddo_levels_exported(path, folder, bytes, (unsigned int)size);
+                                : reddo_levels_exported(path, folder, bytes, (unsigned int)size, version);
         g_platform_guard->buf_release(bytes, g_reddo_owner);
         return gone;
     }
     PlatformText text;
+    PlatformText notes;
     platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
+    platform_text_begun(&notes, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
     // the file is below REDDO2D_FILE_BYTES, which an unsigned int holds
-    AssetTrip trip = {.path = path, .bytes = bytes, .length = (unsigned int)size, .text = &text};
+    AssetTrip trip = {
+        .path = path, .version = version, .bytes = bytes, .length = (unsigned int)size, .text = &text, .notes = &notes};
     answer = program->exported(&trip);
+    reddo_asset_notes_said(path, &notes);
+    platform_text_ended(&notes);
     answer = ((answer == REDDO2D_READ) && ((trip.root >= ASSET_ENDS) || (program->ends[trip.root] == EMBED_NULL)))
                  ? REDDO2D_UNKNOWN
                  : answer;

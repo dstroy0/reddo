@@ -47,7 +47,7 @@ each part on a track of its own. The two come from different code.
 
 ### The steps
 
-The same check plays a mix of three steps and compares it with the motions themselves, each at its own time and moved by the ways before it.
+The same check plays a mix of three steps and compares it with the motions themselves. Each motion is at its own time, moved by the ways before it.
 
 | What | Result | Settles |
 |---|---|---|

@@ -19,6 +19,8 @@ static char s_notes[CHECK_TEXT];
 static unsigned int s_line;
 // the program of the files of the check
 static unsigned int s_program;
+// the version of the next export, EMBED_NULL for none
+static const char *s_version;
 static unsigned int s_root;
 
 #define CHECK_HEAD "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
@@ -115,14 +117,18 @@ static unsigned int imported(const char *file)
     return answer;
 }
 
-// the map text `from` as a file of Tiled into s_back: the answer
+// the map text `from` as a file of Tiled into s_back, with its notes into s_notes: the answer
 static unsigned int exported(const char *from)
 {
     PlatformText text;
+    PlatformText notes;
+    platform_text_begun(&notes, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
     platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
-    const unsigned int answer = EMBED_CALL(reddo2d_map_text.exported, Reddo2dMapTextCfg, .text = from,
-                                           .length = length_of(from), .program = s_program, .text_out = &text,
-                                           .owner = g_view_owner, .root_out = &s_root, .line_out = &s_line);
+    const unsigned int answer =
+        EMBED_CALL(reddo2d_map_text.exported, Reddo2dMapTextCfg, .text = from, .length = length_of(from),
+                   .program = s_program, .version = s_version, .text_out = &text, .notes_out = &notes,
+                   .owner = g_view_owner, .root_out = &s_root, .line_out = &s_line);
+    text_kept(&notes, s_notes);
     text_kept(&text, s_back);
     return answer;
 }
@@ -180,6 +186,119 @@ static void packed_checked(void)
     check_that((exported(s_changed) == REDDO2D_READ) && !same(s_back, s_quick), "a changed row exports");
     check_that((imported(s_back) == REDDO2D_READ) && text_has("      1 2\n      3 5\n") && !text_has("packed"),
                "its tiles are those of the rows, and the bytes from before the change go");
+}
+
+// the text `text` for the version `version` of Tiled is the file `file`
+static void version_checked(const char *version, const char *text, const char *file, const char *what)
+{
+    s_version = version;
+    check_that((exported(text) == REDDO2D_READ) && same(s_back, file), what);
+    s_version = EMBED_NULL;
+}
+
+// A word that changed its name, and words that one version has
+static void version_words_checked(void)
+{
+    static const char s_crate[] = "map version 1.10 class world infinite 0 :\n  objectgroup id 1 :\n"
+                                  "    object id 2 type crate opacity 0.5 :\n      capsule\n    end\n  end\nend\n";
+    version_checked("1.9", s_crate,
+                    CHECK_HEAD "<map version=\"1.9\" class=\"world\" infinite=\"0\">\n <objectgroup id=\"1\">\n"
+                               "  <object id=\"2\" class=\"crate\"/>\n </objectgroup>\n</map>\n",
+                    "Tiled 1.9 has the type of an object as its class");
+    check_that(same(s_notes, "3: a thing that the version does not hold: opacity\n"
+                             "4: a thing that the version does not hold: capsule\n"),
+               "a thing that the version does not have stays out, with a note at its line");
+    version_checked("1.8",
+                    "map version 1.9 class \"\" :\n  objectgroup id 1 :\n    object id 2 class crate type box\n"
+                    "  end\nend\n",
+                    CHECK_HEAD "<map version=\"1.8\">\n <objectgroup id=\"1\">\n  <object id=\"2\" type=\"crate\"/>\n"
+                               " </objectgroup>\n</map>\n",
+                    "and the class of 1.9 is the type of the others");
+    version_checked("1.2", "tileset name t fog thick :\n  haze deep 1\nend\n",
+                    CHECK_HEAD "<tileset version=\"1.2\" name=\"t\" fog=\"thick\">\n <haze deep=\"1\"/>\n</tileset>\n",
+                    "a word of no version stays, and a root has the number of its version");
+    version_checked("1.2",
+                    "map version 1.4 width 2 height 1 :\n  layer id 1 width 2 height 1 :\n"
+                    "    data encoding base64 compression zstd :\n      1 2\n    end\n  end\nend\n",
+                    CHECK_HEAD
+                    "<map version=\"1.2\" width=\"2\" height=\"1\">\n <layer id=\"1\" width=\"2\" height=\"1\">\n"
+                    "  <data encoding=\"base64\" compression=\"zlib\">\n   eJxjZGBgYAJiAAAYAAQ=\n  </data>\n"
+                    " </layer>\n</map>\n",
+                    "a compression that the version does not have is the one that its ruleset names");
+}
+
+// A list and a class, which have templates in the rulesets of the versions before them
+static void version_templates_checked(void)
+{
+    static const char s_loot[] =
+        "map version 1.11 :\n  properties :\n    property name loot type list :\n"
+        "      item type int value 3\n      item type class propertytype Drop :\n"
+        "        properties :\n          property name rate type float value 0.5\n        end\n"
+        "      end\n    end\n  end\nend\n";
+    version_checked("1.8", s_loot,
+                    CHECK_HEAD
+                    "<map version=\"1.8\">\n <properties>\n  <property name=\"loot.0\" type=\"int\" value=\"3\"/>\n"
+                    "  <property name=\"loot.1\" type=\"class\" propertytype=\"Drop\">\n   <properties>\n"
+                    "    <property name=\"rate\" type=\"float\" value=\"0.5\"/>\n   </properties>\n  </property>\n"
+                    " </properties>\n</map>\n",
+                    "a list goes out as properties with numbers, and a class stays in 1.8");
+    version_checked("1.7", s_loot,
+                    CHECK_HEAD
+                    "<map version=\"1.5\">\n <properties>\n  <property name=\"loot.0\" type=\"int\" value=\"3\"/>\n"
+                    "  <property name=\"loot.1.rate\" type=\"float\" value=\"0.5\"/>\n </properties>\n</map>\n",
+                    "before it a class goes out as properties with both names");
+}
+
+// the colors of a wang set, which have two records before version 1.5
+static void version_wang_checked(void)
+{
+    static const char s_early[] =
+        CHECK_HEAD "<tileset version=\"1.4\">\n <wangsets>\n  <wangset name=\"road\">\n   <wangedgecolor name=\"a\"/>\n"
+                   "   <wangedgecolor name=\"b\"/>\n   <wangcornercolor name=\"c\"/>\n"
+                   "   <wangtile tileid=\"3\" wangid=\"0x1012\"/>\n  </wangset>\n </wangsets>\n</tileset>\n";
+    check_that(imported(s_early) == REDDO2D_READ, "an early wang set imports");
+    version_checked("1.5", s_text,
+                    CHECK_HEAD
+                    "<tileset version=\"1.5\">\n <wangsets>\n  <wangset name=\"road\" type=\"mixed\">\n"
+                    "   <wangcolor name=\"a\"/>\n   <wangcolor name=\"b\"/>\n   <wangcolor name=\"c\"/>\n"
+                    "   <wangtile tileid=\"3\" wangid=\"2,3,0,3,0,0,0,0\"/>\n  </wangset>\n </wangsets>\n</tileset>\n",
+                    "its edges and its corners are the colors of one set, and its ids name them");
+    version_checked(
+        "1.4",
+        "tileset :\n  wangsets :\n    wangset name land type corner :\n      wangcolor name a\n"
+        "      wangcolor name b\n      wangtile tileid 3 wangid \"0,1,0,2,0,16,0,1\"\n    end\n  end\nend\n",
+        CHECK_HEAD "<tileset version=\"1.4\">\n <wangsets>\n  <wangset name=\"land\">\n"
+                   "   <wangcornercolor name=\"a\"/>\n   <wangcornercolor name=\"b\"/>\n"
+                   "   <wangtile tileid=\"3\" wangid=\"0x10002010\"/>\n  </wangset>\n </wangsets>\n</tileset>\n",
+        "and a set of corners goes back to corners alone");
+    check_that(
+        same(s_notes, "6: version 1.4 has no value `0,1,0,2,0,16,0,1`, and the nearest one goes out in its place\n"),
+        "a color past 15 has no place in an early id, and a note tells so");
+}
+
+static void version_refusals_checked(void)
+{
+    static const char *const s_wrong[] = {"1.99", "2", "1.", ".8", "1.8b", ""};
+    for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_wrong) / EMBED_SIZEOF(s_wrong[0])); at += 1u)
+    {
+        s_version = s_wrong[at];
+        check_that(exported(s_plain) == REDDO2D_NAME_UNKNOWN, "a word that is no version of Tiled is a refusal");
+    }
+    s_version = "1.0";
+    check_that((exported("map :\n  objectgroup :\n    object id 1 template a.tx\n  end\nend\n") == REDDO2D_UNKNOWN) &&
+                   (s_line == 3u) &&
+                   same(s_notes, "3: version 1.0 has no `template`, and this file cannot go out without it\n"),
+               "an object of a template does not go to a version with no templates");
+    check_that((exported("template :\n  object id 1\nend\n") == REDDO2D_UNKNOWN) && (s_line == 1u),
+               "and a template file does not go there");
+    s_version = EMBED_NULL;
+    char words[CHECK_TEXT];
+    VerbaLinea line = mmgr_line_over(words, EMBED_SIZEOF(words));
+    const int known = EMBED_CALL(reddo2d_map_text.versions, Reddo2dMapTextCfg, .name = "tiled", .version = "1.10",
+                                 .words_out = &line);
+    (void)mmgr_line_finish(&line);
+    check_that(known && same(words, "1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11, 1.12"),
+               "the versions are those of the rulesets, in their order");
 }
 
 static void notes_checked(void)
@@ -290,6 +409,10 @@ int program_main(int word_count, char **words)
     (void)pool_made(POOL_BYTES);
     trips_checked();
     packed_checked();
+    version_words_checked();
+    version_templates_checked();
+    version_wang_checked();
+    version_refusals_checked();
     notes_checked();
     blanks_checked();
     atlases_checked();

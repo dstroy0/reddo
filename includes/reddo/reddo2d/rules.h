@@ -38,7 +38,10 @@
 // - A member of a file with a form in XML too takes `made <source>`, where its value comes from in that form. `named
 //   <name>` is its name there, and `a/b` is a `b` inside an `a`. `as <kind>` is `string`, `number`, `truth` or `color`.
 //   `else <value>` is the value where the source has none, and with no `else` the member stays out. It also stays out
-//   where the element has the attribute of `unless <attribute>`.
+//   where the element has the attribute of `unless <attribute>`. With `given true` the `else` is the value of a source
+//   that has one.
+// - A member of the kind `object` with the source `items`, `properties` or `types` has a member for each thing.
+//   The name of the member is the key of that thing. `in <element>` takes the properties of each such element.
 // - A record with `bare <attribute>` gives no `else` for an element with that attribute, and leaves no `default` out.
 //   A member with `whole true` gives each `else` of its element all the same.
 // - A record with `body true` has a body each time, and one with `lone <member>` has none for a thing with that member.
@@ -46,6 +49,9 @@
 // A ruleset for the commands of another program has blocks of lines (rpgmaker_rule.c). `begin` opens a block, and `end`
 // closes it. Each line of a block has blanks before it, and it is a line of a `.game`. Its names of a row take the
 // value of that row. `begin <key> <value>...` is a block for a command whose rows have those values.
+//
+// A ruleset for one version of Tiled has such blocks too (map_text_version.c). `begin <key> <value>` is a template for
+// a statement that the version does not have. Each line of it is a statement for each thing inside that one.
 //
 // A format with a binary has its bytes in records of the name `bytes`, and `at` is then the name of the record whose
 // bytes they are. The statements of such a record are these, and the ruleset of Spine 4.3 gives what each word means:
@@ -148,6 +154,9 @@ typedef struct Reddo2dRulesCfg Reddo2dRulesCfg;
 #define REDDO2D_MADE_SAME 22u
 #define REDDO2D_MADE_NUMBERED 23u
 #define REDDO2D_MADE_LINES 24u
+// Those of a JSON file of Tiled before version 1.2, and the colors of a wang id from its hex number
+#define REDDO2D_MADE_TYPES 25u
+#define REDDO2D_MADE_NIBBLES 26u
 // what such a value is, in the order of their words. A color has a `#` before it
 #define REDDO2D_AS_STRING 0u
 #define REDDO2D_AS_NUMBER 1u
@@ -325,6 +334,8 @@ typedef struct Reddo2dRulesCfg Reddo2dRulesCfg;
 #define REDDO2D_RULE_BEFORE 42u
 // a number, or the name of a variable that has it
 #define REDDO2D_RULE_BOUND 43u
+// the 8 colors of a wang id of Tiled as one hex number, four bits for each
+#define REDDO2D_RULE_NIBBLES 44u
 
 // What changes its sign: nothing, the value of a row, or the numbers at the odd places of a list
 #define REDDO2D_RULE_KEPT 0u

@@ -1,0 +1,286 @@
+rrs 1
+# The ruleset of Tiled 1.8 for the map text of reddo (map_format.md). An export with this version as its target
+# writes by it (map_text_version.c). The ruleset `tiled` has the keys of each version, and it reads each file.
+#
+# `row <attribute> <key> <kind>` is a 1:1 map of a key to the word of this version. A key and a statement with no
+# line here are not in this version. They stay out with a note, or a template between `begin` and `end` tells what
+# goes out in their place. `given true` marks a value that the writer of this version always gives.
+#
+# The source is the manual of Tiled 1.8, and the writer of its library libtiled.
+ruleset tiled1_8
+version 1.8
+
+record map at map
+row version version text default 1.8 given true
+row tiledversion tiledversion text
+row orientation orientation word
+row renderorder renderorder word default right-down
+row compressionlevel compressionlevel number default -1
+row width width number
+row height height number
+row tilewidth tilewidth number
+row tileheight tileheight number
+row infinite infinite truth default false
+row hexsidelength hexsidelength number
+row staggeraxis staggeraxis word
+row staggerindex staggerindex word
+row parallaxoriginx parallaxoriginx number default 0
+row parallaxoriginy parallaxoriginy number default 0
+row backgroundcolor backgroundcolor text
+row nextlayerid nextlayerid number
+row nextobjectid nextobjectid number
+
+# the settings of the editor of Tiled
+record editorsettings at editorsettings
+
+record chunksize at chunksize
+row width width number default 16
+row height height number default 16
+
+record export at export
+row target target text
+row format format text
+
+# a tileset, in a map or as the root of a TSX file
+record tileset at tileset
+row version version text default 1.8 given true
+row tiledversion tiledversion text
+row firstgid firstgid number
+row source source text
+row name name text
+row tilewidth tilewidth number
+row tileheight tileheight number
+row spacing spacing number default 0
+row margin margin number default 0
+row tilecount tilecount number
+row columns columns number
+row backgroundcolor backgroundcolor text
+row objectalignment objectalignment word default unspecified
+
+record tileoffset at tileoffset
+row x x number default 0
+row y y number default 0
+
+record grid at grid
+row orientation orientation word default orthogonal
+row width width number
+row height height number
+
+record transformations at transformations
+row hflip hflip truth default false
+row vflip vflip truth default false
+row rotate rotate truth default false
+row preferuntransformed preferuntransformed truth default false
+
+record image at image
+row source source text
+row trans trans text
+row width width number
+row height height number
+row format format word
+row id id text
+
+# a tile of a tileset, or a tile of a layer with no encoding
+record tile at tile
+row id id number
+row gid gid number default 0
+row type type text default ""
+row terrain terrain text
+row probability probability number default 1
+
+record animation at animation
+
+record frame at frame
+row tileid tileid number
+row duration duration number
+
+# The terrains of a file before version 1.5. This version reads them as a wang set
+record terraintypes at terraintypes
+
+record terrain at terrain
+row name name text
+row tile tile number
+
+record wangsets at wangsets
+
+record wangset at wangset
+row name name text
+row type type word
+row tile tile number
+
+record wangcolor at wangcolor
+row name name text
+row color color text
+row tile tile number
+row probability probability number default 1
+
+record wangtile at wangtile
+row tileid tileid number
+row wangid wangid numbers
+
+# the layers
+record layer at layer
+row id id number
+row name name text default ""
+row x x number default 0
+row y y number default 0
+row width width number
+row height height number
+row visible visible truth default true
+row locked locked truth default false
+row opacity opacity number default 1
+row tintcolor tintcolor text
+row offsetx offsetx number default 0
+row offsety offsety number default 0
+row parallaxx parallaxx number default 1
+row parallaxy parallaxy number default 1
+
+record objectgroup at objectgroup
+row color color text
+row draworder draworder word default topdown
+row id id number
+row name name text default ""
+row x x number default 0
+row y y number default 0
+row width width number
+row height height number
+row visible visible truth default true
+row locked locked truth default false
+row opacity opacity number default 1
+row tintcolor tintcolor text
+row offsetx offsetx number default 0
+row offsety offsety number default 0
+row parallaxx parallaxx number default 1
+row parallaxy parallaxy number default 1
+
+record imagelayer at imagelayer
+row id id number
+row name name text default ""
+row x x number default 0
+row y y number default 0
+row width width number
+row height height number
+row visible visible truth default true
+row locked locked truth default false
+row opacity opacity number default 1
+row tintcolor tintcolor text
+row offsetx offsetx number default 0
+row offsety offsety number default 0
+row parallaxx parallaxx number default 1
+row parallaxy parallaxy number default 1
+row repeatx repeatx truth default false
+row repeaty repeaty truth default false
+
+record group at group
+row id id number
+row name name text default ""
+row x x number default 0
+row y y number default 0
+row width width number
+row height height number
+row visible visible truth default true
+row locked locked truth default false
+row opacity opacity number default 1
+row tintcolor tintcolor text
+row offsetx offsetx number default 0
+row offsety offsety number default 0
+row parallaxx parallaxx number default 1
+row parallaxy parallaxy number default 1
+
+# The tiles of a layer. The key `system` is of reddo, and it goes into the head of a gzip file
+record data at data
+row encoding encoding word
+row compression compression word
+
+record chunk at chunk
+row x x number
+row y y number
+row width width number
+row height height number
+
+# an object of an object layer, of a tile or of a template
+record object at object
+row id id number
+row template template text
+row name name text default ""
+row type type text default ""
+row gid gid number
+row x x number default 0
+row y y number default 0
+row width width number default 0
+row height height number default 0
+row rotation rotation number default 0
+row visible visible truth default true
+
+# the shapes of an object
+record ellipse at ellipse
+
+record point at point
+
+record polygon at polygon
+row points points text
+
+record polyline at polyline
+row points points text
+
+record text at text
+row fontfamily fontfamily text default sans-serif
+row pixelsize pixelsize number default 16
+row wrap wrap truth default false
+row color color text default #000000
+row bold bold truth default false
+row italic italic truth default false
+row underline underline truth default false
+row strikeout strikeout truth default false
+row kerning kerning truth default true
+row halign halign word default left
+row valign valign word default top
+
+# the properties of any of them
+record properties at properties
+
+record property at property
+row name name text
+row type type word default string
+row propertytype propertytype text
+row value value text default ""
+# the items of a list go out as properties, each with its number
+begin type list
+ property name {name}.{/}
+end
+
+# the root of a TX file, with the object that it gives
+record template at template
+
+# The words of a value, each at its code. This version has no word of its own where one comes again
+record words at orientation
+code orthogonal 0
+code isometric 1
+code staggered 2
+code hexagonal 3
+code orthogonal 4
+
+record words at compression
+code zlib 0
+code gzip 1
+code zstd 2
+
+record words at halign
+code left 0
+code center 1
+code right 2
+code justify 3
+
+record words at type
+code string 0
+code bool 1
+code int 2
+code float 3
+code color 4
+code file 5
+code object 6
+code class 7
+code string 8
+code corner 9
+code edge 10
+code mixed 11

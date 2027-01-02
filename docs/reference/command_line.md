@@ -19,6 +19,7 @@
 | `reddo import <map>` | [a map text](map_format.md) beside each TMX, TSX or TX file of Tiled, or beside its JSON form |
 | `reddo export <map> <folder> tiled` | the file of Tiled of a map text |
 | `reddo export <map> <folder> tiled_json` | the JSON file of Tiled of a map text |
+| `reddo export <map> <folder> tiled --set version=1.8` | [the file for one version of Tiled](map_format.md#a-file-for-one-version-of-tiled) |
 | `reddo import <sprite>` | [a sprite text](sprite_format.md) beside each file of Aseprite |
 | `reddo export <sprite> <folder> aseprite` | the file of Aseprite of a sprite text |
 | `reddo import <yy>` | [a text](engine_format.md) beside each room, tileset or sprite of GameMaker |
@@ -87,15 +88,15 @@ its place at the start, where the animation repeats. Each `--foot <bone>` names 
 reddo measure stick.skeleton walk --way walked --foot root.spin.hips.leg_left.shin --foot root.spin.hips.leg_right.shin
 ```
 
-It then says how far a foot slides over the ground in one stand, and the part of the time with no foot on the ground. With
+It then says how far a foot slides over the ground in one stand. It also gives the part of the time with no foot down. With
 `--slide <n>` a foot that slides further gives the exit 1.
 
 A merge takes a skeleton of reddo, a JSON or a binary. An animation whose name is there stays out, and with
 `--replace` it takes the place of the old one. Each `--animation <name>` picks one animation.
 
-A skeleton with other names of its bones takes the animations by what its bones do, where the two skeletons have an IK
-constraint of two bones each ([how](../skeleton/motions.md#give-the-motions-to-another-character)). `--limb <bone>` takes
-one limb alone. With no such constraint, an animation
+A skeleton with other names of its bones takes the animations by what its bones do
+([how](../skeleton/motions.md#give-the-motions-to-another-character)). The two skeletons must each have an IK constraint of
+two bones. `--limb <bone>` takes one limb alone. With no such constraint, an animation
 of a bone that is not there is a refusal, and the skeleton then stays as it is.
 
 A path can have wildcards in its last part, as in Spine 4.3: `*` is any characters, and `?` is any one character. An
