@@ -11,8 +11,8 @@ the start of the motion to its end. A motion with a gap does not repeat, as it e
 |---|---|---|---|---|
 | `stand` | the body | 1.60 | 72 | 0.00 |
 | `walk` | the body | 0.90 | 232 | 0.00 |
-| `run` | the body | 0.56 | 172 | 0.00 |
-| `sneak` | the body | 1.60 | 252 | 0.00 |
+| `run` | the body | 0.56 | 247 | 0.00 |
+| `sneak` | the body | 1.60 | 186 | 0.00 |
 | `crouch` | the body | 1.20 | 39 | 0.00 |
 | `sit` | the body | 2.00 | 25 | 0.00 |
 | `get_up` | the body | 0.80 | 208 | 46.09 |

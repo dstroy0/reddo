@@ -109,6 +109,7 @@ The same check plays a mix of three steps and compares it with the motions thems
 | a knee that goes out to the side in a motion from the side is a knee that bends back | `crouch`, `get_up` and `stagger` go past the range of a person | proved |
 | the feet of a motion have a place on the ground, and the legs keep their length | each motion of the stick is in the range of a person | built |
 | the shoulder goes back with its arm, and the hip goes ahead with its leg | the walk of a person | built |
+| the foot of a run and of a sneak goes back with the ground while it is down | the slide of a foot is 0.6 pixels in place of 25 and 40 | built |
 
 ### The timelines
 

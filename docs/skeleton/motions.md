@@ -286,7 +286,7 @@ reddo import stick.skeleton --merge crash_dummy.skeleton --animation stagger --r
 reddo turn crash_dummy.skeleton stagger --pitch 15
 ```
 
-The feet of `walk` have keys too: the toes are up as the heel comes down, and the heel goes up before the toes. The bone of the foot has
+The feet of `walk`, `run` and `sneak` have keys too. In the walk, the toes are up as the heel comes down, and the heel goes up before the toes. The bone of the foot has
 `inherit noRotationOrReflection`, and its turn is thus against the ground. On a body, a foot with no key stays flat.
 
 ## What a body can do
