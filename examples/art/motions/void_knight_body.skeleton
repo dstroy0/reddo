@@ -1,0 +1,78 @@
+; void_knight_body: the joints of the void knight, in the pixels of the character sheet
+skeleton void_knight
+x -150
+y -240
+size 300 260
+fps 30
+images .
+bone man
+bone man.spin y -87.3
+bone man.spin.hips y 0.08
+bone man.spin.hips.trunk rotation -90 length 49.4
+bone man.spin.hips.trunk.head x 62 length 34
+bone man.spin.hips.trunk.head.face x 14 front 10
+bone man.spin.hips.trunk.arm_left x 49.4 rotation 211.6 length 32.1 side -29.2
+bone man.spin.hips.trunk.arm_left.fore x 32.1 rotation -31.6 length 29.1
+bone man.spin.hips.trunk.arm_left.fore.hand x 29.1 length 18
+bone man.spin.hips.trunk.arm_left.fore.hand.hold rotation 90 inherit noRotationOrReflection
+bone man.spin.hips.trunk.arm_right x 49.4 rotation 148.4 length 32.1 side 29.2
+bone man.spin.hips.trunk.arm_right.fore x 32.1 rotation 31.6 length 29.1
+bone man.spin.hips.trunk.arm_right.fore.hand x 29.1 length 18
+bone man.spin.hips.trunk.arm_right.fore.hand.hold rotation 90 inherit noRotationOrReflection
+bone man.spin.hips.leg_left rotation 102.1 length 42.9 side -10.2
+bone man.spin.hips.leg_left.shin x 42.9 rotation -7.6 length 38.3
+bone man.spin.hips.leg_left.shin.foot x 38.3 rotation -0.96 length 7.6
+bone man.spin.hips.leg_right rotation 77.9 length 42.9 side 10.2
+bone man.spin.hips.leg_right.shin x 42.9 rotation 7.6 length 38.3
+bone man.spin.hips.leg_right.shin.foot x 38.3 rotation 0.96 length 7.6
+bone man.target
+ik man.spin.hips.leg_left.ik bones man.spin.hips.leg_left man.spin.hips.leg_left.shin target man.target mix 0
+ik man.spin.hips.leg_right.ik bones man.spin.hips.leg_right man.spin.hips.leg_right.shin target man.target mix 0
+ik man.spin.hips.trunk.arm_left.ik bones man.spin.hips.trunk.arm_left man.spin.hips.trunk.arm_left.fore target man.target mix 0
+ik man.spin.hips.trunk.arm_right.ik bones man.spin.hips.trunk.arm_right man.spin.hips.trunk.arm_right.fore target man.target mix 0
+; The pose of each warrior on its sheet, from each side. The word rig of reddo reads them
+animation void_knight_front
+time 0
+man.spin.hips.trunk.arm_left.translate(px 0.27 -0.05)
+man.spin.hips.trunk.arm_left.rotate(deg -0.02)
+man.spin.hips.trunk.arm_left.fore.rotate(deg 0.87)
+man.spin.hips.trunk.arm_right.translate(px 0.27 0.05)
+man.spin.hips.trunk.arm_right.rotate(deg 4.63)
+man.spin.hips.trunk.arm_right.fore.rotate(deg -8.73)
+man.spin.hips.leg_left.translate(px 0.25 0.64)
+man.spin.hips.leg_left.rotate(deg 0.55)
+man.spin.hips.leg_left.shin.rotate(deg -10.06)
+man.spin.hips.leg_right.translate(px -0.25 0.64)
+man.spin.hips.leg_right.rotate(deg -0.55)
+man.spin.hips.leg_right.shin.rotate(deg 10.06)
+end
+animation void_knight_side yaw 270
+time 0
+man.spin.hips.trunk.arm_left.translate(px -0.90 -1.17)
+man.spin.hips.trunk.arm_left.rotate(deg -18.08)
+man.spin.hips.trunk.arm_left.fore.rotate(deg 93.31)
+man.spin.hips.trunk.arm_right.translate(px -0.90 0.59)
+man.spin.hips.trunk.arm_right.rotate(deg 5.47)
+man.spin.hips.trunk.arm_right.fore.rotate(deg 39.74)
+man.spin.hips.leg_left.translate(px 4.68 0.64)
+man.spin.hips.leg_left.rotate(deg -3.63)
+man.spin.hips.leg_left.shin.rotate(deg -11.88)
+man.spin.hips.leg_right.translate(px 0.00 0.64)
+man.spin.hips.leg_right.rotate(deg 20.57)
+man.spin.hips.leg_right.shin.rotate(deg -27.08)
+end
+animation void_knight_back yaw 180
+time 0
+man.spin.hips.trunk.arm_left.translate(px 0.27 0.05)
+man.spin.hips.trunk.arm_left.rotate(deg -58.57)
+man.spin.hips.trunk.arm_left.fore.rotate(deg 54.47)
+man.spin.hips.trunk.arm_right.translate(px 0.27 -0.05)
+man.spin.hips.trunk.arm_right.rotate(deg 58.57)
+man.spin.hips.trunk.arm_right.fore.rotate(deg -54.47)
+man.spin.hips.leg_left.translate(px -0.25 0.64)
+man.spin.hips.leg_left.rotate(deg -24.75)
+man.spin.hips.leg_left.shin.rotate(deg 25.26)
+man.spin.hips.leg_right.translate(px 0.25 0.64)
+man.spin.hips.leg_right.rotate(deg 24.75)
+man.spin.hips.leg_right.shin.rotate(deg -25.26)
+end

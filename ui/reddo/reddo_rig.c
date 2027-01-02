@@ -6,8 +6,10 @@
 // each other layer stays out.
 //
 // `--front <x> <y>`, `--side <x> <y>` and `--back <x> <y>` are the places of the ground under the character on the
-// sheet. `--scale <n>` is the size of the character there, as a part of the size of the body. `--on <layer> <bone>`
-// puts each layer of that name on that bone whole
+// sheet. `--scale <n>` is the size of the character there, as a part of the size of the body. `--pose <name>` is
+// the pose of the character on the sheet, which the body has as animations. `--on <layer> <bone>` puts each layer of
+// that name on that bone whole. A layer that has
+// two bones goes to the nearer one
 #include "../../includes/reddo/pixel/pixel.h"
 #include "../../includes/reddo/reddo2d/sheet_cut.h"
 #include "../../includes/reddo/reddo2d/statement.h"
@@ -23,13 +25,14 @@
 #define RIG_LAYERS REDDO2D_SHEET_LAYERS
 #define RIG_ONS 32u
 
-// A run: the places of the views, the scale of the sheet, and the layers that go on a bone by their names. Then come
-// the layers of the sheet with the place of each one there. `folder` is the folder of the images, and `named` is its
-// name. `shown` is the layer at work, EMBED_NULL for none, and `raster` its pixels
+// A run: the places of the views, the scale and the pose of the sheet. Then come the layers that go on a bone by their
+// names. Next are the layers of the sheet with the place of each one there. `folder` is the folder of the images, and
+// `named` is its name. `shown` is the layer at work, EMBED_NULL for none, and `raster` its pixels
 typedef struct
 {
     float place[REDDO2D_SHEET_VIEWS][2];
     float scale;
+    const char *pose;
     const char *on[RIG_ONS][2];
     unsigned int ons;
     Reddo2dSheetLayer layer[RIG_LAYERS];
@@ -82,6 +85,13 @@ static int rig_run_read(const ReddoWordsCfg *args, ReddoRigRun *run)
             at -= 1;
             continue;
         }
+        if (rig_word_is(args->words[at], "--pose"))
+        {
+            reads = (at + 1) < args->count;
+            run->pose = reads ? args->words[at + 1] : EMBED_NULL;
+            at -= 1;
+            continue;
+        }
         unsigned int view = 0u;
         while ((view < REDDO2D_SHEET_VIEWS) && !rig_word_is(args->words[at], s_views[view]))
         {
@@ -130,7 +140,12 @@ static int rig_layers_found(ReddoRigRun *run)
                        .cap = REDDO2D_SHEET_NAME);
             for (unsigned int on = 0u; on < run->ons; on += 1u)
             {
-                made->bone = rig_word_is(made->name, run->on[on][0]) ? run->on[on][1] : made->bone;
+                // a name with two bones has the first one, and then the other one
+                if (rig_word_is(made->name, run->on[on][0]))
+                {
+                    made->other = (made->bone != EMBED_NULL) ? run->on[on][1] : EMBED_NULL;
+                    made->bone = (made->bone != EMBED_NULL) ? made->bone : run->on[on][1];
+                }
             }
             run->at[run->layers] = at;
             run->layers += 1u;
@@ -250,7 +265,7 @@ static unsigned int rig_cut(ReddoRigRun *run, const char *text, unsigned int len
             EMBED_CALL(reddo2d_sheet_cut.made, Reddo2dSheetCutCfg, .skeleton_read = &skeleton, .text = text,
                        .length = length, .layers_read = run->layer, .layers = run->layers, .layer_read = rig_layer_read,
                        .image_put = rig_image_put, .context = run, .places_read = run->place, .scale = run->scale,
-                       .folder = run->named, .text_out = out, .owner = g_reddo_owner);
+                       .pose = run->pose, .folder = run->named, .text_out = out, .owner = g_reddo_owner);
     }
     rig_layer_ended(run);
     g_platform_guard->buf_release(cell, g_reddo_owner);

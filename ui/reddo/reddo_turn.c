@@ -3,6 +3,7 @@
 // reddo_turn.c: the word `turn` of reddo. `reddo turn <skeleton> [<animation>]...` puts the animations into the
 // skeleton again as the view has them from other sides (turn.h). Each `--yaw <degrees>` names a side, and without one
 // the word gives the eight sides that are 45 degrees apart. `--pitch <degrees>` looks down on the character.
+// Each `--hold <pose> <bone>` names a limb that keeps its place of that pose. A run has one such pose.
 //
 // A new animation whose name is there takes the place of the old one, as the turn of a motion that changed does
 #include "../../includes/reddo/reddo2d/merge.h"
@@ -18,8 +19,11 @@
 #define TURN_APART 45.0
 // the animations of a run at most
 #define TURN_NAMES 256u
+// the limbs that hold their place at most
+#define TURN_HOLDS 16u
 
-// the words of a run: the names of the animations with their count, the yaws with their count, and the pitch
+// The words of a run: the names of the animations with their count, the yaws with their count, and the pitch. Last are
+// the pose of the limbs that hold their place, and those limbs with their count
 typedef struct
 {
     const char *name[TURN_NAMES];
@@ -27,6 +31,9 @@ typedef struct
     double yaw[TURN_YAWS];
     unsigned int yaws;
     double pitch;
+    const char *hold;
+    const char *held[TURN_HOLDS];
+    unsigned int holds;
 } ReddoTurnRun;
 
 // a run of reddo turns one skeleton
@@ -60,6 +67,19 @@ static int turn_run_read(const ReddoWordsCfg *args, ReddoTurnRun *run)
             reads = (at < args->count) && (!yaw || (run->yaws < TURN_YAWS)) &&
                     turn_number_read(args->words[at], yaw ? &run->yaw[run->yaws] : &run->pitch);
             run->yaws += (reads && yaw) ? 1u : 0u;
+            continue;
+        }
+        if (turn_word_is(word, "--hold"))
+        {
+            at += 2;
+            reads = (at < args->count) && (run->holds < TURN_HOLDS) &&
+                    ((run->hold == EMBED_NULL) || turn_word_is(run->hold, args->words[at - 1]));
+            if (reads)
+            {
+                run->hold = args->words[at - 1];
+                run->held[run->holds] = args->words[at];
+                run->holds += 1u;
+            }
             continue;
         }
         reads = (word[0] != '-') && (run->names < TURN_NAMES);
@@ -117,8 +137,8 @@ int reddo_turned(const ReddoWordsCfg *args)
         // the text is under 64 MiB, as the read checks, and fits an unsigned int
         answer = EMBED_CALL(reddo2d_merge.turned, Reddo2dMergeCfg, .into = {into, (unsigned int)got},
                             .names_read = s_run.name, .names = s_run.names, .yaws_read = s_run.yaw, .yaws = s_run.yaws,
-                            .pitch = s_run.pitch, .text_out = &text, .counts_out = &counts, .line_out = &line,
-                            .owner = g_reddo_owner);
+                            .pitch = s_run.pitch, .hold = s_run.hold, .holds_read = s_run.held, .holds = s_run.holds,
+                            .text_out = &text, .counts_out = &counts, .line_out = &line, .owner = g_reddo_owner);
     }
     if (answer == REDDO2D_READ)
     {

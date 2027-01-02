@@ -1,4 +1,4 @@
-; warrior_body: the joints of the ten warriors, in the pixels of their character sheets. Each warrior has this body
+; warrior_body: the joints of nine warriors, in the pixels of their character sheets
 skeleton warrior
 x -150
 y -240
@@ -14,9 +14,11 @@ bone man.spin.hips.trunk.head.face x 14 front 10
 bone man.spin.hips.trunk.arm_left x 50.3 rotation 202.95 length 36.47 side -22.1
 bone man.spin.hips.trunk.arm_left.fore x 36.47 rotation -31.4 length 28.63
 bone man.spin.hips.trunk.arm_left.fore.hand x 28.63 length 18
+bone man.spin.hips.trunk.arm_left.fore.hand.hold rotation 90 inherit noRotationOrReflection
 bone man.spin.hips.trunk.arm_right x 50.3 rotation 157.05 length 36.47 side 22.1
 bone man.spin.hips.trunk.arm_right.fore x 36.47 rotation 31.4 length 28.63
 bone man.spin.hips.trunk.arm_right.fore.hand x 28.63 length 18
+bone man.spin.hips.trunk.arm_right.fore.hand.hold rotation 90 inherit noRotationOrReflection
 bone man.spin.hips.leg_left rotation 92.61 length 48.04 side -10.2
 bone man.spin.hips.leg_left.shin x 48.04 rotation -1.65 length 48.24
 bone man.spin.hips.leg_left.shin.foot x 48.24 rotation -0.96 length 7.6
@@ -28,3 +30,400 @@ ik man.spin.hips.leg_left.ik bones man.spin.hips.leg_left man.spin.hips.leg_left
 ik man.spin.hips.leg_right.ik bones man.spin.hips.leg_right man.spin.hips.leg_right.shin target man.target mix 0
 ik man.spin.hips.trunk.arm_left.ik bones man.spin.hips.trunk.arm_left man.spin.hips.trunk.arm_left.fore target man.target mix 0
 ik man.spin.hips.trunk.arm_right.ik bones man.spin.hips.trunk.arm_right man.spin.hips.trunk.arm_right.fore target man.target mix 0
+; The pose of each warrior on its sheet, from each side. The word rig of reddo reads them
+animation duelist_front
+time 0
+man.spin.hips.trunk.arm_left.translate(px -0.00 -0.04)
+man.spin.hips.trunk.arm_left.rotate(deg 0.00)
+man.spin.hips.trunk.arm_left.fore.rotate(deg -0.03)
+man.spin.hips.trunk.arm_right.translate(px -0.00 0.04)
+man.spin.hips.trunk.arm_right.rotate(deg -0.00)
+man.spin.hips.trunk.arm_right.fore.rotate(deg 0.03)
+man.spin.hips.leg_left.translate(px 0.00 -0.00)
+man.spin.hips.leg_left.rotate(deg 0.00)
+man.spin.hips.leg_left.shin.rotate(deg -0.00)
+man.spin.hips.leg_right.translate(px -0.00 -0.00)
+man.spin.hips.leg_right.rotate(deg -0.00)
+man.spin.hips.leg_right.shin.rotate(deg 0.00)
+end
+animation duelist_side yaw 270
+time 0
+man.spin.hips.trunk.arm_right.translate(px -0.00 0.50)
+man.spin.hips.trunk.arm_right.rotate(deg 9.28)
+man.spin.hips.trunk.arm_right.fore.rotate(deg 16.53)
+man.spin.hips.leg_left.translate(px 4.00 -0.00)
+man.spin.hips.leg_left.rotate(deg -2.38)
+man.spin.hips.leg_left.shin.rotate(deg -0.00)
+man.spin.hips.leg_right.translate(px 0.00 -0.00)
+man.spin.hips.leg_right.rotate(deg 2.84)
+man.spin.hips.leg_right.shin.rotate(deg -3.30)
+end
+animation duelist_back yaw 180
+time 0
+man.spin.hips.trunk.arm_left.translate(px -0.00 0.04)
+man.spin.hips.trunk.arm_left.rotate(deg -45.90)
+man.spin.hips.trunk.arm_left.fore.rotate(deg 62.83)
+man.spin.hips.trunk.arm_right.translate(px -0.00 -0.04)
+man.spin.hips.trunk.arm_right.rotate(deg 45.90)
+man.spin.hips.trunk.arm_right.fore.rotate(deg -62.83)
+man.spin.hips.leg_left.translate(px -0.00 -0.00)
+man.spin.hips.leg_left.rotate(deg -5.22)
+man.spin.hips.leg_left.shin.rotate(deg 3.30)
+man.spin.hips.leg_right.translate(px 0.00 -0.00)
+man.spin.hips.leg_right.rotate(deg 5.22)
+man.spin.hips.leg_right.shin.rotate(deg -3.30)
+end
+animation legionary_front
+time 0
+man.spin.hips.trunk.arm_left.translate(px -1.00 -0.04)
+man.spin.hips.trunk.arm_left.rotate(deg -9.06)
+man.spin.hips.trunk.arm_left.fore.rotate(deg 146.95)
+man.spin.hips.trunk.arm_right.translate(px -1.00 0.04)
+man.spin.hips.trunk.arm_right.rotate(deg -17.90)
+man.spin.hips.trunk.arm_right.fore.rotate(deg 36.44)
+man.spin.hips.leg_left.translate(px 0.00 -0.00)
+man.spin.hips.leg_left.rotate(deg 0.00)
+man.spin.hips.leg_left.shin.rotate(deg -0.00)
+man.spin.hips.leg_right.translate(px -0.00 -0.00)
+man.spin.hips.leg_right.rotate(deg -0.00)
+man.spin.hips.leg_right.shin.rotate(deg 0.00)
+end
+animation legionary_side yaw 270
+time 0
+man.spin.hips.trunk.arm_left.translate(px -1.00 1.00)
+man.spin.hips.trunk.arm_left.rotate(deg -7.74)
+man.spin.hips.trunk.arm_left.fore.rotate(deg 147.72)
+man.spin.hips.trunk.arm_right.translate(px -1.00 0.50)
+man.spin.hips.trunk.arm_right.rotate(deg 52.39)
+man.spin.hips.trunk.arm_right.fore.rotate(deg 32.68)
+man.spin.hips.leg_left.translate(px 4.00 -0.00)
+man.spin.hips.leg_left.rotate(deg -2.38)
+man.spin.hips.leg_left.shin.rotate(deg -0.00)
+man.spin.hips.leg_right.translate(px 0.00 -0.00)
+man.spin.hips.leg_right.rotate(deg 2.84)
+man.spin.hips.leg_right.shin.rotate(deg -3.30)
+end
+animation legionary_back yaw 180
+time 0
+man.spin.hips.trunk.arm_left.translate(px -1.00 0.04)
+man.spin.hips.trunk.arm_left.rotate(deg -36.84)
+man.spin.hips.trunk.arm_left.fore.rotate(deg -84.15)
+man.spin.hips.trunk.arm_right.translate(px -1.00 -0.04)
+man.spin.hips.trunk.arm_right.rotate(deg 63.80)
+man.spin.hips.trunk.arm_right.fore.rotate(deg -99.24)
+man.spin.hips.leg_left.translate(px -0.00 -0.00)
+man.spin.hips.leg_left.rotate(deg -5.22)
+man.spin.hips.leg_left.shin.rotate(deg 3.30)
+man.spin.hips.leg_right.translate(px 0.00 -0.00)
+man.spin.hips.leg_right.rotate(deg 5.22)
+man.spin.hips.leg_right.shin.rotate(deg -3.30)
+end
+animation viking_front
+time 0
+man.spin.hips.trunk.arm_left.translate(px -1.00 -0.04)
+man.spin.hips.trunk.arm_left.rotate(deg -9.76)
+man.spin.hips.trunk.arm_left.fore.rotate(deg 142.90)
+man.spin.hips.trunk.arm_right.translate(px -1.00 0.04)
+man.spin.hips.trunk.arm_right.rotate(deg -37.20)
+man.spin.hips.trunk.arm_right.fore.rotate(deg 98.00)
+man.spin.hips.leg_left.translate(px 0.00 -0.00)
+man.spin.hips.leg_left.rotate(deg 1.19)
+man.spin.hips.leg_left.shin.rotate(deg 0.00)
+man.spin.hips.leg_right.translate(px -0.00 -0.00)
+man.spin.hips.leg_right.rotate(deg -1.19)
+man.spin.hips.leg_right.shin.rotate(deg -0.00)
+end
+animation viking_side yaw 270
+time 0
+man.spin.hips.trunk.arm_left.translate(px -1.00 1.00)
+man.spin.hips.trunk.arm_left.rotate(deg -1.32)
+man.spin.hips.trunk.arm_left.fore.rotate(deg 121.69)
+man.spin.hips.trunk.arm_right.translate(px -1.00 0.50)
+man.spin.hips.trunk.arm_right.rotate(deg -10.50)
+man.spin.hips.trunk.arm_right.fore.rotate(deg 94.32)
+man.spin.hips.leg_left.translate(px 5.00 -0.00)
+man.spin.hips.leg_left.rotate(deg -2.38)
+man.spin.hips.leg_left.shin.rotate(deg -0.00)
+man.spin.hips.leg_right.translate(px 0.00 -0.00)
+man.spin.hips.leg_right.rotate(deg 2.84)
+man.spin.hips.leg_right.shin.rotate(deg -3.30)
+end
+animation viking_back yaw 180
+time 0
+man.spin.hips.trunk.arm_left.translate(px -1.00 0.04)
+man.spin.hips.trunk.arm_left.rotate(deg -36.14)
+man.spin.hips.trunk.arm_left.fore.rotate(deg -80.10)
+man.spin.hips.trunk.arm_right.translate(px -1.00 -0.04)
+man.spin.hips.trunk.arm_right.rotate(deg 83.10)
+man.spin.hips.trunk.arm_right.fore.rotate(deg -160.80)
+man.spin.hips.leg_left.translate(px -0.00 -0.00)
+man.spin.hips.leg_left.rotate(deg -6.41)
+man.spin.hips.leg_left.shin.rotate(deg 3.30)
+man.spin.hips.leg_right.translate(px 0.00 -0.00)
+man.spin.hips.leg_right.rotate(deg 6.41)
+man.spin.hips.leg_right.shin.rotate(deg -3.30)
+end
+animation paladin_front
+time 0
+man.spin.hips.trunk.arm_left.translate(px -1.00 -2.04)
+man.spin.hips.trunk.arm_left.rotate(deg -7.06)
+man.spin.hips.trunk.arm_left.fore.rotate(deg 125.66)
+man.spin.hips.trunk.arm_right.translate(px -1.00 2.04)
+man.spin.hips.trunk.arm_right.rotate(deg -1.69)
+man.spin.hips.trunk.arm_right.fore.rotate(deg 5.75)
+man.spin.hips.leg_left.translate(px 0.00 -0.00)
+man.spin.hips.leg_left.rotate(deg 1.19)
+man.spin.hips.leg_left.shin.rotate(deg 0.00)
+man.spin.hips.leg_right.translate(px -0.00 -0.00)
+man.spin.hips.leg_right.rotate(deg -1.19)
+man.spin.hips.leg_right.shin.rotate(deg -0.00)
+end
+animation paladin_side yaw 270
+time 0
+man.spin.hips.trunk.arm_left.translate(px -1.00 1.00)
+man.spin.hips.trunk.arm_left.rotate(deg 3.67)
+man.spin.hips.trunk.arm_left.fore.rotate(deg 109.73)
+man.spin.hips.trunk.arm_right.translate(px -1.00 0.50)
+man.spin.hips.trunk.arm_right.rotate(deg 7.30)
+man.spin.hips.trunk.arm_right.fore.rotate(deg 24.10)
+man.spin.hips.leg_left.translate(px 4.00 -0.00)
+man.spin.hips.leg_left.rotate(deg -2.38)
+man.spin.hips.leg_left.shin.rotate(deg -0.00)
+man.spin.hips.leg_right.translate(px 0.00 -0.00)
+man.spin.hips.leg_right.rotate(deg 2.84)
+man.spin.hips.leg_right.shin.rotate(deg -3.30)
+end
+animation paladin_back yaw 180
+time 0
+man.spin.hips.trunk.arm_left.translate(px -1.00 2.04)
+man.spin.hips.trunk.arm_left.rotate(deg -38.84)
+man.spin.hips.trunk.arm_left.fore.rotate(deg -62.86)
+man.spin.hips.trunk.arm_right.translate(px -1.00 -2.04)
+man.spin.hips.trunk.arm_right.rotate(deg 47.59)
+man.spin.hips.trunk.arm_right.fore.rotate(deg -68.55)
+man.spin.hips.leg_left.translate(px -0.00 -0.00)
+man.spin.hips.leg_left.rotate(deg -6.41)
+man.spin.hips.leg_left.shin.rotate(deg 3.30)
+man.spin.hips.leg_right.translate(px 0.00 -0.00)
+man.spin.hips.leg_right.rotate(deg 6.41)
+man.spin.hips.leg_right.shin.rotate(deg -3.30)
+end
+animation longbowman_front
+time 0
+man.spin.hips.trunk.arm_left.translate(px -1.00 -2.04)
+man.spin.hips.trunk.arm_left.rotate(deg 1.59)
+man.spin.hips.trunk.arm_left.fore.rotate(deg -7.59)
+man.spin.hips.trunk.arm_right.translate(px -1.00 2.04)
+man.spin.hips.trunk.arm_right.rotate(deg 13.15)
+man.spin.hips.trunk.arm_right.fore.rotate(deg -152.45)
+man.spin.hips.leg_left.translate(px 0.00 -0.00)
+man.spin.hips.leg_left.rotate(deg 0.60)
+man.spin.hips.leg_left.shin.rotate(deg -0.00)
+man.spin.hips.leg_right.translate(px -0.00 -0.00)
+man.spin.hips.leg_right.rotate(deg -0.60)
+man.spin.hips.leg_right.shin.rotate(deg 0.00)
+end
+animation longbowman_side yaw 270
+time 0
+man.spin.hips.trunk.arm_right.translate(px -1.00 0.50)
+man.spin.hips.trunk.arm_right.rotate(deg 42.31)
+man.spin.hips.trunk.arm_right.fore.rotate(deg 66.67)
+man.spin.hips.leg_left.translate(px 4.00 -0.00)
+man.spin.hips.leg_left.rotate(deg -2.38)
+man.spin.hips.leg_left.shin.rotate(deg -0.00)
+man.spin.hips.leg_right.translate(px 0.00 -0.00)
+man.spin.hips.leg_right.rotate(deg 2.84)
+man.spin.hips.leg_right.shin.rotate(deg -3.30)
+end
+animation longbowman_back yaw 180
+time 0
+man.spin.hips.trunk.arm_left.translate(px -1.00 2.04)
+man.spin.hips.trunk.arm_left.rotate(deg -47.49)
+man.spin.hips.trunk.arm_left.fore.rotate(deg 70.39)
+man.spin.hips.trunk.arm_right.translate(px -1.00 -2.04)
+man.spin.hips.trunk.arm_right.rotate(deg 32.75)
+man.spin.hips.trunk.arm_right.fore.rotate(deg 89.65)
+man.spin.hips.leg_left.translate(px -0.00 -0.00)
+man.spin.hips.leg_left.rotate(deg -5.82)
+man.spin.hips.leg_left.shin.rotate(deg 3.30)
+man.spin.hips.leg_right.translate(px 0.00 -0.00)
+man.spin.hips.leg_right.rotate(deg 5.82)
+man.spin.hips.leg_right.shin.rotate(deg -3.30)
+end
+animation crossbowman_front
+time 0
+man.spin.hips.trunk.arm_left.translate(px -1.00 -2.04)
+man.spin.hips.trunk.arm_left.rotate(deg 12.34)
+man.spin.hips.trunk.arm_left.fore.rotate(deg -10.32)
+man.spin.hips.trunk.arm_right.translate(px -1.00 2.04)
+man.spin.hips.trunk.arm_right.rotate(deg -1.59)
+man.spin.hips.trunk.arm_right.fore.rotate(deg 7.59)
+man.spin.hips.leg_left.translate(px 0.00 -0.00)
+man.spin.hips.leg_left.rotate(deg 1.19)
+man.spin.hips.leg_left.shin.rotate(deg 0.00)
+man.spin.hips.leg_right.translate(px -0.00 -0.00)
+man.spin.hips.leg_right.rotate(deg -1.19)
+man.spin.hips.leg_right.shin.rotate(deg -0.00)
+end
+animation crossbowman_side yaw 270
+time 0
+man.spin.hips.trunk.arm_left.translate(px -1.00 1.00)
+man.spin.hips.trunk.arm_left.rotate(deg 4.20)
+man.spin.hips.trunk.arm_left.fore.rotate(deg 33.39)
+man.spin.hips.trunk.arm_right.translate(px -1.00 0.50)
+man.spin.hips.trunk.arm_right.rotate(deg 7.62)
+man.spin.hips.trunk.arm_right.fore.rotate(deg 20.72)
+man.spin.hips.leg_left.translate(px 4.00 -0.00)
+man.spin.hips.leg_left.rotate(deg -2.38)
+man.spin.hips.leg_left.shin.rotate(deg -0.00)
+man.spin.hips.leg_right.translate(px 0.00 -0.00)
+man.spin.hips.leg_right.rotate(deg 2.84)
+man.spin.hips.leg_right.shin.rotate(deg -3.30)
+end
+animation crossbowman_back yaw 180
+time 0
+man.spin.hips.trunk.arm_left.translate(px -1.00 2.04)
+man.spin.hips.trunk.arm_left.rotate(deg -58.24)
+man.spin.hips.trunk.arm_left.fore.rotate(deg 73.12)
+man.spin.hips.trunk.arm_right.translate(px -1.00 -2.04)
+man.spin.hips.trunk.arm_right.rotate(deg 47.49)
+man.spin.hips.trunk.arm_right.fore.rotate(deg -70.39)
+man.spin.hips.leg_left.translate(px -0.00 -0.00)
+man.spin.hips.leg_left.rotate(deg -6.41)
+man.spin.hips.leg_left.shin.rotate(deg 3.30)
+man.spin.hips.leg_right.translate(px 0.00 -0.00)
+man.spin.hips.leg_right.rotate(deg 6.41)
+man.spin.hips.leg_right.shin.rotate(deg -3.30)
+end
+animation shortbowman_front
+time 0
+man.spin.hips.trunk.arm_left.translate(px -1.00 -2.04)
+man.spin.hips.trunk.arm_left.rotate(deg 4.67)
+man.spin.hips.trunk.arm_left.fore.rotate(deg -10.17)
+man.spin.hips.trunk.arm_right.translate(px -1.00 2.04)
+man.spin.hips.trunk.arm_right.rotate(deg 23.86)
+man.spin.hips.trunk.arm_right.fore.rotate(deg -128.83)
+man.spin.hips.leg_left.translate(px 0.00 -0.00)
+man.spin.hips.leg_left.rotate(deg 1.19)
+man.spin.hips.leg_left.shin.rotate(deg 0.00)
+man.spin.hips.leg_right.translate(px -0.00 -0.00)
+man.spin.hips.leg_right.rotate(deg -1.19)
+man.spin.hips.leg_right.shin.rotate(deg -0.00)
+end
+animation shortbowman_side yaw 270
+time 0
+man.spin.hips.trunk.arm_right.translate(px -1.00 0.50)
+man.spin.hips.trunk.arm_right.rotate(deg 19.79)
+man.spin.hips.trunk.arm_right.fore.rotate(deg 39.60)
+man.spin.hips.leg_left.translate(px 4.00 -0.00)
+man.spin.hips.leg_left.rotate(deg -2.38)
+man.spin.hips.leg_left.shin.rotate(deg -0.00)
+man.spin.hips.leg_right.translate(px 0.00 -0.00)
+man.spin.hips.leg_right.rotate(deg 2.84)
+man.spin.hips.leg_right.shin.rotate(deg -3.30)
+end
+animation shortbowman_back yaw 180
+time 0
+man.spin.hips.trunk.arm_left.translate(px -1.00 2.04)
+man.spin.hips.trunk.arm_left.rotate(deg -50.57)
+man.spin.hips.trunk.arm_left.fore.rotate(deg 72.97)
+man.spin.hips.trunk.arm_right.translate(px -1.00 -2.04)
+man.spin.hips.trunk.arm_right.rotate(deg 22.04)
+man.spin.hips.trunk.arm_right.fore.rotate(deg 66.03)
+man.spin.hips.leg_left.translate(px -0.00 -0.00)
+man.spin.hips.leg_left.rotate(deg -6.41)
+man.spin.hips.leg_left.shin.rotate(deg 3.30)
+man.spin.hips.leg_right.translate(px 0.00 -0.00)
+man.spin.hips.leg_right.rotate(deg 6.41)
+man.spin.hips.leg_right.shin.rotate(deg -3.30)
+end
+animation bolaman_front
+time 0
+man.spin.hips.trunk.arm_left.translate(px -1.00 -2.04)
+man.spin.hips.trunk.arm_left.rotate(deg 9.49)
+man.spin.hips.trunk.arm_left.fore.rotate(deg -18.44)
+man.spin.hips.trunk.arm_right.translate(px -1.00 2.04)
+man.spin.hips.trunk.arm_right.rotate(deg -4.67)
+man.spin.hips.trunk.arm_right.fore.rotate(deg 10.17)
+man.spin.hips.leg_left.translate(px 0.00 -0.00)
+man.spin.hips.leg_left.rotate(deg 1.19)
+man.spin.hips.leg_left.shin.rotate(deg 0.00)
+man.spin.hips.leg_right.translate(px -0.00 -0.00)
+man.spin.hips.leg_right.rotate(deg -1.19)
+man.spin.hips.leg_right.shin.rotate(deg -0.00)
+end
+animation bolaman_side yaw 270
+time 0
+man.spin.hips.trunk.arm_left.translate(px -1.00 1.00)
+man.spin.hips.trunk.arm_left.rotate(deg -26.06)
+man.spin.hips.trunk.arm_left.fore.rotate(deg 104.95)
+man.spin.hips.trunk.arm_right.translate(px -1.00 0.50)
+man.spin.hips.trunk.arm_right.rotate(deg 7.62)
+man.spin.hips.trunk.arm_right.fore.rotate(deg 20.72)
+man.spin.hips.leg_left.translate(px 4.00 -0.00)
+man.spin.hips.leg_left.rotate(deg -2.38)
+man.spin.hips.leg_left.shin.rotate(deg -0.00)
+man.spin.hips.leg_right.translate(px 0.00 -0.00)
+man.spin.hips.leg_right.rotate(deg 2.84)
+man.spin.hips.leg_right.shin.rotate(deg -3.30)
+end
+animation bolaman_back yaw 180
+time 0
+man.spin.hips.trunk.arm_left.translate(px -1.00 2.04)
+man.spin.hips.trunk.arm_left.rotate(deg -55.39)
+man.spin.hips.trunk.arm_left.fore.rotate(deg 81.24)
+man.spin.hips.trunk.arm_right.translate(px -1.00 -2.04)
+man.spin.hips.trunk.arm_right.rotate(deg 50.57)
+man.spin.hips.trunk.arm_right.fore.rotate(deg -72.97)
+man.spin.hips.leg_left.translate(px -0.00 -0.00)
+man.spin.hips.leg_left.rotate(deg -6.41)
+man.spin.hips.leg_left.shin.rotate(deg 3.30)
+man.spin.hips.leg_right.translate(px 0.00 -0.00)
+man.spin.hips.leg_right.rotate(deg 6.41)
+man.spin.hips.leg_right.shin.rotate(deg -3.30)
+end
+animation jaguar_front
+time 0
+man.spin.hips.trunk.arm_left.translate(px -1.00 -2.04)
+man.spin.hips.trunk.arm_left.rotate(deg -10.14)
+man.spin.hips.trunk.arm_left.fore.rotate(deg 145.88)
+man.spin.hips.trunk.arm_right.translate(px -1.00 2.04)
+man.spin.hips.trunk.arm_right.rotate(deg 13.44)
+man.spin.hips.trunk.arm_right.fore.rotate(deg -59.19)
+man.spin.hips.leg_left.translate(px 0.00 -0.00)
+man.spin.hips.leg_left.rotate(deg 1.19)
+man.spin.hips.leg_left.shin.rotate(deg 0.00)
+man.spin.hips.leg_right.translate(px -0.00 -0.00)
+man.spin.hips.leg_right.rotate(deg -1.19)
+man.spin.hips.leg_right.shin.rotate(deg -0.00)
+end
+animation jaguar_side yaw 270
+time 0
+man.spin.hips.trunk.arm_left.translate(px -1.00 1.00)
+man.spin.hips.trunk.arm_left.rotate(deg -28.48)
+man.spin.hips.trunk.arm_left.fore.rotate(deg 110.88)
+man.spin.hips.trunk.arm_right.translate(px -1.00 0.50)
+man.spin.hips.trunk.arm_right.rotate(deg -10.50)
+man.spin.hips.trunk.arm_right.fore.rotate(deg 54.19)
+man.spin.hips.leg_left.translate(px 4.00 -0.00)
+man.spin.hips.leg_left.rotate(deg -2.38)
+man.spin.hips.leg_left.shin.rotate(deg -0.00)
+man.spin.hips.leg_right.translate(px 0.00 -0.00)
+man.spin.hips.leg_right.rotate(deg 2.84)
+man.spin.hips.leg_right.shin.rotate(deg -3.30)
+end
+animation jaguar_back yaw 180
+time 0
+man.spin.hips.trunk.arm_left.translate(px -1.00 2.04)
+man.spin.hips.trunk.arm_left.rotate(deg -35.76)
+man.spin.hips.trunk.arm_left.fore.rotate(deg -83.08)
+man.spin.hips.trunk.arm_right.translate(px -1.00 -2.04)
+man.spin.hips.trunk.arm_right.rotate(deg 32.46)
+man.spin.hips.trunk.arm_right.fore.rotate(deg -3.61)
+man.spin.hips.leg_left.translate(px -0.00 -0.00)
+man.spin.hips.leg_left.rotate(deg -6.41)
+man.spin.hips.leg_left.shin.rotate(deg 3.30)
+man.spin.hips.leg_right.translate(px 0.00 -0.00)
+man.spin.hips.leg_right.rotate(deg 6.41)
+man.spin.hips.leg_right.shin.rotate(deg -3.30)
+end

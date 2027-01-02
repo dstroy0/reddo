@@ -69,23 +69,26 @@ The same check plays a mix of three steps and compares it with the motions thems
 
 ### The sheets
 
-`reddo rig` over the character sheets of the ten warriors, each with the same body and no word about a layer.
+`reddo rig` over the character sheets of the ten warriors, each with its pose and with the things that it holds.
 
-| Sheet | Slots | What is not right |
-|---|---|---|
-| duelist | 110 | nothing that one look shows |
-| viking | 91 | the axe goes with the trunk, and not with the hand |
-| legionary, at a scale of 0.965 | 130 | the arm with the spear stays on the trunk |
-| paladin | 141 | the hammer goes with the trunk |
-| bolaman | 116 | the bolas go with the trunk |
-| crossbowman | 135 | the hand with the crossbow is apart from its arm |
-| jaguar, at a scale of 0.895 | 174 | a feather of the shield is apart from it, from the side |
-| longbowman | 116 | the arm with the bow stays on the trunk |
-| shortbowman | 119 | the arm with the bow stays on the trunk |
-| void knight | 166 | the sword goes with the trunk |
+| Sheet | What is not right |
+|---|---|
+| duelist, viking, paladin, crossbowman | nothing that one look shows |
+| legionary, at a scale of 0.965 | the shield is flat at 45 degrees |
+| jaguar, at a scale of 0.895 | the shield is flat at 45 degrees, and the feathers of the head curl there |
+| longbowman | the neck of the helmet lies on the cheek at 45 degrees |
+| shortbowman, bolaman | the face at 45 degrees has a part of the side and a part of the front |
+| void knight | the sheet has no sword from behind |
 
 | State of the cut | What came | Settles |
 |---|---|---|
+| the body has straight arms for each sheet | hands and weapons stay in the air beside a swinging arm | refuted |
+| the body has the pose of the sheet | each hand stays on its arm | built |
+| the front shows at 45 degrees | the knees go out to the sides, as the drawing faces the viewer and the walk does not | refuted |
+| each bone has a drawing for 45 degrees from the front and the side | the knees and the shoes go the way of the walk | built |
+| a far arm goes behind each other thing | the cape hides the upper arm, and the elbow looks torn | refuted |
+| a far arm goes behind the trunk and over the cape | the arm is whole | built |
+| the cape is under the legs from the side, as on the sheet | a leg that goes back shows through the cape | refuted |
 | each view finds the bones by itself | the coat of the duelist goes on the arm from the side, as the arm lies over it | refuted |
 | the side and the back follow the front by the names of the layers | the coat goes on the trunk | built |
 | a small rest goes to the largest part of the limb | specks beside the wrists and the ankles | refuted |

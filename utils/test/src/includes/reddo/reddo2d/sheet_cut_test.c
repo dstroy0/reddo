@@ -14,7 +14,7 @@
 #define CHECK_CELL_DOUBLES (1u << 17u)
 #define CHECK_WIDE 400u
 #define CHECK_HIGH 140u
-#define CHECK_IMAGES 32u
+#define CHECK_IMAGES 128u
 
 static double s_cell[CHECK_CELL_DOUBLES];
 static double s_made_cell[CHECK_CELL_DOUBLES];
@@ -23,6 +23,9 @@ static Reddo2dSkeleton s_made;
 static Color s_pixels[CHECK_WIDE * CHECK_HIGH];
 static Raster s_layer = {.width = CHECK_WIDE, .height = CHECK_HIGH, .pixels = s_pixels};
 static char s_out[CHECK_BYTES];
+
+// the second bone of the layer `hat`, EMBED_NULL for none
+static const char *s_other;
 
 // the images that came: the name of each, and the count of its pixels
 static char s_name[CHECK_IMAGES][REDDO2D_SHEET_NAME];
@@ -40,7 +43,8 @@ static const char s_text[] =
     "ik b bones m.hips.trunk.right m.hips.trunk.right.low target m.aim mix 0\n"
     "ik c bones m.hips.one m.hips.one.low target m.aim mix 0\n"
     "ik d bones m.hips.two m.hips.two.low target m.aim mix 0\n"
-    "animation still\ntime 0\nm.hips.translatey(0)\nend\n";
+    "animation still\ntime 0\nm.hips.translatey(0)\nend\n"
+    "animation bent_front\ntime 0\nm.hips.trunk.right.low.rotate(deg -90)\nend\n";
 
 // A layer of the sheet: its name and its view, then its box against the ground under the character. The side has one
 // sleeve, which lies over the middle of the coat
@@ -51,10 +55,13 @@ typedef struct
     int box[4];
 } CheckLayer;
 static const CheckLayer s_layers[] = {
+    {"cape", REDDO2D_SHEET_FRONT, {-12, -90, 24, 80}}, {"boot", REDDO2D_SHEET_FRONT, {-8, -24, 6, 20}},
+    {"cape", REDDO2D_SHEET_SIDE, {2, -90, 12, 80}},    {"boot", REDDO2D_SHEET_SIDE, {-3, -24, 6, 20}},
     {"coat", REDDO2D_SHEET_FRONT, {-10, -92, 20, 44}}, {"sleeve", REDDO2D_SHEET_FRONT, {-17, -88, 6, 38}},
     {"sleeve", REDDO2D_SHEET_FRONT, {11, -88, 6, 38}}, {"hat", REDDO2D_SHEET_FRONT, {-8, -115, 16, 8}},
     {"coat", REDDO2D_SHEET_SIDE, {-6, -92, 12, 44}},   {"sleeve", REDDO2D_SHEET_SIDE, {-3, -88, 6, 38}},
-    {"coat", REDDO2D_SHEET_BACK, {-10, -92, 20, 44}},  {"clasp: gold", REDDO2D_SHEET_BACK, {-2, -60, 4, 4}}};
+    {"coat", REDDO2D_SHEET_BACK, {-10, -92, 20, 44}},  {"clasp: gold", REDDO2D_SHEET_BACK, {-2, -60, 4, 4}},
+    {"wrap", REDDO2D_SHEET_FRONT, {16, -71, 14, 6}}};
 #define CHECK_LAYERS (EMBED_SIZEOF(s_layers) / EMBED_SIZEOF(s_layers[0]))
 static const float s_places[REDDO2D_SHEET_VIEWS][2] = {{60.0f, 130.0f}, {200.0f, 130.0f}, {340.0f, 130.0f}};
 
@@ -111,14 +118,15 @@ static int reads(Reddo2dSkeleton *skeleton, double *cell, const char *text, unsi
                       .owner = g_view_owner, .line_out = &line) == REDDO2D_READ;
 }
 
-// the sheet cut onto the body, with the layer `hat` on the bone `bone` where that is not EMBED_NULL
-static unsigned int cut(const char *bone)
+// The sheet cut onto the body in the pose `pose`, with the layer `hat` on the bone `bone`. Each can be EMBED_NULL for
+// none
+static unsigned int cut(const char *bone, const char *pose)
 {
     static Reddo2dSheetLayer s_given[CHECK_LAYERS];
     for (unsigned int at = 0u; at < CHECK_LAYERS; at += 1u)
     {
-        s_given[at] =
-            (Reddo2dSheetLayer){.view = s_layers[at].view, .bone = (s_layers[at].name[0] == 'h') ? bone : EMBED_NULL};
+        s_given[at] = (Reddo2dSheetLayer){
+            .view = s_layers[at].view, .bone = (s_layers[at].name[0] == 'h') ? bone : EMBED_NULL, .other = s_other};
         EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = s_given[at].name, .src = s_layers[at].name,
                    .cap = REDDO2D_SHEET_NAME);
     }
@@ -128,8 +136,8 @@ static unsigned int cut(const char *bone)
     unsigned int answer =
         EMBED_CALL(reddo2d_sheet_cut.made, Reddo2dSheetCutCfg, .skeleton_read = &s_body, .text = s_text,
                    .length = (unsigned int)(EMBED_SIZEOF(s_text) - 1u), .layers_read = s_given, .layers = CHECK_LAYERS,
-                   .layer_read = layer_read, .image_put = image_put, .places_read = s_places, .folder = "art",
-                   .text_out = &text, .owner = g_view_owner);
+                   .layer_read = layer_read, .image_put = image_put, .places_read = s_places, .pose = pose,
+                   .folder = "art", .text_out = &text, .owner = g_view_owner);
     const char *const bytes = platform_text_bytes(&text);
     EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = s_out, .src = (bytes != EMBED_NULL) ? bytes : "",
                .cap = CHECK_BYTES);
@@ -137,6 +145,38 @@ static unsigned int cut(const char *bone)
     const unsigned int length = (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = s_out, .cap = CHECK_BYTES);
     answer = ((answer == REDDO2D_READ) && !reads(&s_made, s_made_cell, s_out, length)) ? REDDO2D_UNREAD : answer;
     return answer;
+}
+
+// the place in the new skeleton of the first `slot` whose name has `part`, and the count of its slots for none
+static unsigned int slot_with(const char *part)
+{
+    unsigned int found = s_made.count.slots;
+    for (unsigned int at = s_made.count.slots; at > 0u; at -= 1u)
+    {
+        found =
+            EMBED_CALL(cellul.has, CatenaFinitaCfg, .src = s_made.slots[at - 1u].name, .other = part,
+                       .other_len = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = part, .cap = REDDO2D_CHAIN_BYTES),
+                       .cap = REDDO2D_CHAIN_BYTES)
+                ? (at - 1u)
+                : found;
+    }
+    return found;
+}
+
+// the place of the image whose name has `part`, and the count of the images for none
+static unsigned int image_with(const char *part)
+{
+    unsigned int found = s_images;
+    for (unsigned int at = s_images; at > 0u; at -= 1u)
+    {
+        found =
+            EMBED_CALL(cellul.has, CatenaFinitaCfg, .src = s_name[at - 1u], .other = part,
+                       .other_len = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = part, .cap = REDDO2D_CHAIN_BYTES),
+                       .cap = REDDO2D_SHEET_NAME)
+                ? (at - 1u)
+                : found;
+    }
+    return found;
 }
 
 // the count of the slots of the bone `bone` with an attachment for the side `end`
@@ -173,7 +213,9 @@ static int upright(double yaw, const char *end, const float *middle)
         const unsigned int bone = s_made.slots[own->slot].bone;
         if (!EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = own->name, .other = end, .cap = REDDO2D_CHAIN_BYTES) ||
             !EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = s_made.bones[bone].name, .other = "m.hips.trunk",
-                        .cap = REDDO2D_CHAIN_BYTES))
+                        .cap = REDDO2D_CHAIN_BYTES) ||
+            !EMBED_CALL(cellul.has, CatenaFinitaCfg, .src = s_made.slots[own->slot].name, .other = "coat",
+                        .other_len = 4u, .cap = REDDO2D_CHAIN_BYTES))
         {
             continue;
         }
@@ -203,17 +245,18 @@ int program_main(int word_count, char **words)
     (void)pool_made(POOL_BYTES);
     check_that(reads(&s_body, s_cell, s_text, (unsigned int)(EMBED_SIZEOF(s_text) - 1u)),
                "the body of the check reads");
-    check_that(cut(EMBED_NULL) == REDDO2D_READ, "a sheet goes onto the body, and the new skeleton reads");
+    check_that(cut(EMBED_NULL, EMBED_NULL) == REDDO2D_READ, "a sheet goes onto the body, and the new skeleton reads");
     check_that((slots_of("m.hips.trunk.left", "art_front") == 1u) &&
                    (slots_of("m.hips.trunk.left.low", "art_front") == 1u) &&
                    (slots_of("m.hips.trunk.right", "art_front") == 1u) &&
                    (slots_of("m.hips.trunk.right.low", "art_front") == 1u),
                "each sleeve goes on its own arm, in two images that part at the elbow");
-    // the first image is the coat, and the next two are the first sleeve of 6 by 38 pixels
-    check_that((s_count[1] + s_count[2]) >= (6u * 38u), "no pixel of a sleeve goes");
-    check_that((slots_of("m.hips.trunk", "art_front") == 1u) && (slots_of("m.hips.trunk.head", "art_front") == 1u),
+    // the two images of the first sleeve come one after the other, and the sleeve has 6 by 38 pixels
+    const unsigned int sleeve = image_with("sleeve");
+    check_that((s_count[sleeve] + s_count[sleeve + 1u]) >= (6u * 38u), "no pixel of a sleeve goes");
+    check_that((slots_of("m.hips.trunk", "art_front") == 3u) && (slots_of("m.hips.trunk.head", "art_front") == 1u),
                "the coat goes on the trunk, and the hat on the head");
-    check_that((slots_of("m.hips.trunk", "art_side") == 1u) && (slots_of("m.hips.trunk", "art_back") == 2u),
+    check_that((slots_of("m.hips.trunk", "art_side") == 2u) && (slots_of("m.hips.trunk", "art_back") == 2u),
                "the coat goes on the trunk from the side, where a sleeve lies over it, and from behind");
     check_that((slots_of("m.hips.trunk.left", "art_side") == 1u) && (slots_of("m.hips.trunk.right", "art_side") == 1u),
                "the arm that the side hides takes the sleeve of the other one");
@@ -221,11 +264,41 @@ int program_main(int word_count, char **words)
     check_that(upright(0.0, "art_front", s_front) && upright(270.0, "art_side", s_front) &&
                    upright(180.0, "art_back", s_front),
                "an image stands upright at its place from each side");
-    check_that(EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = s_name[s_images - 1u], .other = "back_010_clasp__gold",
-                          .cap = REDDO2D_SHEET_NAME),
-               "a name of an image has letters, digits and lines alone");
-    check_that((cut("m.hips.two") == REDDO2D_READ) && (slots_of("m.hips.two", "art_front") == 1u),
+    check_that(image_with("_clasp__gold") < s_images, "a name of an image has letters, digits and lines alone");
+    check_that((slot_with("front_000_cape") < slot_with("front_001_boot")) &&
+                   (slot_with("side_009_cape") < s_made.count.slots) &&
+                   (slot_with("side_009_cape") > slot_with("side_010_boot")),
+               "a cape is under the legs from the front, and over them from the side");
+    // the coat is 20 wide and 12 deep, and a row of it from 45 degrees is the square root of half the sum of the
+    // squares
+    const unsigned int round = slot_with("m.hips.trunk.round_front");
+    unsigned int wide = 0u;
+    for (unsigned int at = 0u; at < s_made.count.attachments; at += 1u)
+    {
+        const Reddo2dAttachment *const own = &s_made.attachments[at];
+        // the width of an image of the check is a small whole number
+        wide = ((own->slot == round) &&
+                EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = own->name, .other = "art_45", .cap = REDDO2D_CHAIN_BYTES))
+                   ? (unsigned int)own->value[REDDO2D_ATTACHMENT_WIDTH]
+                   : wide;
+    }
+    check_that((slots_of("m.hips.trunk", "art_45") == 2u) && (slots_of("m.hips.trunk", "art_225") == 1u) &&
+                   (wide >= 16u),
+               "a bone has a drawing between the front and the side, and one between the side and the back");
+    check_that((cut("m.hips.two", EMBED_NULL) == REDDO2D_READ) && (slots_of("m.hips.two", "art_front") == 1u),
                "a layer with a bone of its own goes there");
-    check_that(cut("m.tail") == REDDO2D_NAME_UNKNOWN, "a bone that the body does not have is a refusal");
+    s_other = "m.hips.trunk.head";
+    check_that((cut("m.hips.two", EMBED_NULL) == REDDO2D_READ) && (slots_of("m.hips.trunk.head", "art_front") == 1u) &&
+                   (slots_of("m.hips.two", "art_front") == 0u),
+               "a layer with two bones goes to the nearer one");
+    s_other = EMBED_NULL;
+    check_that(cut("m.tail", EMBED_NULL) == REDDO2D_NAME_UNKNOWN, "a bone that the body does not have is a refusal");
+    check_that((cut(EMBED_NULL, "bent") == REDDO2D_READ) && (slots_of("m.hips.trunk.right.low", "art_front") == 1u),
+               "a forearm that bends on the sheet goes on its own bone with the pose of the sheet");
+    check_that((s_made.count.animations == 1u) &&
+                   EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = s_made.animations[0].name, .other = "bent_front",
+                              .cap = REDDO2D_CHAIN_BYTES),
+               "the new skeleton keeps the pose, and no other animation");
+    check_that(cut(EMBED_NULL, "none") == REDDO2D_NAME_UNKNOWN, "a pose that the body does not have is a refusal");
     return check_ended();
 }

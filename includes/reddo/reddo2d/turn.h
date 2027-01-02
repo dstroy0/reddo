@@ -13,7 +13,10 @@
 // A `slot` can have a drawing for each side: the attachment of the setup pose for the front, and those with its name
 // and
 // `_side` or `_back`. One whose name ends with `_front` shows from the front alone. The turn shows the nearest one. A
-// drawing of the side shows the right side of the character, and the turn mirrors it for the left one (turn.c)
+// drawing of the side shows the right side of the character, and the turn mirrors it for the left one.
+//
+// Attachments whose names end with `_45`, `_135`, `_225` and `_315` are the drawings between them, as the cut of a
+// sheet makes (sheet_cut.h). Where a skeleton has one, the turn shows them for the yaws that are nearest (turn.c)
 #ifndef REDDO2D_TURN_H
 #define REDDO2D_TURN_H
 #include "embed_dispatch_layout.h"
@@ -45,14 +48,23 @@ typedef struct
 // with `layered` has keys for its own bones alone. A bone with a `front` is a face, and its slots do not show from
 // behind.
 //
+// A limb that is far from the viewer goes behind the body. A `slot` of the front that comes before those of the legs
+// hangs behind the body, as a cape does, and that limb goes over it.
+//
+// The `holds` limbs at `holds_read` keep the place that they have in the pose `hold`, each by the name of its first
+// bone. The animations `<hold>_front`, `<hold>_side` and `<hold>_back` have that pose, as a sheet does (sheet_cut.h).
+// The one of the drawing that the view shows counts. Such a limb goes with its shoulder and does not swing, as an arm
+// with a spear. It counts for an animation with no `layered` alone.
+//
 // The body is the bone that the lowest chains hang on, and a skeleton with no chain is a refusal (bone_id.h). The cells
 // come from `owner`. The answer is REDDO2D_READ, REDDO2D_NO_CELL, or REDDO2D_NAME_UNKNOWN for a name with no animation.
 // REDDO2D_RANGE is for a skeleton with no body and for a pitch out of its range. It is also for an animation that moves
-// a slider, as a mix does
+// a slider, as a mix does. REDDO2D_NAME_UNKNOWN is also for a bone of `holds_read` that begins no limb
 unsigned int reddo2d_turn_turned(const Reddo2dTurnCfg *args);
 // The setup pose of `skeleton_read` from the yaw `yaws_read[0]`, down by `pitch`, with the place of each bone into
-// `places_out`. The setup pose shows the front. The answer is REDDO2D_READ, REDDO2D_NO_CELL, or REDDO2D_RANGE for a
-// skeleton with no body
+// `places_out`. The setup pose shows the front. With 1 for `names`, it is the first pose of the animation
+// `names_read[0]`, whose own yaw tells its plane. The answer is REDDO2D_READ, REDDO2D_NO_CELL, or REDDO2D_RANGE for a
+// skeleton with no body. REDDO2D_NAME_UNKNOWN is for a name with no animation
 unsigned int reddo2d_turn_viewed(const Reddo2dTurnCfg *args);
 
 struct Reddo2dTurnCfg
@@ -65,6 +77,9 @@ struct Reddo2dTurnCfg
     const double *yaws_read;
     unsigned int yaws;
     double pitch;
+    const char *hold;
+    const char *const *holds_read;
+    unsigned int holds;
     Reddo2dTurnPlace *places_out;
     PlatformText *text_out;
     const CellOwner *owner;

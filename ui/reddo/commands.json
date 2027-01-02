@@ -7,8 +7,8 @@
     { "label": "reddo.help.mix", "command": "reddo mix", "args": "<skeleton> <name> [+]<animation>[*<n>]... [--seconds <n>] [--then <animation>...]... [--blend <n>] [--replace]" },
     { "label": "reddo.help.pack", "command": "reddo pack", "args": "<images> <folder> <name|settings> [<name>] [--project <skeleton>] [--set <name>=<value>]" },
     { "label": "reddo.help.package", "command": "reddo package", "args": "<game> <out> [--player <program>] [--scales <n>[,<n>]...]" },
-    { "label": "reddo.help.rig", "command": "reddo rig", "args": "<sheet> <body> <skeleton> [--front <x> <y>] [--side <x> <y>] [--back <x> <y>] [--scale <n>] [--on <layer> <bone>]..." },
-    { "label": "reddo.help.turn", "command": "reddo turn", "args": "<skeleton> [<animation>]... [--yaw <degrees>]... [--pitch <degrees>]" },
+    { "label": "reddo.help.rig", "command": "reddo rig", "args": "<sheet> <body> <skeleton> [--front|--side|--back <x> <y>]... [--scale <n>] [--pose <name>] [--on <layer> <bone>]..." },
+    { "label": "reddo.help.turn", "command": "reddo turn", "args": "<skeleton> [<animation>]... [--yaw <degrees>]... [--pitch <degrees>] [--hold <pose> <bone>]..." },
     { "label": "reddo.help.unpack", "command": "reddo unpack", "args": "<atlas> <folder> [<pages>] [--unpremultiply] [--project <skeleton>]" }
   ],
   "menus": [

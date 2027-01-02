@@ -87,8 +87,9 @@ unsigned int reddo2d_merge_cleaned(const Reddo2dMergeCfg *args);
 unsigned int reddo2d_merge_mixed(const Reddo2dMergeCfg *args);
 // The text `into` with its `names` animations at `names_read` turned to each of the `yaws` yaws at `yaws_read` and down
 // by `pitch` degrees, onto the empty text `text_out` (turn.h). Each animation goes for 0 names, but for one that is a
-// turn itself. A new animation whose name is there takes the place of the old one. The counts go into `counts_out`. The
-// answer is that of the turn, or a refusal of a read with its line in `line_out`
+// turn itself. The limbs at `holds_read` keep their place of the pose `hold`. A new animation whose name is there takes
+// the place of the old one. The counts go into `counts_out`. The answer is that of the turn, or a refusal of a read
+// with its line in `line_out`
 unsigned int reddo2d_merge_turned(const Reddo2dMergeCfg *args);
 
 struct Reddo2dMergeCfg
@@ -113,6 +114,9 @@ struct Reddo2dMergeCfg
     const double *yaws_read;
     unsigned int yaws;
     double pitch;
+    const char *hold;
+    const char *const *holds_read;
+    unsigned int holds;
     const CellOwner *owner;
 };
 

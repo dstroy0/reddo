@@ -46,7 +46,9 @@
 | A character sheet goes on the bones with one command, and its layers find their bones by their places alone | **built** | the ten warriors walk to eight sides. One look at the frames of each |
 | A layer along a limb parts at the joint, and no pixel of it goes | **proved** | the check of a sheet of 8 layers |
 | An image stands upright at its place on the sheet from each of the three sides | **proved** | 3 of 3 sides, within 0.02 units |
-| A limb that bends on the sheet goes on its bones | **refuted** | the arm of the legionary with the spear and that of the crossbowman stay on the trunk. The body has straight arms. The build plan has it as A14 |
+| A limb that bends on the sheet goes on its bones where the body has the pose of the sheet | **proved** | the check of a forearm that bends. Without the pose, it stays on the trunk |
+| A limb that holds its place does not swing | **proved** | the wrist stays in its place within 0.3 units over 31 frames, from both sides |
+| The front and the side of a part give its drawing from 45 degrees, as an ellipse round its bone | **built** | 10 of 10 warriors. One look at the frames of each. A drawing by hand is the better one for a face |
 
 ## Motions that look right
 

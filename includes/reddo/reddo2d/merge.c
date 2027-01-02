@@ -306,10 +306,11 @@ unsigned int reddo2d_merge_turned(const Reddo2dMergeCfg *args)
     {
         PlatformText text;
         platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
-        answer = EMBED_CALL(reddo2d_turn.turned, Reddo2dTurnCfg, .skeleton_read = &into.skeleton,
-                            .text = args->into.text, .length = args->into.length, .names_read = args->names_read,
-                            .names = args->names, .yaws_read = args->yaws_read, .yaws = args->yaws,
-                            .pitch = args->pitch, .text_out = &text, .owner = args->owner);
+        answer =
+            EMBED_CALL(reddo2d_turn.turned, Reddo2dTurnCfg, .skeleton_read = &into.skeleton, .text = args->into.text,
+                       .length = args->into.length, .names_read = args->names_read, .names = args->names,
+                       .yaws_read = args->yaws_read, .yaws = args->yaws, .pitch = args->pitch, .hold = args->hold,
+                       .holds_read = args->holds_read, .holds = args->holds, .text_out = &text, .owner = args->owner);
         // each animation of the turn goes, and it takes the place of the one before it
         Reddo2dMergeCfg given = *args;
         given.names = 0u;

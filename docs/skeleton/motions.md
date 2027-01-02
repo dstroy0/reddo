@@ -13,7 +13,7 @@ character with the same bones can take them.
 | `person.skeleton` | a person with clothes on the same bones, with the motions of the stick figure |
 | `person_mixes.skeleton` | the same with the mixes, and with an aura of fire |
 | `person_sides.skeleton` | the person from eight sides |
-| `warrior_body.skeleton` | the joints of the ten warriors, for `reddo rig` |
+| `warrior_body.skeleton`, `void_knight_body.skeleton` | the joints of the ten warriors and the pose of each one on its sheet, for `reddo rig` |
 | `duelist.skeleton` | one picture, with the motions of the way through the room |
 | `gifs/raze` | the fighter of the demo with these motions. It has other names, half the size and another setup pose |
 
@@ -182,23 +182,34 @@ back: cape
 ```
 
 The body is a skeleton with the joints alone, such as `warrior_body.skeleton` for the ten [warriors](https://github.com/dstroy0/reddo/tree/main/examples/art/warriors).
-These lines make a duelist that walks to each side:
+These lines make a paladin that walks to each side with a hammer:
 
 ```sh
-rpx --macro duelist_character.macro --run save-as duelist_sheet
-reddo rig duelist_sheet.rpx warrior_body.skeleton duelist.skeleton --front 140 273 --side 384 273 --back 628 273
-reddo import stick.skeleton --merge duelist.skeleton
-reddo turn duelist.skeleton walk run wave --pitch 20
+hand=man.spin.hips.trunk.arm_left.fore.hand.hold
+rpx --macro paladin_character.macro --run save-as paladin_sheet
+reddo rig paladin_sheet.rpx warrior_body.skeleton paladin.skeleton --front 140 273 --side 384 273 --back 628 273 --pose paladin \
+    --on haft $hand --on "foot of the haft" $hand --on "head of the hammer" $hand --on "point of the hammer" $hand --on "light of the hammer" $hand
+reddo import stick.skeleton --merge paladin.skeleton
+reddo turn paladin.skeleton walk run wave --pitch 20 --hold paladin man.spin.hips.trunk.arm_left
 ```
 
 - `--front`, `--side` and `--back` are the places on the sheet of the ground under the character. The side looks to the left.
 - `--scale <n>` is the size of the character on the sheet, where the body is larger or smaller.
 - A layer along a limb goes on that limb, and a sleeve parts at the elbow by itself. Each other layer goes on the trunk or on the head.
-- `--on <layer> <bone>` puts a layer on a bone whole. Use it for a sword that the cut puts on the trunk and that a hand must hold.
-- The limbs of the body must lie where the sheet has them. An arm that bends on the sheet stays on the trunk where the body has it straight.
+- `--pose <name>` is the pose of the character on the sheet. The body has it as the animations `<name>_front`, `<name>_side` and `<name>_back`. An
+  arm that bends on the sheet needs it, or its parts stay on the trunk. `warrior_body.skeleton` has the pose of nine warriors, and
+  `void_knight_body.skeleton` that of the tenth.
+- `--on <layer> <bone>` puts a layer on a bone whole. Use it for a hammer that a hand holds. The bone `hold` of a hand goes with the hand and stays
+  upright. A layer with two such words goes to the nearer bone.
+- `--hold <pose> <bone>` of `reddo turn` keeps a limb in the pose of the sheet. The arm with the hammer then goes with the shoulder and does not swing.
 - The names of the layers say nothing to the command. The side and the back follow the front, where two layers have one name.
 
-The images go into a folder beside the skeleton, and each one shows from its own side alone. `examples/art/warriors/rigged` has the duelist.
+The images go into a folder beside the skeleton, and each one shows from its own side alone. `examples/art/warriors/rigged` has the duelist and the
+paladin.
+
+**The sides between have drawings too.** A drawing of the front faces the viewer, and a character that goes across at 45 degrees faces its own way.
+`reddo rig` thus makes a drawing of each bone for 45, 135, 225 and 315 degrees. Each row of a part is an ellipse: the front gives its width, and the
+side gives its depth. The front and the side then give the colors of the half that the view sees.
 
 ## An effect of the magic as a layer
 

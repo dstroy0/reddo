@@ -21,6 +21,8 @@ static Reddo2dSkeleton s_turned;
 static Reddo2dPose s_pose;
 static Reddo2dPose s_other;
 static char s_out[CHECK_BYTES];
+// the limb that holds the pose `grip` in the next turn, EMBED_NULL for none
+static const char *s_hold;
 
 // A body with two arms, two legs, a head with a face, and a bar for the shoulders. `go` shows the side. In it the near
 // arm points ahead at the start. `lift` shows the front
@@ -52,7 +54,8 @@ static const char s_text[] =
     "r.spin.rotate(deg 90)\ntime 0.5\nr.spin.rotate(deg 180)\ntime 0.75\nr.spin.rotate(deg 270)\ntime 1\n"
     "r.translatex(50)\nr.spin.rotate(deg 360)\nend\n"
     "animation tremble layered true additive true yaw 90\ntime 0\nr.spin.hips.trunk.near.rotate(deg 0)\ntime 0.5\n"
-    "r.spin.hips.trunk.near.rotate(deg 8)\nend\n";
+    "r.spin.hips.trunk.near.rotate(deg 8)\nend\n"
+    "animation grip_side yaw 90\ntime 0\nr.spin.hips.trunk.near.low.rotate(deg -90)\nend\n";
 
 static unsigned int length_of(const char *text)
 {
@@ -82,9 +85,10 @@ static unsigned int turned(const char *name, double yaw, double pitch)
 {
     PlatformText text;
     platform_text_begun(&text, CHECK_BYTES, platform_owner_place(g_view_owner), PLATFORM_TIER_MOVABLE);
-    unsigned int answer = EMBED_CALL(reddo2d_turn.turned, Reddo2dTurnCfg, .skeleton_read = &s_skeleton, .text = s_text,
-                                     .length = length_of(s_text), .names_read = &name, .names = 1u, .yaws_read = &yaw,
-                                     .yaws = 1u, .pitch = pitch, .text_out = &text, .owner = g_view_owner);
+    unsigned int answer = EMBED_CALL(
+        reddo2d_turn.turned, Reddo2dTurnCfg, .skeleton_read = &s_skeleton, .text = s_text, .length = length_of(s_text),
+        .names_read = &name, .names = 1u, .yaws_read = &yaw, .yaws = 1u, .pitch = pitch, .hold = "grip",
+        .holds_read = &s_hold, .holds = (s_hold != EMBED_NULL) ? 1u : 0u, .text_out = &text, .owner = g_view_owner);
     const char *const bytes = platform_text_bytes(&text);
     EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = s_out, .src = (bytes != EMBED_NULL) ? bytes : "",
                .cap = CHECK_BYTES);
@@ -220,6 +224,35 @@ static void layers_checked(void)
                "an additive motion gives its change alone, and not the place of the shoulder");
 }
 
+// A limb that holds its place: its wrist is as far from its shoulder in each frame as the pose has it, from both sides
+static void held_checked(void)
+{
+    const unsigned int shoulder = place_of("r.spin.hips.trunk.near");
+    const unsigned int elbow = place_of("r.spin.hips.trunk.near.low");
+    static const double s_yaws[2] = {90.0, 270.0};
+    int holds = 1;
+    for (unsigned int yaw = 0u; yaw < 2u; yaw += 1u)
+    {
+        s_hold = "r.spin.hips.trunk.near";
+        holds = holds && (turned("go", s_yaws[yaw], 0.0) == REDDO2D_READ);
+        for (unsigned int frame = 0u; holds && (frame <= CHECK_FRAMES); frame += 1u)
+        {
+            // the frames of a second are far inside a double
+            posed(&s_turned, &s_other, 0u, (double)frame / (double)CHECK_FRAMES);
+            const Reddo2dPoseBone *const low = &s_other.bones[elbow];
+            const float down = low->world_y - s_other.bones[shoulder].world_y;
+            const float across = low->world_x - s_other.bones[shoulder].world_x;
+            // the forearm goes ahead of the body, and that way turns round from the other side
+            const float ahead = (yaw == 0u) ? low->a : -low->a;
+            holds = (arith_abs_f32(down - 20.0f) < 0.3f) && (arith_abs_f32(across) < 0.3f) && (ahead > 0.99f);
+        }
+    }
+    check_that(holds, "a limb that holds its place does not swing, from each side");
+    s_hold = "r.spin.hips.trunk.head";
+    check_that(turned("go", 90.0, 0.0) == REDDO2D_NAME_UNKNOWN, "a bone that begins no limb is a refusal");
+    s_hold = EMBED_NULL;
+}
+
 int program_main(int word_count, char **words)
 {
     (void)word_count;
@@ -231,5 +264,6 @@ int program_main(int word_count, char **words)
     layers_checked();
     check_that((turned("swim", 0.0, 0.0) == REDDO2D_NAME_UNKNOWN) && (turned("go", 0.0, 91.0) == REDDO2D_RANGE),
                "a name with no animation and a pitch out of its range refuse");
+    held_checked();
     return check_ended();
 }
