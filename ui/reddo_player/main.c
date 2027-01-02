@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // main.c: the entry of the game compositor. Its words are the path of a .game or of a pack, then `--record <file>` or
 // `--replay <file>`, and `--speed <steps>` for the steps of each second. `--profile <file>` writes the times of each
-// frame. It makes the play and begins the world, then takes the cells of the view and its compositor. It takes the cell
-// of the frame once, at the size of the largest monitor. Then it opens the window at the largest whole scale of the
-// view that fits three quarters of that monitor, and runs it.
+// frame, and `--door` opens the door of the window (game_door.c). It makes the play and begins the world, then takes
+// the cells of the view and its compositor. It takes the cell of the frame once, at the size of the largest monitor.
+// Then it opens the window at the largest whole scale of the view that fits three quarters of that monitor, and runs
+// it.
 //
 // A save under the folder of the game gives back the cells of the play and takes them again. The frame and
 // the window stay. As the window closes, it writes the record and gives each cell back.
@@ -136,6 +137,12 @@ static int game_words_read(GameCompositor *game, int word_count, char **words, i
         {
             // the option stands alone, and the next word is an option again
             game->gpu = 1u;
+            at -= 1;
+            continue;
+        }
+        if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = words[at], .other = "--door", .cap = 16u))
+        {
+            game->door = 1u;
             at -= 1;
             continue;
         }
@@ -286,6 +293,23 @@ void game_icon_given(const GameCompositor *game)
     }
 }
 
+// The door of `game` opened where `--door` asks for it. The answer is 1, or 0 for a door that does not open
+static int game_door_asked(GameCompositor *game)
+{
+    char reason[ERR_MSG_MAX_LEN];
+    VerbaLinea why = mmgr_line_over(reason, EMBED_SIZEOF(reason));
+    if ((game->door == 0u) || game_door_opened(game, &why))
+    {
+        return 1;
+    }
+    (void)mmgr_line_finish(&why);
+    game_said(&(MessageCfg){.id = "player.no-door",
+                            .names = (const char *const[]){"reason"},
+                            .values = (const char *const[]){reason},
+                            .count = 1u});
+    return 0;
+}
+
 // The clock of the steps of `game` begun at the speed of `--speed`, else at the speed of its game, with no step yet.
 // Its sound begins too. A step does the same work at each speed. A slow clock shows the same steps
 static void game_started(GameCompositor *game)
@@ -314,6 +338,7 @@ static void game_run(GameCompositor *game)
         reddo_pace_given(REDDO_PACER_REFRESH);
     }
     EMBED_CALL(system_table.run, SystemCfg, .system = game->system);
+    game_door_closed();
     reddo_pacer_ended();
     if (watched)
     {
@@ -461,6 +486,8 @@ static int game_played(GameCompositor *game)
     }
     else if (game_window_opened(game))
     {
+        // a door that does not open stops no game
+        (void)game_door_asked(game);
         game_run(game);
         exit = game_replay_ended(game);
         exit = game_times_written(game) ? exit : game_refused(game->times_path, 0u, REDDO2D_UNWRITTEN);

@@ -64,7 +64,8 @@ typedef struct
 // `paused` is 1 while the steps wait, and `dragged` while the button is down. `sought` is the step that a paused play
 // goes to.
 //
-// `packed` is 1 for a game from a pack, whose files do not change.
+// `packed` is 1 for a game from a pack, whose files do not change. `door` is 1 where `--door` asks for the door, and
+// `leaves` is 1 after a command of the door closes the game.
 //
 // `times_path` is the file that `--profile` names, empty for none. `times` has the records of the frames and their
 // count, and `timed` is the record of the wake that runs, EMBED_NULL for none
@@ -94,6 +95,8 @@ typedef struct
     unsigned int whole;
     unsigned int marked;
     unsigned int packed;
+    unsigned int door;
+    unsigned int leaves;
     unsigned int held;
     unsigned int paused;
     unsigned int dragged;
@@ -124,6 +127,12 @@ void game_window(const GameCompositor *game, unsigned int *width, unsigned int *
 // `scale` and the size of the window. The world goes on. The call says a refusal, and the refusal sets `refused`
 // (main.c)
 void game_rescaled(GameCompositor *game, unsigned int scale);
+// The door of the window of `game` opened. The answer is 1, or 0 with why given (game_door.c)
+int game_door_opened(GameCompositor *game, VerbaLinea *why);
+// The commands that wait at the door run, on the thread of the window. With no door, nothing waits
+void game_door_taken(void);
+// the door closed, where it opened
+void game_door_closed(void);
 // The cell of the times of the frames of `game` taken, where `--profile` names a file. The answer is 1, or 0 where the
 // pool has no cell (game_times.c)
 int game_times_begun(GameCompositor *game);

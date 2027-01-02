@@ -3,14 +3,18 @@
   "messages": {
     "menu.keys": "Keys of the Views",
     "menu.keys.pause": "Pause",
+    "menu.keys.player-close": "Close",
+    "menu.keys.player-key": "Key",
+    "menu.keys.player-state": "State",
     "menu.keys.step-back": "Step Back",
     "menu.keys.step-forward": "Step Forward",
     "player.digest-differs": "The digest differs at step {steps}.",
     "player.digest-none": "The record has no digest. Steps: {steps}",
     "player.digest-same": "Each digest is the same. Steps: {steps}",
+    "player.no-door": "The door of the game does not open: {reason}",
     "player.no-window": "The window of the game does not open: {reason}",
     "player.refusal": "{file}: {reason}",
     "player.refusal-line": "{file}:{line}: {reason}",
-    "player.usage": "reddo_player <game|pack> [--record <replay> | --replay <replay>] [--speed <steps>] [--profile <file>] [--gpu]"
+    "player.usage": "reddo_player <game|pack> [--record <replay> | --replay <replay>] [--speed <steps>] [--profile <file>] [--gpu] [--door]"
   }
 }

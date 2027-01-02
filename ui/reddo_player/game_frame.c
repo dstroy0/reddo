@@ -356,12 +356,27 @@ static void game_shown(GameCompositor *game)
     }
 }
 
-// the steps of the time since the last wake, then the scene drawn between the last two and the frame presented
+// the system asks the window to close: the game ends
+static void game_closing(void *context)
+{
+    GameCompositor *const game = (GameCompositor *)context;
+    game->ended = 1u;
+    EMBED_CALL(system_table.close, SystemCfg, .system = game->system);
+}
+
+// The commands of the door first. Then the steps of the time since the last wake, and the scene drawn between the last
+// two and the frame presented
 static void game_woken(void *context)
 {
     GameCompositor *const game = (GameCompositor *)context;
     // the wait goes out ahead of the work, and a refresh during the work then wakes the window right after it
     reddo_pace_given(REDDO_PACER_REFRESH);
+    game_door_taken();
+    if ((game->leaves != 0u) && (game->ended == 0u))
+    {
+        game_closing(game);
+        return;
+    }
     if ((game->ended == 0u) && (EMBED_ATOMIC_EXCHANGE_32(&game->changed, 0u) != 0u))
     {
         game_restarted(game);
@@ -400,14 +415,6 @@ static void game_sized(const EachWidthHeightScaleCfg *args)
     game->client_width = fits ? args->width : 0u;
     game->client_height = fits ? args->height : 0u;
     game->whole = 1u;
-}
-
-// the system asks the window to close: the game ends
-static void game_closing(void *context)
-{
-    GameCompositor *const game = (GameCompositor *)context;
-    game->ended = 1u;
-    EMBED_CALL(system_table.close, SystemCfg, .system = game->system);
 }
 
 // the whole client takes the input of the game, and none of it moves or sizes the window

@@ -17,6 +17,7 @@ reddo_player demo.game --replay fight.replay --speed 10
 | `--speed <steps>` | the steps of a second, from 1 to 240. A slow replay shows a fast move step by step |
 | `--gpu` | gives each frame to the graphics device, which reads it from the memory of the player. With no `--gpu` the processor shows the frames, and a computer with no graphics device plays the game too |
 | `--profile <file>` | writes the time of each part of each frame, as [a table](#the-times-of-the-frames) |
+| `--door` | lets another program on your computer press the keys of the game, as [the commands of a game](#the-commands-of-a-game) say |
 
 A replay is a line as wide as the window. Drag across the window to go to any step, back or forward. The left and right
 arrows go one step, and Space stops the play or lets it go on. A bar at the foot then shows the step, and the window stays
@@ -44,6 +45,18 @@ The player reads the game again each time that you save it. A file that does not
 | `tiles`, `commands` | the tiles drawn again, and the things that show |
 
 Each time is in nanoseconds. A frame of 60 in a second has 16666667 of them.
+
+## The commands of a game
+
+With `--door`, the game takes commands from another program. `examples/door/reddo_door.py` sends them, as it does to
+[a window of reddo](../window/door.md):
+
+| Command | What it does |
+|---|---|
+| `player-key down <key>` | presses a key, such as `Left`, `A` or `Enter` |
+| `player-key up <key>` | releases it |
+| `player-state` | gives four numbers: the steps of the world, the width and the height of the window in pixels, and 1 where the files do not read |
+| `player-close` | closes the game |
 
 ## Give a game to a person
 
