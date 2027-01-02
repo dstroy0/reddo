@@ -32,5 +32,9 @@ void merge_read_ended(MergeRead *read, const CellOwner *owner);
 void merge_walked(MergeWalk *walk, unsigned int line);
 // the place of the animation `name` in `skeleton`, and the count of its animations for none (merge.c)
 unsigned int merge_found(const Reddo2dSkeleton *skeleton, const char *name);
+// 1 where the names of the merge pick the animation `name` (merge.c)
+int merge_picks(const Reddo2dMergeCfg *args, const char *name);
+// The merge of a thing on the bone `onto` of `args`. The answer is that of the merge (merge_onto.c)
+unsigned int merge_onto(const Reddo2dMergeCfg *args);
 
 #endif

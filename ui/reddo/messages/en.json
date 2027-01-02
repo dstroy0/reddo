@@ -353,7 +353,7 @@
     "reddo.import-spine-kept": "You changed {file}, so it stays. The new import is in {other}",
     "reddo.import-spine-usage": "Usage: reddo import-spine <json|skel>...",
     "reddo.import-spine-written": "Imported {file}",
-    "reddo.import-usage": "Usage: reddo import <json|skel|psd|tmx|tsx|tx|tmj|tsj|tj|aseprite|yy|ldtk|pattern|folder>... [--scale <number>] [--pad <pixels>] [--no-trim] [--hidden] [--delete], or reddo import <skeleton|json|skel|pattern|folder>... --merge <skeleton> [--animation <name>]... [--limb <bone>] [--replace], or reddo import <map>... --rtp <folder>",
+    "reddo.import-usage": "Usage: reddo import <json|skel|psd|tmx|tsx|tx|tmj|tsj|tj|aseprite|yy|ldtk|pattern|folder>... [--scale <number>] [--pad <pixels>] [--no-trim] [--hidden] [--delete], or reddo import <skeleton|json|skel|pattern|folder>... --merge <skeleton> [--animation <name>]... [--limb <bone>] [--onto <bone>] [--replace], or reddo import <map>... --rtp <folder>",
     "reddo.inspector.pixel-ratio": "Current Pixel Ratio",
     "reddo.lattice-no-place": "the lattice has no place",
     "reddo.measure-unknown": "{path} has no {name}",

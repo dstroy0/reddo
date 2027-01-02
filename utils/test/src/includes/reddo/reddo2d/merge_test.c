@@ -30,6 +30,8 @@
     "end"
 
 static char s_out[CHECK_BYTES];
+// the bone that takes the next thing, EMBED_NULL for none
+static const char *s_onto;
 static Reddo2dMergeCounts s_counts;
 static unsigned int s_refused;
 static unsigned int s_line;
@@ -46,10 +48,11 @@ static unsigned int merged(const char *into, const char *from, const char *name,
 {
     PlatformText text;
     platform_text_begun(&text, CHECK_BYTES, platform_owner_place(g_view_owner), PLATFORM_TIER_MOVABLE);
-    const unsigned int answer = EMBED_CALL(
-        reddo2d_merge.animations, Reddo2dMergeCfg, .into = {into, length_of(into)}, .from = {from, length_of(from)},
-        .names_read = &name, .names = (name != EMBED_NULL) ? 1u : 0u, .replaces = replaces, .text_out = &text,
-        .counts_out = &s_counts, .refused_out = &s_refused, .line_out = &s_line, .owner = g_view_owner);
+    const unsigned int answer =
+        EMBED_CALL(reddo2d_merge.animations, Reddo2dMergeCfg, .into = {into, length_of(into)},
+                   .from = {from, length_of(from)}, .names_read = &name, .names = (name != EMBED_NULL) ? 1u : 0u,
+                   .replaces = replaces, .onto = s_onto, .text_out = &text, .counts_out = &s_counts,
+                   .refused_out = &s_refused, .line_out = &s_line, .owner = g_view_owner);
     const char *const bytes = platform_text_bytes(&text);
     EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = s_out, .src = (bytes != EMBED_NULL) ? bytes : "",
                .cap = CHECK_BYTES);
@@ -104,6 +107,54 @@ static void cleaned_checked(void)
     check_that((cleaned("bone\n") != REDDO2D_READ) && (s_keys == 0u), "a text that does not read is a refusal");
 }
 
+// A sword with one bone goes on the arm with its `slot`, its skin and its animation. A second time, its animation stays
+// out and no `slot` comes twice
+static void onto_checked(void)
+{
+    static const char s_sword[] = "skeleton sword\nbone hand rotation 90\nslot hand.blade attachment face\n"
+                                  "skin default\nattachment hand.blade.face region path sword/face\nend\n"
+                                  "animation turn\ntime 0\nhand.rotate(deg 5)\nhand.blade.attachment(face)\nend\n";
+    static const char s_body[] = CHECK_BONES "slot root.arm.sleeve\n" CHECK_WALK("4");
+    static char s_first[CHECK_BYTES];
+    s_onto = "root.arm";
+    check_that((merged(s_body, s_sword, EMBED_NULL, 0) == REDDO2D_READ) && (s_counts.added == 1u) &&
+                   out_is(CHECK_BONES
+                          "slot root.arm.sleeve\nslot root.arm.blade attachment face\n"
+                          "skin sword\nattachment root.arm.blade.face region path sword/face\nend\n" CHECK_WALK(
+                              "4") "animation turn\ntime 0\nroot.arm.rotate(deg 5)\n"
+                                   "root.arm.blade.attachment(face)\nend\n"),
+               "a sword goes on a bone with its image and its animation, in a skin with its name");
+    EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = s_first, .src = s_out, .cap = CHECK_BYTES);
+    check_that((merged(s_first, s_sword, EMBED_NULL, 0) == REDDO2D_READ) && (s_counts.kept == 1u) && out_is(s_first),
+               "the same sword a second time changes nothing");
+    // a mix plays the turn of the sword, and the sword then changes under it
+    static const char s_changed[] = "skeleton sword\nbone hand rotation 90\nslot hand.blade attachment face\n"
+                                    "animation turn\ntime 0\nhand.rotate(deg 7)\nend\n";
+    PlatformText mixed;
+    platform_text_begun(&mixed, CHECK_BYTES, platform_owner_place(g_view_owner), PLATFORM_TIER_MOVABLE);
+    static const Reddo2dMixPart s_part = {.name = "turn"};
+    const unsigned int mix =
+        EMBED_CALL(reddo2d_merge.mixed, Reddo2dMergeCfg, .into = {s_first, length_of(s_first)}, .name = "both",
+                   .parts_read = &s_part, .parts = 1u, .steps = 1u, .text_out = &mixed, .counts_out = &s_counts,
+                   .refused_out = &s_refused, .line_out = &s_line, .owner = g_view_owner);
+    const char *const bytes = platform_text_bytes(&mixed);
+    EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = s_first, .src = (bytes != EMBED_NULL) ? bytes : "",
+               .cap = CHECK_BYTES);
+    platform_text_ended(&mixed);
+    check_that((mix == REDDO2D_READ) && (merged(s_first, s_changed, EMBED_NULL, 1) == REDDO2D_READ) &&
+                   (s_counts.replaced == 1u) &&
+                   EMBED_CALL(cellul.has, CatenaFinitaCfg, .src = s_out, .other = "root.arm.rotate(deg 7)",
+                              .other_len = 22u, .cap = CHECK_BYTES),
+               "a new motion of the sword takes the place of the old one, where a mix plays it");
+    s_onto = "root.leg";
+    check_that(merged(s_body, s_sword, EMBED_NULL, 0) == REDDO2D_NAME_UNKNOWN, "a bone that is not there is a refusal");
+    s_onto = "root.arm";
+    check_that((merged(s_body, CHECK_BONES CHECK_RUN, EMBED_NULL, 0) == REDDO2D_RANGE) &&
+                   (s_refused == REDDO2D_MERGE_FROM),
+               "a thing with more bones is a refusal");
+    s_onto = EMBED_NULL;
+}
+
 int program_main(int word_count, char **words)
 {
     (void)word_count;
@@ -133,5 +184,6 @@ int program_main(int word_count, char **words)
     check_that((merged("bone\n", s_from, EMBED_NULL, 0) != REDDO2D_READ) && (s_refused == REDDO2D_MERGE_INTO),
                "a text that does not read is a refusal of its own");
     cleaned_checked();
+    onto_checked();
     return check_ended();
 }

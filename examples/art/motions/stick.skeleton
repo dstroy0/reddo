@@ -2216,6 +2216,28 @@ root.translatex(0)
 root.translatey(-21)
 root.spin.rotate(deg 0)
 end
+; a cut with one arm, from over the head down to the other side. It has the time of the slash of a sword
+animation cut layered true
+time 0
+root.spin.hips.trunk.arm_left.rotate(deg 25) curve bezier 0.12 25 0.2 160
+root.spin.hips.trunk.arm_left.fore.rotate(deg -35)
+root.spin.hips.trunk.rotate(deg 0) curve bezier 0.12 0 0.2 -7
+time 0.3
+root.spin.hips.trunk.arm_left.rotate(deg 160) curve bezier 0.37 160 0.42 285
+root.spin.hips.trunk.arm_left.fore.rotate(deg 25)
+root.spin.hips.trunk.rotate(deg -7) curve bezier 0.37 -7 0.42 9
+time 0.48
+root.spin.hips.trunk.arm_left.rotate(deg 298) curve bezier 0.54 306 0.6 306
+root.spin.hips.trunk.arm_left.fore.rotate(deg 5)
+root.spin.hips.trunk.rotate(deg 9)
+time 0.7
+root.spin.hips.trunk.arm_left.rotate(deg 306) curve bezier 0.8 306 0.9 385
+root.spin.hips.trunk.rotate(deg 9) curve bezier 0.8 9 0.9 0
+time 1
+root.spin.hips.trunk.arm_left.rotate(deg 385)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -35)
+root.spin.hips.trunk.rotate(deg 0)
+end
 ; His right arm waves.
 animation wave layered true
 time 0

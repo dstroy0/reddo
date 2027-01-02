@@ -26,18 +26,10 @@ bone man.spin.hips.leg_right rotation 77.9 length 42.9 side 10.2
 bone man.spin.hips.leg_right.shin x 42.9 rotation 7.6 length 38.3
 bone man.spin.hips.leg_right.shin.foot x 38.3 rotation 0.96 length 7.6
 bone man.target
-slot man.spin.hips.trunk.arm_left.fore.hand.hold.sword
 ik man.spin.hips.leg_left.ik bones man.spin.hips.leg_left man.spin.hips.leg_left.shin target man.target mix 0
 ik man.spin.hips.leg_right.ik bones man.spin.hips.leg_right man.spin.hips.leg_right.shin target man.target mix 0
 ik man.spin.hips.trunk.arm_left.ik bones man.spin.hips.trunk.arm_left man.spin.hips.trunk.arm_left.fore target man.target mix 0
 ik man.spin.hips.trunk.arm_right.ik bones man.spin.hips.trunk.arm_right man.spin.hips.trunk.arm_right.fore target man.target mix 0
-skin sword
-attachment man.spin.hips.trunk.arm_left.fore.hand.hold.sword.face region path void_sword/face x -86 y 0 rotation -90 width 92 height 264
-attachment man.spin.hips.trunk.arm_left.fore.hand.hold.sword.angle region path void_sword/angle x -86 y 0 rotation -90 width 92 height 264
-attachment man.spin.hips.trunk.arm_left.fore.hand.hold.sword.edge region path void_sword/edge x -86 y 0 rotation -90 width 48 height 264
-attachment man.spin.hips.trunk.arm_left.fore.hand.hold.sword.top region path void_sword/top x 0 y 0 rotation -90 width 92 height 32
-attachment man.spin.hips.trunk.arm_left.fore.hand.hold.sword.bottom region path void_sword/bottom x 0 y 0 rotation -90 width 92 height 32
-end
 ; The pose of each warrior on its sheet, from each side. The word rig of reddo reads them
 animation void_knight_front
 time 0

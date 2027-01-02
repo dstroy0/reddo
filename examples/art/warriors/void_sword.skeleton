@@ -1,0 +1,94 @@
+; void_sword: the sword of the void knight with the place of the hand as its one bone. Its images are the parts of
+; void_sword.atlas. `reddo import void_sword.skeleton --merge <skeleton> --onto <bone>` puts it into a hand
+skeleton void_sword
+x -260
+y -260
+size 520 520
+fps 30
+images .
+bone hand rotation 90
+slot hand.sword attachment face
+skin default
+attachment hand.sword.face region path void_sword/face x -86 y 0 rotation -90 width 92 height 264
+attachment hand.sword.angle region path void_sword/angle x -86 y 0 rotation -90 width 92 height 264
+attachment hand.sword.edge region path void_sword/edge x -86 y 0 rotation -90 width 48 height 264
+attachment hand.sword.top region path void_sword/top x 0 y 0 rotation -90 width 92 height 32
+attachment hand.sword.bottom region path void_sword/bottom x 0 y 0 rotation -90 width 92 height 32
+end
+; the sword turns round its long line, and each of its long sides shows
+animation sword_roll
+time 0
+hand.sword.attachment(face)
+hand.scaley(1) curve stepped
+time 0.125
+hand.sword.attachment(angle)
+time 0.25
+hand.sword.attachment(edge)
+hand.scaley(-1) curve stepped
+time 0.375
+hand.sword.attachment(angle)
+time 0.5
+hand.sword.attachment(face)
+time 0.625
+hand.sword.attachment(angle)
+time 0.75
+hand.sword.attachment(edge)
+hand.scaley(1) curve stepped
+time 0.875
+hand.sword.attachment(angle)
+time 1
+hand.sword.attachment(face)
+end
+; a cut from over the shoulder down to the other side. The sword goes back slowly, and then it is fast
+animation sword_slash
+time 0
+hand.sword.attachment(face)
+hand.rotate(deg -20) curve bezier 0.12 -20 0.2 -75
+time 0.3
+hand.sword.attachment(angle)
+hand.rotate(deg -75) curve bezier 0.37 -75 0.42 90
+time 0.38
+hand.sword.attachment(face)
+time 0.48
+hand.rotate(deg 104) curve bezier 0.54 112 0.6 112
+time 0.7
+hand.rotate(deg 112) curve bezier 0.8 112 0.9 -20
+time 0.76
+hand.sword.attachment(angle)
+time 0.9
+hand.sword.attachment(face)
+time 1
+hand.rotate(deg -20)
+end
+; the sword lies flat and goes all the way round: to the right, to us, to the left and away. It gets short as it comes to
+; us, and its point and its handle show
+animation sword_spin
+time 0
+hand.sword.attachment(edge)
+hand.rotate(deg 90) curve stepped
+hand.scalex(1) curve bezier 0.08 1 0.15 0.6
+time 0.22
+hand.scalex(0.2) curve stepped
+time 0.23
+hand.sword.attachment(top)
+hand.rotate(deg 0) curve stepped
+hand.scalex(1) curve stepped
+time 0.28
+hand.sword.attachment(edge)
+hand.rotate(deg -90) curve stepped
+hand.scalex(0.2) curve bezier 0.35 0.6 0.42 1
+time 0.5
+hand.scalex(1) curve bezier 0.58 1 0.65 0.6
+time 0.72
+hand.scalex(0.2) curve stepped
+time 0.73
+hand.sword.attachment(bottom)
+hand.rotate(deg 0) curve stepped
+hand.scalex(1) curve stepped
+time 0.78
+hand.sword.attachment(edge)
+hand.rotate(deg 90) curve stepped
+hand.scalex(0.2) curve bezier 0.85 0.6 0.92 1
+time 1
+hand.scalex(1)
+end

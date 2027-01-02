@@ -81,8 +81,7 @@ unsigned int merge_found(const Reddo2dSkeleton *skeleton, const char *name)
     return at;
 }
 
-// 1 where the names of the merge pick the animation `name`
-static int merge_picks(const Reddo2dMergeCfg *args, const char *name)
+int merge_picks(const Reddo2dMergeCfg *args, const char *name)
 {
     int picks = args->names == 0u;
     for (unsigned int at = 0u; !picks && (at < args->names); at += 1u)
@@ -263,6 +262,10 @@ unsigned int reddo2d_merge_animations(const Reddo2dMergeCfg *args)
     *args->counts_out = (Reddo2dMergeCounts){0u, 0u, 0u, 0u, 0u};
     *args->refused_out = REDDO2D_MERGE_INTO;
     *args->line_out = 0u;
+    if (args->onto != EMBED_NULL)
+    {
+        return merge_onto(args);
+    }
     MergeRead into;
     MergeRead from = {.cell = EMBED_NULL};
     unsigned int answer = merge_read(&args->into, args->owner, &into, args->line_out);

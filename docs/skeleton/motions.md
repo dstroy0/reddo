@@ -230,20 +230,28 @@ place of the hand as its `pivot`. The unpacker makes an image of each one:
 reddo unpack void_sword.atlas images/void_sword
 ```
 
-The images go on the bone of the hand as the attachments of one `slot`, in a skin of their own. An animation turns the sword with its bone, and it picks the
-side that shows:
+**A weapon is a skeleton too.** `void_sword.skeleton` has one bone, the place of the hand, and its motions play with no body: `sword_roll` shows each long
+side, `sword_slash` is a cut, and `sword_spin` goes all the way round. An animation there turns the bone and picks the side that shows:
 
 ```text
-time 0.25
-man.spin.hips.trunk.arm_left.fore.hand.hold.rotate(deg 50)
-man.spin.hips.trunk.arm_left.fore.hand.hold.sword.attachment(angle)
-time 0.5
-man.spin.hips.trunk.arm_left.fore.hand.hold.rotate(deg 70)
-man.spin.hips.trunk.arm_left.fore.hand.hold.sword.attachment(edge)
+time 0.3
+hand.rotate(deg -75)
+hand.sword.attachment(angle)
 ```
 
-`void_knight.skeleton` in `examples/art/warriors/rigged` has that `slot`, with the skin `sword`. Its skin `weapon` has the sword as the sheet draws it in his hand, for
-a walk.
+`--onto <bone>` puts the sword on a hand, with its images in a skin of its own and with its motions. The body then does its part of the cut and the sword does
+the other part, and a mix plays both:
+
+```sh
+reddo import void_sword.skeleton --merge void_knight.skeleton --onto man.spin.hips.trunk.arm_left.fore.hand.hold
+reddo import stick.skeleton --merge void_knight.skeleton --animation cut
+reddo mix void_knight.skeleton slash stand cut sword_slash
+```
+
+![The void knight cuts with the sword, from over the shoulder to the other side](https://raw.githubusercontent.com/dstroy0/reddo/main/examples/art/warriors/rigged/void_knight_slash.gif)
+
+The skin of the sword has the name of its skeleton, `void_sword`. Another weapon has another skin, and the same `cut` goes with it. The skin `weapon` of the
+knight has the sword as the sheet draws it in his hand, for a walk.
 
 ## An effect of the magic as a layer
 

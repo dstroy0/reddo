@@ -54,6 +54,11 @@ typedef struct Reddo2dMergeCfg Reddo2dMergeCfg;
 // Where `into` does not have the bones of the animations by their names, they go by what the bones do (carry.h). Each
 // of the two skeletons needs an `ik` constraint of two bones for that. With `limb`, one limb alone goes (carry.h)
 //
+// With `onto`, the name of a bone of `into`, the skeleton `from` is a thing that goes on that bone, as a sword in a
+// hand (merge_onto.c). It has one bone, which becomes that bone. Its slots and its skins go too, where `into` has none
+// of their names, and its skin `default` gets the name of `from`. A thing with more bones is REDDO2D_RANGE, and a bone
+// that `into` does not have is REDDO2D_NAME_UNKNOWN.
+//
 // The call reads the new text whole. The answer is REDDO2D_READ, or a refusal of a read. `refused_out` gets
 // REDDO2D_MERGE_* for its text, and `line_out` its line there, 0 for none. An animation that names a bone that `into`
 // does not have is such a refusal. A name of `names_read` that `from` does not have is REDDO2D_NAME_UNKNOWN with no
@@ -99,6 +104,7 @@ struct Reddo2dMergeCfg
     const char *const *names_read;
     unsigned int names;
     const char *limb;
+    const char *onto;
     int replaces;
     PlatformText *text_out;
     Reddo2dMergeCounts *counts_out;

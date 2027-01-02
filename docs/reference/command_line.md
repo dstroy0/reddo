@@ -97,7 +97,8 @@ A merge takes a skeleton of reddo, a JSON or a binary. An animation whose name i
 
 A skeleton with other names of its bones takes the animations by what its bones do
 ([how](../skeleton/motions.md#give-the-motions-to-another-character)). The two skeletons must each have an IK constraint of
-two bones. `--limb <bone>` takes one limb alone. With no such constraint, an animation
+two bones. `--limb <bone>` takes one limb alone. `--onto <bone>` takes a thing with one bone, as a
+sword, and puts it on that bone with its images and its animations. With no such constraint, an animation
 of a bone that is not there is a refusal, and the skeleton then stays as it is.
 
 A path can have wildcards in its last part, as in Spine 4.3: `*` is any characters, and `?` is any one character. An

@@ -49,6 +49,8 @@
 | A limb that bends on the sheet goes on its bones where the body has the pose of the sheet | **proved** | the check of a forearm that bends. Without the pose, it stays on the trunk |
 | A weapon keeps its form from each side where it has one pose in the room | **built** | the sword of the void knight, from 8 sides. A pose for each view by itself gave three directions that do not agree |
 | Three or four sides of a weapon are enough for its turn in an animation | **built** | the sword of the void knight goes from its face to its edge and back in 1 second, with 3 images |
+| A weapon has its motions apart from a body, and the same merge puts them in a hand | **proved** | the check of a sword on an arm: its image, its skin and its animation go, and a second merge changes nothing |
+| A cut is two motions that know nothing of each other | **built** | `cut` of the stick figure and `sword_slash` of the sword play as one on the void knight |
 | A limb that holds its place does not swing | **proved** | the wrist stays in its place within 0.3 units over 31 frames, from both sides |
 | The front and the side of a part give its drawing from 45 degrees, as an ellipse round its bone | **built** | 10 of 10 warriors. One look at the frames of each. A drawing by hand is the better one for a face |
 
