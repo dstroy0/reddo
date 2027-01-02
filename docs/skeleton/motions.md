@@ -201,7 +201,7 @@ reddo turn paladin.skeleton walk run wave --pitch 20 --hold paladin man.spin.hip
   `void_knight_body.skeleton` that of the tenth.
 - `--on <layer> <bone>` puts a layer on a bone whole. Use it for a hammer that a hand holds. The bone `hold` of a hand goes with the hand and stays
   upright. A layer with two such words goes to the nearer bone.
-- `--skin <name>` puts the layers of each `--on` after it into the skin of that name. The weapon is then apart from the character: the skeleton
+- `--skin <name>` puts the layers of each `--on` after it into the skin of that name. The weapon is then apart from the character. The skeleton
   shows it with that skin alone, and another weapon can take its place in a skin of its own.
 - `--hold <pose> <bone>` of `reddo turn` keeps a limb in the pose of the sheet. The arm with the hammer then goes with the shoulder and does not swing.
 - The names of the layers say nothing to the command. The side and the back follow the front, where two layers have one name.
@@ -220,7 +220,9 @@ gives the right ones as their turn.
 ![The sheet of the void knight, with seven views of the knight, and the sword from five sides with its measures](https://raw.githubusercontent.com/dstroy0/reddo/main/examples/art/warriors/void_knight_character.png)
 
 **A weapon is an atlas.** The sheet above has the sword from five sides: its face, its angle, its edge, its top and its bottom. The bottom shows where the
-character faces away and points the sword ahead. One line goes through the long views at the point, the guard, the hand and the end, and the measures are in pixels of the sheet. `void_sword.atlas` has the same views, each with its box and with the
+character faces away and points the sword ahead. One line goes through the long views at the point, the guard, the hand and the end. The measures are in pixels of the sheet.
+
+`void_sword.atlas` has the same views, each with its box and with the
 place of the hand as its `pivot`. The unpacker makes an image of each one:
 
 ```sh

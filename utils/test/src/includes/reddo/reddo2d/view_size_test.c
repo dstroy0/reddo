@@ -15,7 +15,7 @@
 #define SIZE_FACTOR 0x100000001b3ULL
 
 // the hash of the digests of 30 steps of the game that changes no size of its view
-#define SIZE_HASH 7431586488955293235ULL
+#define SIZE_HASH 18219432418152943600ULL
 
 // the cell of the tables of the game, at the alignment of a double
 static double s_cell[1u << 16u];
