@@ -1,0 +1,14 @@
+void_sword.png
+size: 324, 264
+face
+  bounds: 0, 0, 92, 264
+  pivot: 46, 218
+angle
+  bounds: 92, 0, 92, 264
+  pivot: 46, 218
+edge
+  bounds: 184, 0, 48, 264
+  pivot: 24, 218
+top
+  bounds: 232, 0, 92, 32
+  pivot: 46, 16

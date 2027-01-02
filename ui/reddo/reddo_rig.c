@@ -12,9 +12,6 @@
 // animations. `--on <layer> <bone>` puts each layer of that name on that bone whole. A layer that has two bones goes to
 // the nearer one
 //
-// `--piece <name> <x> <y>` takes the layers `<name>: <part>` as one drawing, as the edge of a sword. It goes on the
-// bone of the last `--on`, with the place `x`, `y` of the sheet on it. An animation picks the one that shows.
-//
 // The layers of each `--on` after a `--skin <name>` go into the skin of that name. A weapon is then apart from the
 // character, and it shows with its skin alone
 #include "../../includes/reddo/pixel/pixel.h"
@@ -31,18 +28,6 @@
 // the layers of a sheet and the words `--on` of a run at most
 #define RIG_LAYERS REDDO2D_SHEET_LAYERS
 #define RIG_ONS 32u
-// the drawings that stand alone of a run at most
-#define RIG_PIECES 32u
-
-// a drawing that stands alone: its name, the bone and the skin that take it, and its place on the sheet
-typedef struct
-{
-    const char *name;
-    const char *bone;
-    const char *skin;
-    float place[2];
-} RigPiece;
-
 // A run: the places of the views, the scale and the pose of the sheet. Then come the layers that go on a bone by their
 // names. Next are the layers of the sheet with the place of each one there. `folder` is the folder of the images, and
 // `named` is its name. `shown` is the layer at work, EMBED_NULL for none, and `raster` its pixels
@@ -54,8 +39,6 @@ typedef struct
     const char *skin;
     const char *on[RIG_ONS][3];
     unsigned int ons;
-    RigPiece piece[RIG_PIECES];
-    unsigned int pieces;
     Reddo2dSheetLayer layer[RIG_LAYERS];
     unsigned int at[RIG_LAYERS];
     unsigned int layers;
@@ -116,21 +99,6 @@ static int rig_run_read(const ReddoWordsCfg *args, ReddoRigRun *run)
             at -= 1;
             continue;
         }
-        if (rig_word_is(args->words[at], "--piece"))
-        {
-            // this option has three words, and it goes where the last `--on` went
-            reads = ((at + 3) < args->count) && (run->pieces < RIG_PIECES) && (run->ons != 0u);
-            if (reads)
-            {
-                RigPiece *const piece = &run->piece[run->pieces];
-                *piece = (RigPiece){.name = args->words[at + 1], .bone = run->on[run->ons - 1u][1], .skin = run->skin};
-                reads = rig_number_read(args->words[at + 2], &piece->place[0]) &&
-                        rig_number_read(args->words[at + 3], &piece->place[1]);
-                run->pieces += 1u;
-            }
-            at += 1;
-            continue;
-        }
         unsigned int view = 0u;
         while ((view < REDDO2D_SHEET_VIEWS) && !rig_word_is(args->words[at], s_views[view]))
         {
@@ -155,38 +123,6 @@ static int rig_run_read(const ReddoWordsCfg *args, ReddoRigRun *run)
     return reads;
 }
 
-// The layer `at` of the sheet with the name `name` into the run where a drawing that stands alone has it. Its name is
-// then that of the drawing, `: ` and its own. 1, or 0 for more than the room of the run
-static int rig_piece_found(ReddoRigRun *run, unsigned int at, const char *name)
-{
-    for (unsigned int piece = 0u; piece < run->pieces; piece += 1u)
-    {
-        const RigPiece *const own = &run->piece[piece];
-        const embed_word length = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = own->name, .cap = REDDO2D_SHEET_NAME);
-        const int is = EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = name, .other = own->name, .other_len = length,
-                                  .cap = REDDO2D_SHEET_NAME) &&
-                       (name[length] == ':') && (name[length + 1u] == ' ');
-        if (is && (run->layers == RIG_LAYERS))
-        {
-            return 0;
-        }
-        if (is)
-        {
-            Reddo2dSheetLayer *const made = &run->layer[run->layers];
-            *made = (Reddo2dSheetLayer){.view = REDDO2D_SHEET_PIECE,
-                                        .bone = own->bone,
-                                        .skin = own->skin,
-                                        .piece = own->name,
-                                        .place = {own->place[0], own->place[1]}};
-            EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = made->name, .src = name + length + 2u,
-                       .cap = REDDO2D_SHEET_NAME);
-            run->at[run->layers] = at;
-            run->layers += 1u;
-        }
-    }
-    return 1;
-}
-
 // the layers of the sheet with a view before their names into the run. 1, or 0 for more than its room
 static int rig_layers_found(ReddoRigRun *run)
 {
@@ -195,10 +131,6 @@ static int rig_layers_found(ReddoRigRun *run)
     for (unsigned int at = 0u; at < run->sprite->layers; at += 1u)
     {
         const PixelLayer own = pixel_layer(run->sprite, at);
-        if (!rig_piece_found(run, at, own.name))
-        {
-            return 0;
-        }
         for (unsigned int view = 0u; view < REDDO2D_SHEET_VIEWS; view += 1u)
         {
             const embed_word length =

@@ -217,23 +217,30 @@ side gives its depth. The front and the side then give the colors of the half th
 and `--front-left <x> <y>` and so on give their places. They take the place of the drawings that the command makes. A sheet with the left ones alone
 gives the right ones as their turn.
 
-![The sheet of the void knight, with seven views of the knight and ten of the sword](https://raw.githubusercontent.com/dstroy0/reddo/main/examples/art/warriors/void_knight_character.png)
+![The sheet of the void knight, with seven views of the knight, and the sword from four sides with its measures](https://raw.githubusercontent.com/dstroy0/reddo/main/examples/art/warriors/void_knight_character.png)
 
-**A weapon has views of its own.** The sword above has eight views round its long line, one from the top and one from the bottom. The layers of each have its
-name before theirs, as `sword edge: grip`:
+**A weapon is an atlas.** The sheet above has the sword from four sides: its face, its angle, its edge and its top. One line goes through all of them at the
+point, the guard, the hand and the end, and the measures are in pixels of the sheet. `void_sword.atlas` has the same views, each with its box and with the
+place of the hand as its `pivot`. The unpacker makes an image of each one:
 
 ```sh
-reddo rig ... --skin weapon --on guard $hand --piece "sword face" 88 484 --piece "sword edge" 358 484
+reddo unpack void_sword.atlas images/void_sword
 ```
 
-`--piece <name> <x> <y>` puts such a view on the bone of the last `--on`, with that place of the sheet on the bone. All of them are in one `slot`, and
-the skeleton shows one where an animation picks it. An animation thus turns the sword with its bone and picks the side that shows:
+The images go on the bone of the hand as the attachments of one `slot`, in a skin of their own. An animation turns the sword with its bone, and it picks the
+side that shows:
 
 ```text
-time 0.2
-man.spin.hips.trunk.arm_left.fore.hand.hold.rotate(deg 60)
-man.spin.hips.trunk.arm_left.fore.hand.hold.pieces.attachment(sword_edge)
+time 0.25
+man.spin.hips.trunk.arm_left.fore.hand.hold.rotate(deg 50)
+man.spin.hips.trunk.arm_left.fore.hand.hold.sword.attachment(angle)
+time 0.5
+man.spin.hips.trunk.arm_left.fore.hand.hold.rotate(deg 70)
+man.spin.hips.trunk.arm_left.fore.hand.hold.sword.attachment(edge)
 ```
+
+`void_knight.skeleton` in `examples/art/warriors/rigged` has that `slot`, with the skin `sword`. Its skin `weapon` has the sword as the sheet draws it in his hand, for
+a walk.
 
 ## An effect of the magic as a layer
 

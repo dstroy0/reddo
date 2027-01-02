@@ -52,6 +52,13 @@ SMALL_LETTERS = dict(SMALL, **{
     "Y": drawn_letter("###.##", ".##.#.", "..###.", "..##..", "..##..", ".####."), "Q": drawn_letter(".###..", "##.##.", "##.##.", "##.##.", ".###..", "...###"),
 })
 
+SMALL_LETTERS.update({
+    "0": drawn_letter(".##.", "#..#", "#..#", "#..#", "#..#", ".##."), "1": drawn_letter(".#.", "##.", ".#.", ".#.", ".#.", "###"), "2": drawn_letter(".##.", "#..#", "...#", "..#.", ".#..", "####"),
+    "3": drawn_letter("###.", "...#", ".##.", "...#", "...#", "###."), "4": drawn_letter("..#.", ".##.", "#.#.", "####", "..#.", "..#."), "5": drawn_letter("####", "#...", "###.", "...#", "...#", "###."),
+    "6": drawn_letter(".##.", "#...", "###.", "#..#", "#..#", ".##."), "7": drawn_letter("####", "...#", "..#.", "..#.", ".#..", ".#.."), "8": drawn_letter(".##.", "#..#", ".##.", "#..#", "#..#", ".##."),
+    "9": drawn_letter(".##.", "#..#", "#..#", ".###", "...#", ".##."),
+})
+
 
 def label(word, middle, top):
     _, wide = text_lines(word, SMALL_LETTERS, 0, 0, 1)
@@ -283,26 +290,74 @@ WIDE_PLACES = (None, (542, 300, 954, 479), (961, 300, 1373, 479))
 
 
 # the row of the sword is this high, and the panels under it go down by it
-ROW = 240
-SWORD_VIEWS = ("FACE", "ANGLE ONE", "EDGE", "ANGLE TWO", "OTHER FACE", "ANGLE THREE", "OTHER EDGE", "ANGLE FOUR", "TOP", "BOTTOM")
+ROW = 272
+# The views of the sword, each with its turn round its long line in degrees. The top has none
+SWORD_VIEWS = (("FACE", 0), ("ANGLE", 45), ("EDGE", 90), ("TOP", None))
+# the places along the sword from the hand: its point, the start of the blade, the hand and the end of the handle
+SWORD_POINT, SWORD_GUARD, SWORD_END = 346, 46, -70
+MEASURE = "8a3b2e"
+
+
+def sword_seen(turn):
+    """The sword with the hand at (0, 0), and its point up. None is the sword from its point."""
+    if turn is None:
+        ways = ((0, 0), (1, 0), (0, 1))
+    else:
+        ways = ((0, -1), (math.cos(math.radians(turn)), 0), (math.sin(math.radians(turn)), 0))
+    lines = void_knight.void_sword((0, 0), UP, seen=ways)
+    handle = lines.index("new-layer grip")
+    return lines[handle:] + lines[:handle] if turn is None else lines
+
+
+def measured(start, end, word, left=None, top=None):
+    """A line of a measure with its two ends, and its length in pixels of the sheet."""
+    (x, y), (to_x, to_y) = start, end
+    flat = y == to_y
+    ends = [[(px - (0 if flat else 3), py - (3 if flat else 0)), (px + (0 if flat else 3), py + (3 if flat else 0))] for px, py in (start, end)]
+    out = painted(MEASURE, line([start, end]), *[line(each) for each in ends])
+    words = (word + " %d" % round(math.hypot(to_x - x, to_y - y))).strip()
+    _, wide = text_lines(words, SMALL_LETTERS, 0, 0, 1)
+    left = (x + to_x) / 2 - wide / 2 if left is None else left - wide
+    return out + text_lines(words, SMALL_LETTERS, round(left), round(top if top is not None else (y + to_y) / 2 - 3), 1)[0]
 
 
 def sword_row():
-    """The views of the sword, as large as in his hand: eight round its long line, then its point and its handle from the end."""
-    out = []
-    for at, word in enumerate(SWORD_VIEWS):
-        if at < 8:
-            turn = at * math.pi / 4
-            ways = ((0, -1), (math.cos(turn), 0), (math.sin(turn), 0))
-        else:
-            ways = ((0, 0), (1, 0), (0, 1 if word == "TOP" else -1))
-        # each sword has its middle on one line
-        lines = void_knight.void_sword((0, -138 * ways[0][1]), UP, seen=ways)
-        handle = lines.index("new-layer grip")
-        lines = lines[handle:] + lines[:handle] if word == "TOP" else lines
-        place = 88 + 135 * at
-        out += prefixed(moved(lines, lambda x, y: (place + KNIGHT * x, 412 + KNIGHT * y)), "sword " + word.lower()) + label(word, place, 528)
+    """The turnaround of the sword, as large as in his hand. One line goes through all of its views at each part of it."""
+    hand, places = 486, (330, 590, 820, 1090)
+    rows = {along: hand - KNIGHT * along for along in (SWORD_POINT, SWORD_GUARD, 0, SWORD_END)}
+    out = ["new-layer lines of the sword"] + painted("b9ad90", *[line([(x, y), (x + 3, y)]) for y in rows.values() for x in range(112, 930, 8)])
+    for (word, turn), place in zip(SWORD_VIEWS, places):
+        middle = hand if turn is not None else (rows[SWORD_POINT] + rows[SWORD_END]) / 2
+        out += prefixed(moved(sword_seen(turn), lambda x, y: (place + KNIGHT * x, middle + KNIGHT * y)), "sword " + word.lower()) + label(word, place, 558)
+        # where the hand holds it. The sword turns round that place
+        out += ["new-layer place of the hand"] + painted(MEASURE, line([(place - 5, middle), (place + 5, middle)]), line([(place, middle - 5), (place, middle + 5)]))
+    out += ["new-layer measures"]
+    out += measured((110, rows[SWORD_POINT]), (110, rows[SWORD_END]), "LENGTH", left=103)
+    out += measured((210, rows[SWORD_POINT]), (210, rows[SWORD_GUARD]), "BLADE", left=203)
+    out += measured((210, rows[SWORD_GUARD]), (210, rows[SWORD_END]), "HANDLE", left=203)
+    wide = [KNIGHT * each for each in (max(aside for _, aside in void_knight.FRONT_EDGE), min(aside for _, aside in void_knight.BACK_EDGE))]
+    deep = KNIGHT * void_knight.BLADE_DEEP
+    out += measured((places[0] + wide[1], 534), (places[0] + wide[0], 534), "WIDTH", top=541)
+    out += measured((places[2] - deep, 534), (places[2] + deep, 534), "DEPTH", top=541)
+    for along, word in ((SWORD_POINT, "POINT"), (SWORD_GUARD, "GUARD"), (0, "HAND"), (SWORD_END, "END")):
+        out += label(word, 956, round(rows[along]) - 3)
     return out
+
+
+def sword_atlas(macro, atlas):
+    """The same views as an atlas: the macro of its image, and the text with the box and the place of the hand of each."""
+    size, high, hand = 0.585, 264, 218
+    boxes = {"FACE": (92, high), "ANGLE": (92, high), "EDGE": (48, high), "TOP": (92, 32)}
+    left, lines = 0, ["; void_sword: drawn by rpx", "new-sprite %d %d" % (sum(wide for wide, _ in boxes.values()), high), "contour"]
+    words = ["void_sword.png", "size: %d, %d" % (sum(wide for wide, _ in boxes.values()), high)]
+    for word, turn in SWORD_VIEWS:
+        wide, tall = boxes[word]
+        place, down = left + wide / 2, hand if turn is not None else tall / 2
+        lines += prefixed(moved(sword_seen(turn), lambda x, y: (place + size * x, down + size * y)), word.lower())
+        words += [word.lower(), "  bounds: %d, 0, %d, %d" % (left, wide, tall), "  pivot: %d, %d" % (wide // 2, down)]
+        left += wide
+    written(macro, lines)
+    written(atlas, words)
 
 
 # these two are as high as the title, and their views are a little smaller
@@ -358,6 +413,9 @@ def sheet(name):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) == 4 and sys.argv[1] == "void_sword":
+        sword_atlas(sys.argv[2], sys.argv[3])
+        sys.exit(0)
     if len(sys.argv) != 3 or sys.argv[1] not in SHEETS:
         sys.exit(__doc__ + "\n" + " ".join(SHEETS))
     written(sys.argv[2], sheet(sys.argv[1]))

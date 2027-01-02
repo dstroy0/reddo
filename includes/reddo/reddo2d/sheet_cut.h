@@ -26,8 +26,6 @@
 #define REDDO2D_SHEET_FRONT_RIGHT 5u
 #define REDDO2D_SHEET_BACK_RIGHT 6u
 #define REDDO2D_SHEET_VIEWS 7u
-// a layer of a thing that stands alone on the sheet, as the edge of a sword does
-#define REDDO2D_SHEET_PIECE 7u
 // the layers of a sheet at most
 #define REDDO2D_SHEET_LAYERS 512u
 // the bytes of the name of an image
@@ -47,15 +45,9 @@ typedef struct
     const char *bone;
     const char *other;
     const char *skin;
-    const char *piece;
-    float place[2];
 } Reddo2dSheetLayer;
 
 // The layers of one bone and one skin of its own in a view become one image, as the parts of a weapon do.
-//
-// A layer of the view REDDO2D_SHEET_PIECE is a part of the drawing `piece`, and `place` is the place on the sheet that
-// goes on the bone. The drawings of a bone are the attachments of one `slot`, `<bone>.pieces`. One shows where an
-// animation picks it. An animation thus turns a sword with its bone and picks the side of it that shows
 //
 // The call that gives the pixels of the layer `layer`, a raster with the size of the sheet. It lasts until the next
 // call, and EMBED_NULL is a layer that does not read

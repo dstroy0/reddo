@@ -28,8 +28,6 @@ static char s_out[CHECK_BYTES];
 static const char *s_other;
 // the view of the layer `hat`
 static unsigned int s_view;
-// the drawing that the layer `hat` is a part of, EMBED_NULL for none
-static const char *s_piece;
 // the skin of the layer `hat`, EMBED_NULL for the skin `default`
 static const char *s_skin;
 
@@ -136,9 +134,7 @@ static unsigned int cut(const char *bone, const char *pose)
         s_given[at] = (Reddo2dSheetLayer){.view = (s_layers[at].name[0] == 'h') ? s_view : s_layers[at].view,
                                           .bone = (s_layers[at].name[0] == 'h') ? bone : EMBED_NULL,
                                           .other = s_other,
-                                          .skin = (s_layers[at].name[0] == 'h') ? s_skin : EMBED_NULL,
-                                          .piece = (s_layers[at].name[0] == 'h') ? s_piece : EMBED_NULL,
-                                          .place = {60.0f, 15.0f}};
+                                          .skin = (s_layers[at].name[0] == 'h') ? s_skin : EMBED_NULL};
         EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = s_given[at].name, .src = s_layers[at].name,
                    .cap = REDDO2D_SHEET_NAME);
     }
@@ -325,13 +321,6 @@ int program_main(int word_count, char **words)
                    (slots_of("m.hips.trunk", "art_225") == 1u) &&
                    ((slots_of("m.hips.trunk.head", "art_45") + slots_of("m.hips.trunk", "art_45")) == 1u),
                "a view between the front and the side takes the place of the drawings there, for both sides");
-    s_view = REDDO2D_SHEET_PIECE;
-    s_piece = "the point";
-    check_that(
-        (cut("m.hips.two", EMBED_NULL) == REDDO2D_READ) && (slots_of("m.hips.two", "the_point") == 1u) &&
-            (s_made.slots[slot_with("m.hips.two.pieces")].attachment[0] == '\0'),
-        "a drawing that stands alone is an attachment that an animation can pick, and it does not show by itself");
-    s_piece = EMBED_NULL;
     s_view = REDDO2D_SHEET_FRONT;
     check_that(cut("m.tail", EMBED_NULL) == REDDO2D_NAME_UNKNOWN, "a bone that the body does not have is a refusal");
     check_that((cut(EMBED_NULL, "bent") == REDDO2D_READ) && (slots_of("m.hips.trunk.right.low", "art_front") == 1u),
