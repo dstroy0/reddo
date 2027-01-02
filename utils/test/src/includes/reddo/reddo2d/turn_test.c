@@ -403,6 +403,12 @@ static void depth_checked(void)
     check_that(start_turned(s_reach, "reach", 180.0, 0.0) &&
                    (drawn_at("r.spin.hips.trunk.near.low.art") < drawn_at("r.spin.hips.trunk.art")),
                "the back hides an arm that is before the chest");
+    // in `go` the near arm points ahead, and the animation is one of the whole body
+    check_that(reads(&s_skeleton, s_cell, s_text) && start_turned(s_text, "go", 180.0, 0.0) &&
+                   (drawn_at("r.spin.hips.trunk.near.art") < drawn_at("r.spin.hips.trunk.art")) &&
+                   start_turned(s_text, "go", 0.0, 0.0) &&
+                   (drawn_at("r.spin.hips.trunk.near.art") > drawn_at("r.spin.hips.trunk.art")),
+               "a motion from the side gives the draw order of its arms for the front and for the back");
 }
 
 // A sword that points up and at the viewer by 60 degrees, one that lies to the right, and one that rolls a quarter

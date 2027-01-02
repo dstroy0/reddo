@@ -274,15 +274,30 @@ mix come before each other constraint, and the `ik` has the pose that they make.
 The skin of the sword has the name of its skeleton, `void_sword`. Another weapon has another skin, and the same `cut` goes with it. The skin `weapon` of the
 knight has the sword as the sheet draws it in his hand, for a walk.
 
+## Look at a motion on the crash test dummy
+
+![The crash test dummy walks, from eight sides](https://raw.githubusercontent.com/dstroy0/reddo/main/examples/art/dummy/walk.gif)
+
+A stick figure does not show which way a knee looks. The crash test dummy does. Each limb is white on its front and black on its back. The right limbs are
+red, and the left ones are blue. `examples/art/dummy` has him on the bones, and a motion goes on him as on each other body:
+
+```sh
+reddo import stick.skeleton --merge crash_dummy.skeleton --animation stagger --replace
+reddo turn crash_dummy.skeleton stagger --pitch 15
+```
+
+The feet of `walk` have keys too: the toes are up as the heel comes down, and the heel goes up before the toes. The bone of the foot has
+`inherit noRotationOrReflection`, and its turn is thus against the ground. On a body, a foot with no key stays flat.
+
 ## What a body can do
 
 A shoulder is a ball in a socket. The arm can go to each way in the room, and the body masks a part of them off. `reddo measure` knows that mask, and it
 says each joint that goes past its range, with how far and when:
 
 ```text
-$ reddo measure stick.skeleton crouch --joints
-crouch: 1.20 s, 56 keys, gap 0.00
-  root.spin.hips.trunk.arm_left.fore: the elbow goes 24 degrees past its range at 0.00 s
+$ reddo measure fighter.skeleton get_up --joints
+get_up: 0.40 s, 94 keys, gap 36.00
+  root.spin.hips.leg_left.shin: the knee goes 97 degrees past its range at 0.00 s
 ```
 
 | Joint | Its range |

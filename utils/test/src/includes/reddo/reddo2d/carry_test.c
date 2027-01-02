@@ -368,6 +368,32 @@ static void limb_checked(void)
     s_limb = EMBED_NULL;
 }
 
+// The first skeleton with a foot that takes no turn from its leg. In `push` its heel is up by 20 degrees, and in `bend`
+// it has no key
+static const char s_footed[] = CHECK_TALL(
+    "r", "hips", "trunk", "skull", "arm",
+    "leg") "bone r.spin.hips.leg_one.low.foot x 25 length 8 inherit noRotationOrReflection\n"
+           "animation push\ntime 0\nr.spin.hips.leg_one.rotate(deg -40)\nr.spin.hips.leg_one.low.rotate(deg 60)\n"
+           "r.spin.hips.leg_one.low.foot.rotate(deg 20)\nend\n"
+           "animation bend\ntime 0\nr.spin.hips.leg_one.rotate(deg -40)\nr.spin.hips.leg_one.low.rotate(deg 60)\nend\n";
+
+// a foot goes to another body by its turn against the ground, and one with no key stays flat
+static void foot_checked(void)
+{
+    const int goes = reads(&s_from, s_footed) && carried(s_small);
+    float slope[2] = {0.0f, 0.0f};
+    static const char *const s_names[2] = {"push", "bend"};
+    for (unsigned int at = 0u; goes && (at < 2u); at += 1u)
+    {
+        posed(&s_made, s_names[at], 0.0);
+        const unsigned int foot = REDDO2D_SKELETON_INDEX(place_of(&s_made, "s.pelvis.back.shank.foot"));
+        const Reddo2dPoseBone *const own = &s_made.pose.bones[foot];
+        slope[at] = arith_atan2_f32(own->c, own->a) * (float)(180.0 / ARITH_PI);
+    }
+    check_that(goes && near(slope[0] - slope[1], 20.0f, 0.1f) && near(slope[1], 0.0f, 3.0f),
+               "a foot keeps its turn against the ground, and one with no key stays flat");
+}
+
 // A body whose two hands meet before its chest, and a body with wide shoulders on a bar and longer arms
 static const char s_meets[] =
     "skeleton tall\n"
@@ -478,6 +504,7 @@ int program_main(int word_count, char **words)
     places_checked();
     bar_checked();
     limb_checked();
+    foot_checked();
     room_checked();
     return check_ended();
 }

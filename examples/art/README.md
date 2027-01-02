@@ -17,6 +17,7 @@ has those commands.
 | [`magic_states`](magic_states) | what magic does to a person, as loops: fire, ice, poison, sleep, stone, a shield and thirteen more |
 | [`magic_blows`](magic_blows) | fourteen blows of a blade and fourteen missiles, in steel, fire, ice, blood, light and more |
 | [`warriors/void_sword.skeleton`](warriors/void_sword.skeleton) | the same sword as a skeleton with one bone, and its roll, its slash and its spin as turns in the room |
+| [`dummy/crash_dummy.skeleton`](dummy/crash_dummy.skeleton) | the crash test dummy on the bones. Its limbs show their front, their back and their side, and a motion on it shows which way each part looks |
 | [`warriors/void_sword.atlas`](warriors/void_sword.atlas) | the sword of the void knight from five sides, with the place of the hand on each |
 | [`warriors/rigged`](warriors/rigged) | the duelist, the paladin and the void knight on bones, with a walk, a run and a wave to eight sides, and the ten warriors as they walk |
 | [`motions`](motions) | 50 motions as skeletons, which play on top of each other and on each character with the same bones ([how](../../docs/skeleton/motions.md)) |

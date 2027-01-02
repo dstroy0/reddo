@@ -66,7 +66,7 @@ typedef struct
 
 // A group of an animation: the bits of the kinds of its keys, its first and its last time, and whether it has a curve.
 // Then come the last two turns that it gave, as a turn goes on from the one before it. `bend` is the last side of a
-// chain
+// chain, and `rolls` is 1 where the foot at the end of a chain has keys
 typedef struct
 {
     unsigned int kinds;
@@ -77,6 +77,7 @@ typedef struct
     float turn[2];
     float source[2];
     float bend;
+    unsigned int rolls;
 } CarryGroup;
 
 // The room of the carry: its two sides, the pose at work, and the groups of the animation at work. `legs` is the part
@@ -336,6 +337,11 @@ static unsigned int carry_group(const CarryRoom *room, unsigned int bone)
         {
             return (room->pair[at] != REDDO2D_NONE) ? (CARRY_CHAIN + at) : CARRY_LOST;
         }
+        if ((ids->reach[at].level == 0u) && (carry_child(from->skeleton, ids->reach[at].bone[1]) == bone))
+        {
+            // a foot goes with its leg
+            return ((room->pair[at] != REDDO2D_NONE) && (room->alone == 0u)) ? (CARRY_CHAIN + at) : CARRY_LOST;
+        }
         for (unsigned int step = 0u; step < 2u; step += 1u)
         {
             if (ids->reach[at].out[step] == bone)
@@ -388,6 +394,13 @@ static unsigned int carry_kind(unsigned int timeline)
     return moves ? CARRY_MOVES : ((timeline == REDDO2D_TIMELINE_ROTATE) ? CARRY_TURNS : 0u);
 }
 
+// 1 where the bone `bone` is the foot at the end of the chain of the group `group`
+static int carry_foot_is(const CarryRoom *room, unsigned int group, unsigned int bone)
+{
+    const int chain = (group >= CARRY_CHAIN) && (group < CARRY_OUT);
+    return chain && (carry_child(room->from.skeleton, room->from.ids.reach[group - CARRY_CHAIN].bone[1]) == bone);
+}
+
 // The groups of the animation `animation` begun, and the group of each of its keys. The answer is the count of the keys
 // that go
 static unsigned int carry_groups_begun(const Carry *carry, const Reddo2dAnimation *animation)
@@ -415,6 +428,8 @@ static unsigned int carry_groups_begun(const Carry *carry, const Reddo2dAnimatio
         own->first = (own->counted == 0u) ? key->time : arith_min(own->first, key->time);
         own->last = (own->counted == 0u) ? key->time : arith_max(own->last, key->time);
         own->kinds |= kind;
+        const unsigned int place = REDDO2D_SKELETON_INDEX(key->target);
+        own->rolls |= carry_foot_is(room, group, place) ? 1u : 0u;
         own->curved |= (((key->owned != 0u) ? key->own : key->curve) != REDDO2D_CURVE_LINEAR) ? 1u : 0u;
         own->counted += 1u;
         goes += 1u;
@@ -780,11 +795,16 @@ static void carry_chain_put(const Carry *carry, unsigned int at)
         own->turn[bone] = carry_near(turns[bone], own->turn[bone]);
         carry_rotate_put(carry, into->bone[bone], own->turn[bone] * mirror);
     }
-    // the first skeleton gives no turn to the foot of a chain that ends at it
-    const int ends = carry_child(room->from.skeleton, reach->bone[1]) == REDDO2D_NONE;
+    // A chain with no foot, and one whose foot takes no turn from the leg, give a flat foot. A foot with keys gives its
+    // own turn against the ground
+    const unsigned int end = carry_child(room->from.skeleton, reach->bone[1]);
+    const int level = (end != REDDO2D_NONE) && (room->from.skeleton->bones[end].value[REDDO2D_BONE_INHERIT] ==
+                                                (double)REDDO2D_INHERIT_NO_ROTATION_OR_REFLECTION);
+    const int ends = (end == REDDO2D_NONE) || level || (own->rolls != 0u);
+    const float roll = (own->rolls != 0u) ? carry_moved(room, end, reach->base) : 0.0f;
     if ((room->additive == 0u) && (into->level == 0u) && (room->alone == 0u) && ends)
     {
-        carry_foot_put(carry, other, turns[0] + turns[1]);
+        carry_foot_put(carry, other, turns[0] + turns[1] - roll);
     }
 }
 

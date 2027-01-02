@@ -106,6 +106,9 @@ The same check plays a mix of three steps and compares it with the motions thems
 | each bone of an arm has a turn out of the plane, and the draw order goes by its depth | the back hides the arms of a cut, and the side shows them ahead | built |
 | an arm goes to another body by the ways of its two bones | the hands of the knight are apart, as his shoulders are wider | refuted |
 | an arm goes to another body by the place of its hand before the chest | both hands are on the handle | built |
+| a knee that goes out to the side in a motion from the side is a knee that bends back | `crouch`, `get_up` and `stagger` go past the range of a person | proved |
+| the feet of a motion have a place on the ground, and the legs keep their length | each motion of the stick is in the range of a person | built |
+| the shoulder goes back with its arm, and the hip goes ahead with its leg | the walk of a person | built |
 
 ### The timelines
 
