@@ -19,6 +19,8 @@ static char s_text[CHECK_TEXT];
 static char s_notes[CHECK_TEXT];
 static unsigned int s_line;
 static unsigned int s_root;
+// whether the next export keeps the bytes of its text that the file has no place for
+static int s_keeps;
 
 static unsigned int length_of(const char *text)
 {
@@ -39,11 +41,15 @@ static void text_kept(PlatformText *text, char *out)
 static unsigned int exported(unsigned int program, const char *text)
 {
     PlatformText file;
+    PlatformText notes;
     platform_text_begun(&file, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
-    const unsigned int answer = EMBED_CALL(reddo2d_json_text.exported, Reddo2dJsonTextCfg, .text = text,
-                                           .length = length_of(text), .program = program, .text_out = &file,
-                                           .owner = g_view_owner, .root_out = &s_root, .line_out = &s_line);
+    platform_text_begun(&notes, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    const unsigned int answer =
+        EMBED_CALL(reddo2d_json_text.exported, Reddo2dJsonTextCfg, .text = text, .length = length_of(text),
+                   .program = program, .keeps = s_keeps, .text_out = &file, .notes_out = &notes, .owner = g_view_owner,
+                   .root_out = &s_root, .line_out = &s_line);
     text_kept(&file, s_file);
+    text_kept(&notes, s_notes);
     return answer;
 }
 
@@ -503,6 +509,50 @@ static void refusals_checked(void)
     check_that(imported(REDDO2D_JSON_GAMEMAKER, "{\"a\":fog}") == REDDO2D_MARKUP, "a value is one of JSON");
 }
 
+// the text `text` of the JSON of Tiled as a file, and that file as a text again
+static void kept_checked(const char *text, const char *what)
+{
+    s_keeps = 1;
+    check_that((exported(REDDO2D_JSON_TILED, text) == REDDO2D_READ) &&
+                   (imported(REDDO2D_JSON_TILED, s_file) == REDDO2D_READ) &&
+                   (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = s_text, .other = text, .cap = CHECK_TEXT) != 0),
+               what);
+    s_keeps = 0;
+}
+
+// whether s_file has the member with the bytes of its text
+static int file_keeps(void)
+{
+    static const char s_member[] = "{\"reddo.text\":\"";
+    return EMBED_CALL(cellul.has, CatenaFinitaCfg, .src = s_file, .cap = CHECK_TEXT, .other = s_member,
+                      .other_len = length_of(s_member), .other_cap = length_of(s_member)) != 0;
+}
+
+// A text of the JSON of Tiled that a person wrote comes back, with each thing that the file has no place for
+static void texts_checked(void)
+{
+    static const char s_plain[] = "{ \"height\":1,\n \"infinite\":false,\n \"layers\":[],\n \"type\":\"map\",\n"
+                                  " \"width\":2\n}";
+    static char s_own[CHECK_TEXT];
+    static char s_by_hand[CHECK_TEXT];
+    check_that(imported(REDDO2D_JSON_TILED, s_plain) == REDDO2D_READ, "a small map of Tiled reads");
+    (void)EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = s_own, .src = s_text, .cap = CHECK_TEXT);
+    kept_checked(s_own, "a text of the import comes back");
+    check_that(!file_keeps(), "and its file has no member for it");
+    VerbaLinea line = mmgr_line_over(s_by_hand, CHECK_TEXT);
+    mmgr_line_put(&line, "; by hand -- \"with\" a \\ and a \t tab\n\n");
+    mmgr_line_put(&line, s_own);
+    mmgr_line_put(&line, "map width 2\n; the last line, with no line end");
+    (void)mmgr_line_finish(&line);
+    kept_checked(s_by_hand, "comments, an empty line and a line after the root come back");
+    check_that(file_keeps(), "and the first member of the root has them");
+    (void)exported(REDDO2D_JSON_TILED, s_by_hand);
+    check_that(!file_keeps() &&
+                   (EMBED_CALL(cellul.has, CatenaFinitaCfg, .src = s_notes, .cap = CHECK_TEXT,
+                               .other = "no part of it: map width 2\n", .other_len = 27u, .other_cap = 27u) != 0),
+               "an export that does not keep them has a note for the line after the root");
+}
+
 int program_main(int word_count, char **words)
 {
     (void)word_count;
@@ -521,5 +571,6 @@ int program_main(int word_count, char **words)
     rpgmaker_checked();
     order_refused();
     refusals_checked();
+    texts_checked();
     return check_ended();
 }

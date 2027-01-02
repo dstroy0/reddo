@@ -52,6 +52,10 @@ unsigned int reddo2d_json_text_imported(const Reddo2dJsonTextCfg *args);
 // - REDDO2D_WORD_COUNT for a key with no value, or for a member with no default that the text leaves out
 // - REDDO2D_MARKUP for a body with no `end`, REDDO2D_NUMBER for a row that is not numbers, and REDDO2D_RANGE
 // - REDDO2D_TOO_LARGE, or REDDO2D_NO_CELL
+//
+// The words after an `end` and the lines after the root are no part of the file, and each gives a note onto
+// `notes_out`. With `keeps` at 1 the root has a member with the bytes of the text that the file has no place for
+// (json_text_kept.c). The import then gives the same text again. A file with no place for the member gives a note
 unsigned int reddo2d_json_text_exported(const Reddo2dJsonTextCfg *args);
 
 struct Reddo2dJsonTextCfg
@@ -59,6 +63,7 @@ struct Reddo2dJsonTextCfg
     const char *text;
     unsigned int length;
     unsigned int program;
+    int keeps;
     PlatformText *text_out;
     PlatformText *notes_out;
     const CellOwner *owner;

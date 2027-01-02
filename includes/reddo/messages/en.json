@@ -136,6 +136,7 @@
     "reddo2d.note.skin-none": "the export has no skin, and the skin bones do not show",
     "reddo2d.note.sprite-missing": "a sprite that is not in the project has no picture",
     "reddo2d.note.surface": "a surface has no match, and it goes in as a bone",
+    "reddo2d.note.text-own": "the comments, the blanks or the quotes of this text have no place in the file, and an import does not give them again",
     "reddo2d.note.tile-first": "the first tile of a tileset is empty in GameMaker, and the layer has it",
     "reddo2d.note.tile-turn": "LDtk has no turn of a tile, and a tile with one goes in with its flips alone",
     "reddo2d.note.tiled-member": "Tiled has no such member, and it stays out",

@@ -856,9 +856,9 @@ static unsigned int build_text(JsonBuild *build, const Reddo2dJsonTextCfg *args)
     {
         return REDDO2D_NO_HEAD;
     }
-    answer = (record != EMBED_NULL) ? build_ruled(build, &statement, record, none, 0u)
-                                    : build_plain(build, &statement, none, 0u);
-    return ((answer == REDDO2D_READ) && (build_line(build).length != 0u)) ? REDDO2D_NO_HEAD : answer;
+    // the lines after the root are no part of the file
+    return (record != EMBED_NULL) ? build_ruled(build, &statement, record, none, 0u)
+                                  : build_plain(build, &statement, none, 0u);
 }
 
 // The first statement of the text: the name of its ruleset into `name`, and the numbers of its form into `form`. The
@@ -986,6 +986,10 @@ unsigned int json_text_built(const Reddo2dJsonTextCfg *args, JsonBuilt *built)
     {
         json_text_built_ended(built, args->owner);
     }
+    else
+    {
+        map_past_noted(&(Reddo2dMapTextCfg){.text = args->text, .length = args->length, .notes_out = args->notes_out});
+    }
     return answer;
 }
 
@@ -1023,8 +1027,18 @@ unsigned int reddo2d_json_text_exported(const Reddo2dJsonTextCfg *args)
     unsigned int answer = json_text_built(args, &built);
     if (answer == REDDO2D_READ)
     {
-        answer = json_file_put(&built.form, &built.tree, built.blanks, args->text_out);
+        PlatformText file;
+        platform_text_begun(&file, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+        answer = json_file_put(&built.form, &built.tree, built.blanks, args->keeps ? &file : args->text_out);
         json_text_built_ended(&built, args->owner);
+        if (args->keeps && (answer == REDDO2D_READ))
+        {
+            const char *const bytes = platform_text_bytes(&file);
+            // the file is below REDDO2D_FILE_BYTES, its bound
+            const StatementWord own = {bytes, (unsigned int)platform_text_size(&file)};
+            answer = (bytes != EMBED_NULL) ? json_kept_put(args, own) : REDDO2D_NO_CELL;
+        }
+        platform_text_ended(&file);
     }
     return answer;
 }

@@ -1001,6 +1001,7 @@ unsigned int reddo2d_map_convert_level(const Reddo2dMapConvertCfg *args)
     const unsigned int read = json_text_built(&(Reddo2dJsonTextCfg){.text = args->text,
                                                                     .length = args->length,
                                                                     .program = program,
+                                                                    .notes_out = args->notes_out,
                                                                     .owner = args->owner,
                                                                     .root_out = &root,
                                                                     .line_out = args->line_out},

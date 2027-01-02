@@ -535,16 +535,12 @@ static unsigned int import_trip_kept(const Reddo2dMapTextCfg *args, unsigned lon
 unsigned int map_text_import(const Reddo2dMapTextCfg *args)
 {
     const unsigned long long from = platform_text_size(args->text_out);
-    const unsigned int kept = map_words_ready() ? map_kept_at(args->text, args->length) : REDDO2D_NONE;
-    if (kept != REDDO2D_NONE)
+    int taken = 0;
+    const unsigned int kept = map_words_ready() ? map_kept_import(args, &taken) : REDDO2D_READ;
+    if (taken)
     {
-        int taken = 0;
-        const unsigned int own = map_kept_import(args, kept, &taken);
-        if (taken)
-        {
-            *args->line_out = 0u;
-            return own;
-        }
+        *args->line_out = 0u;
+        return kept;
     }
     MapParse parse;
     Reddo2dRules rules;

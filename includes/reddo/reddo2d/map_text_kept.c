@@ -16,7 +16,9 @@
 // text does not have. `indent` has the blanks for each depth, before the lines get their numbers.
 //
 // The import takes the lines in again where its export then gives each byte of the file. After a change of the file it
-// does not, and the comment is then one like any other
+// does not, and the comment is then one like any other.
+//
+// The JSON of Tiled has the same lines in a member of its root (json_text_kept.c)
 #include "map_text_internal.h"
 #include "map_words.h"
 #include "memoria_operor/memoria_operor.h"
@@ -321,52 +323,147 @@ static void kept_text_begun(PlatformText *text, const CellOwner *owner)
     platform_text_begun(text, REDDO2D_FILE_BYTES, platform_owner_place(owner), PLATFORM_TIER_MOVABLE);
 }
 
+unsigned int map_kept_found(const MapKeptWay *way, StatementWord text, StatementWord file, PlatformText *out)
+{
+    PlatformText made;
+    PlatformText laid;
+    kept_text_begun(&made, way->owner);
+    kept_text_begun(&laid, way->owner);
+    const unsigned int answer = way->imported(way->args, file, &made, EMBED_NULL);
+    const StatementWord again = (answer == REDDO2D_READ) ? kept_bytes(&made) : (StatementWord){"", 0u};
+    if ((answer == REDDO2D_READ) && !kept_same(text, again))
+    {
+        const StatementWord indent = kept_indent(text, again);
+        kept_indented_put(&laid.line, again, indent);
+        if (!statement_word_is(indent, KEPT_INDENT))
+        {
+            mmgr_line_put(&out->line, map_word_at(MAP_WORD_INDENT));
+            mmgr_line_ch(&out->line, ' ');
+            kept_quoted_put(&out->line, indent);
+            mmgr_line_ch(&out->line, '\n');
+        }
+        kept_found(text, kept_bytes(&laid), &out->line);
+    }
+    platform_text_ended(&laid);
+    platform_text_ended(&made);
+    return answer;
+}
+
+unsigned int map_kept_taken(const MapKeptWay *way, const MapKept *kept, PlatformText *text_out, PlatformText *notes_out,
+                            int *taken)
+{
+    PlatformText made;
+    PlatformText notes;
+    PlatformText laid;
+    PlatformText whole;
+    PlatformText again;
+    PlatformText unit;
+    *taken = 0;
+    kept_text_begun(&made, way->owner);
+    kept_text_begun(&notes, way->owner);
+    kept_text_begun(&laid, way->owner);
+    kept_text_begun(&whole, way->owner);
+    kept_text_begun(&again, way->owner);
+    kept_text_begun(&unit, way->owner);
+    unsigned int answer = way->imported(way->args, kept->bare, &made, &notes);
+    if (answer == REDDO2D_READ)
+    {
+        StatementWord statements = kept->statements;
+        kept_indent_taken(&statements, &unit.line);
+        kept_indented_put(&laid.line, kept_bytes(&made), kept_bytes(&unit));
+        const int fits = kept_taken(statements, kept_bytes(&laid), &whole.line);
+        const StatementWord text = kept_bytes(&whole);
+        *taken = fits && (way->exported(way->args, text, &again) == REDDO2D_READ) &&
+                 kept_same(kept_bytes(&again), kept->file);
+        if (*taken)
+        {
+            const StatementWord told = kept_bytes(&notes);
+            (void)mmgr_line_put_n(&text_out->line, text.text, text.length);
+            if (notes_out != EMBED_NULL)
+            {
+                (void)mmgr_line_put_n(&notes_out->line, told.text, told.length);
+            }
+            answer = mmgr_line_ok(&text_out->line) ? REDDO2D_READ : REDDO2D_TOO_LARGE;
+        }
+    }
+    platform_text_ended(&unit);
+    platform_text_ended(&again);
+    platform_text_ended(&whole);
+    platform_text_ended(&laid);
+    platform_text_ended(&notes);
+    platform_text_ended(&made);
+    return answer;
+}
+
+void map_kept_comment_put(VerbaLinea *out, StatementWord statements)
+{
+    if (statements.length != 0u)
+    {
+        mmgr_line_put(out, KEPT_OPENS);
+        (void)mmgr_line_put_n(out, statements.text, statements.length);
+        mmgr_line_put(out, KEPT_CLOSES);
+    }
+}
+
+// the two calls of a file of XML
+static unsigned int kept_xml_imported(const void *args, StatementWord file, PlatformText *text, PlatformText *notes)
+{
+    unsigned int line = 0u;
+    Reddo2dMapTextCfg own = *(const Reddo2dMapTextCfg *)args;
+    own.text = file.text;
+    own.length = file.length;
+    own.version = EMBED_NULL;
+    own.text_out = text;
+    own.notes_out = notes;
+    own.root_out = EMBED_NULL;
+    own.line_out = &line;
+    return map_text_import(&own);
+}
+
+static unsigned int kept_xml_exported(const void *args, StatementWord text, PlatformText *file)
+{
+    unsigned int line = 0u;
+    Reddo2dMapTextCfg own = *(const Reddo2dMapTextCfg *)args;
+    own.text = text.text;
+    own.length = text.length;
+    own.version = EMBED_NULL;
+    own.keeps = 1;
+    own.text_out = file;
+    own.notes_out = EMBED_NULL;
+    own.root_out = EMBED_NULL;
+    own.line_out = &line;
+    return map_text_export(&own);
+}
+
+static MapKeptWay kept_xml(const Reddo2dMapTextCfg *args)
+{
+    return (MapKeptWay){args, args->owner, kept_xml_imported, kept_xml_exported};
+}
+
 unsigned int map_kept_put(const Reddo2dMapTextCfg *args, unsigned long long from)
 {
     PlatformText file;
-    PlatformText made;
-    PlatformText laid;
-    unsigned int line = 0u;
-    const StatementWord text = {args->text, args->length};
+    PlatformText lines;
+    const MapKeptWay way = kept_xml(args);
     kept_text_begun(&file, args->owner);
-    kept_text_begun(&made, args->owner);
-    kept_text_begun(&laid, args->owner);
+    kept_text_begun(&lines, args->owner);
     const char *const bytes = platform_text_bytes(args->text_out);
     const unsigned long long size = platform_text_size(args->text_out) - from;
     (void)mmgr_line_put_n(&file.line, (bytes != EMBED_NULL) ? (bytes + from) : "",
                           (bytes != EMBED_NULL) ? (embed_word)size : 0u);
     const StatementWord own = kept_bytes(&file);
-    Reddo2dMapTextCfg back = {.text = own.text,
-                              .length = own.length,
-                              .program = args->program,
-                              .text_out = &made,
-                              .owner = args->owner,
-                              .line_out = &line};
-    unsigned int answer = (own.length == size) ? map_text_import(&back) : REDDO2D_NO_CELL;
-    const StatementWord again = (answer == REDDO2D_READ) ? kept_bytes(&made) : (StatementWord){"", 0u};
-    if ((answer == REDDO2D_READ) && !kept_same(text, again))
-    {
-        const StatementWord indent = kept_indent(text, again);
-        VerbaLinea *const out = &args->text_out->line;
-        kept_indented_put(&laid.line, again, indent);
-        mmgr_line_put(out, KEPT_OPENS);
-        if (!statement_word_is(indent, KEPT_INDENT))
-        {
-            mmgr_line_put(out, map_word_at(MAP_WORD_INDENT));
-            mmgr_line_ch(out, ' ');
-            kept_quoted_put(out, indent);
-            mmgr_line_ch(out, '\n');
-        }
-        kept_found(text, kept_bytes(&laid), out);
-        mmgr_line_put(out, KEPT_CLOSES);
-    }
-    platform_text_ended(&laid);
-    platform_text_ended(&made);
+    const unsigned int answer = (own.length == size)
+                                    ? map_kept_found(&way, (StatementWord){args->text, args->length}, own, &lines)
+                                    : REDDO2D_NO_CELL;
+    map_kept_comment_put(&args->text_out->line,
+                         (answer == REDDO2D_READ) ? kept_bytes(&lines) : (StatementWord){"", 0u});
+    platform_text_ended(&lines);
     platform_text_ended(&file);
     return answer;
 }
 
-unsigned int map_kept_at(const char *file, unsigned int length)
+// The place of the comment at the end of the `length` bytes of the file `file`, REDDO2D_NONE for a file with none
+static unsigned int kept_at(const char *file, unsigned int length)
 {
     const unsigned int least = KEPT_OPENS_LENGTH + KEPT_CLOSES_LENGTH;
     const int closes =
@@ -388,62 +485,27 @@ unsigned int map_kept_at(const char *file, unsigned int length)
     return REDDO2D_NONE;
 }
 
-unsigned int map_kept_import(const Reddo2dMapTextCfg *args, unsigned int at, int *taken)
+int map_kept_split(StatementWord file, MapKept *kept)
 {
-    PlatformText made;
-    PlatformText notes;
-    PlatformText laid;
-    PlatformText whole;
-    PlatformText again;
-    PlatformText unit;
-    unsigned int line = 0u;
-    *taken = 0;
-    kept_text_begun(&made, args->owner);
-    kept_text_begun(&notes, args->owner);
-    kept_text_begun(&laid, args->owner);
-    kept_text_begun(&whole, args->owner);
-    kept_text_begun(&again, args->owner);
-    kept_text_begun(&unit, args->owner);
-    Reddo2dMapTextCfg own = *args;
-    own.length = at;
-    own.text_out = &made;
-    own.notes_out = &notes;
-    own.line_out = &line;
-    unsigned int answer = map_text_import(&own);
-    if (answer == REDDO2D_READ)
+    const unsigned int at = kept_at(file.text, file.length);
+    if (at == REDDO2D_NONE)
     {
-        // map_kept_at found the two ends of the comment
-        StatementWord statements = {args->text + at + KEPT_OPENS_LENGTH,
-                                    args->length - at - KEPT_OPENS_LENGTH - KEPT_CLOSES_LENGTH};
-        kept_indent_taken(&statements, &unit.line);
-        kept_indented_put(&laid.line, kept_bytes(&made), kept_bytes(&unit));
-        const int fits = kept_taken(statements, kept_bytes(&laid), &whole.line);
-        const StatementWord text = kept_bytes(&whole);
-        const Reddo2dMapTextCfg back = {.text = text.text,
-                                        .length = text.length,
-                                        .program = args->program,
-                                        .keeps = 1,
-                                        .text_out = &again,
-                                        .owner = args->owner,
-                                        .line_out = &line};
-        *taken = fits && (map_text_export(&back) == REDDO2D_READ) &&
-                 kept_same(kept_bytes(&again), (StatementWord){args->text, args->length});
-        if (*taken)
-        {
-            const StatementWord told = kept_bytes(&notes);
-            (void)mmgr_line_put_n(&args->text_out->line, text.text, text.length);
-            if (args->notes_out != EMBED_NULL)
-            {
-                (void)mmgr_line_put_n(&args->notes_out->line, told.text, told.length);
-            }
-            answer = mmgr_line_ok(&args->text_out->line) ? REDDO2D_READ : REDDO2D_TOO_LARGE;
-        }
+        return 0;
     }
-    platform_text_ended(&unit);
-    platform_text_ended(&again);
-    platform_text_ended(&whole);
-    platform_text_ended(&laid);
-    platform_text_ended(&notes);
-    platform_text_ended(&made);
-    return answer;
+    // kept_at found the two ends of the comment
+    *kept = (MapKept){
+        .file = file,
+        .bare = {file.text, at},
+        .statements = {file.text + at + KEPT_OPENS_LENGTH, file.length - at - KEPT_OPENS_LENGTH - KEPT_CLOSES_LENGTH}};
+    return 1;
+}
+
+unsigned int map_kept_import(const Reddo2dMapTextCfg *args, int *taken)
+{
+    const MapKeptWay way = kept_xml(args);
+    MapKept kept;
+    *taken = 0;
+    return map_kept_split((StatementWord){args->text, args->length}, &kept)
+               ? map_kept_taken(&way, &kept, args->text_out, args->notes_out, taken)
+               : REDDO2D_READ;
 }

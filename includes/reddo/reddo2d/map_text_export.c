@@ -5,6 +5,7 @@
 //
 // The rows of tiles from the first one to the `end` of their body are one text of numbers. CSV goes out line by line. A
 // packed form reads the numbers as the gids of the layer, and packs them (map_data.c)
+#include "json_text_internal.h"
 #include "map_text_internal.h"
 #include "map_words.h"
 #include "memoria_operor/memoria_operor.h"
@@ -386,6 +387,8 @@ void map_past_noted(const Reddo2dMapTextCfg *args)
     unsigned int depth = 0u;
     unsigned int at = 0u;
     int rooted = 0;
+    // the text of a JSON file has a head, and its statements for the blanks come before the root
+    int headed = 0;
     while ((args->notes_out != EMBED_NULL) && (at < args->length))
     {
         const StatementLine line = statement_line(args->text, args->length, at);
@@ -399,13 +402,16 @@ void map_past_noted(const Reddo2dMapTextCfg *args)
         {
             past_noted(args, "reddo2d.note.after-end", line);
         }
-        if (rooted && said && (depth == 0u) && !map_past_root(line))
+        if (rooted && said && (depth == 0u) && (headed || !map_past_root(line)))
         {
             past_noted(args, "reddo2d.note.after-root", line);
         }
         depth += map_text_opens(line) ? 1u : 0u;
         depth -= ends ? 1u : 0u;
-        rooted = rooted || (said && !statement_begins(line, map_word_at(MAP_WORD_DOCTYPE)));
+        const int head = (depth == 0u) && !rooted && statement_begins(line, JSON_FORMAT);
+        headed = headed || head;
+        rooted = rooted || (said && !ends && !head && !map_past_root(line) &&
+                            !statement_begins(line, map_word_at(MAP_WORD_DOCTYPE)));
         at = line.next;
     }
 }

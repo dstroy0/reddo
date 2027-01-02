@@ -178,6 +178,13 @@ unsigned int json_file_put(const JsonForm *form, const JsonTree *tree, Statement
 // the JSON `made` onto `out` with the blanks that the lines of `statements` give it
 void json_blanks_put(StatementWord statements, StatementWord made, const char *marks, VerbaLinea *out);
 
+// The file `file` of the text of `args` onto its output. A member of its root has the bytes of the text that the file has
+// no place for (json_text_kept.c). The answer is REDDO2D_READ, or a refusal
+unsigned int json_kept_put(const Reddo2dJsonTextCfg *args, StatementWord file);
+// The import of a file with that member. 1 goes into `taken` where the text has the bytes of the member, and nothing
+// goes out with 0. The answer is that of the import
+unsigned int json_kept_import(const Reddo2dJsonTextCfg *args, int *taken);
+
 // A text of a JSON file as its tree, with the ruleset and the two cells that both lie in. `blanks` has the lines of the
 // text for the blanks of the file, empty for none
 typedef struct

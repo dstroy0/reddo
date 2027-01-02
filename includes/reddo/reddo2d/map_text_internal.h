@@ -73,15 +73,41 @@ void map_bare_put(VerbaLinea *out, StatementWord bytes);
 // the letters `bytes` of a statement as the bytes of a file
 void map_unquoted_put(VerbaLinea *out, StatementWord bytes);
 
+// The two calls of a format whose file keeps the bytes of its text. `imported` gives the text of a file, and `exported`
+// the file of a text with the bytes that it keeps. Both take `args`, and both answer REDDO2D_READ or a refusal
+typedef struct
+{
+    const void *args;
+    const CellOwner *owner;
+    unsigned int (*imported)(const void *args, StatementWord file, PlatformText *text, PlatformText *notes);
+    unsigned int (*exported)(const void *args, StatementWord text, PlatformText *file);
+} MapKeptWay;
+// A file `file` that keeps the bytes of its text: the same file with none of them, and the statements that have them
+typedef struct
+{
+    StatementWord file;
+    StatementWord bare;
+    StatementWord statements;
+} MapKept;
+// The statements that make the text `text` of the import of its file `file`, onto `out`. A text that the import gives
+// has none. The answer is that of the import
+unsigned int map_kept_found(const MapKeptWay *way, StatementWord text, StatementWord file, PlatformText *out);
+// The text of the file `kept` with the bytes of its statements onto `text_out`, and the notes of its import onto
+// `notes_out`. 1 goes into `taken` where the export gives the file again, and nothing goes out with 0. The answer is
+// that of the import
+unsigned int map_kept_taken(const MapKeptWay *way, const MapKept *kept, PlatformText *text_out, PlatformText *notes_out,
+                            int *taken);
+// The comment of XML with the statements `statements` onto `out`, and nothing for none
+void map_kept_comment_put(VerbaLinea *out, StatementWord statements);
+// Whether the file `file` ends in such a comment. Its parts then go into `kept`
+int map_kept_split(StatementWord file, MapKept *kept);
 // The comment of the bytes that the text of `args` has and its file does not, after the file that `text_out` has from
 // the byte `from` on (map_text_kept.c). A text that the import of the file gives has none. The answer is REDDO2D_READ,
 // or a refusal
 unsigned int map_kept_put(const Reddo2dMapTextCfg *args, unsigned long long from);
-// the place of that comment at the end of the `length` bytes of the file `file`, REDDO2D_NONE for a file with none
-unsigned int map_kept_at(const char *file, unsigned int length);
-// The import of a file with that comment at `at`. 1 goes into `taken` where the text has the bytes of the comment, and
-// nothing goes out with 0. The answer is that of the import
-unsigned int map_kept_import(const Reddo2dMapTextCfg *args, unsigned int at, int *taken);
+// The import of a file with that comment. 1 goes into `taken` where the text has the bytes of the comment, and nothing
+// goes out with 0. The answer is that of the import
+unsigned int map_kept_import(const Reddo2dMapTextCfg *args, int *taken);
 
 // the level of zlib that the map names by the word `value`, and `level` for a number that is no level
 unsigned int map_text_level(StatementWord value, unsigned int level);

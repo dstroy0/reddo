@@ -209,4 +209,13 @@ text that the import makes, from 0 on.
 After a change in Tiled the numbers can be wrong. The import then leaves the comment as it is, and it makes a new text
 from the map. A text that the import made has no such comment.
 
-This is for the `.tmx` and `.tsx` files, and for the other files with XML of Tiled.
+JSON has no comments. There the same lines are in `reddo.text`, the first member of the file. Tiled passes by a member
+that it does not know.
+
+| File | Where your comments go |
+| --- | --- |
+| XML: Tiled, Starling, BMFont, and the lists of Cocos2d | the comment at the end |
+| JSON: Tiled, LDtk, DragonBones, TexturePacker, and the maps of RPG Maker | the member `reddo.text` |
+| GameMaker, and the lists of RPG Maker such as `Items.json` | nowhere, and the export gives a note |
+
+A text that goes out to another program than its own keeps none of them.

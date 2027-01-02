@@ -459,6 +459,7 @@ static Reddo2dMapTextCfg font_xml(const Reddo2dFontTextCfg *args)
     return (Reddo2dMapTextCfg){.text = args->text,
                                .length = args->length,
                                .program = REDDO2D_MAP_TEXT_BMFONT,
+                               .keeps = args->keeps,
                                .text_out = args->text_out,
                                .notes_out = args->notes_out,
                                .owner = args->owner,

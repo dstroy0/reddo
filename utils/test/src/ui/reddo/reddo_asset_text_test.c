@@ -220,6 +220,8 @@ static void others_checked(void)
     out = exported("level.map", "tiled", EMBED_NULL);
     check_that(out && file_got("out/level.tmx") && holds(s_file, "<layer id=\"1\" name=\"ground\""),
                out ? "a text of the JSON of Tiled goes out as its XML" : s_said);
+    check_that(!holds(s_file, "reddo.text"),
+               "and the XML has no comment for the words that the JSON has in another way");
     check_that(!exported("room.map", "tiled", "0.0") && holds(s_said, "0.0"),
                "a version that the program does not have is refused by its name");
     check_that(!exported("coin.textureatlas", "phaser", "4") && holds(s_said, "phaser"),

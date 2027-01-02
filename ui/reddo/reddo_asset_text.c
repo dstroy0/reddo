@@ -58,7 +58,8 @@
 
 // What an import or an export takes: the bytes of a file or of a text, its output and its notes. `root` is the place of
 // its root among the ends of the program. `line` is the line or the byte of a refusal. `path` is the path of the text
-// of an export. `version` is the version of the program that the file is for, EMBED_NULL for the form of the text
+// of an export. `version` is the version of the program that the file is for, EMBED_NULL for the form of the text.
+// `keeps` is 1 for an export of a text that a person has, whose file then keeps the comments and the blanks of it
 typedef struct
 {
     const char *path;
@@ -69,6 +70,7 @@ typedef struct
     PlatformText *notes;
     unsigned int root;
     unsigned int line;
+    int keeps;
 } AssetTrip;
 
 // a conversion of the text of an atlas into the atlas of a game
@@ -97,7 +99,7 @@ static unsigned int asset_map_imported(AssetTrip *trip)
 static unsigned int asset_map_exported(AssetTrip *trip)
 {
     return EMBED_CALL(reddo2d_map_text.exported, Reddo2dMapTextCfg, .text = trip->bytes, .length = trip->length,
-                      .keeps = 1, .version = trip->version, .text_out = trip->text, .notes_out = trip->notes,
+                      .keeps = trip->keeps, .version = trip->version, .text_out = trip->text, .notes_out = trip->notes,
                       .owner = g_reddo_owner, .root_out = &trip->root, .line_out = &trip->line);
 }
 
@@ -120,6 +122,7 @@ static Reddo2dJsonTextCfg asset_json(AssetTrip *trip, unsigned int program)
     return (Reddo2dJsonTextCfg){.text = trip->bytes,
                                 .length = trip->length,
                                 .program = program,
+                                .keeps = trip->keeps,
                                 .text_out = trip->text,
                                 .notes_out = trip->notes,
                                 .owner = g_reddo_owner,
@@ -220,8 +223,8 @@ static unsigned int asset_starling_exported(AssetTrip *trip)
 {
     trip->root = REDDO2D_JSON_ATLAS;
     return EMBED_CALL(reddo2d_map_text.exported, Reddo2dMapTextCfg, .text = trip->bytes, .length = trip->length,
-                      .keeps = 1, .program = REDDO2D_MAP_TEXT_STARLING, .text_out = trip->text, .owner = g_reddo_owner,
-                      .line_out = &trip->line);
+                      .keeps = trip->keeps, .program = REDDO2D_MAP_TEXT_STARLING, .text_out = trip->text,
+                      .notes_out = trip->notes, .owner = g_reddo_owner, .line_out = &trip->line);
 }
 
 static unsigned int asset_font_imported(AssetTrip *trip)
@@ -234,7 +237,8 @@ static unsigned int asset_font_imported(AssetTrip *trip)
 static unsigned int asset_font_exported(AssetTrip *trip)
 {
     return EMBED_CALL(reddo2d_font_text.exported, Reddo2dFontTextCfg, .text = trip->bytes, .length = trip->length,
-                      .text_out = trip->text, .owner = g_reddo_owner, .line_out = &trip->line);
+                      .keeps = trip->keeps, .text_out = trip->text, .notes_out = trip->notes, .owner = g_reddo_owner,
+                      .line_out = &trip->line);
 }
 
 // The ends of the files of RPG Maker with JSON. Those with the Marshal format of Ruby come after them, and then those
@@ -1248,10 +1252,12 @@ int reddo_asset_exported(const char *path, const char *folder, const char *word,
     // The text of a JSON file of Tiled goes out as a map text of it does. To its own program it goes as it is, where
     // the export has no version
     unsigned int line = 0u;
+    int turned = 0;
     if (((program->exported != asset_tiled_json_exported) || (version != EMBED_NULL)) &&
         EMBED_CALL(reddo2d_map_convert.is, Reddo2dMapConvertCfg, .text = bytes, .length = (unsigned int)size) &&
         EMBED_CALL(reddo2d_map_convert.tiled, Reddo2dMapConvertCfg, .text = bytes, .length = (unsigned int)size))
     {
+        turned = 1;
         answer = asset_tiled_turned(path, &bytes, &size, &line);
         if (answer != REDDO2D_READ)
         {
@@ -1277,8 +1283,13 @@ int reddo_asset_exported(const char *path, const char *folder, const char *word,
     platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
     platform_text_begun(&notes, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
     // the file is below REDDO2D_FILE_BYTES, which an unsigned int holds
-    AssetTrip trip = {
-        .path = path, .version = version, .bytes = bytes, .length = (unsigned int)size, .text = &text, .notes = &notes};
+    AssetTrip trip = {.path = path,
+                      .version = version,
+                      .bytes = bytes,
+                      .length = (unsigned int)size,
+                      .text = &text,
+                      .notes = &notes,
+                      .keeps = !turned};
     answer = program->exported(&trip);
     reddo_asset_notes_said(path, &notes);
     platform_text_ended(&notes);

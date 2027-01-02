@@ -1069,6 +1069,13 @@ static unsigned int import_by_rules(const Reddo2dJsonTextCfg *args, JsonTree *tr
 
 unsigned int reddo2d_json_text_imported(const Reddo2dJsonTextCfg *args)
 {
+    int taken = 0;
+    const unsigned int kept = json_kept_import(args, &taken);
+    if (taken)
+    {
+        *args->line_out = 0u;
+        return kept;
+    }
     JsonTree tree;
     EMBED_CALL(memor.set, MemoriaCfg, .dst = &tree, .val = 0, .bytes = EMBED_SIZEOF(tree));
     unsigned int at = 0u;
