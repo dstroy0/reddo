@@ -16,6 +16,9 @@ on.
 default is false. It changes no pose. Clean Up then keeps the first key of each timeline, as that key can hide the value of
 an animation under it.
 
+`animation <name> additive true` says that the animation adds the change of its keys to the pose under it, as a tremble does. Its default is
+false. `reddo mix` then adds it with no `+`, and a merge onto other bones gives the change of its turns alone.
+
 `animation <name> export false` keeps the animation out of an export of data, and out of an export of all animations as
 images. The property `Export` of a skin, of an attachment and of an animation turns this key in the editor.
 

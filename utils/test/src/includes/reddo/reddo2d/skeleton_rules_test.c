@@ -144,9 +144,10 @@ static const StatementKey s_layout_keys[] = {{"columns", SKELETON_LAYOUT_COLUMNS
                                              {"members", 1u, STATEMENT_NUMBER, 0u}};
 static const StatementKey s_animation_keys[] = {{"start", SKELETON_SEQUENCE_START, STATEMENT_NUMBER, 0u},
                                                 {"layered", SKELETON_SEQUENCE_LAYERED, STATEMENT_TRUTH, 0u},
-                                                {"export", SKELETON_SEQUENCE_EXPORT, STATEMENT_TRUTH, 0u}};
+                                                {"export", SKELETON_SEQUENCE_EXPORT, STATEMENT_TRUTH, 0u},
+                                                {"additive", SKELETON_SEQUENCE_ADDITIVE, STATEMENT_TRUTH, 0u}};
 static const double s_head_defaults[SKELETON_HEAD_VALUES] = {0.0, 0.0, 30.0, 100.0, 1.0, 0.0, 1.0};
-static const double s_animation_defaults[SKELETON_SEQUENCE_VALUES] = {0.0, 0.0, 1.0};
+static const double s_animation_defaults[SKELETON_SEQUENCE_VALUES] = {0.0, 0.0, 1.0, 0.0};
 // the first word of the line of each record
 static const char *const s_statements[SKELETON_RULES] = {
     "bone",       "slot",        "ik",         "transform",  "path",       "physics",    "slider",     "event",

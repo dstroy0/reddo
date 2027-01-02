@@ -13,6 +13,7 @@ character with the same bones can take them.
 | `person.skeleton` | a person with clothes on the same bones, with the motions of the stick figure |
 | `person_mixes.skeleton` | the same with the mixes, and with an aura of fire |
 | `duelist.skeleton` | one picture, with the motions of the way through the room |
+| `gifs/raze` | the fighter of the demo with these motions. It has other names, half the size and another setup pose |
 
 ## The motions
 
@@ -66,30 +67,33 @@ reddo measure stick_mixes.skeleton run_and_wave
 
 ## Give the motions to another character
 
-The names of the bones are the contract. A character with these bones takes each motion:
-
-```text
-root                                    the place on the ground
-root.spin                               the middle of the body, for a turn in the air
-root.spin.hips                          the hips
-root.spin.hips.trunk                    the trunk, which points up
-root.spin.hips.trunk.head               the head, with .face in it
-root.spin.hips.trunk.arm_left           the upper arm, with .fore in it. arm_right is the same
-root.spin.hips.leg_left                 the thigh, with .shin in it. leg_right is the same
-```
-
-Copy the `bone` lines of `stick.skeleton`, and put your own slots and attachments on them. Then merge the motions:
-
 ```sh
 reddo import stick.skeleton --merge my_character.skeleton
 ```
 
 `--animation <name>` picks one motion, and a command can have many of them.
 
-- The values of a key go from the setup pose. Thus a character with longer arms or legs keeps its own lengths.
-- The faces need the slots `.face.eyes` and `.face.mouth`, with attachments of the same names.
-- The colors need the slots `.fill` of each limb.
-- A merge refuses a motion with a bone or a slot that the character does not have. Pick the others with `--animation`.
+**By name.** A character with the names of the bones of `stick.skeleton` takes each motion as it is, the faces and the colors too.
+
+**By what the bones do.** A character with other names takes the motions too, where its limbs have [IK constraints](constraints.md) of two
+bones. A mix of 0 is enough, as the constraint then moves nothing. Each bone has an identity from what it can do:
+
+| A bone can | Which ones |
+|---|---|
+| move what hangs on it | the root, the body that the lowest limbs hang on, and the first bone in the head |
+| turn what hangs on it | the first bone from the body up to the upper limbs, and the head |
+| reach for a place | the two bones of each IK constraint |
+
+The identity also has the level of the bone on the body, and the place of a limb among those of its level. The name, the length and
+the angle do not count. Thus two characters with one plan of the body have the same identities.
+
+A limb does not take the turns of the other limb. It takes the place of the hand or the foot, by the length of the two limbs, and the side
+of the bend. Two bones have one pose for that place and that side. Thus a character with shorter legs or with another setup pose does the same
+motion, and its feet stand still on the ground. A foot that `stick.skeleton` does not have stays flat.
+
+- The name of a slot means nothing here, and the faces and the colors stay out. The command says how many keys have no such bone.
+- The limbs of a level go in the order of their bones. Thus the first arm of one is the first arm of the other.
+- The motions that add have `additive true`. They give the change of each turn alone.
 
 **One picture** can take the way through the room, as `duelist.skeleton` does. It has the bones `root` and `root.spin` alone, with the
 picture on `root.spin`. Then `thrown` throws the picture head over heels.

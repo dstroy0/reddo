@@ -190,6 +190,7 @@ record animation at animation
 row start start number default 0
 row layered layered truth default false
 row export export truth default true
+row additive additive truth default false
 
 record time at time
 row seconds 0 number

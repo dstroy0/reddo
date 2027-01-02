@@ -23,7 +23,11 @@
 |---|---|---|
 | A merge gives another character each motion as it is | **proved** | 50 of 50 motions have the same numbers on the person with clothes |
 | One picture takes each way through the room | **built** | 10 motions on the picture of the duelist |
-| A character with longer arms or legs keeps its own lengths | **theory** | the keys go from the setup pose. No character of other lengths took them |
+| A bone has one identity from what it can do, and no name, length or angle is in it | **proved** | the same identities on three skeletons with no name in common |
+| A skeleton with other names alone takes the same pose | **proved** | 49 frames, each bone within half a unit of 60 |
+| A hand and a foot go to the same place by the lengths of the limbs | **proved** | 6 of 6 ends within 0.1 units at the keys, on a body of half the size that bends in its setup pose |
+| The motions go to a fighter of the demo | **measured** | 34 motions on `raze`. Its feet slide 0.57 pixels in `walk`, 0.51 in `run` and 0.18 in `sneak` |
+| Two limbs of a level match by the order of their bones | **built** | the far side of `raze` is the left side of the stick figure. No rule says which side is which |
 | An effect of the magic goes on the bones | **built** | the aura of fire, 1 of 66 effects with a layer behind and a layer before |
 
 ## Motions that look right
@@ -33,4 +37,4 @@
 | A foot that stands does not slide, where the way has the speed of the motion | **measured** | 0.43 pixels in `walk`, 0.21 in `run` and 0.39 in `sneak` at most |
 | A motion that repeats has no jump | **measured** | the gap is 0.00 pixels in each of them, and in each mix that repeats |
 | The speed has no jump where a motion repeats | **theory** | no measure of it. The build plan has it as A4 |
-| The legs keep their length | **refuted** | they go from 0.61 to 1.32 of it in `sit` and `get_up`. The build plan has it as A3 |
+| The legs keep their length | **refuted** | they go from 0.61 to 1.00 of it. `sit` has legs of one length, and five others do not. The build plan has it as A3 |

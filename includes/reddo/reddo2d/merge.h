@@ -21,12 +21,15 @@ typedef struct
 } Reddo2dMergeText;
 
 // The counts of a merge. The first is that of the new animations. Then come those that take the place of one with the
-// same name, and those that stay out as their name is there
+// same name, and those that stay out as their name is there. `carried` counts the
+// animations that went by what the bones do (carry.h). `lost` counts the keys with no such bone
 typedef struct
 {
     unsigned int added;
     unsigned int replaced;
     unsigned int kept;
+    unsigned int carried;
+    unsigned int lost;
 } Reddo2dMergeCounts;
 
 // the most animations that one mix plays
@@ -45,6 +48,9 @@ typedef struct Reddo2dMergeCfg Reddo2dMergeCfg;
 // the end in the order of `from`, as its own bytes. The names at `names_read` pick the animations, and with 0 `names`
 // each of them goes. An animation whose name `into` has stays out. With `replaces` 1 it takes the place of that one.
 //
+// Where `into` does not have the bones of the animations by their names, they go by what the bones do (carry.h). Each
+// of the two skeletons needs an `ik` constraint of two bones for that
+//
 // The call reads the new text whole. The answer is REDDO2D_READ, or a refusal of a read. `refused_out` gets
 // REDDO2D_MERGE_* for its text, and `line_out` its line there, 0 for none. An animation that names a bone that `into`
 // does not have is such a refusal. A name of `names_read` that `from` does not have is REDDO2D_NAME_UNKNOWN with no
@@ -56,7 +62,8 @@ unsigned int reddo2d_merge_animations(const Reddo2dMergeCfg *args);
 unsigned int reddo2d_merge_cleaned(const Reddo2dMergeCfg *args);
 // The text `into` with the animation `name`, onto the empty text `text_out`. That animation plays the `parts`
 // animations of `parts_read` at one time, and each one goes over those before it. An additive one adds the change of
-// its keys from the setup pose. The mix lasts `seconds`, or as long as its longest part for 0. A shorter part repeats.
+// its keys from the setup pose, and so does an animation with `additive`. The mix lasts `seconds`, or as long as its
+// longest part for 0. A shorter part repeats.
 //
 // Each part is a slider constraint with a mix of 0, and the keys of the new animation turn it on. A slider of the
 // skeleton that does the same work in the right order takes the part, and another part gets a new slider.

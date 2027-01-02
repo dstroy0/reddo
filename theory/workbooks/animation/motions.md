@@ -9,17 +9,17 @@ the start of the motion to its end. A motion with a gap does not repeat, as it e
 
 | Motion | Group | Seconds | Keys | Gap |
 |---|---|---|---|---|
-| `stand` | the body | 1.60 | 80 | 0.00 |
-| `walk` | the body | 0.90 | 183 | 0.00 |
-| `run` | the body | 0.56 | 149 | 0.00 |
-| `sneak` | the body | 1.60 | 169 | 0.00 |
-| `crouch` | the body | 1.20 | 66 | 0.00 |
-| `sit` | the body | 2.00 | 39 | 0.00 |
-| `get_up` | the body | 0.40 | 98 | 36.00 |
-| `jump` | the body | 0.90 | 265 | 0.00 |
-| `tumble` | the body | 0.56 | 113 | 0.00 |
-| `tuck` | the body | 0.70 | 151 | 0.00 |
-| `stagger` | the body | 1.00 | 205 | 62.67 |
+| `stand` | the body | 1.60 | 72 | 0.00 |
+| `walk` | the body | 0.90 | 170 | 0.00 |
+| `run` | the body | 0.56 | 136 | 0.00 |
+| `sneak` | the body | 1.60 | 156 | 0.00 |
+| `crouch` | the body | 1.20 | 56 | 0.00 |
+| `sit` | the body | 2.00 | 18 | 0.00 |
+| `get_up` | the body | 0.40 | 94 | 36.00 |
+| `jump` | the body | 0.90 | 253 | 0.00 |
+| `tumble` | the body | 0.56 | 104 | 0.00 |
+| `tuck` | the body | 0.70 | 145 | 0.00 |
+| `stagger` | the body | 1.00 | 199 | 62.67 |
 | `hop` | the way | 0.90 | 17 | 0.00 |
 | `pushed` | the way | 0.26 | 18 | 46.00 |
 | `thrown` | the way | 0.56 | 42 | 100.00 |
@@ -30,15 +30,15 @@ the start of the motion to its end. A motion with a gap does not repeat, as it e
 | `sneaked` | the way | 1.60 | 2 | 45.45 |
 | `floats` | the way | 2.00 | 8 | 0.00 |
 | `circles` | the way | 2.40 | 54 | 0.00 |
-| `wave` | the arms | 0.50 | 16 | 0.00 |
+| `wave` | the arms | 0.50 | 15 | 0.00 |
 | `point` | the arms | 1.00 | 8 | 0.00 |
 | `hands_up` | the arms | 1.00 | 28 | 0.00 |
 | `flail` | the arms | 0.40 | 48 | 0.00 |
 | `flex` | the arms | 1.00 | 30 | 0.00 |
 | `clap` | the arms | 0.40 | 44 | 0.00 |
-| `hold_head` | the arms | 1.00 | 8 | 0.00 |
-| `hold_chest` | the arms | 1.00 | 8 | 0.00 |
-| `on_hips` | the arms | 1.00 | 8 | 0.00 |
+| `hold_head` | the arms | 1.00 | 5 | 0.00 |
+| `hold_chest` | the arms | 1.00 | 5 | 0.00 |
+| `on_hips` | the arms | 1.00 | 5 | 0.00 |
 | `breathe` | what adds | 2.00 | 20 | 0.00 |
 | `sway` | what adds | 1.60 | 20 | 0.00 |
 | `nod` | what adds | 0.60 | 11 | 0.00 |

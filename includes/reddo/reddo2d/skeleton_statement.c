@@ -311,13 +311,14 @@ static unsigned int skeleton_animation_keys(const SkeletonRead *read, const Stat
 {
     const double *const defaults = skeleton_rules(SKELETON_RULES_ANIMATION)->defaults;
     double value[SKELETON_SEQUENCE_VALUES] = {defaults[SKELETON_SEQUENCE_START], defaults[SKELETON_SEQUENCE_LAYERED],
-                                              defaults[SKELETON_SEQUENCE_EXPORT]};
+                                              defaults[SKELETON_SEQUENCE_EXPORT], defaults[SKELETON_SEQUENCE_ADDITIVE]};
     unsigned int given = 0u;
     const StatementRecord record = statement_record(SKELETON_RULED(SKELETON_RULES_ANIMATION), value, &given);
     const unsigned int answer = statement_keys_read(read->text, skeleton_words(), words, count, &record);
     animation->start = value[SKELETON_SEQUENCE_START];
     animation->layered = (value[SKELETON_SEQUENCE_LAYERED] != 0.0) ? 1u : 0u;
     animation->exported = (value[SKELETON_SEQUENCE_EXPORT] != 0.0) ? 1u : 0u;
+    animation->additive = (value[SKELETON_SEQUENCE_ADDITIVE] != 0.0) ? 1u : 0u;
     return ((answer == REDDO2D_READ) && (animation->start < 0.0)) ? REDDO2D_RANGE : answer;
 }
 

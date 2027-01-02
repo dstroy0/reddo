@@ -57,6 +57,21 @@ each part on a track of its own. The two come from different code.
 |---|---|---|
 | the numbers of each motion on the stick figure and on the person with clothes, feet included | 50 of 50 the same | proved |
 
+### The motions on other bones
+
+`reddo import stick.skeleton --merge raze.skeleton` on a copy of the fighter of the demo. The two have no name of a bone in common. The legs of
+the fighter are 23 units long, and those of the stick figure 51.4. Its bones go along their y, and its limbs bend in its setup pose.
+
+| What | Result | Settles |
+|---|---|---|
+| the motions that go | 34 of 50 | measured. The 16 others are faces and colors, which are keys of slots |
+| the slide of a foot in `walk`, `run` and `sneak`, where each move goes by the length of the arms | 1.68, 2.38, 1.83 | refuted |
+| the same, where each move goes by the length of the legs | 0.57, 0.51, 0.18 | measured |
+| `sit`, with a shin of 1.32 times its length | the knees go under the ground | refuted. A limb with no honest length gives no honest place |
+| `sit`, with legs of one length | he sits on the ground | built, one look at its frames |
+
+`harness.py reddo2d check carry` has the exact part, on three skeletons of its own.
+
 ### The legs
 
 The scale of the legs along their length, over each frame.
@@ -71,7 +86,7 @@ The scale of the legs along their length, over each frame.
 | `crouch` | 0.835 | 0.858 |
 | `jump` | 0.760 | 0.997 |
 | `get_up` | 0.613 | 0.992 |
-| `sit` | 0.976 | 1.317 |
+| `sit`, before its legs had one length | 0.976 | 1.317 |
 
 Thus the legs change their length where the knees go out to the sides. A leg that gets longer, as in `sit`, has no reason in the
 view.

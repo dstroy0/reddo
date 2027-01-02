@@ -4,6 +4,7 @@
 // from its statement to its `end`, and the block goes as it is. The read of the new text then says whether each name
 // in it is there. A table keeps the line of each block in the new text, and a refusal gets its line in the text
 // that gave the block
+#include "carry.h"
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "edit_tree.h"
 #include "memoria_operor/memoria_operor.h"
@@ -215,9 +216,43 @@ static unsigned int merge_done(Merge *merge)
     return answer;
 }
 
+// The merge of the animations of `from` on the bones of `into`, by what the bones do. Those animations make a skeleton
+// of their own on the bones of `into`, and its animations then go as each other one does. `text` takes its text
+static unsigned int merge_carried(const Reddo2dMergeCfg *args, const MergeRead *into, const MergeRead *from,
+                                  PlatformText *text)
+{
+    unsigned int lost = 0u;
+    unsigned int answer = EMBED_CALL(reddo2d_carry.carried, Reddo2dCarryCfg, .from_read = &from->skeleton,
+                                     .into_read = &into->skeleton, .text = args->into.text, .length = args->into.length,
+                                     .text_out = text, .lost_out = &lost, .owner = args->owner);
+    const unsigned long long size = platform_text_size(text);
+    if ((answer != REDDO2D_READ) || (platform_text_bytes(text) == EMBED_NULL) || (size >= REDDO2D_FILE_BYTES))
+    {
+        return (answer != REDDO2D_READ) ? answer : REDDO2D_TOO_LARGE;
+    }
+    Reddo2dMergeCfg given = *args;
+    // the size is under REDDO2D_FILE_BYTES, which an unsigned int holds
+    given.from = (Reddo2dMergeText){platform_text_bytes(text), (unsigned int)size};
+    MergeRead carried;
+    answer = merge_read(&given.from, args->owner, &carried, args->line_out);
+    if (answer == REDDO2D_READ)
+    {
+        Merge merge = {.args = &given,
+                       .into = &into->skeleton,
+                       .from = &carried.skeleton,
+                       .walk = {.text = args->into, .at = 0u, .line = 1u},
+                       .out_line = 1u};
+        answer = merge_done(&merge);
+        args->counts_out->carried = args->counts_out->added + args->counts_out->replaced;
+        args->counts_out->lost = lost;
+    }
+    merge_read_ended(&carried, args->owner);
+    return answer;
+}
+
 unsigned int reddo2d_merge_animations(const Reddo2dMergeCfg *args)
 {
-    *args->counts_out = (Reddo2dMergeCounts){0u, 0u, 0u};
+    *args->counts_out = (Reddo2dMergeCounts){0u, 0u, 0u, 0u, 0u};
     *args->refused_out = REDDO2D_MERGE_INTO;
     *args->line_out = 0u;
     MergeRead into;
@@ -228,7 +263,17 @@ unsigned int reddo2d_merge_animations(const Reddo2dMergeCfg *args)
         answer = merge_read(&args->from, args->owner, &from, args->line_out);
         *args->refused_out = (answer != REDDO2D_READ) ? REDDO2D_MERGE_FROM : REDDO2D_MERGE_INTO;
     }
-    if (answer == REDDO2D_READ)
+    const int carries =
+        (answer == REDDO2D_READ) &&
+        EMBED_CALL(reddo2d_carry.needed, Reddo2dCarryCfg, .from_read = &from.skeleton, .into_read = &into.skeleton);
+    if (carries)
+    {
+        PlatformText text;
+        platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+        answer = merge_carried(args, &into, &from, &text);
+        platform_text_ended(&text);
+    }
+    else if (answer == REDDO2D_READ)
     {
         Merge merge = {.args = args,
                        .into = &into.skeleton,

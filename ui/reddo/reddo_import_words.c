@@ -136,15 +136,15 @@ static void import_merged_said(const char *path, const Reddo2dMergeCounts *count
 {
     char said[PATH_MAX_LEN + ERR_MSG_MAX_LEN];
     VerbaLinea line = mmgr_line_over(said, EMBED_SIZEOF(said));
-    command_line_message_put(
-        &(MessageCfg){.id = "reddo.import-merged",
-                      .out = &line,
-                      .names = (const char *const[]){"path"},
-                      .values = (const char *const[]){path},
-                      .count = 1u,
-                      .number_names = (const char *const[]){"added", "replaced", "kept"},
-                      .numbers = (const unsigned long long[]){counts->added, counts->replaced, counts->kept},
-                      .number_count = 3u});
+    command_line_message_put(&(MessageCfg){
+        .id = (counts->carried != 0u) ? "reddo.import-carried" : "reddo.import-merged",
+        .out = &line,
+        .names = (const char *const[]){"path"},
+        .values = (const char *const[]){path},
+        .count = 1u,
+        .number_names = (const char *const[]){"added", "replaced", "kept", "lost"},
+        .numbers = (const unsigned long long[]){counts->added, counts->replaced, counts->kept, counts->lost},
+        .number_count = 4u});
     mmgr_line_ch(&line, '\n');
     (void)mmgr_line_finish(&line);
     EMBED_CALL(reddo_said, ReddoCfg, .text = said);
@@ -160,7 +160,7 @@ static int import_text_merged(const char *path, Reddo2dMergeText from)
         EMBED_CALL(reddo_file_read, ReddoFileCfg, .path = s_run.merge, .text_out = &into, .got_out = &got);
     unsigned int refused = REDDO2D_MERGE_INTO;
     unsigned int line = 0u;
-    Reddo2dMergeCounts counts = {0u, 0u, 0u};
+    Reddo2dMergeCounts counts = {0u, 0u, 0u, 0u, 0u};
     PlatformText text;
     platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
     if (answer == REDDO2D_READ)

@@ -18,6 +18,11 @@ bone root.spin.hips.leg_left rotation 103.17 length 25.7
 bone root.spin.hips.leg_left.shin x 25.7 rotation -6.32 length 25.7 inherit noScale
 bone root.spin.hips.leg_right rotation 76.83 length 25.7
 bone root.spin.hips.leg_right.shin x 25.7 rotation 6.32 length 25.7 inherit noScale
+bone root.target
+bone root.target.leg_left
+bone root.target.leg_right
+bone root.target.arm_left
+bone root.target.arm_right
 slot root.spin.hips.leg_left.edge attachment shape
 slot root.spin.hips.leg_left.shin.edge attachment shape
 slot root.spin.hips.leg_right.edge attachment shape
@@ -40,6 +45,10 @@ slot root.spin.hips.trunk.arm_right.edge attachment shape
 slot root.spin.hips.trunk.arm_right.fill attachment shape
 slot root.spin.hips.trunk.arm_right.fore.edge attachment shape
 slot root.spin.hips.trunk.arm_right.fore.fill attachment shape
+ik root.spin.hips.leg_left.ik bones root.spin.hips.leg_left root.spin.hips.leg_left.shin target root.target.leg_left mix 0
+ik root.spin.hips.leg_right.ik bones root.spin.hips.leg_right root.spin.hips.leg_right.shin target root.target.leg_right mix 0
+ik root.spin.hips.trunk.arm_left.ik bones root.spin.hips.trunk.arm_left root.spin.hips.trunk.arm_left.fore target root.target.arm_left mix 0
+ik root.spin.hips.trunk.arm_right.ik bones root.spin.hips.trunk.arm_right root.spin.hips.trunk.arm_right.fore target root.target.arm_right mix 0
 skin default
 attachment root.spin.hips.leg_left.edge.shape region
 line 0 0 25.7 0 color 2e2d33ff stroke 5.4
@@ -176,14 +185,10 @@ root.spin.hips.leg_left.shin.scalex(0.992)
 root.spin.hips.leg_right.shin.rotate(deg 3.34)
 root.spin.hips.leg_right.shin.scalex(0.992)
 root.spin.hips.translatey(1)
-root.spin.hips.trunk.rotate(deg 0)
 root.spin.hips.trunk.arm_left.rotate(deg 0)
 root.spin.hips.trunk.arm_left.fore.rotate(deg 0)
 root.spin.hips.trunk.arm_right.rotate(deg 0)
 root.spin.hips.trunk.arm_right.fore.rotate(deg 0)
-root.spin.hips.trunk.head.rotate(deg 0)
-root.spin.hips.trunk.head.face.translatex(0)
-root.spin.hips.trunk.head.face.translatey(0)
 time 0.1
 root.spin.hips.leg_left.shin.rotate(deg -6.07)
 root.spin.hips.leg_right.shin.rotate(deg 6.07)
@@ -250,26 +255,18 @@ root.spin.hips.leg_left.shin.scalex(0.992)
 root.spin.hips.leg_right.shin.rotate(deg 3.34)
 root.spin.hips.leg_right.shin.scalex(0.992)
 root.spin.hips.translatey(1)
-root.spin.hips.trunk.rotate(deg 0)
 root.spin.hips.trunk.arm_left.rotate(deg 0)
 root.spin.hips.trunk.arm_left.fore.rotate(deg 0)
 root.spin.hips.trunk.arm_right.rotate(deg 0)
 root.spin.hips.trunk.arm_right.fore.rotate(deg 0)
-root.spin.hips.trunk.head.rotate(deg 0)
-root.spin.hips.trunk.head.face.translatex(0)
-root.spin.hips.trunk.head.face.translatey(0)
 end
 ; He walks in his place, to the right.
 animation walk
 time 0
 root.spin.hips.leg_left.rotate(deg -23.42)
-root.spin.hips.leg_left.scalex(1)
 root.spin.hips.leg_right.rotate(deg -21.23)
-root.spin.hips.leg_right.scalex(1)
 root.spin.hips.leg_left.shin.rotate(deg 49.34)
-root.spin.hips.leg_left.shin.scalex(1)
 root.spin.hips.leg_right.shin.rotate(deg 29.24)
-root.spin.hips.leg_right.shin.scalex(1)
 root.spin.hips.translatey(4.1)
 root.spin.hips.trunk.rotate(deg 3.44)
 root.spin.hips.trunk.arm_left.rotate(deg -51)
@@ -277,7 +274,6 @@ root.spin.hips.trunk.arm_left.fore.rotate(deg -10)
 root.spin.hips.trunk.arm_right.rotate(deg 51)
 root.spin.hips.trunk.arm_right.fore.rotate(deg -22)
 root.spin.hips.trunk.head.rotate(deg -1.38)
-root.spin.hips.trunk.head.face.translatex(0)
 root.spin.hips.trunk.head.face.translatey(2.08)
 time 0.0333
 root.spin.hips.leg_left.rotate(deg -19.77)
@@ -456,34 +452,22 @@ root.spin.hips.trunk.arm_left.rotate(deg -50.33)
 root.spin.hips.trunk.arm_right.rotate(deg 50.33)
 time 0.9
 root.spin.hips.leg_left.rotate(deg -23.42)
-root.spin.hips.leg_left.scalex(1)
 root.spin.hips.leg_right.rotate(deg -21.23)
-root.spin.hips.leg_right.scalex(1)
 root.spin.hips.leg_left.shin.rotate(deg 49.34)
-root.spin.hips.leg_left.shin.scalex(1)
 root.spin.hips.leg_right.shin.rotate(deg 29.24)
-root.spin.hips.leg_right.shin.scalex(1)
 root.spin.hips.translatey(4.1)
-root.spin.hips.trunk.rotate(deg 3.44)
 root.spin.hips.trunk.arm_left.rotate(deg -51)
 root.spin.hips.trunk.arm_left.fore.rotate(deg -10)
 root.spin.hips.trunk.arm_right.rotate(deg 51)
 root.spin.hips.trunk.arm_right.fore.rotate(deg -22)
-root.spin.hips.trunk.head.rotate(deg -1.38)
-root.spin.hips.trunk.head.face.translatex(0)
-root.spin.hips.trunk.head.face.translatey(2.08)
 end
 ; He runs in his place, to the right.
 animation run
 time 0
 root.spin.hips.leg_left.rotate(deg -21.13)
-root.spin.hips.leg_left.scalex(1)
 root.spin.hips.leg_right.rotate(deg -39.17)
-root.spin.hips.leg_right.scalex(1)
 root.spin.hips.leg_left.shin.rotate(deg 97)
-root.spin.hips.leg_left.shin.scalex(1)
 root.spin.hips.leg_right.shin.rotate(deg 46.79)
-root.spin.hips.leg_right.shin.scalex(1)
 root.spin.hips.translatey(9.6)
 root.spin.hips.trunk.rotate(deg 14.32)
 root.spin.hips.trunk.arm_left.rotate(deg -70)
@@ -491,7 +475,6 @@ root.spin.hips.trunk.arm_left.fore.rotate(deg -66)
 root.spin.hips.trunk.arm_right.rotate(deg 70)
 root.spin.hips.trunk.arm_right.fore.rotate(deg -78)
 root.spin.hips.trunk.head.rotate(deg -5.73)
-root.spin.hips.trunk.head.face.translatex(0)
 root.spin.hips.trunk.head.face.translatey(2.08)
 time 0.0329
 root.spin.hips.leg_left.rotate(deg -33.88)
@@ -626,34 +609,22 @@ root.spin.hips.trunk.arm_right.rotate(deg 67.03)
 root.spin.hips.trunk.arm_right.fore.rotate(deg -78.41)
 time 0.56
 root.spin.hips.leg_left.rotate(deg -21.13)
-root.spin.hips.leg_left.scalex(1)
 root.spin.hips.leg_right.rotate(deg -39.17)
-root.spin.hips.leg_right.scalex(1)
 root.spin.hips.leg_left.shin.rotate(deg 97)
-root.spin.hips.leg_left.shin.scalex(1)
 root.spin.hips.leg_right.shin.rotate(deg 46.79)
-root.spin.hips.leg_right.shin.scalex(1)
 root.spin.hips.translatey(9.6)
-root.spin.hips.trunk.rotate(deg 14.32)
 root.spin.hips.trunk.arm_left.rotate(deg -70)
 root.spin.hips.trunk.arm_left.fore.rotate(deg -66)
 root.spin.hips.trunk.arm_right.rotate(deg 70)
 root.spin.hips.trunk.arm_right.fore.rotate(deg -78)
-root.spin.hips.trunk.head.rotate(deg -5.73)
-root.spin.hips.trunk.head.face.translatex(0)
-root.spin.hips.trunk.head.face.translatey(2.08)
 end
 ; He goes on the tips of his feet, low and slow.
 animation sneak
 time 0
 root.spin.hips.leg_left.rotate(deg -43.51)
-root.spin.hips.leg_left.scalex(1)
 root.spin.hips.leg_right.rotate(deg -47.06)
-root.spin.hips.leg_right.scalex(1)
 root.spin.hips.leg_left.shin.rotate(deg 90.35)
-root.spin.hips.leg_left.shin.scalex(1)
 root.spin.hips.leg_right.shin.rotate(deg 70.43)
-root.spin.hips.leg_right.shin.scalex(1)
 root.spin.hips.translatey(13.6)
 root.spin.hips.trunk.rotate(deg 12.61)
 root.spin.hips.trunk.arm_left.rotate(deg -80)
@@ -661,7 +632,6 @@ root.spin.hips.trunk.arm_left.fore.rotate(deg -52)
 root.spin.hips.trunk.arm_right.rotate(deg -36)
 root.spin.hips.trunk.arm_right.fore.rotate(deg -76)
 root.spin.hips.trunk.head.rotate(deg -5.04)
-root.spin.hips.trunk.head.face.translatex(0)
 root.spin.hips.trunk.head.face.translatey(2.08)
 time 0.0333
 root.spin.hips.leg_left.shin.rotate(deg 89.49)
@@ -846,22 +816,14 @@ time 1.5667
 root.spin.hips.leg_right.rotate(deg -53.44)
 time 1.6
 root.spin.hips.leg_left.rotate(deg -43.51)
-root.spin.hips.leg_left.scalex(1)
 root.spin.hips.leg_right.rotate(deg -47.06)
-root.spin.hips.leg_right.scalex(1)
 root.spin.hips.leg_left.shin.rotate(deg 90.35)
-root.spin.hips.leg_left.shin.scalex(1)
 root.spin.hips.leg_right.shin.rotate(deg 70.43)
-root.spin.hips.leg_right.shin.scalex(1)
 root.spin.hips.translatey(13.6)
-root.spin.hips.trunk.rotate(deg 12.61)
 root.spin.hips.trunk.arm_left.rotate(deg -80)
 root.spin.hips.trunk.arm_left.fore.rotate(deg -52)
 root.spin.hips.trunk.arm_right.rotate(deg -36)
 root.spin.hips.trunk.arm_right.fore.rotate(deg -76)
-root.spin.hips.trunk.head.rotate(deg -5.04)
-root.spin.hips.trunk.head.face.translatex(0)
-root.spin.hips.trunk.head.face.translatey(2.08)
 end
 ; He stays low, and he is ready.
 animation crouch
@@ -881,8 +843,6 @@ root.spin.hips.trunk.arm_left.fore.rotate(deg 46)
 root.spin.hips.trunk.arm_right.rotate(deg -14)
 root.spin.hips.trunk.arm_right.fore.rotate(deg -46)
 root.spin.hips.trunk.head.rotate(deg -3.67)
-root.spin.hips.trunk.head.face.translatex(0)
-root.spin.hips.trunk.head.face.translatey(0)
 time 0.1667
 root.spin.hips.leg_left.rotate(deg 33.44)
 root.spin.hips.leg_right.rotate(deg -33.44)
@@ -936,35 +896,21 @@ root.spin.hips.leg_left.shin.scalex(0.846)
 root.spin.hips.leg_right.shin.rotate(deg 42.73)
 root.spin.hips.leg_right.shin.scalex(0.846)
 root.spin.hips.translatey(14)
-root.spin.hips.trunk.rotate(deg 9.17)
-root.spin.hips.trunk.arm_left.rotate(deg 14)
-root.spin.hips.trunk.arm_left.fore.rotate(deg 46)
-root.spin.hips.trunk.arm_right.rotate(deg -14)
-root.spin.hips.trunk.arm_right.fore.rotate(deg -46)
-root.spin.hips.trunk.head.rotate(deg -3.67)
-root.spin.hips.trunk.head.face.translatex(0)
-root.spin.hips.trunk.head.face.translatey(0)
 end
-; He sits on the ground with his legs crossed.
+; He sits on the ground with his knees up.
 animation sit
 time 0
-root.spin.hips.leg_left.rotate(deg 81.41)
-root.spin.hips.leg_left.scalex(0.976)
-root.spin.hips.leg_right.rotate(deg -81.41)
-root.spin.hips.leg_right.scalex(0.976)
-root.spin.hips.leg_left.shin.rotate(deg -159.28)
-root.spin.hips.leg_left.shin.scalex(1.317)
-root.spin.hips.leg_right.shin.rotate(deg 159.28)
-root.spin.hips.leg_right.shin.scalex(1.317)
-root.spin.hips.translatey(42)
+root.spin.hips.leg_left.rotate(deg -150.36)
+root.spin.hips.leg_right.rotate(deg -116.91)
+root.spin.hips.leg_left.shin.rotate(deg 128.78)
+root.spin.hips.leg_right.shin.rotate(deg 95.07)
+root.spin.hips.translatey(45)
 root.spin.hips.trunk.rotate(deg 0)
 root.spin.hips.trunk.arm_left.rotate(deg 14)
 root.spin.hips.trunk.arm_left.fore.rotate(deg -8)
 root.spin.hips.trunk.arm_right.rotate(deg -14)
 root.spin.hips.trunk.arm_right.fore.rotate(deg 8)
 root.spin.hips.trunk.head.rotate(deg 0)
-root.spin.hips.trunk.head.face.translatex(0)
-root.spin.hips.trunk.head.face.translatey(0)
 time 0.5
 root.spin.hips.trunk.rotate(deg 1.15)
 root.spin.hips.trunk.head.rotate(deg 1.26)
@@ -974,23 +920,8 @@ root.spin.hips.trunk.head.rotate(deg -1.23)
 time 1.7
 root.spin.hips.trunk.head.rotate(deg -1.02)
 time 2
-root.spin.hips.leg_left.rotate(deg 81.41)
-root.spin.hips.leg_left.scalex(0.976)
-root.spin.hips.leg_right.rotate(deg -81.41)
-root.spin.hips.leg_right.scalex(0.976)
-root.spin.hips.leg_left.shin.rotate(deg -159.28)
-root.spin.hips.leg_left.shin.scalex(1.317)
-root.spin.hips.leg_right.shin.rotate(deg 159.28)
-root.spin.hips.leg_right.shin.scalex(1.317)
-root.spin.hips.translatey(42)
 root.spin.hips.trunk.rotate(deg 0)
-root.spin.hips.trunk.arm_left.rotate(deg 14)
-root.spin.hips.trunk.arm_left.fore.rotate(deg -8)
-root.spin.hips.trunk.arm_right.rotate(deg -14)
-root.spin.hips.trunk.arm_right.fore.rotate(deg 8)
 root.spin.hips.trunk.head.rotate(deg 0)
-root.spin.hips.trunk.head.face.translatex(0)
-root.spin.hips.trunk.head.face.translatey(0)
 end
 ; He gets up from the ground.
 animation get_up
@@ -1010,8 +941,6 @@ root.spin.hips.trunk.arm_left.fore.rotate(deg -8)
 root.spin.hips.trunk.arm_right.rotate(deg -14)
 root.spin.hips.trunk.arm_right.fore.rotate(deg 8)
 root.spin.hips.trunk.head.rotate(deg 0)
-root.spin.hips.trunk.head.face.translatex(0)
-root.spin.hips.trunk.head.face.translatey(0)
 time 0.0333
 root.spin.hips.leg_left.rotate(deg 75.37)
 root.spin.hips.leg_right.rotate(deg -75.37)
@@ -1103,8 +1032,6 @@ root.spin.hips.trunk.arm_left.fore.rotate(deg 0)
 root.spin.hips.trunk.arm_right.rotate(deg 0)
 root.spin.hips.trunk.arm_right.fore.rotate(deg 0)
 root.spin.hips.trunk.head.rotate(deg 0)
-root.spin.hips.trunk.head.face.translatex(0)
-root.spin.hips.trunk.head.face.translatey(0)
 end
 ; He bends down, he jumps, and his knees take the landing. The way up is in the motion `hop`.
 animation jump
@@ -1118,14 +1045,10 @@ root.spin.hips.leg_left.shin.scalex(0.997)
 root.spin.hips.leg_right.shin.rotate(deg 0)
 root.spin.hips.leg_right.shin.scalex(0.997)
 root.spin.hips.translatey(0)
-root.spin.hips.trunk.rotate(deg 0)
 root.spin.hips.trunk.arm_left.rotate(deg 0)
 root.spin.hips.trunk.arm_left.fore.rotate(deg 0)
 root.spin.hips.trunk.arm_right.rotate(deg 0)
 root.spin.hips.trunk.arm_right.fore.rotate(deg 0)
-root.spin.hips.trunk.head.rotate(deg 0)
-root.spin.hips.trunk.head.face.translatex(0)
-root.spin.hips.trunk.head.face.translatey(0)
 time 0.0333
 root.spin.hips.leg_left.rotate(deg 15.4)
 root.spin.hips.leg_right.rotate(deg -15.4)
@@ -1393,14 +1316,6 @@ root.spin.hips.leg_left.shin.scalex(0.997)
 root.spin.hips.leg_right.shin.rotate(deg 0)
 root.spin.hips.leg_right.shin.scalex(0.997)
 root.spin.hips.translatey(0)
-root.spin.hips.trunk.rotate(deg 0)
-root.spin.hips.trunk.arm_left.rotate(deg 0)
-root.spin.hips.trunk.arm_left.fore.rotate(deg 0)
-root.spin.hips.trunk.arm_right.rotate(deg 0)
-root.spin.hips.trunk.arm_right.fore.rotate(deg 0)
-root.spin.hips.trunk.head.rotate(deg 0)
-root.spin.hips.trunk.head.face.translatex(0)
-root.spin.hips.trunk.head.face.translatey(0)
 end
 ; His arms and legs fly out, as of a person who turns over in the air.
 animation tumble
@@ -1414,14 +1329,10 @@ root.spin.hips.leg_left.shin.scalex(0.922)
 root.spin.hips.leg_right.shin.rotate(deg 21.59)
 root.spin.hips.leg_right.shin.scalex(0.939)
 root.spin.hips.translatey(5)
-root.spin.hips.trunk.rotate(deg 0)
 root.spin.hips.trunk.arm_left.rotate(deg 78)
 root.spin.hips.trunk.arm_left.fore.rotate(deg 36)
 root.spin.hips.trunk.arm_right.rotate(deg -70)
 root.spin.hips.trunk.arm_right.fore.rotate(deg -26)
-root.spin.hips.trunk.head.rotate(deg 0)
-root.spin.hips.trunk.head.face.translatex(0)
-root.spin.hips.trunk.head.face.translatey(0)
 time 0.0659
 root.spin.hips.leg_left.shin.rotate(deg -23.56)
 root.spin.hips.leg_right.shin.rotate(deg 19.51)
@@ -1522,15 +1433,10 @@ root.spin.hips.leg_left.shin.rotate(deg -25.79)
 root.spin.hips.leg_left.shin.scalex(0.922)
 root.spin.hips.leg_right.shin.rotate(deg 21.59)
 root.spin.hips.leg_right.shin.scalex(0.939)
-root.spin.hips.translatey(5)
-root.spin.hips.trunk.rotate(deg 0)
 root.spin.hips.trunk.arm_left.rotate(deg 78)
 root.spin.hips.trunk.arm_left.fore.rotate(deg 36)
 root.spin.hips.trunk.arm_right.rotate(deg -70)
 root.spin.hips.trunk.arm_right.fore.rotate(deg -26)
-root.spin.hips.trunk.head.rotate(deg 0)
-root.spin.hips.trunk.head.face.translatex(0)
-root.spin.hips.trunk.head.face.translatey(0)
 end
 ; He makes himself small and comes up again, as of a person who rolls.
 animation tuck
@@ -1551,7 +1457,6 @@ root.spin.hips.trunk.arm_right.rotate(deg 0)
 root.spin.hips.trunk.arm_right.fore.rotate(deg 0)
 root.spin.hips.trunk.head.rotate(deg 0)
 root.spin.hips.trunk.head.face.translatex(0)
-root.spin.hips.trunk.head.face.translatey(0)
 time 0.0333
 root.spin.hips.leg_left.rotate(deg -25.11)
 root.spin.hips.leg_right.rotate(deg -21.16)
@@ -1683,13 +1588,9 @@ root.spin.hips.trunk.arm_right.fore.rotate(deg -7.22)
 root.spin.hips.trunk.head.rotate(deg 1.52)
 time 0.7
 root.spin.hips.leg_left.rotate(deg 1.87)
-root.spin.hips.leg_left.scalex(0.992)
 root.spin.hips.leg_right.rotate(deg -1.87)
-root.spin.hips.leg_right.scalex(0.992)
 root.spin.hips.leg_left.shin.rotate(deg -3.34)
-root.spin.hips.leg_left.shin.scalex(0.992)
 root.spin.hips.leg_right.shin.rotate(deg 3.34)
-root.spin.hips.leg_right.shin.scalex(0.992)
 root.spin.hips.translatey(1)
 root.spin.hips.trunk.rotate(deg 0)
 root.spin.hips.trunk.arm_left.rotate(deg 0)
@@ -1698,7 +1599,6 @@ root.spin.hips.trunk.arm_right.rotate(deg 0)
 root.spin.hips.trunk.arm_right.fore.rotate(deg 0)
 root.spin.hips.trunk.head.rotate(deg 0)
 root.spin.hips.trunk.head.face.translatex(0)
-root.spin.hips.trunk.head.face.translatey(0)
 end
 ; He goes back from a blow, and he sways until he has his feet.
 animation stagger
@@ -1707,9 +1607,7 @@ root.spin.hips.leg_left.rotate(deg 8.77)
 root.spin.hips.leg_left.scalex(0.997)
 root.spin.hips.leg_right.rotate(deg -8.77)
 root.spin.hips.leg_right.scalex(0.997)
-root.spin.hips.leg_left.shin.rotate(deg 0)
 root.spin.hips.leg_left.shin.scalex(0.997)
-root.spin.hips.leg_right.shin.rotate(deg 0)
 root.spin.hips.leg_right.shin.scalex(0.997)
 root.spin.hips.translatey(1)
 root.spin.hips.trunk.rotate(deg -19.48)
@@ -1718,8 +1616,6 @@ root.spin.hips.trunk.arm_left.fore.rotate(deg 10)
 root.spin.hips.trunk.arm_right.rotate(deg -74)
 root.spin.hips.trunk.arm_right.fore.rotate(deg -18)
 root.spin.hips.trunk.head.rotate(deg 13.58)
-root.spin.hips.trunk.head.face.translatex(0)
-root.spin.hips.trunk.head.face.translatey(0)
 time 0.0333
 root.spin.hips.leg_left.shin.rotate(deg 0)
 root.spin.hips.leg_right.shin.rotate(deg 0)
@@ -1934,8 +1830,6 @@ root.spin.hips.trunk.arm_left.fore.rotate(deg 3.52)
 root.spin.hips.trunk.arm_right.rotate(deg 2.25)
 root.spin.hips.trunk.arm_right.fore.rotate(deg -5.32)
 root.spin.hips.trunk.head.rotate(deg -0.24)
-root.spin.hips.trunk.head.face.translatex(0)
-root.spin.hips.trunk.head.face.translatey(0)
 end
 ; The way up and down of a jump of 46 pixels.
 animation hop layered true
@@ -2334,7 +2228,6 @@ root.spin.hips.trunk.arm_right.fore.rotate(deg -57.14)
 time 0.4667
 root.spin.hips.trunk.arm_right.fore.rotate(deg -63.87)
 time 0.5
-root.spin.hips.trunk.arm_right.rotate(deg -74)
 root.spin.hips.trunk.arm_right.fore.rotate(deg -72)
 end
 ; His right arm points to the right.
@@ -2566,9 +2459,6 @@ root.spin.hips.trunk.arm_left.fore.rotate(deg 106)
 root.spin.hips.trunk.arm_right.rotate(deg -88)
 root.spin.hips.trunk.arm_right.fore.rotate(deg -106)
 time 1
-root.spin.hips.trunk.arm_left.rotate(deg 88)
-root.spin.hips.trunk.arm_left.fore.rotate(deg 106)
-root.spin.hips.trunk.arm_right.rotate(deg -88)
 root.spin.hips.trunk.arm_right.fore.rotate(deg -106)
 end
 ; His hands are on his chest.
@@ -2579,9 +2469,6 @@ root.spin.hips.trunk.arm_left.fore.rotate(deg -129)
 root.spin.hips.trunk.arm_right.rotate(deg -14)
 root.spin.hips.trunk.arm_right.fore.rotate(deg 100)
 time 1
-root.spin.hips.trunk.arm_left.rotate(deg 20)
-root.spin.hips.trunk.arm_left.fore.rotate(deg -129)
-root.spin.hips.trunk.arm_right.rotate(deg -14)
 root.spin.hips.trunk.arm_right.fore.rotate(deg 100)
 end
 ; His hands are on his hips.
@@ -2592,13 +2479,10 @@ root.spin.hips.trunk.arm_left.fore.rotate(deg -74)
 root.spin.hips.trunk.arm_right.rotate(deg -20)
 root.spin.hips.trunk.arm_right.fore.rotate(deg 74)
 time 1
-root.spin.hips.trunk.arm_left.rotate(deg 20)
-root.spin.hips.trunk.arm_left.fore.rotate(deg -74)
-root.spin.hips.trunk.arm_right.rotate(deg -20)
 root.spin.hips.trunk.arm_right.fore.rotate(deg 74)
 end
 ; Additive: his chest goes up and down.
-animation breathe layered true
+animation breathe layered true additive true
 time 0
 root.spin.hips.translatey(0)
 root.spin.hips.trunk.arm_left.rotate(deg 0)
@@ -2629,7 +2513,7 @@ root.spin.hips.trunk.arm_left.rotate(deg 0)
 root.spin.hips.trunk.arm_right.rotate(deg 0)
 end
 ; Additive: he sways from side to side.
-animation sway layered true
+animation sway layered true additive true
 time 0
 root.spin.hips.trunk.rotate(deg 0)
 root.spin.hips.trunk.head.rotate(deg -3.22)
@@ -2668,7 +2552,7 @@ root.spin.hips.trunk.rotate(deg 0)
 root.spin.hips.trunk.head.rotate(deg -3.22)
 end
 ; Additive: his head says yes.
-animation nod layered true
+animation nod layered true additive true
 time 0
 root.spin.hips.trunk.head.face.translatex(0)
 root.spin.hips.trunk.head.rotate(deg 0)
@@ -2691,7 +2575,7 @@ root.spin.hips.trunk.head.face.translatex(0)
 root.spin.hips.trunk.head.rotate(deg 0)
 end
 ; Additive: he shakes with cold, with fear or with a shock.
-animation shake layered true
+animation shake layered true additive true
 time 0
 root.spin.translatex(0)
 root.spin.hips.trunk.rotate(deg 0)

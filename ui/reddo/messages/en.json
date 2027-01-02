@@ -334,6 +334,7 @@
     "reddo.help.package": "Make one file of a game and of all that it plays with, or a program of its own",
     "reddo.help.unpack": "Write each image of an atlas as a file",
     "reddo.import-instead": "{reason}, and the import takes {file}",
+    "reddo.import-carried": "{path}: {added} animations added, {replaced} replaced, {kept} kept. They go by what the bones do, and {lost} keys have no such bone",
     "reddo.import-merged": "{path}: {added} animations added, {replaced} replaced, {kept} kept",
     "reddo.import-psd-colors": "{file} has other colors than RGB and gray",
     "reddo.import-psd-depth": "{file} has another depth than 8 bits for each channel",

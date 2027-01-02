@@ -1,0 +1,285 @@
+// reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+// carry_test.c: the check of the identities of the bones and of an animation on other bones (bone_id.h, carry.h). The
+// three skeletons of the check have no name of a bone in common. The second one is the first one with other names, and
+// it takes the same pose. The third one is smaller, its bones go along their y, and its limbs bend in the setup pose.
+// The ends of its limbs go where those of the first one go, by the lengths of the limbs
+#include "../../../../../../includes/reddo/reddo2d/bone_id.h"
+#include "../../../../../../includes/reddo/reddo2d/carry.h"
+#include "../../../../../../includes/reddo/reddo2d/pose.h"
+#include "../../../check/check.h"
+#include "base/arith/arith.h"
+#include "cellularum_laboro/cellularum_laboro.h"
+
+#define CHECK_BYTES 65536u
+#define CHECK_CELL_DOUBLES (1u << 17u)
+#define CHECK_FRAMES 48u
+
+// a skeleton of the check, with its cell, its pose in the world and its setup pose there
+typedef struct
+{
+    double cell[CHECK_CELL_DOUBLES];
+    Reddo2dSkeleton skeleton;
+    Reddo2dBoneIds ids;
+    Reddo2dPose pose;
+    Reddo2dPose rest;
+} CheckSide;
+
+static CheckSide s_from;
+static CheckSide s_into;
+static CheckSide s_made;
+static char s_out[CHECK_BYTES];
+static unsigned int s_lost;
+
+// the bones of the first skeleton, with the name of each one
+#define CHECK_TALL(all_, body_, trunk_, skull_, arm_, leg_)                                                            \
+    "skeleton tall\nbone " all_ "\nbone " all_ ".spin y -60\nbone " all_ ".spin." body_ " y 10\n"                      \
+    "bone " all_ ".spin." body_ "." trunk_ " rotation -90 length 40\n"                                                 \
+    "bone " all_ ".spin." body_ "." trunk_ "." skull_ " x 40 length 20\n"                                              \
+    "bone " all_ ".spin." body_ "." trunk_ "." arm_ " x 40 rotation 180 length 20\n"                                   \
+    "bone " all_ ".spin." body_ "." trunk_ "." arm_ ".low x 20 length 20\n"                                            \
+    "bone " all_ ".spin." body_ "." leg_ "_one rotation 90 length 25\n"                                                \
+    "bone " all_ ".spin." body_ "." leg_ "_one.low x 25 length 25\n"                                                   \
+    "bone " all_ ".spin." body_ "." leg_ "_two rotation 90 length 25\n"                                                \
+    "bone " all_ ".spin." body_ "." leg_ "_two.low x 25 length 25\nbone " all_ ".aim\n"                                \
+    "slot " all_ ".spin." body_ ".mark\n"                                                                              \
+    "ik one bones " all_ ".spin." body_ "." leg_ "_one " all_ ".spin." body_ "." leg_ "_one.low target " all_          \
+    ".aim mix 0\n"                                                                                                     \
+    "ik two bones " all_ ".spin." body_ "." leg_ "_two " all_ ".spin." body_ "." leg_ "_two.low target " all_          \
+    ".aim mix 0\n"                                                                                                     \
+    "ik three bones " all_ ".spin." body_ "." trunk_ "." arm_ " " all_ ".spin." body_ "." trunk_ "." arm_              \
+    ".low target " all_ ".aim mix 0\n"
+
+// The animations of the first skeleton. `go` bends each limb and leans, `over` turns the whole body round one time, and
+// `tremble` adds a turn of the trunk and of an arm. `paint` has a key of a slot alone
+#define CHECK_MOTIONS                                                                                                  \
+    "animation go\ntime 0\nr.spin.hips.translatey(4)\nr.spin.hips.trunk.rotate(deg 5)\n"                               \
+    "r.spin.hips.trunk.arm.rotate(deg -50)\nr.spin.hips.trunk.arm.low.rotate(deg -70)\n"                               \
+    "r.spin.hips.leg_one.rotate(deg -40)\nr.spin.hips.leg_one.low.rotate(deg 60)\n"                                    \
+    "r.spin.hips.leg_two.rotate(deg 10)\nr.spin.hips.leg_two.low.rotate(deg 30)\n"                                     \
+    "time 1\nr.spin.hips.translatey(8)\nr.spin.hips.trunk.rotate(deg 20)\n"                                            \
+    "r.spin.hips.trunk.arm.rotate(deg -120)\nr.spin.hips.trunk.arm.low.rotate(deg -20)\n"                              \
+    "r.spin.hips.leg_one.rotate(deg -60)\nr.spin.hips.leg_one.low.rotate(deg 90)\n"                                    \
+    "r.spin.hips.leg_two.rotate(deg -20)\nr.spin.hips.leg_two.low.rotate(deg 50)\nend\n"                               \
+    "animation over layered true\ntime 0\nr.translatex(0)\nr.spin.rotate(deg 0)\ntime 0.25\nr.spin.rotate(deg -90)\n"  \
+    "time 0.5\nr.spin.rotate(deg -180)\ntime 0.75\nr.spin.rotate(deg -270)\ntime 1\nr.translatex(50)\n"                \
+    "r.spin.rotate(deg -360)\nend\n"                                                                                   \
+    "animation tremble layered true additive true\ntime 0\nr.spin.hips.trunk.rotate(deg 0)\n"                          \
+    "r.spin.hips.trunk.arm.rotate(deg 0)\ntime 0.5\nr.spin.hips.trunk.rotate(deg 6)\n"                                 \
+    "r.spin.hips.trunk.arm.rotate(deg -9)\nend\n"                                                                      \
+    "animation paint\ntime 0\nr.spin.hips.mark.rgba(ff0000ff)\nend\n"
+
+static const char s_tall[] = CHECK_TALL("r", "hips", "trunk", "skull", "arm", "leg") CHECK_MOTIONS;
+static const char s_named[] = CHECK_TALL("all", "pelvis", "spine", "top", "wing", "stilt");
+
+// A smaller skeleton. Its bones go along their y, its trunk has two bones, its limbs bend, and its legs have feet
+static const char s_small[] =
+    "skeleton small\nbone s\nbone s.pelvis y -26\nbone s.pelvis.belly rotation 8\nbone s.pelvis.belly.chest y -10\n"
+    "bone s.pelvis.belly.chest.face y -10\nbone s.pelvis.belly.chest.paw y -8 rotation -30\n"
+    "bone s.pelvis.belly.chest.paw.end y 9 rotation -80 length 1\nbone s.pelvis.belly.chest.paw.end.nail y 7\n"
+    "bone s.pelvis.back rotation 12\nbone s.pelvis.back.shank y 13 rotation 35\n"
+    "bone s.pelvis.back.shank.foot y 11 rotation -20\nbone s.pelvis.front rotation -30\n"
+    "bone s.pelvis.front.shank y 13 rotation 45\nbone s.pelvis.front.shank.foot y 11 rotation -15\nbone s.aim\n"
+    "ik a bones s.pelvis.back s.pelvis.back.shank target s.aim mix 0\n"
+    "ik b bones s.pelvis.front s.pelvis.front.shank target s.aim mix 0\n"
+    "ik c bones s.pelvis.belly.chest.paw s.pelvis.belly.chest.paw.end target s.aim mix 0 bendPositive false\n";
+
+static unsigned int length_of(const char *text)
+{
+    // a text of the check is under CHECK_BYTES
+    return (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = text, .cap = CHECK_BYTES);
+}
+
+// the text `text` read into `side`, with its identities and its setup pose: 1, or 0
+static int reads(CheckSide *side, const char *text)
+{
+    Reddo2dSkeletonCounts counts;
+    unsigned int line = 0u;
+    const unsigned int length = length_of(text);
+    if ((EMBED_CALL(reddo2d_skeleton.counted, Reddo2dSkeletonCfg, .text = text, .length = length,
+                    .counts_out = &counts) != REDDO2D_READ) ||
+        (EMBED_CALL(reddo2d_skeleton.bytes, Reddo2dSkeletonCfg, .counts = &counts) > EMBED_SIZEOF(side->cell)))
+    {
+        return 0;
+    }
+    EMBED_CALL(reddo2d_skeleton.laid, Reddo2dSkeletonCfg, .counts = &counts, .cell = side->cell,
+               .skeleton = &side->skeleton);
+    const unsigned int answer = EMBED_CALL(reddo2d_skeleton.read, Reddo2dSkeletonCfg, .text = text, .length = length,
+                                           .skeleton = &side->skeleton, .owner = g_view_owner, .line_out = &line);
+    (void)EMBED_CALL(reddo2d_bone_id.found, Reddo2dBoneIdCfg, .skeleton_read = &side->skeleton, .ids_out = &side->ids);
+    EMBED_CALL(reddo2d_pose.setup, Reddo2dPoseCfg, .skeleton_read = &side->skeleton, .pose = &side->rest,
+               .skin = REDDO2D_NONE);
+    EMBED_CALL(reddo2d_pose.world, Reddo2dPoseCfg, .pose = &side->rest);
+    return answer == REDDO2D_READ;
+}
+
+static unsigned int place_of(const CheckSide *side, const char *name)
+{
+    return EMBED_CALL(reddo2d_skeleton.found, Reddo2dSkeletonCfg, .skeleton_read = &side->skeleton, .name = name);
+}
+
+// the pose of the animation `name` of `side` at the time `time`, in the world
+static void posed(CheckSide *side, const char *name, double time)
+{
+    EMBED_CALL(reddo2d_pose.setup, Reddo2dPoseCfg, .skeleton_read = &side->skeleton, .pose = &side->pose,
+               .skin = REDDO2D_NONE);
+    EMBED_CALL(reddo2d_pose.animated, Reddo2dPoseCfg, .skeleton_read = &side->skeleton, .pose = &side->pose,
+               .animation = REDDO2D_SKELETON_INDEX(place_of(side, name)), .time = time);
+    EMBED_CALL(reddo2d_pose.world, Reddo2dPoseCfg, .pose = &side->pose);
+}
+
+// the animations of the first skeleton on the bones of the text `into`, read into s_made: 1, or 0
+static int carried(const char *into)
+{
+    PlatformText text;
+    platform_text_begun(&text, CHECK_BYTES, platform_owner_place(g_view_owner), PLATFORM_TIER_MOVABLE);
+    const int read = reads(&s_into, into);
+    const unsigned int answer = read
+                                    ? EMBED_CALL(reddo2d_carry.carried, Reddo2dCarryCfg, .from_read = &s_from.skeleton,
+                                                 .into_read = &s_into.skeleton, .text = into, .length = length_of(into),
+                                                 .text_out = &text, .lost_out = &s_lost, .owner = g_view_owner)
+                                    : REDDO2D_NO_CELL;
+    const char *const bytes = platform_text_bytes(&text);
+    EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = s_out, .src = (bytes != EMBED_NULL) ? bytes : "",
+               .cap = CHECK_BYTES);
+    platform_text_ended(&text);
+    return (answer == REDDO2D_READ) && reads(&s_made, s_out);
+}
+
+static int needed(void)
+{
+    return EMBED_CALL(reddo2d_carry.needed, Reddo2dCarryCfg, .from_read = &s_from.skeleton,
+                      .into_read = &s_into.skeleton);
+}
+
+// The end of the chain `at` of `side` from its start, against the turn of the bone that it hangs on, into `way`. The
+// answer is the side of its bend
+static float end_of(const CheckSide *side, unsigned int at, float *way)
+{
+    const Reddo2dReachChain *const reach = &side->ids.reach[at];
+    const Reddo2dPoseBone *const one = &side->pose.bones[reach->bone[0]];
+    const Reddo2dPoseBone *const two = &side->pose.bones[reach->bone[1]];
+    // the small skeleton has a bone at the end of each chain, and the tall one has the length of the last bone
+    const int next = ((reach->bone[1] + 1u) < side->skeleton.count.bones) &&
+                     (side->skeleton.bones[reach->bone[1] + 1u].parent == reach->bone[1]);
+    const Reddo2dPoseBone *const tip = &side->pose.bones[next ? (reach->bone[1] + 1u) : reach->bone[1]];
+    const float length = next ? 0.0f : (float)side->skeleton.bones[reach->bone[1]].value[REDDO2D_BONE_LENGTH];
+    const float end[2] = {tip->world_x + (tip->a * length), tip->world_y + (tip->c * length)};
+    way[0] = end[0] - one->world_x;
+    way[1] = end[1] - one->world_y;
+    return ((two->world_x - one->world_x) * (end[1] - two->world_y)) -
+           ((two->world_y - one->world_y) * (end[0] - two->world_x));
+}
+
+static int near(float value, float other, float within)
+{
+    return arith_abs_f32(value - other) <= within;
+}
+
+static void identities_checked(void)
+{
+    check_that(reads(&s_from, s_tall) && reads(&s_into, s_small) && (s_from.ids.reaches == 3u) &&
+                   (s_into.ids.reaches == 3u),
+               "each `ik` constraint of two bones is a chain");
+    static const char *const s_same[][2] = {{"r", "s"},
+                                            {"r.spin.hips", "s.pelvis"},
+                                            {"r.spin.hips.trunk", "s.pelvis.belly"},
+                                            {"r.spin.hips.trunk.skull", "s.pelvis.belly.chest.face"},
+                                            {"r.spin.hips.trunk.arm", "s.pelvis.belly.chest.paw"},
+                                            {"r.spin.hips.trunk.arm.low", "s.pelvis.belly.chest.paw.end"},
+                                            {"r.spin.hips.leg_one", "s.pelvis.back"},
+                                            {"r.spin.hips.leg_two.low", "s.pelvis.front.shank"}};
+    int same = 1;
+    for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_same) / EMBED_SIZEOF(s_same[0])); at += 1u)
+    {
+        const unsigned int one = REDDO2D_SKELETON_INDEX(place_of(&s_from, s_same[at][0]));
+        const unsigned int two = REDDO2D_SKELETON_INDEX(place_of(&s_into, s_same[at][1]));
+        const embed_u32 id = s_from.ids.id[one];
+        same = same && (id != 0u) &&
+               (EMBED_CALL(reddo2d_bone_id.bone, Reddo2dBoneIdCfg, .ids_read = &s_into.ids, .id = id) == two);
+    }
+    check_that(same, "a bone has the identity of the bone that does the same in a skeleton of other names and lengths");
+    check_that(
+        (s_into.ids.id[REDDO2D_SKELETON_INDEX(place_of(&s_into, "s.aim"))] == 0u) &&
+            (EMBED_CALL(reddo2d_bone_id.bone, Reddo2dBoneIdCfg, .ids_read = &s_into.ids, .id = 0u) == REDDO2D_NONE),
+        "a bone that does none of these has no identity");
+    check_that(needed(), "a skeleton with other names needs the carry");
+    check_that(reads(&s_into, s_tall) && !needed(), "a skeleton with the same names does not");
+}
+
+static void names_checked(void)
+{
+    check_that(carried(s_named) && (s_made.skeleton.count.animations == 3u) && (s_lost == 1u),
+               "each animation of a bone goes, and the key of a slot is lost");
+    int same = 1;
+    for (unsigned int frame = 0u; frame <= CHECK_FRAMES; frame += 1u)
+    {
+        const double time = (double)frame / (double)CHECK_FRAMES;
+        posed(&s_from, "go", time);
+        posed(&s_made, "go", time);
+        for (unsigned int bone = 0u; bone < s_from.skeleton.count.bones; bone += 1u)
+        {
+            const Reddo2dPoseBone *const one = &s_from.pose.bones[bone];
+            const Reddo2dPoseBone *const two = &s_made.pose.bones[bone];
+            same = same && near(one->a, two->a, 0.02f) && near(one->c, two->c, 0.02f) &&
+                   near(one->world_x, two->world_x, 0.5f) && near(one->world_y, two->world_y, 0.5f);
+        }
+    }
+    check_that(same, "a skeleton with other names alone takes the same pose at each time");
+}
+
+static void places_checked(void)
+{
+    check_that(carried(s_small), "the animations go to a skeleton of another size");
+    const float share[3] = {16.0f / 40.0f, 24.0f / 50.0f, 24.0f / 50.0f};
+    int there = 1;
+    int bends = 1;
+    for (unsigned int frame = 0u; frame <= 1u; frame += 1u)
+    {
+        posed(&s_from, "go", (double)frame);
+        posed(&s_made, "go", (double)frame);
+        for (unsigned int at = 0u; at < 3u; at += 1u)
+        {
+            float one[2];
+            float two[2];
+            const float first = end_of(&s_from, at, one);
+            const float second = end_of(&s_made, at, two);
+            there = there && near(one[0] * share[at], two[0], 0.1f) && near(one[1] * share[at], two[1], 0.1f);
+            bends = bends && ((first < 0.0f) == (second < 0.0f));
+        }
+    }
+    check_that(there, "the end of each chain goes to the same place by the lengths of the chains");
+    check_that(bends, "each chain bends to the same side");
+    posed(&s_made, "go", 0.5);
+    const unsigned int foot = REDDO2D_SKELETON_INDEX(place_of(&s_made, "s.pelvis.back.shank.foot"));
+    const unsigned int other = REDDO2D_SKELETON_INDEX(place_of(&s_made, "s.pelvis.front.shank.foot"));
+    check_that(near(s_made.pose.bones[foot].c, 0.0f, 0.05f) && near(s_made.pose.bones[other].c, 0.0f, 0.05f),
+               "a foot that the first skeleton does not have stays flat");
+    posed(&s_made, "over", 1.0);
+    const unsigned int body = REDDO2D_SKELETON_INDEX(place_of(&s_made, "s.pelvis"));
+    check_that(near(s_made.pose.bones[0].world_x, 24.0f, 0.1f) &&
+                   near(s_made.pose.bones[body].local.rotation, -360.0f, 0.1f),
+               "a way goes by the lengths of the legs, and a whole turn stays a whole turn");
+    posed(&s_made, "over", 0.5);
+    check_that(near(s_made.pose.bones[body].local.rotation, -180.0f, 0.1f) &&
+                   near(s_made.pose.bones[body].world_y, -26.0f - (20.0f * 24.0f / 50.0f), 0.1f),
+               "a turn about a place over the body takes the body round that place");
+    posed(&s_made, "tremble", 0.5);
+    const unsigned int trunk = REDDO2D_SKELETON_INDEX(place_of(&s_made, "s.pelvis.belly"));
+    const unsigned int arm = REDDO2D_SKELETON_INDEX(place_of(&s_made, "s.pelvis.belly.chest.paw"));
+    check_that((s_made.skeleton.animations[REDDO2D_SKELETON_INDEX(place_of(&s_made, "tremble"))].additive == 1u) &&
+                   near(s_made.pose.bones[trunk].local.rotation, 8.0f + 6.0f, 0.02f) &&
+                   near(s_made.pose.bones[arm].local.rotation, -30.0f - 9.0f, 0.02f),
+               "an additive animation gives the change of each turn alone");
+}
+
+int program_main(int word_count, char **words)
+{
+    (void)word_count;
+    (void)words;
+    (void)pool_made(POOL_BYTES);
+    identities_checked();
+    names_checked();
+    places_checked();
+    return check_ended();
+}

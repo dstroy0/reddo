@@ -85,6 +85,13 @@ static int mix_repeats(const Mix *mix, unsigned int part)
     return (duration > 0.0) && (duration < mix->seconds);
 }
 
+// 1 where the part `part` adds its change, as its animation says or as the caller says
+static int mix_adds(const Mix *mix, unsigned int part)
+{
+    return (mix->args->parts_read[part].additive != 0u) ||
+           (mix->skeleton->animations[mix->animation[part]].additive != 0u);
+}
+
 // the first constraint from `from` on that does the work of the part `part`, and the count of the constraints for none
 static unsigned int mix_slider_found(const Mix *mix, unsigned int part, unsigned int from)
 {
@@ -98,7 +105,7 @@ static unsigned int mix_slider_found(const Mix *mix, unsigned int part, unsigned
                 (REDDO2D_SKELETON_INDEX(own->target) == mix->animation[part]) &&
                 (own->value[REDDO2D_SLIDER_MIX] == 0.0) &&
                 ((own->value[REDDO2D_SLIDER_LOOP] != 0.0) == mix_repeats(mix, part)) &&
-                ((own->value[REDDO2D_SLIDER_ADDITIVE] != 0.0) == (mix->args->parts_read[part].additive != 0u)) &&
+                ((own->value[REDDO2D_SLIDER_ADDITIVE] != 0.0) == (mix_adds(mix, part))) &&
                 (own->value[REDDO2D_CONSTRAINT_ORDER] == order);
         if (found)
         {
@@ -218,7 +225,7 @@ static void mix_sliders_put(const Mix *mix, VerbaLinea *out)
         skeleton_key_word_put(out, MIX_SLIDER, STATEMENT_NAME, 0u);
         statement_name_put(out, mix->skeleton->animations[mix->animation[part]].name);
         mix_truth_put(out, REDDO2D_SLIDER_LOOP, mix_repeats(mix, part));
-        mix_truth_put(out, REDDO2D_SLIDER_ADDITIVE, mix->args->parts_read[part].additive != 0u);
+        mix_truth_put(out, REDDO2D_SLIDER_ADDITIVE, mix_adds(mix, part));
         skeleton_key_word_put(out, MIX_SLIDER, STATEMENT_NUMBER, REDDO2D_SLIDER_MIX);
         dopesheet_number_put(out, 0.0);
         if (order > 0.0)

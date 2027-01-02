@@ -89,8 +89,11 @@ It then says how far a foot slides over the ground in one stand, and the part of
 `--slide <n>` a foot that slides further gives the exit 1.
 
 A merge takes a skeleton of reddo, a JSON or a binary. An animation whose name is there stays out, and with
-`--replace` it takes the place of the old one. Each `--animation <name>` picks one animation. An animation of a bone that
-is not in the skeleton is a refusal, and the skeleton then stays as it is.
+`--replace` it takes the place of the old one. Each `--animation <name>` picks one animation.
+
+A skeleton with other names of its bones takes the animations by what its bones do, where the two skeletons have an IK
+constraint of two bones each ([how](../skeleton/motions.md#give-the-motions-to-another-character)). With none, an animation
+of a bone that is not there is a refusal, and the skeleton then stays as it is.
 
 A path can have wildcards in its last part, as in Spine 4.3: `*` is any characters, and `?` is any one character. An
 import, an export and a clean take one for their files, and `--project` of a pack takes one too.

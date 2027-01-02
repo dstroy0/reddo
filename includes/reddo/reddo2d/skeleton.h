@@ -539,7 +539,7 @@ typedef struct
 // bytes of its block in the text, which the read alone uses and leaves at 0, and the line of its `end`. Then comes 1
 // for an animation that lies over other animations, as the checkbox `Layered` of Spine says it. Then comes 1 where an
 // export takes it, as `Export` of Spine. Last are the place and the bytes of its lines `order` in the table of
-// strings, 0 for none
+// strings, 0 for none. `additive` is 1 for an animation that adds the change of its keys to the pose under it
 typedef struct
 {
     char name[REDDO2D_CHAIN_BYTES];
@@ -553,6 +553,7 @@ typedef struct
     unsigned int end_line;
     unsigned int layered;
     unsigned int exported;
+    unsigned int additive;
     unsigned int order;
     unsigned int order_length;
 } Reddo2dAnimation;
