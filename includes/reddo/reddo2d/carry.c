@@ -27,7 +27,9 @@
 // the two bars, and then the two bars on them
 #define CARRY_BAR 5u
 #define CARRY_CHAIN 9u
-#define CARRY_GROUPS (CARRY_CHAIN + REDDO2D_CONSTRAINTS)
+// the bars on the two bones of each chain
+#define CARRY_OUT (CARRY_CHAIN + REDDO2D_CONSTRAINTS)
+#define CARRY_GROUPS (CARRY_OUT + (2u * REDDO2D_CONSTRAINTS))
 #define CARRY_LOST 255u
 // the kinds of the keys of a group as bits
 #define CARRY_MOVES 1u
@@ -334,6 +336,15 @@ static unsigned int carry_group(const CarryRoom *room, unsigned int bone)
         {
             return (room->pair[at] != REDDO2D_NONE) ? (CARRY_CHAIN + at) : CARRY_LOST;
         }
+        for (unsigned int step = 0u; step < 2u; step += 1u)
+        {
+            if (ids->reach[at].out[step] == bone)
+            {
+                const unsigned int pair = room->pair[at];
+                const int there = (pair != REDDO2D_NONE) && (into->reach[pair].out[step] != REDDO2D_NONE);
+                return there ? (CARRY_OUT + (2u * at) + step) : CARRY_LOST;
+            }
+        }
     }
     const unsigned int all = ids->move[REDDO2D_MOVE_ALL];
     const unsigned int body = ids->move[REDDO2D_MOVE_BODY];
@@ -542,15 +553,140 @@ static void carry_turns_put(const Carry *carry, unsigned int group)
     carry_rotate_put(carry, room->into.ids.turn[REDDO2D_TURN_HEAD], carry_goes_on(&room->group[group], turn));
 }
 
-// the key of a bar, or of the bar on it, at the pose of the room. Its turn is against the bone that it is on
+// 1 where the bars on the bones of the chain `at` have keys
+static int carry_goes_out(const CarryRoom *room, unsigned int at)
+{
+    return (room->group[CARRY_OUT + (2u * at)].counted != 0u) ||
+           (room->group[CARRY_OUT + (2u * at) + 1u].counted != 0u);
+}
+
+// The place of the start of a chain from the middle of its bar, to the right and to the front. The bar turns round the
+// body by `twist` radians. A side with no bar has its chain in the middle
+static void carry_start(const CarrySide *side, const Reddo2dReachChain *reach, float twist, float *place)
+{
+    const unsigned int bar = side->ids.bar[(reach->level == 0u) ? 0u : 1u];
+    const unsigned int first = reach->bone[0];
+    const float apart = (bar != REDDO2D_NONE) ? ((float)side->skeleton->bones[first].value[REDDO2D_BONE_SIDE] +
+                                                 (side->rest.bones[first].world_x - side->rest.bones[bar].world_x))
+                                              : 0.0f;
+    place[0] = apart * arith_cos_f32(twist);
+    place[1] = 0.0f;
+    place[2] = apart * arith_sin_f32(twist);
+}
+
+// The chain `at` of the first skeleton on the second one, in the room. The end keeps its place before the body, by the
+// lengths of the two chains, and the bend keeps its side. `turned` has the turn that takes the lean of the body away.
+// `turns` takes the ways of the two bones in the plane, and `outs` their turns out of it, in degrees
+static void carry_room_solved(const CarryRoom *room, unsigned int at, float turned, float *turns, float *outs)
+{
+    const float degrees = (float)(180.0 / ARITH_PI);
+    const Reddo2dReachChain *const reach = &room->from.ids.reach[at];
+    const unsigned int other = room->pair[at];
+    const CarryChain *const chain = &room->into.chain[other];
+    float ways[2][2];
+    float bones[2][3];
+    carry_ways(&room->from, &room->pose, reach, ways);
+    for (unsigned int bone = 0u; bone < 2u; bone += 1u)
+    {
+        const unsigned int bar = reach->out[bone];
+        const float out =
+            (bar != REDDO2D_NONE)
+                ? ((room->pose.bones[bar].local.rotation - room->from.setup.bones[bar].local.rotation) / degrees)
+                : 0.0f;
+        const float length = arith_hypot_f32(ways[bone][0], ways[bone][1]);
+        carry_turned(ways[bone], turned);
+        bones[bone][0] = ways[bone][0] * arith_cos_f32(out);
+        bones[bone][1] = ways[bone][1] * arith_cos_f32(out);
+        bones[bone][2] = length * arith_sin_f32(out);
+    }
+    float starts[2][3] = {{0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
+    const unsigned int twist = room->from.ids.twist[(reach->level == 0u) ? 0u : 1u];
+    if (room->alone == 0u)
+    {
+        const float round =
+            (twist != REDDO2D_NONE)
+                ? ((room->pose.bones[twist].local.rotation - room->from.setup.bones[twist].local.rotation) / degrees)
+                : 0.0f;
+        carry_start(&room->from, reach, round, starts[0]);
+        carry_start(&room->into, &room->into.ids.reach[other], round, starts[1]);
+    }
+    const float share = carry_long(chain) / arith_max_f32(carry_long(&room->from.chain[at]), 0.001f);
+    float way[3];
+    float far = 0.0f;
+    float along = 0.0f;
+    float whole = 0.0f;
+    for (unsigned int part = 0u; part < 3u; part += 1u)
+    {
+        const float reached = bones[0][part] + bones[1][part];
+        way[part] = ((starts[0][part] + reached) * share) - starts[1][part];
+        far += way[part] * way[part];
+        along += bones[0][part] * way[part];
+    }
+    far = arith_root_f32(arith_max_f32(far, 0.000001f));
+    const float one = chain->length[0];
+    const float two = chain->length[1];
+    const float least = (one + two) * 0.001f;
+    const float long_way = arith_max_f32(arith_clamp_f32(far, arith_abs_f32(one - two), one + two), least);
+    const float ahead = ((one * one) + (long_way * long_way) - (two * two)) / (2.0f * long_way);
+    const float high = arith_root_f32(arith_max_f32((one * one) - (ahead * ahead), 0.0f));
+    // the side of the bend is the part of the first bone that is not along the way to the end
+    float side[3];
+    for (unsigned int part = 0u; part < 3u; part += 1u)
+    {
+        side[part] = bones[0][part] - (way[part] * along / (far * far));
+        whole += side[part] * side[part];
+    }
+    whole = arith_root_f32(arith_max_f32(whole, 0.000001f));
+    float solved[2][3];
+    for (unsigned int part = 0u; part < 3u; part += 1u)
+    {
+        solved[0][part] = (way[part] * ahead / far) + (side[part] * high / whole);
+        solved[1][part] = (way[part] * long_way / far) - solved[0][part];
+    }
+    for (unsigned int bone = 0u; bone < 2u; bone += 1u)
+    {
+        turns[bone] = carry_way(solved[bone][0], solved[bone][1]);
+        outs[bone] = arith_atan2_f32(solved[bone][2], arith_hypot_f32(solved[bone][0], solved[bone][1])) * degrees;
+    }
+}
+
+// the turn that takes a way of the chain `at` against the bone that it hangs on, in degrees
+static float carry_leaned(const CarryRoom *room, const Reddo2dReachChain *reach)
+{
+    const int leans = (reach->level > 0u) && (room->alone == 0u);
+    return (leans ? (room->into.lean - room->from.lean) : 0.0f) - carry_moved(room, reach->base, REDDO2D_NONE);
+}
+
+// The key of a bar at the pose of the room. It is one of the two bars, the bar on it, or the bar on a bone of a chain.
+// Its turn is against the bone that it is on
 static void carry_bar_put(const Carry *carry, unsigned int group)
 {
     CarryRoom *const room = carry->room;
-    const unsigned int level = (group - CARRY_BAR) % 2u;
-    const int twists = (group - CARRY_BAR) >= 2u;
-    const unsigned int bone = twists ? room->from.ids.twist[level] : room->from.ids.bar[level];
-    const unsigned int other = twists ? room->into.ids.twist[level] : room->into.ids.bar[level];
-    const float turn = room->pose.bones[bone].local.rotation - room->from.setup.bones[bone].local.rotation;
+    unsigned int bone = REDDO2D_NONE;
+    unsigned int other = REDDO2D_NONE;
+    if (group >= CARRY_OUT)
+    {
+        const unsigned int chain = (group - CARRY_OUT) / 2u;
+        bone = room->from.ids.reach[chain].out[(group - CARRY_OUT) % 2u];
+        other = room->into.ids.reach[room->pair[chain]].out[(group - CARRY_OUT) % 2u];
+    }
+    else
+    {
+        const unsigned int level = (group - CARRY_BAR) % 2u;
+        const int twists = (group - CARRY_BAR) >= 2u;
+        bone = twists ? room->from.ids.twist[level] : room->from.ids.bar[level];
+        other = twists ? room->into.ids.twist[level] : room->into.ids.bar[level];
+    }
+    float turn = room->pose.bones[bone].local.rotation - room->from.setup.bones[bone].local.rotation;
+    if ((group >= CARRY_OUT) && (room->additive == 0u))
+    {
+        const unsigned int chain = (group - CARRY_OUT) / 2u;
+        float turns[2];
+        float outs[2];
+        carry_room_solved(room, chain, carry_leaned(room, &room->from.ids.reach[chain]), turns, outs);
+        turn = outs[(group - CARRY_OUT) % 2u];
+    }
+    carry_rotate_put(carry, other, carry_goes_on(&room->group[group], turn));
     carry_rotate_put(carry, other, carry_goes_on(&room->group[group], turn));
 }
 
@@ -625,10 +761,14 @@ static void carry_chain_put(const Carry *carry, unsigned int at)
         const float share = carry_long(chain) / arith_max_f32(carry_long(first), 0.001f);
         float way[2] = {(ways[0][0] + ways[1][0]) * share, (ways[0][1] + ways[1][1]) * share};
         // the place is against the bone that the chain hangs on, and a chain over the body leans with it
-        carry_turned(way, (((reach->level > 0u) && (room->alone == 0u)) ? (room->into.lean - room->from.lean) : 0.0f) -
-                              carry_moved(room, reach->base, REDDO2D_NONE));
+        carry_turned(way, carry_leaned(room, reach));
         float solved[2];
         carry_solved(chain, way, own->bend, solved);
+        if (carry_goes_out(room, at))
+        {
+            float outs[2];
+            carry_room_solved(room, at, carry_leaned(room, reach), solved, outs);
+        }
         turns[0] = carry_short(solved[0] - chain->turn[0]);
         turns[1] = carry_short(solved[1] - chain->turn[1]) - turns[0];
     }
@@ -696,6 +836,13 @@ static void carry_time_put(const Carry *carry, const Reddo2dAnimation *animation
         default:
             carry_chain_put(carry, group - CARRY_CHAIN);
             break;
+        }
+    }
+    for (unsigned int group = CARRY_OUT; group < (CARRY_OUT + (2u * ids->reaches)); group += 1u)
+    {
+        if (carry_keyed(carry, animation, group, time))
+        {
+            carry_bar_put(carry, group);
         }
     }
 }

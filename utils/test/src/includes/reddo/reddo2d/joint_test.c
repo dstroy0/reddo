@@ -19,7 +19,8 @@ static unsigned int s_count;
 static const char s_text[] =
     "skeleton body\nbone r\nbone r.hips y -50\nbone r.hips.trunk rotation -90 length 40\nbone r.hips.trunk.head x 40\n"
     "bone r.hips.trunk.bar x 40 rotation 90 length 10 bar true\nbone r.hips.trunk.bar.twist bar true\n"
-    "bone r.hips.trunk.bar.arm x -10 rotation 90 length 20\nbone r.hips.trunk.bar.arm.low x 20 length 20\n"
+    "bone r.hips.trunk.bar.arm x -10 rotation 90 length 20\nbone r.hips.trunk.bar.arm.out bar true\n"
+    "bone r.hips.trunk.bar.arm.low x 20 length 20\n"
     "bone r.hips.trunk.bar.other x 10 rotation 90 length 20\nbone r.hips.trunk.bar.other.low x 20 length 20\n"
     "bone r.hips.line length 5 bar true\nbone r.hips.line.twist bar true\n"
     "bone r.hips.line.leg x -5 rotation 90 length 25\nbone r.hips.line.leg.low x 25 length 25\n"
@@ -39,6 +40,8 @@ static const char s_text[] =
     "animation breaks yaw 90\ntime 0\nr.hips.line.leg.low.rotate(deg -60)\nend\n"
     "animation winds\ntime 0\nr.hips.trunk.bar.twist.rotate(deg 20)\nr.hips.line.twist.rotate(deg -5)\nend\n"
     "animation wrings\ntime 0\nr.hips.trunk.bar.twist.rotate(deg 50)\nr.hips.line.twist.rotate(deg -10)\nend\n"
+    "animation reaches\ntime 0\nr.hips.trunk.bar.arm.out.rotate(deg 80)\nend\n"
+    "animation reaches_back\ntime 0\nr.hips.trunk.bar.arm.out.rotate(deg -80)\nend\n"
     // the chest turns with the arm, and the arm is then not across it
     "animation turned yaw 90\ntime 0\nr.hips.trunk.bar.arm.rotate(deg 75)\nr.hips.trunk.bar.twist.rotate(deg "
     "28)\nend\n";
@@ -109,5 +112,8 @@ int program_main(int word_count, char **words)
                "the shoulders turn 30 degrees against the hips, and no more");
     check_that(past("turned", REDDO2D_JOINT_SHOULDER) < past("back", REDDO2D_JOINT_SHOULDER),
                "the chest takes an arm further to the back");
+    check_that((past("reaches", REDDO2D_JOINT_SHOULDER) == 0.0f) &&
+                   near(past("reaches_back", REDDO2D_JOINT_SHOULDER), 20.0f, 1.0f),
+               "an arm that goes out of the plane reaches ahead, and it does not go as far to the back");
     return check_ended();
 }

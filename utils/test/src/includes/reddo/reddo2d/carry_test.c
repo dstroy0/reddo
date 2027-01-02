@@ -368,6 +368,106 @@ static void limb_checked(void)
     s_limb = EMBED_NULL;
 }
 
+// A body whose two hands meet before its chest, and a body with wide shoulders on a bar and longer arms
+static const char s_meets[] =
+    "skeleton tall\n"
+    "bone r\n"
+    "bone r.spin y -60\n"
+    "bone r.spin.hips y 10\n"
+    "bone r.spin.hips.trunk rotation -90 length 40\n"
+    "bone r.spin.hips.trunk.bar x 40 rotation 90 scaleX 0.01 bar true\n"
+    "bone r.spin.hips.trunk.near x 40 rotation 180 length 20 side -10\n"
+    "bone r.spin.hips.trunk.near.out bar true\n"
+    "bone r.spin.hips.trunk.near.low x 20 length 20\n"
+    "bone r.spin.hips.trunk.near.low.out bar true\n"
+    "bone r.spin.hips.trunk.far x 40 rotation 180 length 20 side 10\n"
+    "bone r.spin.hips.trunk.far.out bar true\n"
+    "bone r.spin.hips.trunk.far.low x 20 length 20\n"
+    "bone r.spin.hips.trunk.far.low.out bar true\n"
+    "bone r.spin.hips.one rotation 90 length 25 side -4\n"
+    "bone r.spin.hips.one.low x 25 length 25\n"
+    "bone r.spin.hips.two rotation 90 length 25 side 4\n"
+    "bone r.spin.hips.two.low x 25 length 25\n"
+    "bone r.aim\n"
+    "ik near bones r.spin.hips.trunk.near r.spin.hips.trunk.near.low target r.aim mix 0\n"
+    "ik far bones r.spin.hips.trunk.far r.spin.hips.trunk.far.low target r.aim mix 0\n"
+    "ik one bones r.spin.hips.one r.spin.hips.one.low target r.aim mix 0\n"
+    "ik two bones r.spin.hips.two r.spin.hips.two.low target r.aim mix 0\n"
+    "animation meets layered true\ntime 0\n"
+    "r.spin.hips.trunk.near.rotate(deg 16.388)\nr.spin.hips.trunk.near.low.rotate(deg -131.843)\n"
+    "r.spin.hips.trunk.near.out.rotate(deg 26.559)\nr.spin.hips.trunk.near.low.out.rotate(deg 33.565)\n"
+    "r.spin.hips.trunk.far.rotate(deg -16.388)\nr.spin.hips.trunk.far.low.rotate(deg -228.157)\n"
+    "r.spin.hips.trunk.far.out.rotate(deg 26.559)\nr.spin.hips.trunk.far.low.out.rotate(deg 33.565)\n"
+    "end\n";
+static const char s_wide[] =
+    "skeleton wide\n"
+    "bone b\n"
+    "bone b.all y -80\n"
+    "bone b.all.pelvis y 10\n"
+    "bone b.all.pelvis.chest rotation -90 length 60\n"
+    "bone b.all.pelvis.chest.bar x 60 rotation 90 length 20 bar true\n"
+    "bone b.all.pelvis.chest.bar.wing x -20 rotation 90 length 30\n"
+    "bone b.all.pelvis.chest.bar.wing.out bar true\n"
+    "bone b.all.pelvis.chest.bar.wing.low x 30 length 30\n"
+    "bone b.all.pelvis.chest.bar.wing.low.out bar true\n"
+    "bone b.all.pelvis.chest.bar.other x 20 rotation 90 length 30\n"
+    "bone b.all.pelvis.chest.bar.other.out bar true\n"
+    "bone b.all.pelvis.chest.bar.other.low x 30 length 30\n"
+    "bone b.all.pelvis.chest.bar.other.low.out bar true\n"
+    "bone b.all.pelvis.stilt rotation 90 length 25 side -4\n"
+    "bone b.all.pelvis.stilt.low x 25 length 25\n"
+    "bone b.all.pelvis.peg rotation 90 length 25 side 4\n"
+    "bone b.all.pelvis.peg.low x 25 length 25\n"
+    "bone b.aim\n"
+    "ik wing bones b.all.pelvis.chest.bar.wing b.all.pelvis.chest.bar.wing.low target b.aim mix 0\n"
+    "ik other bones b.all.pelvis.chest.bar.other b.all.pelvis.chest.bar.other.low target b.aim mix 0\n"
+    "ik stilt bones b.all.pelvis.stilt b.all.pelvis.stilt.low target b.aim mix 0\n"
+    "ik peg bones b.all.pelvis.peg b.all.pelvis.peg.low target b.aim mix 0\n";
+
+// the place of the hand of the chain `at` of `side` from the middle of the shoulders: across, down and to the front
+static void hand_of(const CheckSide *side, unsigned int at, float *place)
+{
+    const Reddo2dReachChain *const reach = &side->ids.reach[at];
+    const unsigned int first = reach->bone[0];
+    const unsigned int bar = side->ids.bar[1];
+    place[0] = (float)side->skeleton.bones[first].value[REDDO2D_BONE_SIDE] +
+               (side->rest.bones[first].world_x - side->rest.bones[bar].world_x);
+    place[1] = 0.0f;
+    place[2] = 0.0f;
+    for (unsigned int bone = 0u; bone < 2u; bone += 1u)
+    {
+        const Reddo2dPoseBone *const own = &side->pose.bones[reach->bone[bone]];
+        const float length = (float)side->skeleton.bones[reach->bone[bone]].value[REDDO2D_BONE_LENGTH];
+        // a turn of a few degrees is far inside a float
+        const float out = side->pose.bones[reach->out[bone]].local.rotation * (float)(ARITH_PI / 180.0);
+        place[0] += own->a * length * arith_cos_f32(out);
+        place[1] += own->c * length * arith_cos_f32(out);
+        place[2] += length * arith_sin_f32(out);
+    }
+}
+
+// two hands that meet before the chest meet on a body with wider shoulders
+static void room_checked(void)
+{
+    int meets = reads(&s_from, s_meets) && carried(s_wide);
+    unsigned int hands = 0u;
+    if (meets)
+    {
+        posed(&s_made, "meets", 0.0);
+    }
+    for (unsigned int at = 0u; meets && (at < s_made.ids.reaches); at += 1u)
+    {
+        if (s_made.ids.reach[at].level == 1u)
+        {
+            float place[3];
+            hand_of(&s_made, at, place);
+            meets = near(place[0], 0.0f, 0.2f) && near(place[1], 15.0f, 0.2f) && near(place[2], 30.0f, 0.2f);
+            hands += 1u;
+        }
+    }
+    check_that(meets && (hands == 2u), "two hands that meet before the chest meet on a body with wider shoulders");
+}
+
 int program_main(int word_count, char **words)
 {
     (void)word_count;
@@ -378,5 +478,6 @@ int program_main(int word_count, char **words)
     places_checked();
     bar_checked();
     limb_checked();
+    room_checked();
     return check_ended();
 }

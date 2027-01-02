@@ -16,12 +16,16 @@ bone man.spin.hips.trunk.shoulders.twist bar true
 bone man.spin.hips.trunk.shoulders.arm_left x -22.1 rotation 112.95 length 36.47
 bone man.spin.hips.trunk.shoulders.cap_left x -22.1 rotation -90
 bone man.spin.hips.trunk.shoulders.arm_left.fore x 36.47 rotation -31.4 length 28.63
+bone man.spin.hips.trunk.shoulders.arm_left.out bar true
+bone man.spin.hips.trunk.shoulders.arm_left.fore.out bar true
 bone man.spin.hips.trunk.shoulders.arm_left.fore.hand x 28.63 length 18
 bone man.spin.hips.trunk.shoulders.arm_left.fore.hand.hold rotation 90 inherit onlyTranslation
 bone man.spin.hips.trunk.shoulders.arm_left.fore.hand.hold.grip x 22
 bone man.spin.hips.trunk.shoulders.arm_right x 22.1 rotation 67.05 length 36.47
 bone man.spin.hips.trunk.shoulders.cap_right x 22.1 rotation -90
 bone man.spin.hips.trunk.shoulders.arm_right.fore x 36.47 rotation 31.4 length 28.63
+bone man.spin.hips.trunk.shoulders.arm_right.out bar true
+bone man.spin.hips.trunk.shoulders.arm_right.fore.out bar true
 bone man.spin.hips.trunk.shoulders.arm_right.fore.hand x 28.63 length 18
 bone man.spin.hips.trunk.shoulders.arm_right.fore.hand.hold rotation 90 inherit onlyTranslation
 bone man.spin.hips.trunk.shoulders.arm_right.fore.hand.hold.grip x 22

@@ -111,11 +111,15 @@ static void joint_ball_read(const JointRoom *room, const Reddo2dReachChain *chai
     // the lean of the body goes out of the way, as the range is against the body
     const float lean = -joint_world(room, over);
     const float way[2] = {end->world_x - start->world_x, end->world_y - start->world_y};
-    const float across = (way[0] * arith_cos_f32(lean)) - (way[1] * arith_sin_f32(lean));
-    const float down = (way[0] * arith_sin_f32(lean)) + (way[1] * arith_cos_f32(lean));
+    // a bar on the bone takes it out of the plane of the animation
+    const float out_turn = joint_turn(room, chain->out[0]) / JOINT_DEGREES;
+    const float flat = arith_cos_f32(out_turn);
+    const float deep = arith_hypot_f32(way[0], way[1]) * arith_sin_f32(out_turn);
+    const float across = ((way[0] * arith_cos_f32(lean)) - (way[1] * arith_sin_f32(lean))) * flat;
+    const float down = ((way[0] * arith_sin_f32(lean)) + (way[1] * arith_cos_f32(lean))) * flat;
     const float twist = joint_turn(room, room->ids.twist[level]) / JOINT_DEGREES;
-    const float side = across * room->yaw[0];
-    const float front = across * room->yaw[1];
+    const float side = (across * room->yaw[0]) - (deep * room->yaw[1]);
+    const float front = (across * room->yaw[1]) + (deep * room->yaw[0]);
     const float own[2] = {(side * arith_cos_f32(twist)) + (front * arith_sin_f32(twist)),
                           (front * arith_cos_f32(twist)) - (side * arith_sin_f32(twist))};
     // the left limbs of the character are to the right of the page
@@ -123,7 +127,7 @@ static void joint_ball_read(const JointRoom *room, const Reddo2dReachChain *chai
     const float place = (float)skeleton->bones[first].value[REDDO2D_BONE_SIDE] +
                         (room->rest.bones[first].world_x - room->rest.bones[over].world_x);
     const float out = (place < 0.0f) ? -own[0] : own[0];
-    const float whole = arith_hypot_f32(across, down);
+    const float whole = arith_hypot_f32(way[0], way[1]);
     if (whole <= 0.0f)
     {
         return;
@@ -145,9 +149,14 @@ static void joint_hinge_read(const JointRoom *room, const Reddo2dReachChain *cha
     const float turn =
         arith_atan2_f32((upper->a * lower->c) - (upper->c * lower->a), (upper->a * lower->a) + (upper->c * lower->c)) *
         JOINT_DEGREES;
-    const float bend = arith_abs_f32(turn);
+    const float outs[2] = {joint_turn(room, chain->out[0]) / JOINT_DEGREES,
+                           joint_turn(room, chain->out[1]) / JOINT_DEGREES};
+    // the angle between the two bones in the room
+    const float near = (arith_cos_f32(turn / JOINT_DEGREES) * arith_cos_f32(outs[0]) * arith_cos_f32(outs[1])) +
+                       (arith_sin_f32(outs[0]) * arith_sin_f32(outs[1]));
+    const float bend = arith_acos_f32(arith_clamp_f32(near, -1.0f, 1.0f)) * JOINT_DEGREES;
     joint_over_put(room, chain->bone[1], kind, bend - JOINT_BEND);
-    if (arith_abs_f32(room->yaw[1]) < JOINT_ASIDE)
+    if ((arith_abs_f32(room->yaw[1]) < JOINT_ASIDE) || (outs[0] != 0.0f) || (outs[1] != 0.0f))
     {
         return;
     }

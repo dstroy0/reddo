@@ -17,6 +17,10 @@
 // body, as from above. Over 0, the left side goes to the front. The ends of the bar go in a circle, and with them goes
 // each limb on the bar, or beside it on the same bone.
 //
+// A bar on a bone of a limb turns that bone out of the plane of the animation. Over 0, the bone comes to the viewer of
+// that plane. Thus an arm of an animation of the front reaches ahead. Such a `layered` animation gives the draw
+// order too, as an arm before the chest is behind the body in a view from the back.
+//
 // A skeleton with one bone and a bar on it is a thing, as a sword. Its motions have three turns, and each view has its
 // length and its drawing (turn_thing.c)
 //

@@ -43,6 +43,19 @@ static unsigned int id_hangs(const Reddo2dSkeleton *skeleton, unsigned int bone)
     return bar ? over : parent;
 }
 
+// the first bar on the bone `bone` of a chain, REDDO2D_NONE for none
+static unsigned int id_out(const Reddo2dSkeleton *skeleton, unsigned int bone)
+{
+    for (unsigned int at = bone + 1u; at < skeleton->count.bones; at += 1u)
+    {
+        if ((skeleton->bones[at].parent == bone) && (skeleton->bones[at].value[REDDO2D_BONE_BAR] != 0.0))
+        {
+            return at;
+        }
+    }
+    return REDDO2D_NONE;
+}
+
 // the chains of the `ik` constraints of two bones into `ids`, in the order of their bones
 static void id_chains_found(const Reddo2dSkeleton *skeleton, Reddo2dBoneIds *ids)
 {
@@ -61,7 +74,8 @@ static void id_chains_found(const Reddo2dSkeleton *skeleton, Reddo2dBoneIds *ids
             {
                 continue;
             }
-            ids->reach[ids->reaches] = (Reddo2dReachChain){{first, last}, id_hangs(skeleton, first), 0u, 0u};
+            ids->reach[ids->reaches] = (Reddo2dReachChain){
+                {first, last}, {id_out(skeleton, first), id_out(skeleton, last)}, id_hangs(skeleton, first), 0u, 0u};
             ids->reaches += 1u;
         }
     }

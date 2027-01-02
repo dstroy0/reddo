@@ -358,6 +358,53 @@ static int thing_shows(const char *drawing, float turn, float length)
            (arith_abs_f32(round) < 0.2f) && (arith_abs_f32(own->scale_x - length) < 0.002f);
 }
 
+// the place of the slot `name` in the draw order of the pose of the view
+static unsigned int drawn_at(const char *name)
+{
+    const unsigned int place =
+        EMBED_CALL(reddo2d_skeleton.found, Reddo2dSkeletonCfg, .skeleton_read = &s_turned, .name = name);
+    unsigned int at = 0u;
+    while ((at < s_turned.count.slots) && (s_other.order[at] != REDDO2D_SKELETON_INDEX(place)))
+    {
+        at += 1u;
+    }
+    return at;
+}
+
+// An arm of an animation of the front that points at the viewer by 60 degrees. It gets short there, it points ahead
+// from the side, and from the back the body hides it
+static void depth_checked(void)
+{
+    static const char s_reach[] =
+        "skeleton body\nbone r\nbone r.spin y -60\nbone r.spin.hips y 10\nbone r.spin.hips.trunk rotation -90 length "
+        "40\n"
+        "bone r.spin.hips.trunk.near x 40 rotation 180 length 20 side 10\nbone r.spin.hips.trunk.near.out bar true\n"
+        "bone r.spin.hips.trunk.near.low x 20 length 20\nbone r.spin.hips.trunk.near.low.out bar true\n"
+        "bone r.spin.hips.one rotation 90 length 25 side 4\nbone r.spin.hips.one.low x 25 length 25\n"
+        "bone r.aim\nslot r.spin.hips.trunk.near.low.art attachment arm\nslot r.spin.hips.trunk.art attachment coat\n"
+        "ik a bones r.spin.hips.trunk.near r.spin.hips.trunk.near.low target r.aim mix 0\n"
+        "ik c bones r.spin.hips.one r.spin.hips.one.low target r.aim mix 0\n"
+        "skin default\nattachment r.spin.hips.trunk.near.low.art.arm region\nattachment "
+        "r.spin.hips.trunk.near.low.art.arm_front region\nattachment r.spin.hips.trunk.near.low.art.arm_back region\n"
+        "attachment r.spin.hips.trunk.art.coat region\nend\n"
+        "animation reach layered true\ntime 0\nr.spin.hips.trunk.near.out.rotate(deg 60)\n"
+        "r.spin.hips.trunk.near.low.out.rotate(deg 60)\nend\n";
+    check_that(reads(&s_skeleton, s_cell, s_reach), "the body with an arm that goes ahead reads");
+    const unsigned int arm = place_of("r.spin.hips.trunk.near");
+    const unsigned int low = place_of("r.spin.hips.trunk.near.low");
+    const int front = start_turned(s_reach, "reach", 0.0, 0.0);
+    const float down = s_other.bones[low].world_y - s_other.bones[arm].world_y;
+    check_that(front && (arith_abs_f32(down - 10.0f) < 0.1f) &&
+                   (drawn_at("r.spin.hips.trunk.near.low.art") > drawn_at("r.spin.hips.trunk.art")),
+               "an arm that comes to the viewer gets short, and it goes over the chest");
+    const int side = start_turned(s_reach, "reach", 90.0, 0.0);
+    const float ahead = s_other.bones[low].world_x - s_other.bones[arm].world_x;
+    check_that(side && (arith_abs_f32(ahead - 17.32f) < 0.1f), "the same arm points ahead from the side");
+    check_that(start_turned(s_reach, "reach", 180.0, 0.0) &&
+                   (drawn_at("r.spin.hips.trunk.near.low.art") < drawn_at("r.spin.hips.trunk.art")),
+               "the back hides an arm that is before the chest");
+}
+
 // A sword that points up and at the viewer by 60 degrees, one that lies to the right, and one that rolls a quarter
 static void thing_checked(void)
 {
@@ -412,5 +459,6 @@ int program_main(int word_count, char **words)
     bar_checked();
     hips_checked();
     thing_checked();
+    depth_checked();
     return check_ended();
 }

@@ -115,6 +115,9 @@ motion, and its feet stand still on the ground. A foot that `stick.skeleton` doe
 - A bone between the trunk and an arm, as a bar for the shoulders, changes no identity. Each arm of the bar is the arm that it was.
 - A body with a width needs bars. The warriors have one for the shoulders and one for the hips, each with `bar true`, and the limbs are at their ends. An
   arm then swings from its shoulder and not from the neck, and `reddo turn` reads how wide the body is from the bar.
+- An arm can reach out of the plane of its animation. A bar on each of its two bones does that: `arm_left.out.rotate` and `arm_left.fore.out.rotate`. At 0 the
+  bone is in the plane, and at 90 it points at the viewer. `reddo turn` then gives the arm its depth in each view. It gives the draw order too, and the back of
+  a character thus hides an arm that is before the chest. On another body, two hands that meet still meet, for shoulders of any width.
 - A bar goes two ways. `shoulders.rotate` tilts it, and `shoulders.twist.rotate` turns it round the body: over 0, the left side goes to the front. The
   bar `hipline` does the same for the hips. In a walk the two turn against each other, and in a cut the hips go first.
 - The limbs of a level go in the order of their bones. Thus the first arm of one is the first arm of the other.
@@ -258,13 +261,14 @@ reddo turn void_sword.skeleton sword_slash --pitch 20
 reddo import void_sword.skeleton --merge void_knight.skeleton --onto man.spin.hips.trunk.shoulders.arm_left.fore.hand.hold
 reddo import stick.skeleton --merge void_knight.skeleton --animation cut --animation cut_step
 reddo turn void_knight.skeleton cut cut_step --pitch 20
-reddo mix void_knight.skeleton slash_90 stand_90 cut_90 cut_step_90 sword_slash_90 void_knight_two_hands
+reddo mix void_knight.skeleton slash_90 stand_90 cut_90 cut_step_90 sword_slash_90
 ```
 
 ![The void knight steps and cuts with the sword, from eight sides](https://raw.githubusercontent.com/dstroy0/reddo/main/examples/art/warriors/rigged/void_knight_slash.gif)
 
 The sword goes round a place in the body, in a plane from high at the right to low at the left. From the front it thus gets short as it comes to the viewer.
-From the side it goes from over the shoulder to straight ahead. The last part of the mix turns an `ik` on that puts the second hand on the handle. The animations of a
+From the side it goes from over the shoulder to straight ahead. The two arms of `cut` are turns in
+the room too, and both hands stay on the handle from each side. An `ik` can also put a hand on a handle, as `void_knight_two_hands` does. The animations of a
 mix come before each other constraint, and the `ik` has the pose that they make.
 
 The skin of the sword has the name of its skeleton, `void_sword`. Another weapon has another skin, and the same `cut` goes with it. The skin `weapon` of the
@@ -289,7 +293,8 @@ crouch: 1.20 s, 56 keys, gap 0.00
 | trunk | the shoulders turn 30 degrees against the hips. It leans 90 to the front, 30 to the back and 35 to a side |
 
 With `--joints`, a joint past its range gives the exit 1, and a build can thus refuse such a motion. The chest counts: with the shoulders turned, an arm
-goes further back. An animation of the front has no depth, and the measure sees the ways of its own plane alone.
+goes further back. An animation with no depth
+shows the measure the ways of its own plane alone.
 
 ## An effect of the magic as a layer
 

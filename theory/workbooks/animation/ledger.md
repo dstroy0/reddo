@@ -103,6 +103,9 @@ The same check plays a mix of three steps and compares it with the motions thems
 | the sword goes round a place in the body, in a plane that comes to the viewer, with both hands on the handle | the sword gets short, its point shows, and it ends low across the body | built |
 | the sword has three turns in the room, and the turn to a side gives its length and its drawing | the cut goes ahead of him from each of the eight sides | built |
 | the hips go by their way down in each view | a step from the side goes over a cut from the front, and the body stands | built |
+| each bone of an arm has a turn out of the plane, and the draw order goes by its depth | the back hides the arms of a cut, and the side shows them ahead | built |
+| an arm goes to another body by the ways of its two bones | the hands of the knight are apart, as his shoulders are wider | refuted |
+| an arm goes to another body by the place of its hand before the chest | both hands are on the handle | built |
 
 ### The timelines
 
