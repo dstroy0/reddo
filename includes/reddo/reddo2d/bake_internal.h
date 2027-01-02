@@ -441,9 +441,23 @@ typedef struct
     const unsigned int *places;
     Reddo2dLiveCounts *counts;
     unsigned char *weighed;
+    int bends;
 } BakeWarp;
-// The capsules of the image of a warp, with the vertices and the weights of their ends (bake_live_warp.c)
+// The capsules of the image of a warp, with the vertices and the weights of their ends. Where `bends` is 1, a deform
+// key can move the mesh, and the corners of the mesh and the bends of the ends come too (bake_live_warp.c)
 void bake_live_warped(const BakeWarp *warp);
+
+// Each `slot` of `skeleton` with a deform key marked in `deformed`, which has a byte for each of REDDO2D_SLOTS. Then
+// whether a deform key can move the mesh `attachment`. Its own `slot` has a mark, or it is a linked mesh that takes the
+// keys of its parent, whose `slot` has one (bake_live_warp.c)
+void bake_live_deformed(const Reddo2dSkeleton *skeleton, unsigned char *deformed);
+int bake_live_bends(const Reddo2dSkeleton *skeleton, const unsigned char *deformed,
+                    const Reddo2dAttachment *attachment);
+// The pairs of numbers of the offsets of a frame. Each `slot` with a mesh that a deform key can move has one pair, and
+// then the pairs of its largest mesh. The place of each such `slot` plus 1 goes into `places`, 0 for each other, where
+// it is not EMBED_NULL. Then the offsets of the pose into the frame `frame` of the tables (bake_live_warp.c)
+unsigned int bake_live_offsets(const Reddo2dSkeleton *skeleton, const unsigned char *deformed, embed_u32 *places);
+void bake_live_offsets_put(const Bake *bake, unsigned int frame);
 
 // The matrix of each bone of the weights of a live skeleton in the pose, into the frame `frame` of its tables
 // (bake_live_warp.c)

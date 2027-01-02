@@ -7,9 +7,15 @@
 // the whole move. An end is a vertex with weights. Its weights are those of the three corners of its triangle, mixed
 // by its place in the triangle. The same bone in two corners gives one weight.
 //
-// Each frame keeps the matrix of each bone that a weight names, as a joint keeps the matrix of its bone
+// Each frame keeps the matrix of each bone that a weight names, as a joint keeps the matrix of its bone.
+//
+// A deform key adds an offset to the place of each weight of a mesh. Each frame keeps those offsets, and an end takes
+// them through the three corners of its triangle. Each corner moves by the sum of its offsets through the matrices of
+// its bones, each by its weight. The end moves by the sum of the three, each by its part. Thus a mesh of a few vertices
+// needs a few numbers in a frame, whatever the count of its pixels is
 #include "bake_internal.h"
 #include "base/arith/arith.h"
+#include "memoria_operor/memoria_operor.h"
 
 // the most bones that a corner of a mesh names (skeleton.h), and those of the three corners
 #define WARP_BONES 16u
@@ -132,9 +138,49 @@ static embed_i32 warp_fixed(float value)
     return (embed_i32)arith_round_whole_f32(value * 65536.0f);
 }
 
-// The end of a run at the place `place` of its triangle counted, and put into the tables where the warp has them. The
-// answer is the place of its vertex plus 1
-static embed_u32 warp_end_put(const BakeWarp *warp, const WarpPlace *place)
+// The corners of the mesh of `warp` counted with their pulls, and put into the tables where the warp has them. The
+// answer is the place of the first one
+static embed_u32 warp_corners_put(const BakeWarp *warp)
+{
+    const Reddo2dSkeleton *const skeleton = warp->skeleton;
+    const Reddo2dAttachment *const mesh = warp->mesh;
+    const float *const numbers = &skeleton->numbers[mesh->first_number];
+    Reddo2dLiveCounts *const counts = warp->counts;
+    const embed_u32 base = counts->corners;
+    unsigned int read = 0u;
+    unsigned int offset = 0u;
+    for (unsigned int vertex = 0u; vertex < mesh->vertices; vertex += 1u)
+    {
+        // the count of the bones of a vertex is a whole number that the read keeps from 1 to 16
+        const unsigned int bones = (mesh->weighted != 0u) ? (unsigned int)numbers[read] : 1u;
+        if (warp->live != EMBED_NULL)
+        {
+            warp->live->corners[counts->corners] = (Reddo2dLiveCorner){counts->pulls, bones, offset};
+        }
+        for (unsigned int each = 0u; each < bones; each += 1u)
+        {
+            const unsigned int bone = (mesh->weighted != 0u)
+                                          ? REDDO2D_SKELETON_INDEX(skeleton->links[mesh->first_link + offset + each])
+                                          : warp->bone;
+            const float share = (mesh->weighted != 0u) ? numbers[read + 3u + (3u * each)] : 1.0f;
+            warp->weighed[bone] = 1u;
+            if (warp->live != EMBED_NULL)
+            {
+                warp->live->pulls[counts->pulls] = (Reddo2dLivePull){warp->places[bone], warp_fixed(share)};
+            }
+            counts->pulls += 1u;
+        }
+        counts->corners += 1u;
+        read += 1u + (3u * bones);
+        offset += bones;
+    }
+    return base;
+}
+
+// The end of a run at the place `place` of its triangle counted, and put into the tables where the warp has them.
+// `corners` is the place of the first corner of its mesh, where a deform key can move it. The answer is the place of
+// its vertex plus 1
+static embed_u32 warp_end_put(const BakeWarp *warp, const WarpPlace *place, embed_u32 corners)
 {
     WarpEnd end = {.count = 0u};
     for (unsigned int at = 0u; at < 3u; at += 1u)
@@ -161,8 +207,19 @@ static embed_u32 warp_end_put(const BakeWarp *warp, const WarpPlace *place)
     }
     if (warp->live != EMBED_NULL)
     {
-        warp->live->vertices[counts->vertices] = (Reddo2dLiveVertex){first, counts->weights - first};
+        warp->live->vertices[counts->vertices] =
+            (Reddo2dLiveVertex){first, counts->weights - first, warp->bends ? (counts->bends + 1u) : 0u};
     }
+    if (warp->bends && (warp->live != EMBED_NULL))
+    {
+        Reddo2dLiveBend *const bend = &warp->live->bends[counts->bends];
+        for (unsigned int at = 0u; at < 3u; at += 1u)
+        {
+            bend->corner[at] = corners + place->corner[at];
+            bend->part[at] = warp_fixed(place->part[at]);
+        }
+    }
+    counts->bends += warp->bends ? 1u : 0u;
     counts->vertices += 1u;
     return counts->vertices;
 }
@@ -170,6 +227,7 @@ static embed_u32 warp_end_put(const BakeWarp *warp, const WarpPlace *place)
 void bake_live_warped(const BakeWarp *warp)
 {
     const Raster *const image = warp->image;
+    const embed_u32 corners = warp->bends ? warp_corners_put(warp) : 0u;
     for (unsigned int y = 0u; y < image->height; y += 1u)
     {
         const Color *const row = &image->pixels[(embed_word)y * image->width];
@@ -191,8 +249,8 @@ void bake_live_warped(const BakeWarp *warp)
                 last = next;
                 to += 1u;
             }
-            const embed_u32 start = warp_end_put(warp, &first);
-            const embed_u32 end = warp_end_put(warp, &last);
+            const embed_u32 start = warp_end_put(warp, &first, corners);
+            const embed_u32 end = warp_end_put(warp, &last, corners);
             if (warp->live != EMBED_NULL)
             {
                 // a pixel is 0xAARRGGBB, and the color of a shape is 0xRRGGBBAA
@@ -202,6 +260,75 @@ void bake_live_warped(const BakeWarp *warp)
             warp->counts->capsules += 1u;
             from = to;
         }
+    }
+}
+
+void bake_live_deformed(const Reddo2dSkeleton *skeleton, unsigned char *deformed)
+{
+    for (unsigned int at = 0u; at < skeleton->count.keys; at += 1u)
+    {
+        const Reddo2dKey *const key = &skeleton->keys[at];
+        if (key->timeline == REDDO2D_TIMELINE_DEFORM)
+        {
+            deformed[REDDO2D_SKELETON_INDEX(key->target)] = 1u;
+        }
+    }
+}
+
+int bake_live_bends(const Reddo2dSkeleton *skeleton, const unsigned char *deformed, const Reddo2dAttachment *attachment)
+{
+    const int linked = attachment->type == REDDO2D_ATTACHMENT_LINKEDMESH;
+    const int follows = linked && (attachment->value[REDDO2D_ATTACHMENT_TIMELINES] != 0.0);
+    const Reddo2dAttachment *const held = follows ? bake_mesh_held(skeleton, attachment) : attachment;
+    return bake_mesh_is(attachment) && ((deformed[held->slot] != 0u) || (deformed[attachment->slot] != 0u));
+}
+
+unsigned int bake_live_offsets(const Reddo2dSkeleton *skeleton, const unsigned char *deformed, embed_u32 *places)
+{
+    unsigned int pairs[REDDO2D_SLOTS] = {0u};
+    for (unsigned int at = 0u; at < skeleton->count.attachments; at += 1u)
+    {
+        const Reddo2dAttachment *const attachment = &skeleton->attachments[at];
+        if (!bake_live_bends(skeleton, deformed, attachment))
+        {
+            continue;
+        }
+        const Reddo2dAttachment *const mesh = bake_mesh_held(skeleton, attachment);
+        const unsigned int own = 1u + ((mesh->weighted != 0u) ? mesh->links : mesh->vertices);
+        pairs[attachment->slot] = (own > pairs[attachment->slot]) ? own : pairs[attachment->slot];
+    }
+    unsigned int whole = 0u;
+    for (unsigned int slot = 0u; slot < skeleton->count.slots; slot += 1u)
+    {
+        if (places != EMBED_NULL)
+        {
+            places[slot] = (pairs[slot] != 0u) ? (whole + 1u) : 0u;
+        }
+        whole += pairs[slot];
+    }
+    return whole;
+}
+
+void bake_live_offsets_put(const Bake *bake, unsigned int frame)
+{
+    const Reddo2dLive *const live = bake->args->live;
+    const Reddo2dSkeleton *const skeleton = bake->skeleton;
+    embed_i32 *const offsets = &live->offsets[(embed_word)frame * live->counts.offsets * 2u];
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = offsets, .val = 0u,
+               .bytes = (embed_word)live->counts.offsets * 2u * EMBED_SIZEOF(embed_i32));
+    for (unsigned int slot = 0u; slot < skeleton->count.slots; slot += 1u)
+    {
+        const unsigned int at = bake->pose.slots[slot].attachment;
+        if ((live->offset_place[slot] == 0u) || (at == REDDO2D_NONE) || !bake_mesh_is(&skeleton->attachments[at]))
+        {
+            continue;
+        }
+        const unsigned int place = live->offset_place[slot] - 1u;
+        const Reddo2dAttachment *const mesh = bake_mesh_held(skeleton, &skeleton->attachments[at]);
+        // the place of an attachment in its table is far inside 31 bits
+        offsets[2u * place] = (embed_i32)(mesh - skeleton->attachments) + 1;
+        (void)EMBED_CALL(reddo2d_pose.offsets, Reddo2dPoseCfg, .pose_read = &bake->pose, .slot = slot,
+                         .offsets_out = &offsets[2u * (place + 1u)], .room = 2u * (live->counts.offsets - place - 1u));
     }
 }
 

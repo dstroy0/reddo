@@ -619,19 +619,21 @@ static void live_rig_made(const Bake *bake)
     EMBED_CALL(reddo2d_live.laid, Reddo2dLiveCfg, .counts_read = &counts, .live = live, .cell = live->capsules);
 }
 
-// The warp of the mesh of the record `at` of `bake`, with no tables and no counts
-static BakeWarp live_warp(const Bake *bake, unsigned int at)
+// The warp of the mesh of the record `at` of `bake`, with no tables and no counts. `deformed` has the marks of the
+// slots with a deform key
+static BakeWarp live_warp(const Bake *bake, const unsigned char *deformed, unsigned int at)
 {
     const Reddo2dAttachment *const attachment = bake_attachment_of(bake, at);
     return (BakeWarp){.skeleton = bake->skeleton,
                       .mesh = bake_mesh_held(bake->skeleton, attachment),
                       .bone = bake->skeleton->slots[attachment->slot].bone,
-                      .image = &bake->regions[at].image};
+                      .image = &bake->regions[at].image,
+                      .bends = bake_live_bends(bake->skeleton, deformed, attachment)};
 }
 
 // The bones that the meshes of a live skeleton name, in the order of the bones of the skeleton. The place of each goes
 // into `places`
-static void live_bones_put(const Bake *bake, unsigned int *places)
+static void live_bones_put(const Bake *bake, const unsigned char *deformed, unsigned int *places)
 {
     Reddo2dLiveCounts counts = {0};
     unsigned char weighed[REDDO2D_BONES] = {0u};
@@ -639,7 +641,7 @@ static void live_bones_put(const Bake *bake, unsigned int *places)
     {
         if (bake->regions[at].kind == BAKE_MESH_PART)
         {
-            BakeWarp warp = live_warp(bake, at);
+            BakeWarp warp = live_warp(bake, deformed, at);
             warp.counts = &counts;
             warp.weighed = weighed;
             bake_live_warped(&warp);
@@ -717,7 +719,10 @@ void bake_live_made(Bake *bake)
     unsigned int places[REDDO2D_BONES] = {0u};
     unsigned char weighed[REDDO2D_BONES] = {0u};
     Reddo2dLiveCounts warped = {0};
-    live_bones_put(bake, places);
+    unsigned char deformed[REDDO2D_SLOTS] = {0u};
+    bake_live_deformed(bake->skeleton, deformed);
+    (void)bake_live_offsets(bake->skeleton, deformed, bake->args->live->offset_place);
+    live_bones_put(bake, deformed, places);
     // the setup pose in the world, which the meshes read. Each lane makes its own pose after this
     bake_pose_stepped(bake, REDDO2D_NONE, 0.0);
     const Reddo2dSkeleton *const skeleton = bake->skeleton;
@@ -743,7 +748,7 @@ void bake_live_made(Bake *bake)
         }
         if (region->kind == BAKE_MESH_PART)
         {
-            BakeWarp warp = live_warp(bake, at);
+            BakeWarp warp = live_warp(bake, deformed, at);
             warp.live = live;
             warp.places = places;
             warp.counts = &warped;
@@ -823,5 +828,6 @@ void bake_live_posed(Bake *bake, unsigned int frame)
         joint->light = (region == EMBED_NULL) ? 0u : bake_light(&bake->pose.slots[slot], &skeleton->attachments[at]);
     }
     bake_live_matrices_put(bake, frame);
+    bake_live_offsets_put(bake, frame);
     live_points_posed(bake, frame);
 }

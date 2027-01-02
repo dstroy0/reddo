@@ -11,7 +11,10 @@
 // each capsule (scene_draw.c), and the casters take their shapes from the same places (scene_light.c).
 //
 // A mesh can move the ends of a capsule. Each end goes through each bone that its weights name, and the shares of the
-// weights mix those places. Each bone goes as a slot on it goes, onto its body where it has one
+// weights mix those places. Each bone goes as a slot on it goes, onto its body where it has one.
+//
+// A deform key moves the corners of a mesh, and each end takes its part of the move of the three corners of its
+// triangle
 #include "base/arith/arith.h"
 #include "scene_internal.h"
 
@@ -258,9 +261,85 @@ static LiveBone live_bone_placed(const SceneView *view, const SceneLive *instanc
                        (way[2] * move[0]) + (way[3] * move[1]) + origin[1]}};
 }
 
-// the vertex `vertex` of the meshes of `live` through the placed bones `bones`, across and down into `place`
-static void live_vertex_placed(const Reddo2dLive *live, const LiveBone *bones, const Reddo2dLiveVertex *vertex,
-                               double place[2])
+// The offsets of the mesh that a joint draws, in the frames of the three poses of its instance. The poses are the start
+// of the blend, the step before and the step after, and each has two frames. `held` is 0 where no deform key can move
+// it
+typedef struct
+{
+    const embed_i32 *frame[6];
+    embed_i32 share[3];
+    embed_i32 alpha;
+    embed_i32 blend;
+    int held;
+} LiveOffsets;
+
+// The offsets of the joint `slot` of a live instance. A frame that shows another mesh in the slot has no
+// offsets for this one. The frame that the joint draws from then stands for it
+static LiveOffsets live_offsets(const SceneView *view, const SceneLive *instance, unsigned int slot)
+{
+    const Reddo2dLive *const live = instance->live;
+    LiveOffsets offsets = {.alpha = view->alpha,
+                           .blend = instance->blend,
+                           .held = (live->counts.offsets != 0u) && (live->offset_place[slot] != 0u)};
+    if (!offsets.held)
+    {
+        return offsets;
+    }
+    const embed_word width = (embed_word)live->counts.offsets * 2u;
+    const embed_i32 *const first = &live->offsets[2u * (live->offset_place[slot] - 1u)];
+    const ScenePose *const poses[3] = {&instance->start, &instance->before, &instance->after};
+    const embed_i32 *const drawn = &first[instance->after.from * width];
+    for (unsigned int pose = 0u; pose < 3u; pose += 1u)
+    {
+        const embed_i32 *const from = &first[poses[pose]->from * width];
+        const embed_i32 *const to = &first[poses[pose]->to * width];
+        offsets.frame[2u * pose] = (from[0] == drawn[0]) ? from : drawn;
+        offsets.frame[(2u * pose) + 1u] = (to[0] == drawn[0]) ? to : drawn;
+        offsets.share[pose] = poses[pose]->share;
+    }
+    return offsets;
+}
+
+// the number `at` of the offsets of a mesh in units of the skeleton, between the frames as a matrix of a bone is
+static double live_offset(const LiveOffsets *offsets, embed_word at)
+{
+    embed_i32 value[3];
+    for (unsigned int pose = 0u; pose < 3u; pose += 1u)
+    {
+        value[pose] = scene_between(offsets->frame[2u * pose][2u + at], offsets->frame[(2u * pose) + 1u][2u + at],
+                                    offsets->share[pose]);
+    }
+    const embed_i32 target = scene_between(value[1], value[2], offsets->alpha);
+    // a double holds a value in 16.16 whole
+    return (double)scene_between(value[0], target, offsets->blend) / (double)SCENE_WHOLE;
+}
+
+// the move of the bend `bend` of a vertex by the offsets `offsets`, through the placed bones `bones`, added to `place`
+static void live_bend_added(const Reddo2dLive *live, const LiveBone *bones, const LiveOffsets *offsets,
+                            const Reddo2dLiveBend *bend, double place[2])
+{
+    for (unsigned int at = 0u; at < 3u; at += 1u)
+    {
+        const Reddo2dLiveCorner *const corner = &live->corners[bend->corner[at]];
+        const double part = (double)bend->part[at] / (double)SCENE_WHOLE;
+        for (unsigned int each = 0u; each < corner->count; each += 1u)
+        {
+            const Reddo2dLivePull *const pull = &live->pulls[corner->first + each];
+            const double *const way = bones[pull->bone].way;
+            const double share = part * ((double)pull->share / (double)SCENE_WHOLE);
+            const embed_word pair = 2u * ((embed_word)corner->offset + each);
+            const double x = live_offset(offsets, pair);
+            const double y = live_offset(offsets, pair + 1u);
+            place[0] += share * ((way[0] * x) + (way[1] * y));
+            place[1] += share * ((way[2] * x) + (way[3] * y));
+        }
+    }
+}
+
+// the vertex `vertex` of the meshes of `live` through the placed bones `bones` with the offsets `offsets`, across and
+// down into `place`
+static void live_vertex_placed(const Reddo2dLive *live, const LiveBone *bones, const LiveOffsets *offsets,
+                               const Reddo2dLiveVertex *vertex, double place[2])
 {
     place[0] = 0.0;
     place[1] = 0.0;
@@ -274,6 +353,10 @@ static void live_vertex_placed(const Reddo2dLive *live, const LiveBone *bones, c
         const double share = (double)weight->share / (double)SCENE_WHOLE;
         place[0] += share * ((way[0] * x) + (way[1] * y) + way[4]);
         place[1] += share * ((way[2] * x) + (way[3] * y) + way[5]);
+    }
+    if ((vertex->bend != 0u) && offsets->held)
+    {
+        live_bend_added(live, bones, offsets, &live->bends[vertex->bend - 1u], place);
     }
 }
 
@@ -294,6 +377,7 @@ static void live_joint(const SceneView *view, const SceneLive *instance, const L
             scene_between(live_joint_value(instance->live, &instance->start, slot, at), target, instance->blend);
     }
     const LiveBody body = live_body(view, instance, instance->live->bodies[slot]);
+    const LiveOffsets offsets = live_offsets(view, instance, slot);
     for (unsigned int at = joint->first; at < (joint->first + joint->count); at += 1u)
     {
         const Reddo2dLiveCapsule *const capsule = &instance->live->capsules[at];
@@ -304,7 +388,7 @@ static void live_joint(const SceneView *view, const SceneLive *instance, const L
             if (vertex != 0u)
             {
                 double place[2];
-                live_vertex_placed(instance->live, bones, &instance->live->vertices[vertex - 1u], place);
+                live_vertex_placed(instance->live, bones, &offsets, &instance->live->vertices[vertex - 1u], place);
                 // a place of a mesh in the pixels of the view holds in the 64 bits of its end
                 end[2u * point] = (embed_i64)arith_floor((place[0] * (double)SCENE_WHOLE) + 0.5);
                 end[(2u * point) + 1u] = (embed_i64)arith_floor((place[1] * (double)SCENE_WHOLE) + 0.5);

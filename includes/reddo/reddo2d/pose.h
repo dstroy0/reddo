@@ -210,6 +210,10 @@ unsigned int reddo2d_pose_vertices(const Reddo2dPoseCfg *args);
 // y and the weight of each bone. `room` is the count of the numbers. A linked mesh takes the numbers of its parent. The
 // answer is 1, or 0 where the attachment has no vertices or the room is too small (pose_mesh.c)
 int reddo2d_pose_deformed(const Reddo2dPoseCfg *args);
+// The deform of the `slot` `slot` of `pose_read` in 16.16 into `offsets_out`, which has room for `room` numbers. It is
+// an x and a y for each weight of the attachment, or for each vertex of one with no weights. The answer is the count of
+// the pairs, or 0 where the `slot` has no deform or the room is too small (pose_mesh.c)
+unsigned int reddo2d_pose_offsets(const Reddo2dPoseCfg *args);
 // The box of the regions and the meshes of `pose_read` in the world into the four numbers at `box_out`: left, top,
 // right and bottom. The vertices of a mesh go through `positions_out`, which has room for `room` numbers. A mesh with
 // more vertices is not in the box. The answer is 1, or 0 where nothing has a size (pose_box.c)
@@ -233,6 +237,7 @@ struct Reddo2dPoseCfg
     unsigned int bone;
     Reddo2dPoseValues *values_out;
     float *positions_out;
+    embed_i32 *offsets_out;
     unsigned int room;
     float *box_out;
     Reddo2dPhysics *physics;
@@ -285,11 +290,12 @@ typedef struct
     float (*bezier)(const Reddo2dPoseCfg *args);
     unsigned int (*vertices)(const Reddo2dPoseCfg *args);
     int (*deformed)(const Reddo2dPoseCfg *args);
+    unsigned int (*offsets)(const Reddo2dPoseCfg *args);
     void (*active)(const Reddo2dPoseCfg *args);
     int (*boxed)(const Reddo2dPoseCfg *args);
     void (*constrained)(const Reddo2dPoseCfg *args);
 } Reddo2dPoseNs;
-EMBED_TABLE_LAYOUT(Reddo2dPoseNs, setup, animated, world, curved, bezier, vertices, deformed, active, boxed,
+EMBED_TABLE_LAYOUT(Reddo2dPoseNs, setup, animated, world, curved, bezier, vertices, deformed, offsets, active, boxed,
                    constrained);
 EMBED_TABLE_STORAGE Reddo2dPoseNs reddo2d_pose EMBED_UNUSED = {
     .setup = reddo2d_pose_setup,
@@ -299,6 +305,7 @@ EMBED_TABLE_STORAGE Reddo2dPoseNs reddo2d_pose EMBED_UNUSED = {
     .bezier = reddo2d_pose_bezier,
     .vertices = reddo2d_pose_vertices,
     .deformed = reddo2d_pose_deformed,
+    .offsets = reddo2d_pose_offsets,
     .active = reddo2d_pose_active,
     .boxed = reddo2d_pose_boxed,
     .constrained = reddo2d_pose_constrained,

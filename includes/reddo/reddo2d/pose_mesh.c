@@ -10,6 +10,7 @@
 // an editor holds for the `slot` take the place of both
 #include "pose.h"
 
+#include "base/arith/arith.h"
 #include "memoria_operor/memoria_operor.h"
 
 // The deform of a `slot`: the key and the next key, and the share of the way between them. The key is EMBED_NULL where
@@ -119,6 +120,24 @@ int reddo2d_pose_deformed(const Reddo2dPoseCfg *args)
         }
     }
     return 1;
+}
+
+unsigned int reddo2d_pose_offsets(const Reddo2dPoseCfg *args)
+{
+    const Reddo2dPose *const pose = args->pose_read;
+    const Reddo2dAttachment *const mesh = pose_mesh_of(pose, args->slot);
+    const PoseDeform deform = pose_deform_made(pose, args->slot);
+    const unsigned int count = (mesh == EMBED_NULL) ? 0u : ((mesh->weighted != 0u) ? mesh->links : mesh->vertices);
+    if ((deform.key == EMBED_NULL) || ((2u * count) > args->room))
+    {
+        return 0u;
+    }
+    for (unsigned int at = 0u; at < (2u * count); at += 1u)
+    {
+        // an offset of a skeleton is far inside the 16 bits of a whole part of 16.16
+        args->offsets_out[at] = (embed_i32)arith_round_whole_f32(pose_deform_at(&deform, at) * 65536.0f);
+    }
+    return count;
 }
 
 unsigned int reddo2d_pose_vertices(const Reddo2dPoseCfg *args)

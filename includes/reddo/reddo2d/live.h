@@ -14,8 +14,11 @@
 //
 // A mesh can move such an image, as hair moves on a head. Its capsules then have vertices at their ends, and a vertex
 // has weights. A weight is a place on a bone with its share of the vertex. Thus the image bends with the bones and
-// keeps the look of its pixels (bake_live_warp.c). Each frame holds the matrix of each bone that a weight names. A mesh
-// with a key of its vertices or with a larger image bakes its frames.
+// keeps the look of its pixels (bake_live_warp.c). Each frame holds the matrix of each bone that a weight
+// names.
+//
+// Each frame also holds the offsets that a deform key gives the vertices of a mesh. A mesh with a larger image bakes
+// its frames.
 //
 // A joint is the place of one `slot` in one frame: the matrix of its bone, the scale of its pen, and its light color.
 // The matrix takes a point of the bone to the units of the skeleton, from the root of the frame. The joints of a frame
@@ -146,12 +149,37 @@ typedef struct
     embed_i32 share;
 } Reddo2dLiveWeight;
 
-// A vertex at an end of a capsule: the first of its weights and their count
+// A vertex at an end of a capsule: the first of its weights and their count. `bend` is the place of its bend plus 1
+// where a deform key can move the mesh, or 0
 typedef struct
 {
     embed_u32 first;
     embed_u32 count;
+    embed_u32 bend;
 } Reddo2dLiveVertex;
+
+// The bend of a vertex: the three corners of its triangle, and the part of each at the vertex in 16.16
+typedef struct
+{
+    embed_u32 corner[3];
+    embed_i32 part[3];
+} Reddo2dLiveBend;
+
+// A corner, which is a vertex of a mesh that a deform key can move: the first of its pulls and their count. Then comes
+// the place of its first offset among those of the mesh
+typedef struct
+{
+    embed_u32 first;
+    embed_u32 count;
+    embed_u32 offset;
+} Reddo2dLiveCorner;
+
+// A pull of a corner: the place of its bone among the bones of the meshes, and its weight in 16.16
+typedef struct
+{
+    embed_u32 bone;
+    embed_i32 share;
+} Reddo2dLivePull;
 
 // A bone that a weight names: its place among the bones of the skeleton, and its body in the ragdoll
 typedef struct
@@ -160,7 +188,8 @@ typedef struct
     Reddo2dLiveBody body;
 } Reddo2dLiveBone;
 
-// The counts of the records of each table. `points` is the count of the points of the rig, or the most that the
+// The counts of the records of each table. `offsets` is the count of the pairs of numbers of the offsets in each frame.
+// `points` is the count of the points of the rig, or the most that the
 // skeleton can have before the bake makes the rig
 typedef struct
 {
@@ -171,6 +200,10 @@ typedef struct
     embed_u32 weights;
     embed_u32 bones;
     embed_u32 points;
+    embed_u32 bends;
+    embed_u32 corners;
+    embed_u32 pulls;
+    embed_u32 offsets;
     embed_u32 spare;
 } Reddo2dLiveCounts;
 
@@ -185,7 +218,11 @@ typedef struct
 // is EMBED_NULL where nobody worked them out, and a ragdoll then reads the frames.
 //
 // Then come the vertices, the weights, and the bones that the weights name. `matrices` has the matrix of each of those
-// bones in each frame, six numbers each as a joint holds them
+// bones in each frame, six numbers each as a joint holds them.
+//
+// Last come the bends, the corners and the pulls of the meshes that a deform key can move. `offset_place` has the place
+// of each `slot` with such a mesh in the offsets of a frame plus 1, or 0. There the pair of the `slot` has the mesh
+// that the frame shows plus 1, or 0. Then come the offsets of that mesh in 16.16, across and down
 typedef struct
 {
     Reddo2dLiveCounts counts;
@@ -203,6 +240,11 @@ typedef struct
     Reddo2dLiveWeight *weights;
     Reddo2dLiveBone *bones;
     embed_i32 *matrices;
+    Reddo2dLiveBend *bends;
+    Reddo2dLiveCorner *corners;
+    Reddo2dLivePull *pulls;
+    embed_u32 *offset_place;
+    embed_i32 *offsets;
 } Reddo2dLive;
 
 // Whether `skeleton_read` plays live. Its counts go into `counts_out`, with its slots and no frames. The answer is 1

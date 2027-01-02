@@ -339,16 +339,6 @@ static void hair_checked(void)
     check_that((root < rig->points) && ((rig->marks[root] & PHYSICS_MARK_PINNED) != 0u) &&
                    (rig->pin_tip[root] != root) && (rig->pin_tip[root] == s_live.bodies[1].tip),
                "the root of hair rides on the head, from its origin to its own end");
-    mmgr_line_put(&line, "");
-    line = mmgr_line_over(text, EMBED_SIZEOF(text));
-    mmgr_line_put(&line, s_hair);
-    mmgr_line_put(&line, "root.head.art.deform(look 0 1 1)\nend\n");
-    (void)mmgr_line_finish(&line);
-    check_that(
-        (read_of(text) != REDDO2D_READ) ||
-            (EMBED_CALL(reddo2d_live.counted, Reddo2dLiveCfg, .skeleton_read = &s_skeleton, .parts_read = s_parts,
-                        .parts_count = 4u, .rasters = s_rasters, .counts_out = &s_counts) == 0u),
-        "a mesh whose vertices have a key does not play live");
 }
 
 // the limbs of the skeleton past 32 points, and the points of it: its root, and three on each limb of two bones
@@ -419,8 +409,9 @@ static void limbs_checked(void)
 }
 
 // The skeleton of `s_hair` read, with `slots` after its slots and `attachments` at the end of its skin. Its mesh has
-// the image of the words `mesh`. The counts go into those of the check, and the answer is 1 where it plays live
-static unsigned int hair_live(const char *slots, const char *mesh, const char *attachments)
+// the image of the words `mesh`, and `keys` go at its time 0. The counts go into those of the check, and the answer is
+// 1 where it plays live
+static unsigned int hair_live(const char *slots, const char *mesh, const char *attachments, const char *keys)
 {
     static char text[4096];
     VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
@@ -437,6 +428,7 @@ static unsigned int hair_live(const char *slots, const char *mesh, const char *a
     (void)mmgr_line_put_n(&line, path + 9, (embed_word)(end - (path + 9)));
     mmgr_line_put(&line, attachments);
     mmgr_line_put(&line, end);
+    mmgr_line_put(&line, keys);
     mmgr_line_put(&line, "end\n");
     check_that((mmgr_line_finish(&line) != 0u) && (read_of(text) == REDDO2D_READ), "the skeleton with the mesh reads");
     return EMBED_CALL(reddo2d_live.counted, Reddo2dLiveCfg, .skeleton_read = &s_skeleton, .parts_read = s_parts,
@@ -449,7 +441,7 @@ static void kinds_checked(void)
 {
     check_that(
         (hair_live("slot root.head.two attachment copy\n", "path face",
-                   "attachment root.head.two.copy linkedmesh parent look slot root.head.art path eye1\n") == 1u) &&
+                   "attachment root.head.two.copy linkedmesh parent look slot root.head.art path eye1\n", "") == 1u) &&
             (s_counts.capsules == 6u) && (s_counts.vertices == 8u) && (s_counts.bones == 2u),
         "a linked mesh plays live with its own image");
     image_baked();
@@ -462,12 +454,107 @@ static void kinds_checked(void)
                    (run->y1 <= (3 << 16)),
                "its capsules lie on the triangles of its parent, with the weights of the parent");
     check_that(s_page_width == 1u, "a mesh that plays live paints no pixel on the page of its skeleton");
-    check_that((hair_live("", "path eye count 2 start 1", "") == 1u) && (s_counts.capsules == 5u) &&
+    check_that((hair_live("", "path eye count 2 start 1", "", "") == 1u) && (s_counts.capsules == 5u) &&
                    (s_counts.vertices == 6u),
                "a mesh with a sequence plays live, with the capsules of its setup image and of each of its images");
     image_baked();
     check_that((s_live.joints[2].count == 1u) && (s_live.capsules[s_live.joints[2].first].from != 0u),
                "the joint of the mesh names the image that the sequence shows");
+}
+
+// the capsules that a walk of live limbs gave, and their count
+typedef struct
+{
+    SceneCapsule capsule[16];
+    unsigned int count;
+} CheckWalk;
+
+static void capsule_taken(void *context, const SceneCapsule *capsule)
+{
+    CheckWalk *const walk = (CheckWalk *)context;
+    if (walk->count < 16u)
+    {
+        walk->capsule[walk->count] = *capsule;
+        walk->count += 1u;
+    }
+}
+
+// the live limbs of the check walked between its frames `from` and `to` at the share `share`, at the place 0, 0
+static void walked(unsigned int from, unsigned int to, embed_i32 share, CheckWalk *walk)
+{
+    const SceneView view = {.alpha = 65536, .scale = 1};
+    const ScenePose pose = {from, to, share};
+    const SceneLive instance = {.across = 1,
+                                .down = 1,
+                                .matrix = {65536, 0, 0, 65536},
+                                .size = 65536,
+                                .live = &s_live,
+                                .before = pose,
+                                .after = pose,
+                                .start = pose,
+                                .blend = 65536};
+    walk->count = 0u;
+    scene_live_walked(&view, &instance, capsule_taken, walk);
+}
+
+// A deform key moves the last vertex of the mesh by 2 across and 1 down in the second frame. An end takes the part of
+// that corner in its triangle. That is 0 on the upper row, a quarter at the middle of the image, and 7 of 12 at its
+// right. Halfway between the two frames it takes the half. A linked mesh in another slot takes the keys of its parent
+// too
+static void deformed_checked(void)
+{
+    static char text[4096];
+    VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
+    mmgr_line_put(&line, s_hair);
+    mmgr_line_put(&line, "root.head.art.deform(look)\nvertices 0 0\n"
+                         "time 0.5\nroot.head.art.deform(look offset 6)\nvertices 2 1\n"
+                         "time 1\nroot.head.art.deform(look offset 6)\nvertices 2 1\nend\n");
+    check_that((mmgr_line_finish(&line) != 0u) && (read_of(text) == REDDO2D_READ), "the skeleton with the keys reads");
+    check_that((EMBED_CALL(reddo2d_live.counted, Reddo2dLiveCfg, .skeleton_read = &s_skeleton, .parts_read = s_parts,
+                           .parts_count = 4u, .rasters = s_rasters, .counts_out = &s_counts) == 1u) &&
+                   (s_counts.corners == 4u) && (s_counts.pulls == 4u) && (s_counts.bends == s_counts.vertices) &&
+                   (s_counts.offsets == 5u),
+               "a mesh whose vertices have keys plays live, with a place in each frame for the offset of each vertex");
+    image_baked();
+    CheckWalk rest;
+    CheckWalk bent;
+    CheckWalk half;
+    walked(0u, 0u, 0, &rest);
+    walked(1u, 1u, 0, &bent);
+    walked(0u, 1u, 32768, &half);
+    check_that((rest.count == 5u) && (bent.count == 5u) && (half.count == 5u), "each walk gives the capsules");
+    const SceneCapsule *const upper = &bent.capsule[2];
+    check_that((upper->x0 == rest.capsule[2].x0) && (upper->y0 == rest.capsule[2].y0) &&
+                   (upper->x1 == rest.capsule[2].x1) && (upper->y1 == rest.capsule[2].y1),
+               "a run in the other triangle stays");
+    const embed_i32 middle = bent.capsule[4].x0 - rest.capsule[4].x0;
+    const embed_i32 right = bent.capsule[4].x1 - rest.capsule[4].x1;
+    check_that(near(middle, 32768) && near(bent.capsule[4].y0 - rest.capsule[4].y0, 16384) && near(right, 76459) &&
+                   near(bent.capsule[4].y1 - rest.capsule[4].y1, 38229),
+               "each end moves by its part of the offset of the corner");
+    check_that(near(half.capsule[4].x0 - rest.capsule[4].x0, 16384) &&
+                   near(half.capsule[4].y1 - rest.capsule[4].y1, 19115),
+               "an end goes half of the way between two frames");
+    static const char copy[] = "attachment root.head.two.copy linkedmesh parent look slot root.head.art path eye1\n";
+    static const char apart[] =
+        "attachment root.head.two.copy linkedmesh parent look slot root.head.art path eye1 timelines false\n";
+    static const char keys[] = "root.head.art.deform(look offset 6)\nvertices 2 1\n";
+    check_that((hair_live("slot root.head.two attachment copy\n", "path face", copy, keys) == 1u) &&
+                   (s_counts.offsets == 10u) && (s_counts.corners == 8u),
+               "a linked mesh in another slot takes the keys of its parent");
+    image_baked();
+    CheckWalk both;
+    walked(0u, 0u, 0, &both);
+    const Reddo2dLiveJoint *const linked = &s_live.joints[3];
+    check_that((both.count == 6u) &&
+                   (s_live.offsets[2u * (s_live.offset_place[3] - 1u)] ==
+                    s_live.offsets[2u * (s_live.offset_place[2] - 1u)]) &&
+                   (s_live.offsets[(2u * s_live.offset_place[3]) + 6u] == (2 << 16)) &&
+                   (s_live.offsets[(2u * s_live.offset_place[3]) + 7u] == (1 << 16)) && (linked->count == 1u),
+               "its offsets in a frame are those of its parent");
+    check_that((hair_live("slot root.head.two attachment copy\n", "path face", apart, keys) == 1u) &&
+                   (s_counts.offsets == 5u) && (s_counts.corners == 4u),
+               "a linked mesh with no timelines of its parent takes none");
 }
 
 static void baked_checked(void)
@@ -598,5 +685,6 @@ int program_main(int word_count, char **words)
     hair_checked();
     limbs_checked();
     kinds_checked();
+    deformed_checked();
     return check_ended();
 }
