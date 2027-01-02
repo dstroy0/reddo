@@ -399,7 +399,7 @@ static unsigned int export_text_put(MapTextExport *export, const Reddo2dMapTextC
         }
         if ((export->depth == 0u) && (root != REDDO2D_NONE) && map_past_root(line))
         {
-            // the statements from here on give the bytes between the words of the file, or the whole file
+            // the statements from here on give the bytes between the words of the file
             export->blanks = line.at;
             at = args->length;
             continue;
@@ -439,8 +439,8 @@ static unsigned int export_text_put(MapTextExport *export, const Reddo2dMapTextC
     return (root == REDDO2D_NONE) ? REDDO2D_NO_HEAD : ((export->depth != 0u) ? REDDO2D_MARKUP : REDDO2D_READ);
 }
 
-// The file on the text of `args` from the byte `from` on, with the bytes that the statements at `blanks` give, or the
-// whole file that they keep. The answer is REDDO2D_READ, or REDDO2D_NO_CELL
+// The file on the text of `args` from the byte `from` on, with the bytes that the statements at `blanks` give. The
+// answer is REDDO2D_READ, or REDDO2D_NO_CELL
 static unsigned int export_blanks_put(const Reddo2dMapTextCfg *args, unsigned long long from, unsigned int blanks)
 {
     PlatformText laid;
@@ -452,13 +452,8 @@ static unsigned int export_blanks_put(const Reddo2dMapTextCfg *args, unsigned lo
     platform_text_begun(&laid, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
     // the file is below REDDO2D_FILE_BYTES, its bound
     const StatementWord statements = {args->text + blanks, args->length - blanks};
-    if (!map_file_kept((StatementWord){args->text, blanks}, statements, &laid.line))
-    {
-        platform_text_reset(&laid);
-        map_blanks_put(statements,
-                       (StatementWord){made + from, (unsigned int)(platform_text_size(args->text_out) - from)},
-                       &laid.line);
-    }
+    map_blanks_put(statements, (StatementWord){made + from, (unsigned int)(platform_text_size(args->text_out) - from)},
+                   &laid.line);
     const char *const bytes = platform_text_bytes(&laid);
     if (bytes != EMBED_NULL)
     {

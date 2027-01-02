@@ -11,7 +11,7 @@
 // The codes of the words in the first table
 #define MAP_WORD_NULL 0u
 #define MAP_WORD_NAME 1u
-#define MAP_WORD_FILE 2u
+#define MAP_WORD_BETWEEN 2u
 #define MAP_WORD_ATLAS 3u
 #define MAP_WORD_FONT 4u
 #define MAP_WORD_INDENT 5u

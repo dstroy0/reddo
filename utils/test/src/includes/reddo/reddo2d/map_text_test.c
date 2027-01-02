@@ -312,29 +312,40 @@ static void notes_checked(void)
     trip_checked(CHECK_HEAD "<map><layer></layer></map>\n", "an empty element with an end tag comes back with it");
 }
 
-// a file whose words an export cannot give, which its text keeps whole
+// a file with other words than those of an export, whose text has the places that are not the same alone
 static void files_checked(void)
 {
-    static const char s_data[] =
-        "<map>\n<layer width=\"2\" height=\"1\"><data encoding=\"csv\">1, 2,</data></layer></map>";
-    trip_checked(s_data, "tiles with other bytes between them come back");
-    check_that(text_has("\nfile "), "and the text keeps the file");
+    trip_checked("<map>\n<layer width=\"2\" height=\"2\"><data encoding=\"csv\">1, 2,\n3, 4</data></layer></map>",
+                 "tiles with other bytes between them come back");
+    check_that(text_has("\nbetween \", \"\n") && text_has(" \"\" \"1, 2,\"\n") == 0,
+               "and the text has those bytes once");
     char changed[CHECK_TEXT];
     VerbaLinea line = mmgr_line_over(changed, EMBED_SIZEOF(changed));
-    mmgr_line_put(&line,
-                  "map :\n  layer width 2 height 1 :\n    data encoding csv :\n      1 3\n    end\n  end\nend\n");
+    mmgr_line_put(
+        &line,
+        "map :\n  layer width 3 height 2 :\n    data encoding csv :\n      1 5 9\n      2 3 4\n    end\n  end\nend\n");
     const char *const kept = EMBED_CALL(cellul.find, CatenaFinitaCfg, .src = s_text, .cap = length_of(s_text),
-                                        .other = "file ", .other_len = 5u, .other_cap = 5u);
+                                        .other = "indent ", .other_len = 7u, .other_cap = 7u);
     mmgr_line_put(&line, (kept != EMBED_NULL) ? kept : "");
-    check_that((mmgr_line_finish(&line) != 0u) && (kept != EMBED_NULL) && (exported(changed) == REDDO2D_READ) &&
-                   same(s_back,
-                        CHECK_HEAD "<map>\n <layer width=\"2\" height=\"1\">\n  <data encoding=\"csv\">\n1,3\n</data>\n"
-                                   " </layer>\n</map>\n"),
-               "after a change of the text, the export has the tiles of the text");
+    check_that(
+        (mmgr_line_finish(&line) != 0u) && (kept != EMBED_NULL) && (exported(changed) == REDDO2D_READ) &&
+            same(
+                s_back,
+                "<map>\n<layer width=\"3\" height=\"2\"><data encoding=\"csv\">1, 5, 9,\n2, 3, 4</data></layer></map>"),
+        "after a change of the text, the new tiles have the bytes of the file between them");
+    trip_checked(
+        "<map><layer width=\"3\" height=\"2\"><data encoding=\"csv\">\n1,2 , 3,\n 4,5,6\n</data></layer></map>",
+        "a row of tiles with other bytes at each place comes back");
+    check_that(text_has(" \"1,2 , 3,\"\n") && !text_has("4,5,6"), "and its text has that row alone");
     trip_checked("<map><properties><property name='a'>x <![CDATA[<b> & \"c\"\ny]]> &lt;</property></properties></map>",
                  "a text with CDATA in it comes back");
     check_that(text_has("line \"x &lt;b&gt; &amp; &quot;c&quot;\"\n") && text_has("line \"y &lt;\"\n"),
                "and its marks are entities in the text");
+    trip_checked("<map><properties><property name=\"a\"> <![CDATA[x]]> </property></properties></map>",
+                 "the blanks next to CDATA come back");
+    check_that(text_has("line \" x \"\n"), "and they are in the text");
+    trip_checked("<map><properties><property name=\"a\">one<!-- b -->two</property></properties></map>",
+                 "a text with a comment inside a word comes back");
     trip_checked("<map><group name=\"a\r\nb\nc\"/></map>", "a value with a line end comes back");
     check_that(text_has("group name \"a b c\"\n"), "and it has a blank for each line end");
 }

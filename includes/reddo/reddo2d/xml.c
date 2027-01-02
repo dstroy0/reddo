@@ -32,6 +32,7 @@ typedef struct
     unsigned int parent;
     unsigned int depth;
     unsigned int refused_at;
+    unsigned int blanks_at;
 } XmlCtx;
 
 // the bytes of `byte` in the `length` bytes at `text`, each found by a jump to it
@@ -135,6 +136,7 @@ static unsigned int xml_text_put(XmlCtx *read, unsigned int from, unsigned int t
     if ((to <= from) || (EMBED_CALL(cellul.span, CatenaFinitaCfg, .src = read->text + from, .cap = to - from,
                                     .other = s_blanks) == (embed_word)(to - from)))
     {
+        read->blanks_at = from;
         return REDDO2D_READ;
     }
     const unsigned int place = xml_node_put(read, REDDO2D_XML_TEXT, from);
@@ -144,6 +146,7 @@ static unsigned int xml_text_put(XmlCtx *read, unsigned int from, unsigned int t
     }
     read->xml->nodes[place].text = (Reddo2dXmlPiece){.at = from, .length = to - from};
     read->xml->nodes[place].end_at = to;
+    read->blanks_at = to;
     return REDDO2D_READ;
 }
 
@@ -172,6 +175,7 @@ static unsigned int xml_other_read(XmlCtx *read)
         }
         read->xml->nodes[place].text = (Reddo2dXmlPiece){.at = at + 9u, .length = close - (at + 9u)};
         read->xml->nodes[place].cdata = 1u;
+        read->xml->nodes[place].blanks_at = read->blanks_at;
         read->xml->nodes[place].end_at = close + 3u;
         read->at = close + 3u;
         return REDDO2D_READ;

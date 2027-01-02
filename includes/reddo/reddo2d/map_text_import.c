@@ -223,18 +223,47 @@ static int import_text_follows(const MapTextImport *import, unsigned int node)
            (nodes[node - 1u].kind == REDDO2D_XML_TEXT) && (nodes[node - 1u].parent == nodes[node].parent);
 }
 
+// The blanks right after the CDATA `node`. They are part of the text, and the nodes do not have them. The next CDATA
+// has those between the two
+static StatementWord import_blanks_after(const MapTextImport *import, unsigned int node)
+{
+    const Reddo2dXmlNode *const own = &import->xml->nodes[node];
+    const StatementWord none = {import->xml->text, 0u};
+    const unsigned int next = node + 1u;
+    const int taken = import_text_follows(import, next) && (own[1].cdata != 0u) && (own[1].blanks_at == own->end_at);
+    if ((own->cdata == 0u) || taken)
+    {
+        return none;
+    }
+    const char *const from = import->xml->text + own->end_at;
+    const embed_word left = import->xml->length - own->end_at;
+    const embed_word blanks = EMBED_CALL(cellul.span, CatenaFinitaCfg, .src = from, .cap = left, .other = " \t\r\n");
+    // a text that begins with blanks has them as its own, and the blanks lie inside the file
+    return ((blanks < left) && (from[blanks] == '<')) ? (StatementWord){from, (unsigned int)blanks} : none;
+}
+
 // The text of the node `node` and of those that follow it, as lines of `line`, a statement for each line of the text.
 // The bytes of CDATA are the text itself, and each mark of XML in them becomes an entity
 static void import_lines_put(const MapTextImport *import, unsigned int node, unsigned int depth)
 {
-    const int more = import_text_follows(import, node + 1u);
+    const Reddo2dXmlNode *const nodes = import->xml->nodes;
+    const int more = (nodes[node].cdata != 0u) || import_text_follows(import, node + 1u);
+    unsigned int each = node;
+    unsigned int part = 0u;
     int begun = 0;
     int quoted = 0;
-    for (unsigned int each = node; (each == node) || import_text_follows(import, each); each += 1u)
+    while ((each == node) || import_text_follows(import, each))
     {
-        const StatementWord text = import_word(import, import->xml->nodes[each].text);
+        // the blanks before CDATA, its text, and the blanks after it
+        const int cdata = nodes[each].cdata != 0u;
+        const StatementWord before = {import->xml->text + nodes[each].blanks_at,
+                                      cdata ? (nodes[each].at - nodes[each].blanks_at) : 0u};
+        const StatementWord text = (part == 0u)   ? before
+                                   : (part == 1u) ? import_word(import, nodes[each].text)
+                                                  : import_blanks_after(import, each);
         unsigned int at = 0u;
-        int ends = 1;
+        // a part with no bytes has no line, but for the text itself
+        int ends = (part == 1u) || (text.length != 0u);
         while (ends)
         {
             const embed_word length = EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = text.text + at,
@@ -248,7 +277,7 @@ static void import_lines_put(const MapTextImport *import, unsigned int node, uns
                 mmgr_line_put(import->out, map_word_at(MAP_WORD_LINE));
                 mmgr_line_put(import->out, quoted ? " \"" : " ");
             }
-            if (import->xml->nodes[each].cdata != 0u)
+            if (cdata)
             {
                 map_carry_escaped_put(import->out, line);
             }
@@ -263,6 +292,8 @@ static void import_lines_put(const MapTextImport *import, unsigned int node, uns
             begun = !ends;
             at += end;
         }
+        each += (part == 2u) ? 1u : 0u;
+        part = (part + 1u) % 3u;
     }
     mmgr_line_put(import->out, quoted ? "\"\n" : "\n");
 }
@@ -432,8 +463,7 @@ static int import_trip_is(const Reddo2dMapTextCfg *args, unsigned long long from
 }
 
 // The statements for the bytes between the words of the file onto the text of `args`, where its export has others.
-// Where the words are others too, the whole file goes there. A note goes out where the export does not give each byte
-// of it. The answer is REDDO2D_READ, or REDDO2D_NO_CELL
+// A note goes out where the export does not give each byte of it. The answer is REDDO2D_READ, or REDDO2D_NO_CELL
 static unsigned int import_trip_kept(const Reddo2dMapTextCfg *args, unsigned long long from)
 {
     PlatformText again;
@@ -451,14 +481,6 @@ static unsigned int import_trip_kept(const Reddo2dMapTextCfg *args, unsigned lon
         if (!same)
         {
             platform_text_cut(args->text_out, whole);
-            const char *const text = platform_text_bytes(args->text_out);
-            if (text != EMBED_NULL)
-            {
-                unsigned char hash[BLAKE3_BYTES];
-                map_file_hash((StatementWord){text + from, (unsigned int)(whole - from)}, hash);
-                map_file_put((StatementWord){args->text, args->length}, hash, &args->text_out->line);
-                same = import_trip_is(args, from, &again);
-            }
         }
     }
     if ((answer == REDDO2D_READ) && !same && (args->notes_out != EMBED_NULL))

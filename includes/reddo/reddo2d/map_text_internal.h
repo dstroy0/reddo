@@ -6,7 +6,6 @@
 #define REDDO2D_MAP_TEXT_INTERNAL_H
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "codecs/base64/base64.h"
-#include "codecs/blake3/blake3.h"
 #include "map_data.h"
 #include "map_internal.h"
 #include "map_text.h"
@@ -58,13 +57,6 @@ int map_blanks_found(StatementWord file, StatementWord made, VerbaLinea *out);
 void map_blanks_put(StatementWord statements, StatementWord made, VerbaLinea *out);
 // whether the line `line` is the first of the statements after the root of a text
 int map_past_root(StatementLine line);
-// The hash of the map text `text` up to its first statement after the root, into the BLAKE3_BYTES bytes at `hash`
-void map_file_hash(StatementWord text, unsigned char *hash);
-// the whole file `file` as statements after the root of the text with the hash `hash`
-void map_file_put(StatementWord file, const unsigned char *hash, VerbaLinea *out);
-// The file that the statements `statements` keep for the text `text` before them, onto `out`. The answer is 0 where
-// they have none, or where the text is another one now
-int map_file_kept(StatementWord text, StatementWord statements, VerbaLinea *out);
 // the bytes `bytes` in the letters of a statement, in double quotes
 void map_quoted_put(VerbaLinea *out, StatementWord bytes);
 // the bytes `bytes` of a file as a value of a text, with each double quote as its entity

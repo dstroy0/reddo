@@ -12,8 +12,8 @@ record words at word
 # the texts of JSON
 code null 0
 code name 1
-# the statement after the root of a map text that keeps a whole file (map_text_blank.c)
-code file 2
+# the statement after the root of a map text with the bytes between two tiles (map_text_blank.c)
+code between 2
 # The words of a map text that are no element (map_text_internal.h), and the key of `data` with the system that a gzip
 # file names
 code atlas 3
