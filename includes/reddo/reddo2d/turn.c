@@ -58,6 +58,8 @@ static const double s_turn_round[TURN_VALUES] = {100.0, 100.0, 100.0, 1000.0, 10
 static const char *const s_turn_drawing[TURN_DRAWINGS] = {"_front", "_side", "_back"};
 // the ends of the names of the drawings between them: to the right and to the left, beside the front and then the back
 static const char *const s_turn_between[2][2] = {{"_45", "_315"}, {"_135", "_225"}};
+// the ends of the names of the poses of a sheet in those views
+static const char *const s_turn_posed[2][2] = {{"_front_right", "_front_left"}, {"_back_right", "_back_left"}};
 // the sine of 22.5 degrees. A view with both of its parts over it is nearest to a drawing between two others
 #define TURN_BETWEEN 0.3827f
 
@@ -467,14 +469,20 @@ static int turn_ends(const char *name, const char *end)
                                          .cap = REDDO2D_CHAIN_BYTES);
 }
 
+// 1 where the view is nearest to a drawing between two others
+static int turn_between(const Turn *turn)
+{
+    const float *const yaw = turn->view.yaw;
+    return (turn->room->between != 0u) && (arith_abs_f32(yaw[0]) > TURN_BETWEEN) &&
+           (arith_abs_f32(yaw[1]) > TURN_BETWEEN);
+}
+
 // the end of the name of the drawings that the view shows
 static const char *turn_drawing_end(const Turn *turn)
 {
     const float *const yaw = turn->view.yaw;
-    const int between =
-        (turn->room->between != 0u) && (arith_abs_f32(yaw[0]) > TURN_BETWEEN) && (arith_abs_f32(yaw[1]) > TURN_BETWEEN);
-    return between ? s_turn_between[(yaw[0] < 0.0f) ? 1u : 0u][(yaw[1] < 0.0f) ? 1u : 0u]
-                   : s_turn_drawing[turn_drawing(&turn->view)];
+    return turn_between(turn) ? s_turn_between[(yaw[0] < 0.0f) ? 1u : 0u][(yaw[1] < 0.0f) ? 1u : 0u]
+                              : s_turn_drawing[turn_drawing(&turn->view)];
 }
 
 // the attachment of each `slot` that has a drawing for the view, into the room
@@ -631,9 +639,17 @@ static void turn_hold_read(Turn *turn, double yaw)
     char name[REDDO2D_CHAIN_BYTES];
     VerbaLinea line = mmgr_line_over(name, EMBED_SIZEOF(name));
     mmgr_line_put(&line, turn->args->hold);
-    mmgr_line_put(&line, s_turn_drawing[turn_drawing(&turn->view)]);
-    const unsigned int place =
-        (mmgr_line_finish(&line) != 0u) ? merge_found(skeleton, name) : skeleton->count.animations;
+    mmgr_line_put(&line, turn_between(turn)
+                             ? s_turn_posed[(turn->view.yaw[0] < 0.0f) ? 1u : 0u][(turn->view.yaw[1] < 0.0f) ? 1u : 0u]
+                             : s_turn_drawing[turn_drawing(&turn->view)]);
+    unsigned int place = (mmgr_line_finish(&line) != 0u) ? merge_found(skeleton, name) : skeleton->count.animations;
+    if (place == skeleton->count.animations)
+    {
+        line = mmgr_line_over(name, EMBED_SIZEOF(name));
+        mmgr_line_put(&line, turn->args->hold);
+        mmgr_line_put(&line, s_turn_drawing[turn_drawing(&turn->view)]);
+        place = (mmgr_line_finish(&line) != 0u) ? merge_found(skeleton, name) : place;
+    }
     turn->holds = place < skeleton->count.animations;
     if (turn->holds)
     {

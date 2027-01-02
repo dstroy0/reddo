@@ -23,8 +23,11 @@
 // the part of the pixels of a layer that an image of its own has at least
 #define CUT_PART 0.2f
 // the yaw of each view. The side of a sheet looks to the left
-static const double s_cut_yaw[REDDO2D_SHEET_VIEWS] = {0.0, 270.0, 180.0};
-static const char *const s_cut_view[REDDO2D_SHEET_VIEWS] = {"front", "side", "back"};
+static const double s_cut_yaw[REDDO2D_SHEET_VIEWS] = {0.0, 270.0, 180.0, 315.0, 225.0, 45.0, 135.0};
+static const char *const s_cut_view[REDDO2D_SHEET_VIEWS] = {"front",     "side",        "back",      "front_left",
+                                                            "back_left", "front_right", "back_right"};
+// the end of the name of the `slot` of the drawings that stand alone
+#define CUT_PIECES ".pieces"
 
 // the square of the distance of the place `x`, `y` from the line `line`
 static float cut_away(const CutLine *line, float x, float y)
@@ -209,8 +212,8 @@ static unsigned int cut_limb_found(const Cut *cut, unsigned int layer, const Cut
         const float part = (float)along / (float)whole;
         const float near = room->place[room->ids.reach[limb].bone[0]].near;
         // two limbs in one place have parts that are nearly the same, and the depth tells them apart
-        const int same =
-            (found != REDDO2D_NONE) && (arith_abs_f32(part - most) < alike) && (view == REDDO2D_SHEET_SIDE);
+        const int same = (found != REDDO2D_NONE) && (arith_abs_f32(part - most) < alike) &&
+                         (view != REDDO2D_SHEET_FRONT) && (view != REDDO2D_SHEET_BACK);
         const int takes = same ? (far ? (near < depth) : (near > depth)) : (part > most);
         const int level = (way->went == 0u) || (room->ids.reach[limb].level == way->level);
         if (takes && level && (part > least))
@@ -253,6 +256,18 @@ static unsigned int cut_body_found(const Cut *cut, unsigned int view)
     return over ? head : trunk;
 }
 
+// The name `name` with its letters and its digits onto `line`. A name of a file and of a chain takes those, and each
+// other byte is a line
+static void cut_plain_put(VerbaLinea *line, const char *name)
+{
+    const embed_word length = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = name, .cap = REDDO2D_SHEET_NAME);
+    for (embed_word at = 0u; at < length; at += 1u)
+    {
+        const int plain = EMBED_CALL(ascii.in, AsciiCfg, .type = MMGR_ASCII_ALNUM, .byte = (embed_u8)name[at]) != 0;
+        mmgr_line_ch(line, plain ? name[at] : '_');
+    }
+}
+
 // The name of the image of the layer `layer` on the bone `bone` into `name`: its view, its number and its layer. The
 // first bone of a limb adds `upper` where a joint cuts the layer, and the next ones `lower`
 static void cut_image_named(const Cut *cut, unsigned int layer, unsigned int part, char *name)
@@ -260,18 +275,13 @@ static void cut_image_named(const Cut *cut, unsigned int layer, unsigned int par
     static const char *const s_part[] = {"", "_upper", "_lower"};
     const Reddo2dSheetLayer *const own = &cut->args->layers_read[layer];
     VerbaLinea line = mmgr_line_over(name, REDDO2D_SHEET_NAME);
-    mmgr_line_put(&line, s_cut_view[own->view]);
+    const char *const called =
+        (own->piece != EMBED_NULL) ? own->piece : ((own->skin != EMBED_NULL) ? own->skin : own->name);
+    mmgr_line_put(&line, (own->view == REDDO2D_SHEET_PIECE) ? "piece" : s_cut_view[own->view]);
     mmgr_line_ch(&line, '_');
     mmgr_line_decimal(&line, cut->room->images, 3u);
     mmgr_line_ch(&line, '_');
-    const embed_word length = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = own->name, .cap = REDDO2D_SHEET_NAME);
-    for (embed_word at = 0u; at < length; at += 1u)
-    {
-        // a name of a file and of a chain takes the letters and the digits, and each other byte is a line
-        const int plain =
-            EMBED_CALL(ascii.in, AsciiCfg, .type = MMGR_ASCII_ALNUM, .byte = (embed_u8)own->name[at]) != 0;
-        mmgr_line_ch(&line, plain ? own->name[at] : '_');
-    }
+    cut_plain_put(&line, called);
     mmgr_line_put(&line, s_part[part]);
     (void)mmgr_line_finish(&line);
 }
@@ -322,6 +332,16 @@ static int cut_goes(const Cut *cut, unsigned int view, unsigned int limb, unsign
     return (takes[nearest] == bone) || round;
 }
 
+int sheet_cut_has(const Cut *cut, unsigned int view)
+{
+    int has = 0;
+    for (unsigned int layer = 0u; !has && (layer < cut->args->layers); layer += 1u)
+    {
+        has = cut->args->layers_read[layer].view == view;
+    }
+    return has;
+}
+
 void sheet_cut_trimmed(Color *pixels, unsigned int width, Rect own)
 {
     // the part lies inside the image, and its places are 0 or more
@@ -333,6 +353,12 @@ void sheet_cut_trimmed(Color *pixels, unsigned int width, Rect own)
     }
 }
 
+// 1 for an image that goes into a drawing of its bone alone, as the parts of a view between two others do
+static int cut_image_joins(const CutImage *image)
+{
+    return (image->view > REDDO2D_SHEET_BACK) && (image->given == 0u);
+}
+
 // the image of the layer `layer` on the bone `bone`, put and kept. `part` is the place of its bone in the limb
 static unsigned int cut_image_put(Cut *cut, unsigned int layer, unsigned int limb, unsigned int bone, unsigned int part,
                                   const unsigned int *takes)
@@ -340,7 +366,7 @@ static unsigned int cut_image_put(Cut *cut, unsigned int layer, unsigned int lim
     const Reddo2dSheetCutCfg *const args = cut->args;
     CutRoom *const room = cut->room;
     const unsigned int view = args->layers_read[layer].view;
-    if (room->images == REDDO2D_SLOTS)
+    if (room->images == CUT_IMAGES)
     {
         return REDDO2D_TABLE_FULL;
     }
@@ -382,12 +408,26 @@ static unsigned int cut_image_put(Cut *cut, unsigned int layer, unsigned int lim
                         .height = (unsigned int)own.height,
                         .given = (args->layers_read[layer].bone != EMBED_NULL) ? 1u : 0u};
     cut_image_named(cut, layer, part, image->name);
-    const float middle[2] = {
-        (((float)(cut->box.x + own.x) + (0.5f * (float)own.width)) - args->places_read[view][0]) * cut->unit,
-        (((float)(cut->box.y + own.y) + (0.5f * (float)own.height)) - args->places_read[view][1]) * cut->unit};
-    cut_image_placed(cut, image, middle);
+    const int piece = view == REDDO2D_SHEET_PIECE;
+    const float *const ground = piece ? args->layers_read[layer].place : args->places_read[view];
+    const float middle[2] = {(((float)(cut->box.x + own.x) + (0.5f * (float)own.width)) - ground[0]) * cut->unit,
+                             (((float)(cut->box.y + own.y) + (0.5f * (float)own.height)) - ground[1]) * cut->unit};
+    if (piece)
+    {
+        // the line of the bone goes down the sheet
+        image->x = middle[1];
+        image->y = -middle[0];
+        image->rotation = -90.0f;
+        image->scale_x = cut->unit;
+        image->scale_y = cut->unit;
+    }
+    else
+    {
+        cut_image_placed(cut, image, middle);
+    }
     const Raster raster = {.width = image->width, .height = image->height, .pixels = pixels};
-    const unsigned int answer = args->image_put(args->context, image->name, &raster);
+    const unsigned int answer =
+        cut_image_joins(image) ? REDDO2D_READ : args->image_put(args->context, image->name, &raster);
     // the cell of a put image stays for the drawings between the views
     room->images += (answer == REDDO2D_READ) ? 1u : 0u;
     if (answer != REDDO2D_READ)
@@ -508,6 +548,122 @@ static unsigned int cut_behind_marked(const Cut *cut, unsigned int layer, unsign
     return behind ? 1u : 0u;
 }
 
+// 1 where the two names are one, or where both are EMBED_NULL
+static int cut_name_same(const char *one, const char *two)
+{
+    const int named = (one != EMBED_NULL) && (two != EMBED_NULL);
+    return named ? (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = one, .other = two, .cap = REDDO2D_CHAIN_BYTES) != 0)
+                 : (one == two);
+}
+
+// 1 where the two layers go into one image: they have one bone, one skin of its own, one view and one drawing
+static int cut_layers_beside(const Reddo2dSheetLayer *one, const Reddo2dSheetLayer *two)
+{
+    const int whole = (one->bone != EMBED_NULL) && (two->bone != EMBED_NULL) && (one->other == EMBED_NULL) &&
+                      (two->other == EMBED_NULL) && (one->skin != EMBED_NULL) && (one->view == two->view);
+    return whole && cut_name_same(one->bone, two->bone) && cut_name_same(one->skin, two->skin) &&
+           cut_name_same(one->piece, two->piece);
+}
+
+// the color `over` on the color `under`
+static Color cut_color_over(Color over, Color under)
+{
+    const unsigned int cover = over >> 24u;
+    const unsigned int left = ((under >> 24u) * (255u - cover)) / 255u;
+    const unsigned int whole = cover + left;
+    Color made = whole << 24u;
+    for (unsigned int part = 0u; (whole != 0u) && (part < 24u); part += 8u)
+    {
+        const unsigned int sum = (((over >> part) & 255u) * cover) + (((under >> part) & 255u) * left);
+        made |= ((sum + (whole / 2u)) / whole) << part;
+    }
+    return made;
+}
+
+// The layers that go with the layer `layer` joined in the cell of `joined`, which the call takes. The answer is
+// REDDO2D_READ, or a refusal with no cell
+static unsigned int cut_joined(const Cut *cut, unsigned int layer, Raster *joined)
+{
+    const Reddo2dSheetCutCfg *const args = cut->args;
+    *joined = (Raster){.pixels = EMBED_NULL};
+    for (unsigned int at = layer; at < args->layers; at += 1u)
+    {
+        if ((at != layer) && !cut_layers_beside(&args->layers_read[layer], &args->layers_read[at]))
+        {
+            continue;
+        }
+        const Raster *const own = args->layer_read(args->context, at);
+        if ((own != EMBED_NULL) && (joined->pixels == EMBED_NULL))
+        {
+            const embed_word bytes = (embed_word)own->width * own->height * EMBED_SIZEOF(Color);
+            *joined = (Raster){.width = own->width,
+                               .height = own->height,
+                               .pixels = g_platform_guard->temporary_buf_alloc(bytes, args->owner)};
+            if (joined->pixels == EMBED_NULL)
+            {
+                return REDDO2D_NO_CELL;
+            }
+            EMBED_CALL(memor.set, MemoriaCfg, .dst = joined->pixels, .val = 0u, .bytes = bytes);
+        }
+        if (own == EMBED_NULL)
+        {
+            if (joined->pixels != EMBED_NULL)
+            {
+                g_platform_guard->buf_release(joined->pixels, args->owner);
+            }
+            return REDDO2D_UNREAD;
+        }
+        for (embed_word pixel = 0u; pixel < ((embed_word)own->width * own->height); pixel += 1u)
+        {
+            joined->pixels[pixel] = cut_color_over(own->pixels[pixel], joined->pixels[pixel]);
+        }
+    }
+    return REDDO2D_READ;
+}
+
+// The layer `layer` of a bone of its own, with the layers that go with it, on that bone. A layer whose image an earlier
+// one has gives nothing
+static unsigned int cut_given_put(Cut *cut, unsigned int layer)
+{
+    const Reddo2dSheetCutCfg *const args = cut->args;
+    for (unsigned int before = 0u; before < layer; before += 1u)
+    {
+        if (cut_layers_beside(&args->layers_read[before], &args->layers_read[layer]))
+        {
+            return REDDO2D_READ;
+        }
+    }
+    Raster joined;
+    unsigned int answer = cut_joined(cut, layer, &joined);
+    if (answer != REDDO2D_READ)
+    {
+        return answer;
+    }
+    cut->layer = &joined;
+    if (cut_boxed(cut))
+    {
+        const unsigned int bone = (args->layers_read[layer].view == REDDO2D_SHEET_PIECE)
+                                      ? cut_bone_named(args->skeleton_read, args->layers_read[layer].bone)
+                                      : cut_given_found(cut, &args->layers_read[layer]);
+        answer = (bone != REDDO2D_NONE) ? cut_image_put(cut, layer, REDDO2D_NONE, bone, 0u, EMBED_NULL)
+                                        : REDDO2D_NAME_UNKNOWN;
+    }
+    cut->layer = EMBED_NULL;
+    g_platform_guard->buf_release(joined.pixels, args->owner);
+    return answer;
+}
+
+// the drawings that stand alone, each on its bone
+static unsigned int cut_pieces_put(Cut *cut)
+{
+    unsigned int answer = REDDO2D_READ;
+    for (unsigned int layer = 0u; (answer == REDDO2D_READ) && (layer < cut->args->layers); layer += 1u)
+    {
+        answer = (cut->args->layers_read[layer].view == REDDO2D_SHEET_PIECE) ? cut_given_put(cut, layer) : answer;
+    }
+    return answer;
+}
+
 // each layer of the view `view` on its bone
 static unsigned int cut_layers_put(Cut *cut, unsigned int view)
 {
@@ -520,6 +676,11 @@ static unsigned int cut_layers_put(Cut *cut, unsigned int view)
         {
             continue;
         }
+        if (own->bone != EMBED_NULL)
+        {
+            answer = cut_given_put(cut, layer);
+            continue;
+        }
         cut->layer = args->layer_read(args->context, layer);
         if (cut->layer == EMBED_NULL)
         {
@@ -527,13 +688,6 @@ static unsigned int cut_layers_put(Cut *cut, unsigned int view)
         }
         if (!cut_boxed(cut))
         {
-            continue;
-        }
-        if (own->bone != EMBED_NULL)
-        {
-            const unsigned int bone = cut_given_found(cut, own);
-            answer = (bone != REDDO2D_NONE) ? cut_image_put(cut, layer, REDDO2D_NONE, bone, 0u, EMBED_NULL)
-                                            : REDDO2D_NAME_UNKNOWN;
             continue;
         }
         CutWay way = cut_way_found(cut, layer);
@@ -595,7 +749,7 @@ static unsigned int cut_hidden_put(Cut *cut)
             {
                 continue;
             }
-            if (room->images == REDDO2D_SLOTS)
+            if (room->images == CUT_IMAGES)
             {
                 return REDDO2D_TABLE_FULL;
             }
@@ -646,6 +800,7 @@ static unsigned int cut_round_place(const Cut *cut, const CutImage *round)
     const CutRoom *const room = cut->room;
     const int trunk = (round->bone == room->ids.turn[REDDO2D_TURN_BODY]) && (round->behind == 0u);
     unsigned int place = REDDO2D_NONE;
+    unsigned int last = 0u;
     unsigned int legs = 0u;
     for (unsigned int at = 0u; at < room->images; at += 1u)
     {
@@ -662,9 +817,11 @@ static unsigned int cut_round_place(const Cut *cut, const CutImage *round)
             here && (image->bone == round->bone) && (image->given == 0u) && (image->behind == round->behind);
         arms = arms || (here && (at > legs) && (image->given == 0u) && (limb != REDDO2D_NONE) &&
                         (room->ids.reach[limb].level != 0u));
+        last = here ? at : last;
         place = (own && (!trunk || !arms || (place == REDDO2D_NONE) || (place < legs))) ? at : place;
     }
-    return place;
+    // a part that the sheet draws between two views alone comes after each other one
+    return (place != REDDO2D_NONE) ? place : last;
 }
 
 // the `slot` of each bone with a drawing between two views whose place is after the image `at`, onto the new text
@@ -707,7 +864,7 @@ static void cut_slots_put(const Cut *cut, VerbaLinea *out)
         {
             const CutImage *const image = &cut->room->image[at];
             const int waits = (last != REDDO2D_NONE) && (image->view == REDDO2D_SHEET_SIDE) && (image->behind != 0u);
-            if ((image->far == step) || waits)
+            if ((image->far == step) || waits || cut_image_joins(image) || (image->view == REDDO2D_SHEET_PIECE))
             {
                 continue;
             }
@@ -760,32 +917,74 @@ static const char *cut_skin_of(const Cut *cut, const CutImage *image)
     return cut->args->layers_read[image->layer].skin;
 }
 
-// 1 where the two names of skins are one, EMBED_NULL for the skin `default`
-static int cut_skin_same(const char *one, const char *two)
+// the one `slot` of the drawings that stand alone of each bone, with none of them in it, onto the new text
+static void cut_pieces_slots_put(const Cut *cut, VerbaLinea *out)
 {
-    const int named = (one != EMBED_NULL) && (two != EMBED_NULL);
-    return named ? (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = one, .other = two, .cap = REDDO2D_CHAIN_BYTES) != 0)
-                 : (one == two);
+    const CutRoom *const room = cut->room;
+    for (unsigned int at = 0u; at < room->images; at += 1u)
+    {
+        int first = room->image[at].view == REDDO2D_SHEET_PIECE;
+        for (unsigned int before = 0u; first && (before < at); before += 1u)
+        {
+            first =
+                (room->image[before].view != REDDO2D_SHEET_PIECE) || (room->image[before].bone != room->image[at].bone);
+        }
+        if (first)
+        {
+            skeleton_statement_put(out, SKELETON_RULES_SLOT);
+            mmgr_line_put(out, cut->args->skeleton_read->bones[room->image[at].bone].name);
+            mmgr_line_put(out, CUT_PIECES "\n");
+        }
+    }
 }
 
-// The attachments of the image `image` onto the new text. A thing that a hand holds has its drawing of the front or of
-// the back between the views too
-static void cut_image_attached(const Cut *cut, VerbaLinea *out, const CutImage *image)
+// an attachment of the `slot` of `image` for the yaw `yaw`, onto the new text
+static void cut_yaw_attached(const Cut *cut, VerbaLinea *out, const CutImage *image, unsigned int yaw)
 {
-    static const unsigned int s_yaws[REDDO2D_SHEET_VIEWS][2] = {{45u, 315u}, {0u, 0u}, {135u, 225u}};
     skeleton_statement_put(out, SKELETON_RULES_ATTACHMENT);
     cut_slot_named(cut, out, image);
     mmgr_line_put(out, ".art_");
-    mmgr_line_put(out, s_cut_view[image->view]);
+    mmgr_line_decimal(out, yaw, 1u);
     cut_region_put(cut, out, image);
-    const int held = (image->given != 0u) && (image->view != REDDO2D_SHEET_SIDE) && (cut->room->rounds != 0u);
-    for (unsigned int yaw = 0u; held && (yaw < 2u); yaw += 1u)
+}
+
+// The attachments of the image `image` onto the new text. A thing that a hand holds shows in the views between two
+// others too. Where the sheet does not draw it from the right, it shows its drawing from the left. It does not turn
+// round, as it points away from that hand. Where the sheet has none of both, it shows its front or its back
+static void cut_image_attached(const Cut *cut, VerbaLinea *out, const CutImage *image)
+{
+    const unsigned int view = image->view;
+    if (view == REDDO2D_SHEET_PIECE)
+    {
+        skeleton_statement_put(out, SKELETON_RULES_ATTACHMENT);
+        mmgr_line_put(out, cut->args->skeleton_read->bones[image->bone].name);
+        mmgr_line_put(out, CUT_PIECES ".");
+        cut_plain_put(out, cut->args->layers_read[image->layer].piece);
+        cut_region_put(cut, out, image);
+        return;
+    }
+    const int front =
+        (view == REDDO2D_SHEET_FRONT) || (view == REDDO2D_SHEET_FRONT_LEFT) || (view == REDDO2D_SHEET_FRONT_RIGHT);
+    const unsigned int left = front ? REDDO2D_SHEET_FRONT_LEFT : REDDO2D_SHEET_BACK_LEFT;
+    const unsigned int right = front ? REDDO2D_SHEET_FRONT_RIGHT : REDDO2D_SHEET_BACK_RIGHT;
+    const int whole = view <= REDDO2D_SHEET_BACK;
+    if (whole)
     {
         skeleton_statement_put(out, SKELETON_RULES_ATTACHMENT);
         cut_slot_named(cut, out, image);
         mmgr_line_put(out, ".art_");
-        mmgr_line_decimal(out, s_yaws[image->view][yaw], 1u);
+        mmgr_line_put(out, s_cut_view[view]);
         cut_region_put(cut, out, image);
+    }
+    const int alone = whole && (view != REDDO2D_SHEET_SIDE) && (image->given != 0u) && (cut->room->rounds != 0u) &&
+                      !sheet_cut_has(cut, left);
+    if (alone || (view == left))
+    {
+        cut_yaw_attached(cut, out, image, front ? 315u : 225u);
+    }
+    if ((view == right) || ((alone || (view == left)) && !sheet_cut_has(cut, right)))
+    {
+        cut_yaw_attached(cut, out, image, front ? 45u : 135u);
     }
 }
 
@@ -798,7 +997,7 @@ static void cut_skin_put(const Cut *cut, VerbaLinea *out, const char *skin)
     mmgr_line_ch(out, '\n');
     for (unsigned int at = 0u; at < room->images; at += 1u)
     {
-        if (cut_skin_same(cut_skin_of(cut, &room->image[at]), skin))
+        if (!cut_image_joins(&room->image[at]) && cut_name_same(cut_skin_of(cut, &room->image[at]), skin))
         {
             cut_image_attached(cut, out, &room->image[at]);
         }
@@ -825,7 +1024,7 @@ static void cut_skins_put(const Cut *cut, VerbaLinea *out)
         int first = skin != EMBED_NULL;
         for (unsigned int before = 0u; first && (before < at); before += 1u)
         {
-            first = !cut_skin_same(cut_skin_of(cut, &room->image[before]), skin);
+            first = !cut_name_same(cut_skin_of(cut, &room->image[before]), skin);
         }
         if (first)
         {
@@ -900,6 +1099,7 @@ unsigned int reddo2d_sheet_cut_made(const Reddo2dSheetCutCfg *args)
     {
         answer = cut_layers_put(&cut, view);
     }
+    answer = (answer == REDDO2D_READ) ? cut_pieces_put(&cut) : answer;
     answer = (answer == REDDO2D_READ) ? cut_hidden_put(&cut) : answer;
     answer = (answer == REDDO2D_READ) ? sheet_rounds_put(&cut) : answer;
     for (unsigned int at = cut.room->images; at > 0u; at -= 1u)
@@ -916,6 +1116,7 @@ unsigned int reddo2d_sheet_cut_made(const Reddo2dSheetCutCfg *args)
         MergeWalk walk = {.text = {args->text, args->length}, .at = 0u, .line = 1u};
         cut_lines_put(&walk, out, edit_slot_line(skeleton));
         cut_slots_put(&cut, out);
+        cut_pieces_slots_put(&cut, out);
         cut_lines_put(&walk, out, edit_skin_line(skeleton));
         cut_skins_put(&cut, out);
         cut_animations_put(&cut, &walk, out);

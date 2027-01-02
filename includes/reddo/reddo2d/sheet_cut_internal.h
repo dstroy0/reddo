@@ -12,6 +12,9 @@
 // those drawings of a skeleton at most, as a bone has one set for itself and one for what hangs behind it
 #define CUT_ROUNDS (REDDO2D_BONES * CUT_ROUND_YAWS)
 
+// the images of a cut at most. Those of a view between two others have no `slot`, as they go into one drawing of a bone
+#define CUT_IMAGES 768u
+
 // A line of a bone in a view: its two ends
 typedef struct
 {
@@ -63,7 +66,7 @@ typedef struct
     Reddo2dTurnPlace place[REDDO2D_BONES];
     CutLine line[REDDO2D_BONES];
     unsigned int limb[REDDO2D_BONES];
-    CutImage image[REDDO2D_SLOTS];
+    CutImage image[CUT_IMAGES];
     unsigned int images;
     CutImage round[CUT_ROUNDS];
     unsigned int rounds;
@@ -81,6 +84,8 @@ typedef struct
     Rect box;
 } Cut;
 
+// 1 where the sheet has a layer of the view `view` (sheet_cut.c)
+int sheet_cut_has(const Cut *cut, unsigned int view);
 // The pixels of the part `own` of an image of the width `width` moved to the start of its cell (sheet_cut.c)
 void sheet_cut_trimmed(Color *pixels, unsigned int width, Rect own);
 // The drawings between the views of each bone that has images of the front, of the side and of the back. Each one goes

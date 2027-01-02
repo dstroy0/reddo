@@ -206,12 +206,34 @@ reddo turn paladin.skeleton walk run wave --pitch 20 --hold paladin man.spin.hip
 - `--hold <pose> <bone>` of `reddo turn` keeps a limb in the pose of the sheet. The arm with the hammer then goes with the shoulder and does not swing.
 - The names of the layers say nothing to the command. The side and the back follow the front, where two layers have one name.
 
-The images go into a folder beside the skeleton, and each one shows from its own side alone. `examples/art/warriors/rigged` has the duelist and the
-paladin.
+The images go into a folder beside the skeleton, and each one shows from its own side alone. `examples/art/warriors/rigged` has the duelist, the
+paladin and the void knight.
 
 **The sides between have drawings too.** A drawing of the front faces the viewer, and a character that goes across at 45 degrees faces its own way.
 `reddo rig` thus makes a drawing of each bone for 45, 135, 225 and 315 degrees. Each row of a part is an ellipse: the front gives its width, and the
 side gives its depth. The front and the side then give the colors of the half that the view sees.
+
+**A sheet can draw those sides itself.** Layers with `front left: `, `back left: `, `front right: ` and `back right: ` before their names are such views,
+and `--front-left <x> <y>` and so on give their places. They take the place of the drawings that the command makes. A sheet with the left ones alone
+gives the right ones as their turn.
+
+![The sheet of the void knight, with seven views of the knight and ten of the sword](https://raw.githubusercontent.com/dstroy0/reddo/main/examples/art/warriors/void_knight_character.png)
+
+**A weapon has views of its own.** The sword above has eight views round its long line, one from the top and one from the bottom. The layers of each have its
+name before theirs, as `sword edge: grip`:
+
+```sh
+reddo rig ... --skin weapon --on guard $hand --piece "sword face" 88 484 --piece "sword edge" 358 484
+```
+
+`--piece <name> <x> <y>` puts such a view on the bone of the last `--on`, with that place of the sheet on the bone. All of them are in one `slot`, and
+the skeleton shows one where an animation picks it. An animation thus turns the sword with its bone and picks the side that shows:
+
+```text
+time 0.2
+man.spin.hips.trunk.arm_left.fore.hand.hold.rotate(deg 60)
+man.spin.hips.trunk.arm_left.fore.hand.hold.pieces.attachment(sword_edge)
+```
 
 ## An effect of the magic as a layer
 

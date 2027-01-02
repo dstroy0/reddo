@@ -79,7 +79,7 @@ def title(words, color):
 
 def box(name, left, top, right, bottom, color):
     """A panel with its frame. What comes after it shows only in the panel, up to the next deselect-all."""
-    return (["new-layer " + name] + painted(INK_NEW, [(left, top), (right, top), (right, bottom), (left, bottom)])
+    return ([('new-layer "%s"' if " " in name else "new-layer %s") % name] + painted(INK_NEW, [(left, top), (right, top), (right, bottom), (left, bottom)])
             + painted(color, [(left + 2, top + 2), (right - 2, top + 2), (right - 2, bottom - 2), (left + 2, bottom - 2)]) + ["select-box %d %d %d %d" % (left + 2, top + 2, right - left - 3, bottom - top - 3)])
 
 
@@ -101,7 +101,10 @@ PLACES = ((542, 300, 641, 479), (648, 300, 749, 381), (648, 398, 749, 479))
 def things(large, first, second, places=PLACES):
     """The large weapon and the two small things. Each is its name and its lines, or its name and the three tones of a cloth."""
     out = []
-    for (word, thing), (left, top, right, bottom) in zip((large, first, second), places):
+    for (word, thing), place in zip((large, first, second), places):
+        if place is None:
+            continue
+        left, top, right, bottom = place
         name = "panel " + word.lower()
         if isinstance(thing, tuple):
             dark, middle, bright = thing
@@ -250,7 +253,7 @@ SHEETS = {
                 (("STEEL", paladin.STEEL_DARK, paladin.STEEL, paladin.STEEL_LIGHT), ("GOLD", paladin.GOLD_DARK, paladin.GOLD, paladin.GOLD_LIGHT), ("TABARD", paladin.WHITE_DARK, paladin.WHITE, paladin.WHITE_LIGHT),
                  ("CAPE", paladin.BLUE_DARK, paladin.BLUE, paladin.BLUE_LIGHT), ("WOOD", paladin.WOOD_DARK, paladin.WOOD, paladin.WOOD_LIGHT), ("LIGHT", paladin.GOLD, paladin.LIGHT_WARM, paladin.LIGHT), ("SHINE", paladin.STEEL_DEEP, paladin.STEEL_DARK, paladin.STEEL_SHINE))),
     "void_knight": ("THE VOID KNIGHT", void_knight.VOID_MID, void_knight.front, void_knight.profile, void_knight.rear, void_knight_head, 1.35, void_knight.PLATE, "HUNTING",
-                    (("SWORD", lambda: void_knight.void_sword((0, 0), 0)), ("SKULL", lambda: void_knight.skull(0, 0, 2.2)), ("CAPE", (void_knight.CLOTH_DEEP, void_knight.CLOTH, void_knight.CLOTH_LIGHT))),
+                    (("SWORD", None), ("SKULL", lambda: void_knight.skull(0, 0, 2.2)), ("CAPE", (void_knight.CLOTH_DEEP, void_knight.CLOTH, void_knight.CLOTH_LIGHT))),
                     (("PLATE", void_knight.PLATE_DARK, void_knight.PLATE, void_knight.PLATE_LIGHT), ("SHINE", void_knight.PLATE, void_knight.PLATE_LIGHT, void_knight.PLATE_SHINE), ("VOID", void_knight.VOID, void_knight.VOID_DARK, void_knight.VOID_MID),
                      ("GLOW", void_knight.VOID_MID, void_knight.VOID_LIGHT, void_knight.VOID_WHITE), ("BONE", void_knight.BONE_DARK, void_knight.BONE, void_knight.BONE_LIGHT), ("CAPE", void_knight.CLOTH_DEEP, void_knight.CLOTH, void_knight.CLOTH_LIGHT),
                      ("GRIP", "1c0f12", "3a1c20", "5c2f30"))),
@@ -271,10 +274,37 @@ SHEETS = {
                (("PELT",) + jaguar.PELT, ("OBSIDIAN",) + jaguar.GLASS, ("BONE",) + jaguar.BONE, ("WOOD",) + jaguar.WOOD, ("GREEN",) + jaguar.GREEN, ("BLUE",) + jaguar.BLUE, ("SKIN",) + jaguar.SKIN[:3])),
 }
 # the knight is larger than the page. His views have another size and other places, and room for the sword
-KNIGHT, KNIGHT_PLACES = 0.585, (262, 446, 660)
-# the page of the knight is this much wider, for the sword from behind. The panel of the sword then lies over the two others
-WIDER = 160
-WIDE_PLACES = ((542, 300, 909, 381), (542, 398, 801, 479), (808, 398, 909, 479))
+KNIGHT = 0.52
+# the views of the knight on the page, with the yaw of each one and its place
+KNIGHT_VIEWS = (("front", 0, 92), ("front left", 315, 283), ("side", 270, 541), ("back left", 225, 738), ("back", 180, 882), ("back right", 135, 1026), ("front right", 45, 1217))
+# the page of the knight is this much wider, for its views and a large panel with the poses of the sword
+WIDER = 624
+WIDE_PLACES = (None, (542, 300, 954, 479), (961, 300, 1373, 479))
+
+
+# the row of the sword is this high, and the panels under it go down by it
+ROW = 240
+SWORD_VIEWS = ("FACE", "ANGLE ONE", "EDGE", "ANGLE TWO", "OTHER FACE", "ANGLE THREE", "OTHER EDGE", "ANGLE FOUR", "TOP", "BOTTOM")
+
+
+def sword_row():
+    """The views of the sword, as large as in his hand: eight round its long line, then its point and its handle from the end."""
+    out = []
+    for at, word in enumerate(SWORD_VIEWS):
+        if at < 8:
+            turn = at * math.pi / 4
+            ways = ((0, -1), (math.cos(turn), 0), (math.sin(turn), 0))
+        else:
+            ways = ((0, 0), (1, 0), (0, 1 if word == "TOP" else -1))
+        # each sword has its middle on one line
+        lines = void_knight.void_sword((0, -138 * ways[0][1]), UP, seen=ways)
+        handle = lines.index("new-layer grip")
+        lines = lines[handle:] + lines[:handle] if word == "TOP" else lines
+        place = 88 + 135 * at
+        out += prefixed(moved(lines, lambda x, y: (place + KNIGHT * x, 412 + KNIGHT * y)), "sword " + word.lower()) + label(word, place, 528)
+    return out
+
+
 # these two are as high as the title, and their views are a little smaller
 SMALLER = {"legionary": 0.965, "jaguar": 0.895}
 
@@ -289,11 +319,25 @@ def views(name, front, side, back):
         return out
     # the dashes are 8 apart, and the page is a whole number of them wider
     dashes = recolored(page["heights"], COLORS)
-    out = ["new-layer heights"] + dashes + moved(dashes, lambda x, y: (x + WIDER, y)) + ["new-layer ground"]
-    for place, word, wide in zip(KNIGHT_PLACES, ("FRONT", "SIDE", "BACK"), (74, 58, 74)):
-        out += painted("a0977f", ellipse(place, GROUND + 1, wide, 7, 30)) + label(word, place, 286)
-    for place, word, drawn in zip(KNIGHT_PLACES, ("front", "side", "back"), (front, side, back)):
-        out += prefixed(moved(drawn(0, 0), lambda x, y: (place + KNIGHT * x, GROUND + KNIGHT * y)), word)
+    out = ["new-layer heights"]
+    for across in (0, 352, WIDER):
+        out += moved(dashes, lambda x, y: (x + across, y))
+    out += ["new-layer ground"]
+    for word, yaw, place in KNIGHT_VIEWS:
+        out += painted("a0977f", ellipse(place, GROUND + 1, 62 if yaw % 90 else 64, 7, 30)) + label(word.upper(), place, 286)
+    straight = {0: front, 270: side, 180: back}
+    for word, yaw, place in KNIGHT_VIEWS:
+        lines = straight[yaw](0, 0) if yaw in straight else void_knight.aslant(0, 0, yaw)
+        out += prefixed(moved(lines, lambda x, y: (place + KNIGHT * x, GROUND + KNIGHT * y)), word)
+    return out
+
+
+def lowered(lines):
+    """The panels of a page under the row of the sword, with the boxes that they paint in."""
+    out = []
+    for each in moved(lines, lambda x, y: (x, y + ROW)):
+        words = each.split()
+        out.append("select-box %s %d %s %s" % (words[1], int(words[2]) + ROW, words[3], words[4]) if words[0] == "select-box" else each)
     return out
 
 
@@ -303,11 +347,14 @@ def sheet(name):
     out = ["; %s: drawn by rpx" % name] + [each for each in page[""] if not each.startswith(";")]
     paper, places = recolored(page["paper"], COLORS), PLACES
     if back is not None:
-        out = [each.replace("new-sprite 768 ", "new-sprite %d " % (768 + WIDER)) for each in out]
-        paper, places = moved(paper, lambda x, y: (x + WIDER if x > 384 else x, y)), WIDE_PLACES
+        out = [each.replace("new-sprite 768 512", "new-sprite %d %d" % (768 + WIDER, 512 + ROW)) for each in out]
+        paper, places = moved(paper, lambda x, y: (x + WIDER if x > 384 else x, y + ROW if y > 256 else y)), WIDE_PLACES
     out += ["new-layer paper"] + paper + title(words, color) + views(name, front, side, back)
-    out += moods(("CALM", "ANGRY", "SHOCKED", "LAUGHING", fifth), head, cloth, size)
-    return out + things(*[(word, thing() if callable(thing) else thing) for word, thing in three], places=places) + swatches(tones)
+    below = moods(("CALM", "ANGRY", "SHOCKED", "LAUGHING", fifth), head, cloth, size)
+    below += things(*[(word, thing() if callable(thing) else thing) for word, thing in three], places=places) + swatches(tones)
+    if back is None:
+        return out + below
+    return out + sword_row() + lowered(below)
 
 
 if __name__ == "__main__":

@@ -34,8 +34,10 @@ ik man.spin.hips.trunk.arm_right.ik bones man.spin.hips.trunk.arm_right man.spin
 animation void_knight_front
 time 0
 man.spin.hips.trunk.arm_left.translate(px 0.27 -0.05)
-man.spin.hips.trunk.arm_left.rotate(deg -0.02)
-man.spin.hips.trunk.arm_left.fore.rotate(deg 0.87)
+man.spin.hips.trunk.arm_left.rotate(deg -12.42)
+man.spin.hips.trunk.arm_left.fore.rotate(deg 8.18)
+man.spin.hips.trunk.arm_left.fore.translatex(-3.61)
+man.spin.hips.trunk.arm_left.fore.hand.translatex(-13.26)
 man.spin.hips.trunk.arm_right.translate(px 0.27 0.05)
 man.spin.hips.trunk.arm_right.rotate(deg 4.63)
 man.spin.hips.trunk.arm_right.fore.rotate(deg -8.73)
@@ -48,9 +50,11 @@ man.spin.hips.leg_right.shin.rotate(deg 10.06)
 end
 animation void_knight_side yaw 270
 time 0
-man.spin.hips.trunk.arm_left.translate(px -0.90 -1.17)
-man.spin.hips.trunk.arm_left.rotate(deg -18.08)
-man.spin.hips.trunk.arm_left.fore.rotate(deg 93.31)
+man.spin.hips.trunk.arm_left.translate(px 0.27 0.00)
+man.spin.hips.trunk.arm_left.rotate(deg -57.16)
+man.spin.hips.trunk.arm_left.fore.rotate(deg 115.63)
+man.spin.hips.trunk.arm_left.fore.translatex(-2.27)
+man.spin.hips.trunk.arm_left.fore.hand.translatex(1.10)
 man.spin.hips.trunk.arm_right.translate(px -0.90 0.59)
 man.spin.hips.trunk.arm_right.rotate(deg 5.47)
 man.spin.hips.trunk.arm_right.fore.rotate(deg 39.74)
@@ -64,8 +68,10 @@ end
 animation void_knight_back yaw 180
 time 0
 man.spin.hips.trunk.arm_left.translate(px 0.27 0.05)
-man.spin.hips.trunk.arm_left.rotate(deg -58.57)
-man.spin.hips.trunk.arm_left.fore.rotate(deg 54.47)
+man.spin.hips.trunk.arm_left.rotate(deg -50.78)
+man.spin.hips.trunk.arm_left.fore.rotate(deg 55.02)
+man.spin.hips.trunk.arm_left.fore.translatex(-3.61)
+man.spin.hips.trunk.arm_left.fore.hand.translatex(-13.26)
 man.spin.hips.trunk.arm_right.translate(px 0.27 -0.05)
 man.spin.hips.trunk.arm_right.rotate(deg 58.57)
 man.spin.hips.trunk.arm_right.fore.rotate(deg -54.47)
@@ -75,4 +81,72 @@ man.spin.hips.leg_left.shin.rotate(deg 25.26)
 man.spin.hips.leg_right.translate(px 0.25 0.64)
 man.spin.hips.leg_right.rotate(deg 24.75)
 man.spin.hips.leg_right.shin.rotate(deg -25.26)
+end
+animation void_knight_front_left yaw 315
+time 0
+man.spin.hips.trunk.arm_left.translate(px 0.27 -0.04)
+man.spin.hips.trunk.arm_left.rotate(deg -36.87)
+man.spin.hips.trunk.arm_left.fore.rotate(deg 84.59)
+man.spin.hips.trunk.arm_left.fore.translatex(-5.08)
+man.spin.hips.trunk.arm_left.fore.hand.translatex(-5.62)
+man.spin.hips.trunk.arm_right.translate(px 0.27 0.04)
+man.spin.hips.trunk.arm_right.rotate(deg 4.82)
+man.spin.hips.trunk.arm_right.fore.rotate(deg 0.48)
+man.spin.hips.leg_left.translate(px 0.18 0.64)
+man.spin.hips.leg_left.rotate(deg -0.22)
+man.spin.hips.leg_left.shin.rotate(deg -11.03)
+man.spin.hips.leg_right.translate(px -0.18 0.64)
+man.spin.hips.leg_right.rotate(deg 18.03)
+man.spin.hips.leg_right.shin.rotate(deg -26.23)
+end
+animation void_knight_back_left yaw 225
+time 0
+man.spin.hips.trunk.arm_left.translate(px 0.27 0.04)
+man.spin.hips.trunk.arm_left.rotate(deg -61.89)
+man.spin.hips.trunk.arm_left.fore.rotate(deg 112.20)
+man.spin.hips.trunk.arm_left.fore.translatex(-0.94)
+man.spin.hips.trunk.arm_left.fore.hand.translatex(-4.37)
+man.spin.hips.trunk.arm_right.translate(px 0.27 -0.04)
+man.spin.hips.trunk.arm_right.rotate(deg 58.38)
+man.spin.hips.trunk.arm_right.fore.rotate(deg -63.68)
+man.spin.hips.leg_left.translate(px -0.18 0.64)
+man.spin.hips.leg_left.rotate(deg -6.17)
+man.spin.hips.leg_left.shin.rotate(deg -11.03)
+man.spin.hips.leg_right.translate(px 0.18 0.64)
+man.spin.hips.leg_right.rotate(deg 23.98)
+man.spin.hips.leg_right.shin.rotate(deg -26.23)
+end
+animation void_knight_front_right yaw 45
+time 0
+man.spin.hips.trunk.arm_left.translate(px 0.27 -0.04)
+man.spin.hips.trunk.arm_left.rotate(deg -1.31)
+man.spin.hips.trunk.arm_left.fore.rotate(deg -49.00)
+man.spin.hips.trunk.arm_left.fore.translatex(-0.94)
+man.spin.hips.trunk.arm_left.fore.hand.translatex(-4.37)
+man.spin.hips.trunk.arm_right.translate(px 0.27 0.04)
+man.spin.hips.trunk.arm_right.rotate(deg 4.82)
+man.spin.hips.trunk.arm_right.fore.rotate(deg 0.48)
+man.spin.hips.leg_left.translate(px 0.18 0.64)
+man.spin.hips.leg_left.rotate(deg -18.03)
+man.spin.hips.leg_left.shin.rotate(deg 26.23)
+man.spin.hips.leg_right.translate(px -0.18 0.64)
+man.spin.hips.leg_right.rotate(deg 0.22)
+man.spin.hips.leg_right.shin.rotate(deg 11.03)
+end
+animation void_knight_back_right yaw 135
+time 0
+man.spin.hips.trunk.arm_left.translate(px 0.27 0.04)
+man.spin.hips.trunk.arm_left.rotate(deg -26.33)
+man.spin.hips.trunk.arm_left.fore.rotate(deg -21.39)
+man.spin.hips.trunk.arm_left.fore.translatex(-5.08)
+man.spin.hips.trunk.arm_left.fore.hand.translatex(-5.62)
+man.spin.hips.trunk.arm_right.translate(px 0.27 -0.04)
+man.spin.hips.trunk.arm_right.rotate(deg 58.38)
+man.spin.hips.trunk.arm_right.fore.rotate(deg -63.68)
+man.spin.hips.leg_left.translate(px -0.18 0.64)
+man.spin.hips.leg_left.rotate(deg -23.98)
+man.spin.hips.leg_left.shin.rotate(deg 26.23)
+man.spin.hips.leg_right.translate(px 0.18 0.64)
+man.spin.hips.leg_right.rotate(deg 6.17)
+man.spin.hips.leg_right.shin.rotate(deg 11.03)
 end

@@ -16,11 +16,18 @@
 #include "platform/platform_pool.h"
 #include "skeleton.h"
 
-// the views of a sheet
+// The views of a sheet. The last four are between the front or the back and the sides. A sheet can have none of them,
+// or those that look to the left alone. The ones to the right are then the turn of them
 #define REDDO2D_SHEET_FRONT 0u
 #define REDDO2D_SHEET_SIDE 1u
 #define REDDO2D_SHEET_BACK 2u
-#define REDDO2D_SHEET_VIEWS 3u
+#define REDDO2D_SHEET_FRONT_LEFT 3u
+#define REDDO2D_SHEET_BACK_LEFT 4u
+#define REDDO2D_SHEET_FRONT_RIGHT 5u
+#define REDDO2D_SHEET_BACK_RIGHT 6u
+#define REDDO2D_SHEET_VIEWS 7u
+// a layer of a thing that stands alone on the sheet, as the edge of a sword does
+#define REDDO2D_SHEET_PIECE 7u
 // the layers of a sheet at most
 #define REDDO2D_SHEET_LAYERS 512u
 // the bytes of the name of an image
@@ -40,8 +47,16 @@ typedef struct
     const char *bone;
     const char *other;
     const char *skin;
+    const char *piece;
+    float place[2];
 } Reddo2dSheetLayer;
 
+// The layers of one bone and one skin of its own in a view become one image, as the parts of a weapon do.
+//
+// A layer of the view REDDO2D_SHEET_PIECE is a part of the drawing `piece`, and `place` is the place on the sheet that
+// goes on the bone. The drawings of a bone are the attachments of one `slot`, `<bone>.pieces`. One shows where an
+// animation picks it. An animation thus turns a sword with its bone and picks the side of it that shows
+//
 // The call that gives the pixels of the layer `layer`, a raster with the size of the sheet. It lasts until the next
 // call, and EMBED_NULL is a layer that does not read
 typedef const Raster *(*Reddo2dSheetLayerRead)(void *context, unsigned int layer);
@@ -68,7 +83,8 @@ typedef struct Reddo2dSheetCutCfg Reddo2dSheetCutCfg;
 // the side hides takes the images of the one before it, without those of a layer with a `bone`.
 //
 // Each bone with images of the front or of the back, and of the side, gets a drawing for the yaws between them: 45,
-// 135, 225 and 315. Its attachment ends with `_45` and so on, and the turn shows it there (sheet_round.c).
+// 135, 225 and 315. Where the sheet has a view of its own there, its images show, and they turn round for
+// the other side. The attachment ends with `_45` and so on, and the turn shows it there (sheet_round.c).
 //
 // A layer of the trunk that the front draws under the legs hangs behind the body, as a cape does. From the side, the
 // new text draws the layer of that name over the legs. A leg that goes back then does not show through it.

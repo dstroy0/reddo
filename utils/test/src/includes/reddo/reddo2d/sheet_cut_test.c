@@ -26,6 +26,10 @@ static char s_out[CHECK_BYTES];
 
 // the second bone of the layer `hat`, EMBED_NULL for none
 static const char *s_other;
+// the view of the layer `hat`
+static unsigned int s_view;
+// the drawing that the layer `hat` is a part of, EMBED_NULL for none
+static const char *s_piece;
 // the skin of the layer `hat`, EMBED_NULL for the skin `default`
 static const char *s_skin;
 
@@ -65,7 +69,9 @@ static const CheckLayer s_layers[] = {
     {"coat", REDDO2D_SHEET_BACK, {-10, -92, 20, 44}},  {"clasp: gold", REDDO2D_SHEET_BACK, {-2, -60, 4, 4}},
     {"wrap", REDDO2D_SHEET_FRONT, {16, -71, 14, 6}}};
 #define CHECK_LAYERS (EMBED_SIZEOF(s_layers) / EMBED_SIZEOF(s_layers[0]))
-static const float s_places[REDDO2D_SHEET_VIEWS][2] = {{60.0f, 130.0f}, {200.0f, 130.0f}, {340.0f, 130.0f}};
+static const float s_places[REDDO2D_SHEET_VIEWS][2] = {{60.0f, 130.0f},  {200.0f, 130.0f}, {340.0f, 130.0f},
+                                                       {130.0f, 130.0f}, {270.0f, 130.0f}, {130.0f, 130.0f},
+                                                       {270.0f, 130.0f}};
 
 // the layer `layer` painted as its box. It is the Reddo2dSheetLayerRead of the check
 static const Raster *layer_read(void *context, unsigned int layer)
@@ -127,10 +133,12 @@ static unsigned int cut(const char *bone, const char *pose)
     static Reddo2dSheetLayer s_given[CHECK_LAYERS];
     for (unsigned int at = 0u; at < CHECK_LAYERS; at += 1u)
     {
-        s_given[at] = (Reddo2dSheetLayer){.view = s_layers[at].view,
+        s_given[at] = (Reddo2dSheetLayer){.view = (s_layers[at].name[0] == 'h') ? s_view : s_layers[at].view,
                                           .bone = (s_layers[at].name[0] == 'h') ? bone : EMBED_NULL,
                                           .other = s_other,
-                                          .skin = (s_layers[at].name[0] == 'h') ? s_skin : EMBED_NULL};
+                                          .skin = (s_layers[at].name[0] == 'h') ? s_skin : EMBED_NULL,
+                                          .piece = (s_layers[at].name[0] == 'h') ? s_piece : EMBED_NULL,
+                                          .place = {60.0f, 15.0f}};
         EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = s_given[at].name, .src = s_layers[at].name,
                    .cap = REDDO2D_SHEET_NAME);
     }
@@ -304,14 +312,27 @@ int program_main(int word_count, char **words)
         const Reddo2dAttachment *const own = &s_made.attachments[at];
         const int weapon = EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = s_made.skins[own->skin].name,
                                       .other = "weapon", .cap = REDDO2D_CHAIN_BYTES) != 0;
-        const int hat = EMBED_CALL(cellul.has, CatenaFinitaCfg, .src = s_made.slots[own->slot].name, .other = "_hat",
-                                   .other_len = 4u, .cap = REDDO2D_CHAIN_BYTES) != 0;
+        const int hat = EMBED_CALL(cellul.has, CatenaFinitaCfg, .src = s_made.slots[own->slot].name, .other = "_weapon",
+                                   .other_len = 7u, .cap = REDDO2D_CHAIN_BYTES) != 0;
         inside += (weapon && hat) ? 1u : 0u;
         inside = (weapon != hat) ? CHECK_IMAGES : inside;
     }
     check_that((s_made.count.skins == 2u) && (inside == 3u),
                "a layer with a skin goes into that skin alone, and nothing else is in it");
     s_skin = EMBED_NULL;
+    s_view = REDDO2D_SHEET_FRONT_LEFT;
+    check_that((cut(EMBED_NULL, EMBED_NULL) == REDDO2D_READ) && (slots_of("m.hips.trunk", "art_45") == 0u) &&
+                   (slots_of("m.hips.trunk", "art_225") == 1u) &&
+                   ((slots_of("m.hips.trunk.head", "art_45") + slots_of("m.hips.trunk", "art_45")) == 1u),
+               "a view between the front and the side takes the place of the drawings there, for both sides");
+    s_view = REDDO2D_SHEET_PIECE;
+    s_piece = "the point";
+    check_that(
+        (cut("m.hips.two", EMBED_NULL) == REDDO2D_READ) && (slots_of("m.hips.two", "the_point") == 1u) &&
+            (s_made.slots[slot_with("m.hips.two.pieces")].attachment[0] == '\0'),
+        "a drawing that stands alone is an attachment that an animation can pick, and it does not show by itself");
+    s_piece = EMBED_NULL;
+    s_view = REDDO2D_SHEET_FRONT;
     check_that(cut("m.tail", EMBED_NULL) == REDDO2D_NAME_UNKNOWN, "a bone that the body does not have is a refusal");
     check_that((cut(EMBED_NULL, "bent") == REDDO2D_READ) && (slots_of("m.hips.trunk.right.low", "art_front") == 1u),
                "a forearm that bends on the sheet goes on its own bone with the pose of the sheet");

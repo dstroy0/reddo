@@ -12,7 +12,7 @@ import sys
 
 import duelist_figure as figure
 from duelist_figure import grip, hand, joint, limb, side_foot
-from macro_layers import both_sides, curve, ellipse, layer, line, moved, painted, ribbon, shaded, written
+from macro_layers import both_sides, curve, ellipse, half_turned, layer, line, moved, painted, ribbon, shaded, written
 
 EDGE = "050509"
 PLATE_DEEP, PLATE_DARK, PLATE, PLATE_LIGHT, PLATE_SHINE = "0b0c12", "171922", "272a38", "4a4f66", "8d93b4"
@@ -159,10 +159,17 @@ FRONT_EDGE = ((46, 15), (62, 27), (88, 24), (97, 34), (138, 30), (147, 39), (196
 BACK_EDGE = ((330, -12), (304, -23), (290, -17), (240, -22), (231, -29), (178, -24), (169, -31), (116, -24), (106, -30), (68, -20), (46, -15))
 
 
-def void_sword(hand, angle, side=1, t=0.0, away=1.0):
+# half the depth of the blade
+BLADE_DEEP = 7.0
+
+
+def void_sword(hand, angle, side=1, t=0.0, away=1.0, seen=None):
     """The great sword. `hand` is the place of the upper hand on its grip, and `side` is the side of its edge. `t` is a part of
-    a loop, in which the stars go along the blade and pieces of it come off. `away` is the part of its length that shows."""
-    def at(along, aside=0.0):
+    a loop, in which the stars go along the blade and pieces of it come off. `away` is the part of its length that shows.
+    `seen` is for a sword that is not flat to us: how a step along it, a step across it and a step through it go on the page."""
+    def at(along, aside=0.0, through=0.0):
+        if seen:
+            return tuple(hand[axis] + along * seen[0][axis] + aside * seen[1][axis] + through * seen[2][axis] for axis in (0, 1))
         along *= away
         return hand[0] + along * math.cos(angle) - aside * side * math.sin(angle), hand[1] + along * math.sin(angle) + aside * side * math.cos(angle)
 
@@ -176,6 +183,11 @@ def void_sword(hand, angle, side=1, t=0.0, away=1.0):
 
     beat = 1 + 0.25 * math.sin(2 * math.pi * t)
     out = light_round("light of the blade", [wider(17 * beat), wider(10 * beat), wider(5 * beat)], VOID_MID, 46)
+    if seen:
+        # the two faces of the blade, and what is between them
+        faces = [[at(along, aside * 0.94, through) for along, aside in FRONT_EDGE + BACK_EDGE] for through in (-BLADE_DEEP, -BLADE_DEEP / 2, BLADE_DEEP / 2, BLADE_DEEP)]
+        spine = [[at(along, 0, through) for along in (46, 346) for through in ((-BLADE_DEEP, BLADE_DEEP) if along == 46 else (BLADE_DEEP * 0.3, -BLADE_DEEP * 0.3))]]
+        out += layer("edge of the blade", painted(VOID_MID, *faces, *spine) + painted(VOID_LIGHT, *[line(each) for each in faces[::3]]), "2a0f55")
     chance = random.Random(7)
     clouds, bright, stars, large = [], [], [], []
     for number in range(13):
@@ -206,15 +218,19 @@ def void_sword(hand, angle, side=1, t=0.0, away=1.0):
     wraps = [line([at(along, -5), at(along + 5, 5)]) for along in range(-36, 30, 7)]
     out += layer("grip", shaded(painted("2c1a24", handle), painted("120a10", *wraps)), EDGE)
     end = [at(-GRIP + 24, -6), at(-GRIP + 12, -11), at(-GRIP + 2, -5), at(-GRIP - 8, 0), at(-GRIP + 2, 5), at(-GRIP + 12, 11), at(-GRIP + 24, 6)]
-    out += layer("pommel", shaded(painted(PLATE, end), painted(PLATE_SHINE, line(end[:3])) + painted(VOID_LIGHT, ellipse(*at(-GRIP + 11), 2.6, 2.6, 10))), EDGE)
+    ball = [ellipse(*at(-GRIP + 11), 9, 9, 16)] if seen else []
+    out += layer("pommel", shaded(painted(PLATE, end, *ball), painted(PLATE_SHINE, line(end[:3])) + painted(VOID_LIGHT, ellipse(*at(-GRIP + 11), 2.6, 2.6, 10))), EDGE)
     wing = [at(30, 0), at(34, 12), at(24, 30), at(8, 46), at(34, 40), at(50, 28), at(60, 16), at(56, 0), at(60, -14), at(50, -24), at(34, -34), at(10, -40), at(25, -26), at(34, -11)]
     lines = painted(PLATE_DARK, [at(30, 0), at(34, 12), at(8, 47), at(36, 41), at(46, 14), at(46, -14), at(34, -35), at(8, -41), at(34, -12)]) + painted(PLATE_SHINE, line([at(36, 40), at(50, 28), at(59, 16)]), line([at(36, -33), at(50, -23), at(59, -14)]))
-    out += layer("guard", shaded(painted(PLATE, wing), lines), EDGE)
+    wings = [wing]
+    if seen:
+        wings = [[(px + step * seen[2][0], py + step * seen[2][1]) for px, py in wing] for step in (-6, 0, 6)]
+    out += layer("guard", shaded(painted(PLATE, *wings), lines), EDGE)
     # a ring of light goes round a black center, where the guard holds the blade
     x, y = at(48)
-    ring = [(x + 13 * math.cos(a), y + 13 * math.sin(a)) for a in (step * math.pi / 12 for step in range(25))]
+    ring = [at(48 + 13 * math.cos(a), 13 * math.sin(a)) if seen else (x + 13 * math.cos(a), y + 13 * math.sin(a)) for a in (step * math.pi / 12 for step in range(25))]
     return out + layer("eye of the void", painted(VOID_MID, ribbon(ring, (4.0, 4.0))) + painted(VOID_LIGHT, ribbon(ring, [1.2 + 1.3 * abs(math.sin(step * math.pi / 12 + 2 * math.pi * t)) for step in range(25)]))
-                       + painted(VOID_WHITE, line([ring[int(step + 24 * t) % 24] for step in range(6)])) + painted(VOID, ellipse(x, y, 9.5, 9.5, 24)), EDGE)
+                       + painted(VOID_WHITE, line([ring[int(step + 24 * t) % 24] for step in range(6)])) + painted(VOID, [(x + (px - x) * 0.73, y + (py - y) * 0.73) for px, py in ring[:24]]), EDGE)
 
 
 def helmet_front(x, chin):
@@ -296,42 +312,101 @@ def cuirass(x, ground, back=False):
     return out + layer("gorget", shaded(painted(PLATE, gorget), painted(PLATE_DARK, [(x + 2, top - 22), (x + 17, top - 20), (x + 24, top - 5), (x + 2, top + 6)]) + painted(PLATE_SHINE, line([(x - 18, top - 9), (x - 13, top - 18)]))), EDGE)
 
 
+# His sword arm and his sword have one place in the room: to the side of him, to his front, and down from his shoulders.
+# The hand is at his right hip. The sword points ahead and down across his body, and its point is near the floor below his
+# left shoulder
+SWORD_SHOULDER, SWORD_ELBOW, SWORD_WRIST, SWORD_HOLD = (-50, 0, 12), (-66, -22, 58), (-64, 22, 85), (-62, 30, 95)
+SWORD_WAY = (0.318, 0.85, 0.419)
+
+
+def sword_arm(x, top, yaw, palm):
+    """The arm, the blade, the handle and the hand from the yaw `yaw`. 0 is his front, and 270 is his left side."""
+    cosine, sine = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+
+    def seen(place):
+        return x + place[0] * cosine + place[1] * sine, top + place[2]
+
+    # the edge of the blade is down. Its way is square to the way of the sword, and the way through it is square to both
+    long, edge = SWORD_WAY, [-SWORD_WAY[2] * part for part in SWORD_WAY]
+    edge[2] += 1
+    size = math.sqrt(sum(part * part for part in edge))
+    edge = [part / size for part in edge]
+    through = (long[1] * edge[2] - long[2] * edge[1], long[2] * edge[0] - long[0] * edge[2], long[0] * edge[1] - long[1] * edge[0])
+    ways = [(way[0] * cosine + way[1] * sine, way[2]) for way in (long, edge, through)]
+    angle, hold, wrist = math.atan2(ways[0][1], ways[0][0]), seen(SWORD_HOLD), seen(SWORD_WRIST)
+    sword = void_sword(hold, angle, seen=ways)
+    at = sword.index("new-layer grip")
+    return gauntlet(seen(SWORD_SHOULDER), wrist, 1, seen(SWORD_ELBOW)), sword[:at], sword[at:], grip("sword hand", wrist, hold, angle, palm, IRON_HAND, HAND_SIZE)
+
+
 def front(x, ground):
-    """From the front. The sword is in his right hand, and its end is on the ground."""
+    """From the front. The sword comes to us across his body, and it thus shows short."""
     top, hip, chin = ground - SHOULDER_HIGH, ground - HIP_HIGH, ground - CHIN
     edge = [(x - 40, top + 4), (x + 40, top + 4), (x + 66, top + 90), (x + 74, ground - 30)] + torn(x - 74, x + 74, ground - 14, 9, 26, 3) + [(x - 74, ground - 30), (x - 66, top + 90)]
+    arm, blade, handle, closed = sword_arm(x, top, 0, True)
     out = cape(edge, [[(x + 46, top + 60), (x + 60, ground - 26)], [(x - 46, top + 60), (x - 60, ground - 26)], [(x + 4, hip + 40), (x + 2, ground - 20)]])
-    # the palm of the sword hand is to us, and the pommel thus goes behind his hip
-    wrist = (x - 79, top + 107)
-    angle = math.pi - 0.28
-    hold = (wrist[0] - 2, wrist[1] + 12)
-    out += void_sword(hold, angle, -1)
     for side in (-1, 1):
         out += greave((x + side * HIPS, hip), (x + side * 27, ground - ANKLE), -side, 0)
     out += cuirass(x, ground)
-    out += gauntlet((x - 50, top + 12), wrist, 1)
-    out += grip("sword hand", wrist, hold, angle, True, IRON_HAND, HAND_SIZE)
     free = (x + 78, top + 109)
     out += gauntlet((x + 50, top + 12), free, -1) + hand("free hand", free, math.pi / 2, 1, IRON_HAND, HAND_SIZE)
-    return out + pauldron(x - 53, top + 6, -1) + pauldron(x + 53, top + 6, 1) + helmet_front(x, chin)
+    out += pauldron(x - 53, top + 6, -1) + pauldron(x + 53, top + 6, 1) + helmet_front(x, chin)
+    return out + arm + blade + handle + closed
 
 
 def rear(x, ground):
-    """From behind. The sword is in his right hand, as from the front."""
+    """From behind. His body is before the sword."""
     top, hip, chin = ground - SHOULDER_HIGH, ground - HIP_HIGH, ground - CHIN
-    held, angle = (x + 79, top + 107), 0.28
-    hold = (held[0] + 2, held[1] + 12)
-    out = void_sword(hold, angle)
+    arm, blade, handle, closed = sword_arm(x, top, 180, False)
+    out = blade + handle + arm + closed
     for side in (-1, 1):
         out += greave((x + side * HIPS, hip), (x + side * 27, ground - ANKLE), -side, 0)
     out += cuirass(x, ground, True)
-    for side in (-1, 1):
-        wrist = held if side > 0 else (x - 78, top + 109)
-        out += gauntlet((x + side * 50, top + 12), wrist, -side)
-        out += grip("sword hand", wrist, hold, angle, False, IRON_HAND, HAND_SIZE) if side > 0 else hand("free hand", wrist, math.pi / 2, 0, IRON_HAND, HAND_SIZE)
+    free = (x - 78, top + 109)
+    out += gauntlet((x - 50, top + 12), free, 1) + hand("free hand", free, math.pi / 2, 0, IRON_HAND, HAND_SIZE)
     edge = [(x - 38, top), (x + 38, top), (x + 54, top + 80), (x + 62, ground - 34)] + torn(x - 62, x + 62, ground - 18, 8, 28, 11) + [(x - 62, ground - 34), (x - 54, top + 80)]
     out += cape(edge, [[(x + step * 0.5, top + 16), (x + step, ground - 30)] for step in (-44, -18, 8, 34)])
     return out + pauldron(x - 53, top + 6, -1, None) + pauldron(x + 53, top + 6, 1, None) + helmet_back(x, chin)
+
+
+def aslant(x, ground, yaw):
+    """From between two of the other views, at the yaw 45, 135, 225 or 315."""
+    top, hip, chin = ground - SHOULDER_HIGH, ground - HIP_HIGH, ground - CHIN
+    cosine, sine = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    before, way = cosine > 0, 1 if sine > 0 else -1
+    look = way if before else None
+
+    def turned(lines):
+        # the cape has its places for a view to the left
+        return lines if way < 0 else moved(lines, lambda px, py: (2 * x - px, py))
+
+    def shoulder(side, far):
+        middle = x + side * 53 * cosine
+        plates = pauldron(middle, top + 6, 1 if middle > x else -1, look)
+        return moved(plates, lambda px, py: (middle + 0.78 * (px - middle), py)) if far else plates
+
+    arm, blade, handle, closed = sword_arm(x, top, yaw, yaw == 315)
+    wrist = (x + 78 * cosine, top + 109)
+    free = gauntlet((x + 50 * cosine, top + 12), wrist, -1 if wrist[0] > x else 1) + hand("free hand", wrist, math.pi / 2, 1 if before else 0, IRON_HAND, HAND_SIZE)
+    # the side of him that is nearer to us: 1 is his left one
+    near = -way
+    legs = []
+    for side in (-near, near):
+        legs += greave((x + side * HIPS * cosine, hip), (x + side * 27 * cosine, ground - ANKLE), -way, way)
+    chest = moved(cuirass(x, ground, not before), half_turned(x, 49, 30, way=way if before else -way))
+    if before:
+        edge = [(x - 20, top + 4), (x + 40, top + 4), (x + 70, top + 90), (x + 80, ground - 30)] + torn(x - 34, x + 80, ground - 14, 7, 26, 3) + [(x - 34, ground - 30), (x - 30, top + 90)]
+        hung = turned(cape(edge, [[(x + 44, top + 60), (x + 62, ground - 26)], [(x + 30, top + 60), (x + 36, ground - 26)], [(x + 8, hip + 40), (x + 8, ground - 20)]]))
+        head = moved(helmet_front(x + 6 * way, chin), half_turned(x + 6 * way, 18, 17, 0.62, way))
+        if near > 0:
+            return hung + blade + handle + arm + closed + shoulder(-1, True) + legs + chest + free + shoulder(1, False) + head
+        return hung + free + shoulder(1, True) + legs + chest + head + arm + blade + handle + closed + shoulder(-1, False)
+    edge = [(x - 12, top), (x + 38, top), (x + 58, top + 80), (x + 76, ground - 34)] + torn(x - 30, x + 76, ground - 18, 7, 28, 11) + [(x - 30, ground - 34), (x - 24, top + 80)]
+    hung = turned(cape(edge, [[(x + 14 + step * 0.4, top + 16), (x + 24 + step, ground - 30)] for step in (-36, -12, 14, 36)]))
+    head = moved(helmet_back(x + 2 * way, chin), half_turned(x + 2 * way, 18, 17, 0.62, -way))
+    if near > 0:
+        return blade + handle + arm + closed + legs + chest + shoulder(-1, True) + hung + free + shoulder(1, False) + head
+    return blade + handle + free + shoulder(1, True) + legs + chest + hung + head + arm + closed + shoulder(-1, False)
 
 
 def body_side(x, top, hip):
@@ -357,14 +432,11 @@ def throat_side(x, top):
 
 
 def profile(x, ground):
-    """His left side, with the sword on his right shoulder."""
+    """His left side, with the sword ahead of him."""
     top, hip, chin = ground - SHOULDER_HIGH, ground - HIP_HIGH, ground - CHIN
     edge = [(x + 2, top), (x + 24, top + 2), (x + 44, top + 80), (x + 62, ground - 40)] + torn(x + 14, x + 64, ground - 16, 5, 24, 5) + [(x + 12, top + 110)]
-    far = (x - 62, top + 79)
-    angle = -0.72
-    hold = (x - 66, top + 67)
-    out = void_sword(hold, angle, -1) + cape(edge, [[(x + 22, top + 30), (x + 38, ground - 34)], [(x + 32, top + 60), (x + 54, ground - 34)]])
-    out += gauntlet((x - 2, top + 14), far, -1) + grip("sword hand", far, hold, angle, True, IRON_HAND, HAND_SIZE)
+    arm, blade, handle, closed = sword_arm(x, top, 270, True)
+    out = blade + handle + arm + closed + cape(edge, [[(x + 22, top + 30), (x + 38, ground - 34)], [(x + 32, top + 60), (x + 54, ground - 34)]])
     for across in (8, 0):
         out += greave((x + across, hip), (x + across + 2, ground - ANKLE), 1, -1)
     out += body_side(x, top, hip)

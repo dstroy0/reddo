@@ -82,6 +82,21 @@ def moved(lines, move):
     return out
 
 
+def half_turned(middle, wide, deep, turn=math.pi / 4, way=-1):
+    """The move of a part from the front to a view that is `turn` round from it. `way` is the side to which it then looks.
+
+    `wide` is half its width and `deep` half its depth. The line down its middle goes to that side. The near half of it
+    gets wider, as it shows a part of the side too, and the far half gets narrow.
+    """
+    off, edge = deep * math.sin(turn), math.hypot(wide * math.cos(turn), deep * math.sin(turn))
+
+    def move(x, y):
+        part = (x - middle) * way / wide
+        return middle + way * (off + part * (edge - off if part > 0 else edge + off)), y
+
+    return move
+
+
 def shift(across, down):
     return lambda x, y: (x + across, y + down)
 

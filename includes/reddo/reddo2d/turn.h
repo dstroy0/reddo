@@ -53,8 +53,9 @@ typedef struct
 //
 // The `holds` limbs at `holds_read` keep the place that they have in the pose `hold`, each by the name of its first
 // bone. The animations `<hold>_front`, `<hold>_side` and `<hold>_back` have that pose, as a sheet does (sheet_cut.h).
-// The one of the drawing that the view shows counts. Such a limb goes with its shoulder and does not swing, as an arm
-// with a spear. It counts for an animation with no `layered` alone.
+// The one of the drawing that the view shows counts, and `<hold>_front_left` and so on are for the views between. Such
+// a limb goes with its shoulder and does not swing, as an arm with a spear. It counts for an animation with no
+// `layered` alone.
 //
 // The body is the bone that the lowest chains hang on, and a skeleton with no chain is a refusal (bone_id.h). The cells
 // come from `owner`. The answer is REDDO2D_READ, REDDO2D_NO_CELL, or REDDO2D_NAME_UNKNOWN for a name with no animation.

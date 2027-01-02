@@ -47,6 +47,7 @@
 | A layer along a limb parts at the joint, and no pixel of it goes | **proved** | the check of a sheet of 8 layers |
 | An image stands upright at its place on the sheet from each of the three sides | **proved** | 3 of 3 sides, within 0.02 units |
 | A limb that bends on the sheet goes on its bones where the body has the pose of the sheet | **proved** | the check of a forearm that bends. Without the pose, it stays on the trunk |
+| A weapon keeps its form from each side where it has one pose in the room | **built** | the sword of the void knight, from 8 sides. A pose for each view by itself gave three directions that do not agree |
 | A limb that holds its place does not swing | **proved** | the wrist stays in its place within 0.3 units over 31 frames, from both sides |
 | The front and the side of a part give its drawing from 45 degrees, as an ellipse round its bone | **built** | 10 of 10 warriors. One look at the frames of each. A drawing by hand is the better one for a face |
 

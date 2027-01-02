@@ -376,6 +376,21 @@ static void round_row_put(const Round *round, unsigned int row, int paired, floa
     }
 }
 
+// the drawing turned round its bone, for the other side of a view that the sheet has
+static void round_turned(const Round *round)
+{
+    for (unsigned int row = 0u; row < round->height; row += 1u)
+    {
+        Color *const pixels = &round->canvas[ROUND_OUT][(embed_word)row * round->width];
+        for (unsigned int at = 0u; at < (round->width / 2u); at += 1u)
+        {
+            const Color other = pixels[round->width - 1u - at];
+            pixels[round->width - 1u - at] = pixels[at];
+            pixels[at] = other;
+        }
+    }
+}
+
 // The box of the images of the bone at work in the view `view` and from the side. It gives the sides and the first row
 // of the canvases. 1, or 0 where one of the two views has none
 static int round_sized(Round *round, unsigned int view)
@@ -412,7 +427,8 @@ static int round_sized(Round *round, unsigned int view)
     // the sides of the images of a sheet are far inside an unsigned int
     round->height = (unsigned int)arith_ceil_f32((rows[1] - rows[0]) / unit) + 1u;
     round->width = (2u * (unsigned int)arith_ceil_f32((most[0] + most[1]) / unit)) + 2u;
-    return (count[0] != 0u) && (count[1] != 0u);
+    const int drawn = view > REDDO2D_SHEET_BACK;
+    return (count[0] != 0u) && (drawn || (count[1] != 0u));
 }
 
 // the drawing of the canvas `ROUND_OUT` put as the image of the bone at work for the place `at` of the yaws
@@ -486,6 +502,18 @@ static int round_name_first(const Round *round, unsigned int at, unsigned int vi
     return first;
 }
 
+// The drawing of the bone at work for the place `at` of the yaws from the view `drawn` of the sheet. A view to
+// the left gives the drawing for the right as its turn
+static unsigned int round_drawn(const Round *round, unsigned int at, unsigned int drawn)
+{
+    (void)round_painted(round, ROUND_OUT, drawn, EMBED_NULL);
+    if ((s_round_yaw[at] < 180u) && ((drawn == REDDO2D_SHEET_FRONT_LEFT) || (drawn == REDDO2D_SHEET_BACK_LEFT)))
+    {
+        round_turned(round);
+    }
+    return round_image_put(round, at);
+}
+
 // the drawing of the bone at work for the place `at` of the yaws, its parts in the order of the sheet
 static unsigned int round_made(Round *round, unsigned int at)
 {
@@ -543,7 +571,13 @@ unsigned int sheet_rounds_put(Cut *cut)
         round.down = (cut->room->place[round.bone].c < 0.0f) ? -1.0f : 1.0f;
         for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < CUT_ROUND_YAWS); at += 1u)
         {
-            if (!round_sized(&round, s_round_view[at]))
+            const int front = s_round_view[at] == REDDO2D_SHEET_FRONT;
+            const unsigned int left = front ? REDDO2D_SHEET_FRONT_LEFT : REDDO2D_SHEET_BACK_LEFT;
+            const unsigned int right = front ? REDDO2D_SHEET_FRONT_RIGHT : REDDO2D_SHEET_BACK_RIGHT;
+            const int own = (s_round_yaw[at] < 180u) && sheet_cut_has(cut, right);
+            const unsigned int between = own ? right : left;
+            const int drawn = sheet_cut_has(cut, between);
+            if (!round_sized(&round, drawn ? between : s_round_view[at]))
             {
                 continue;
             }
@@ -559,7 +593,11 @@ unsigned int sheet_rounds_put(Cut *cut)
             {
                 round.canvas[canvas] = &cell[size * canvas];
             }
-            answer = (round.rows != EMBED_NULL) ? round_made(&round, at) : REDDO2D_NO_CELL;
+            answer = REDDO2D_NO_CELL;
+            if (round.rows != EMBED_NULL)
+            {
+                answer = drawn ? round_drawn(&round, at, between) : round_made(&round, at);
+            }
             if (round.rows != EMBED_NULL)
             {
                 g_platform_guard->buf_release(round.rows, args->owner);
