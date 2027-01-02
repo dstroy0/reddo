@@ -434,6 +434,34 @@ static void live_joint(const SceneView *view, const SceneLive *instance, const L
     }
 }
 
+// the triangles of the picture of the joint `slot` of a live instance, each to `put`
+static void live_picture(const SceneView *view, const SceneLive *instance, const LiveBone *bones, unsigned int slot,
+                         const Reddo2dLiveJoint *joint, SceneTrianglePut put, void *context)
+{
+    const Reddo2dLive *const live = instance->live;
+    const Reddo2dLivePicture *const picture = &live->pictures[joint->first];
+    const LiveBody body = live_body(view, instance, live->bodies[slot]);
+    const LiveOffsets offsets = live_offsets(view, instance, slot);
+    for (unsigned int first = 0u; (first + 2u) < picture->indexes; first += 3u)
+    {
+        SceneTriangle triangle = {.picture = picture,
+                                  .light = joint->light,
+                                  .slot = slot,
+                                  .body = {body.x, body.y, body.tip_x, body.tip_y},
+                                  .held = body.held};
+        for (unsigned int at = 0u; at < 3u; at += 1u)
+        {
+            const embed_u32 vertex = live->indexes[picture->index + first + at];
+            const Reddo2dLiveTexel *const texel = &live->texels[picture->texel + vertex];
+            live_vertex_placed(live, bones, &offsets, &live->vertices[picture->vertex + vertex], triangle.corners[at]);
+            // a double holds a value in 16.16 whole
+            triangle.texels[at][0] = (double)texel->x / (double)SCENE_WHOLE;
+            triangle.texels[at][1] = (double)texel->y / (double)SCENE_WHOLE;
+        }
+        put(context, &triangle);
+    }
+}
+
 SceneLive scene_live_made(const SceneView *view, unsigned int row, unsigned int sprite, embed_i32 x, embed_i32 y)
 {
     const Reddo2dWorld *const world = view->world;
@@ -476,7 +504,8 @@ SceneLive scene_live_made(const SceneView *view, unsigned int row, unsigned int 
     };
 }
 
-void scene_live_walked(const SceneView *view, const SceneLive *instance, SceneCapsulePut put, void *context)
+void scene_live_walked(const SceneView *view, const SceneLive *instance, SceneCapsulePut put,
+                       SceneTrianglePut triangle_put, void *context)
 {
     const Reddo2dLive *const live = instance->live;
     LiveBone bones[REDDO2D_BONES];
@@ -489,7 +518,11 @@ void scene_live_walked(const SceneView *view, const SceneLive *instance, SceneCa
     {
         const Reddo2dLiveJoint *const joint =
             &live->joints[((embed_word)instance->after.from * live->slots) + order[place]];
-        if (joint->count != 0u)
+        if (joint->count == REDDO2D_LIVE_PICTURED)
+        {
+            live_picture(view, instance, bones, order[place], joint, triangle_put, context);
+        }
+        else if (joint->count != 0u)
         {
             live_joint(view, instance, bones, order[place], joint, put, context);
         }

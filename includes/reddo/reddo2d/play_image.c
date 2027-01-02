@@ -350,6 +350,12 @@ static unsigned int image_enlarged(Reddo2dPlay *play, unsigned int image, unsign
     return REDDO2D_READ;
 }
 
+// whether the image `image` of `play` is the page of a skeleton that plays live, whose pictures draw through a matrix
+static int image_live(const Reddo2dPlay *play, unsigned int image)
+{
+    return image_baked(play, image) && (play->lives[play->scene.images[image].file].frames != 0u);
+}
+
 // Whether the image `image` of `play` draws at its own size at each scale of the window. A PNG page with the linear
 // filter does, with its normal map and its mask. An image that a map also draws does not, as the tiles take squares of
 // the window
@@ -401,7 +407,7 @@ unsigned int play_images_drawn(Reddo2dPlay *play, unsigned int scale, const Cell
     {
         // a companion of a baked page comes with the bake at the scale, as its page does
         const int baked = image_baked(play, image) || image_companion_baked(play, image);
-        const int own = (scale > 1u) && image_own_size(play, image);
+        const int own = (scale > 1u) && (image_live(play, image) || image_own_size(play, image));
         play->scene.image_step[image] = own ? scale : 1u;
         const int absent = image_companion(play, image) && (play->images[image].pixels == EMBED_NULL);
         char path[REDDO2D_MAP_PATH_BYTES];

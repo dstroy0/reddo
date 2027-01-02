@@ -17,8 +17,11 @@
 // keeps the look of its pixels (bake_live_warp.c). Each frame holds the matrix of each bone that a weight
 // names.
 //
-// Each frame also holds the offsets that a deform key gives the vertices of a mesh. A mesh with a larger image bakes
-// its frames.
+// Each frame also holds the offsets that a deform key gives the vertices of a mesh.
+//
+// A larger image of a mesh is a picture. Its pixels go on the page of the skeleton. The draw gives its
+// triangles to the compositor in each frame, as the runtimes of Spine give a mesh to a renderer. A vertex of a picture
+// is a vertex of its mesh. A region with a larger image bakes its frames.
 //
 // A joint is the place of one `slot` in one frame: the matrix of its bone, the scale of its pen, and its light color.
 // The matrix takes a point of the bone to the units of the skeleton, from the root of the frame. The joints of a frame
@@ -37,6 +40,11 @@ typedef struct Reddo2dLiveCfg Reddo2dLiveCfg;
 #define REDDO2D_LIVE_STEPS 8u
 // the most pixels of a side of an image that plays live
 #define REDDO2D_LIVE_SIDE 64u
+// The most pixels of a side of a picture, and of the pictures of a skeleton. A skeleton past them bakes its frames
+#define REDDO2D_LIVE_PICTURE_SIDE 4096u
+#define REDDO2D_LIVE_PICTURE_PIXELS (1ULL << 24u)
+// the count of the capsules of a joint that draws a picture, and its first is then the place of the picture
+#define REDDO2D_LIVE_PICTURED 0xffffffffu
 
 // A capsule: its ends and its radius in the units of its bone, and its color, BGRA multiplied by its alpha. `from` and
 // `to` are the places of its ends among the vertices plus 1, where a mesh moves it, or 0 (bake_live_warp.c)
@@ -52,7 +60,8 @@ typedef struct
     embed_u32 to;
 } Reddo2dLiveCapsule;
 
-// A joint: the first of the capsules of its attachment and their count, 0 where it draws nothing. Then the matrix of
+// A joint: the first of the capsules of its attachment and their count, 0 where it draws nothing, or
+// REDDO2D_LIVE_PICTURED. Then the matrix of
 // its bone as a, b, c, d, x and y. A point x, y of the bone goes to a x + b y + x across and c x + d y + y down. Last
 // come the scale of a pen on the bone, and the light color, BGRA multiplied by its alpha
 typedef struct
@@ -181,6 +190,29 @@ typedef struct
     embed_i32 share;
 } Reddo2dLivePull;
 
+// A picture: the first of its vertices, of its texels and of its indexes, with the count of the vertices and of the
+// indexes. A vertex has one texel, and a triangle has three indexes, which are places among the vertices. Then comes
+// the rectangle of its image on the page of the skeleton
+typedef struct
+{
+    embed_u32 vertex;
+    embed_u32 texel;
+    embed_u32 vertices;
+    embed_u32 index;
+    embed_u32 indexes;
+    embed_u32 x;
+    embed_u32 y;
+    embed_u32 width;
+    embed_u32 height;
+} Reddo2dLivePicture;
+
+// the place of a vertex of a picture in its rectangle, in texels in 16.16
+typedef struct
+{
+    embed_i32 x;
+    embed_i32 y;
+} Reddo2dLiveTexel;
+
 // A bone that a weight names: its place among the bones of the skeleton, and its body in the ragdoll
 typedef struct
 {
@@ -204,7 +236,9 @@ typedef struct
     embed_u32 corners;
     embed_u32 pulls;
     embed_u32 offsets;
-    embed_u32 spare;
+    embed_u32 pictures;
+    embed_u32 texels;
+    embed_u32 indexes;
 } Reddo2dLiveCounts;
 
 // The live limbs of a skeleton: its capsules, and the joints and the draw order of each frame, `slots` of each. A
@@ -222,7 +256,8 @@ typedef struct
 //
 // Last come the bends, the corners and the pulls of the meshes that a deform key can move. `offset_place` has the place
 // of each `slot` with such a mesh in the offsets of a frame plus 1, or 0. There the pair of the `slot` has the mesh
-// that the frame shows plus 1, or 0. Then come the offsets of that mesh in 16.16, across and down
+// that the frame shows plus 1, or 0. Then come the offsets of that mesh in 16.16, across and down. Last are the
+// pictures, their texels and their indexes
 typedef struct
 {
     Reddo2dLiveCounts counts;
@@ -245,6 +280,9 @@ typedef struct
     Reddo2dLivePull *pulls;
     embed_u32 *offset_place;
     embed_i32 *offsets;
+    Reddo2dLivePicture *pictures;
+    Reddo2dLiveTexel *texels;
+    embed_u32 *indexes;
 } Reddo2dLive;
 
 // Whether `skeleton_read` plays live. Its counts go into `counts_out`, with its slots and no frames. The answer is 1

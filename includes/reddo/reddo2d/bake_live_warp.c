@@ -224,10 +224,58 @@ static embed_u32 warp_end_put(const BakeWarp *warp, const WarpPlace *place, embe
     return counts->vertices;
 }
 
+int bake_live_large(const Raster *image)
+{
+    return (image->width > REDDO2D_LIVE_SIDE) || (image->height > REDDO2D_LIVE_SIDE);
+}
+
+// The picture of the large image of `warp` counted, and put into the tables where the warp has them. `corners` is the
+// place of the first corner of its mesh, as warp_end_put takes it. A vertex of a mesh is an end that lies whole on it
+static void warp_picture_put(const BakeWarp *warp, embed_u32 corners)
+{
+    const float *const numbers = warp->skeleton->numbers;
+    const Reddo2dAttachment *const mesh = warp->mesh;
+    const Raster *const image = warp->image;
+    Reddo2dLiveCounts *const counts = warp->counts;
+    if (warp->live != EMBED_NULL)
+    {
+        warp->live->pictures[counts->pictures] =
+            (Reddo2dLivePicture){counts->vertices, counts->texels, mesh->vertices, counts->indexes, mesh->triangles,
+                                 warp->page[0],    warp->page[1],  image->width,   image->height};
+    }
+    for (unsigned int vertex = 0u; vertex < mesh->vertices; vertex += 1u)
+    {
+        (void)warp_end_put(warp, &(WarpPlace){.corner = {vertex, vertex, vertex}, .part = {1.0f, 0.0f, 0.0f}}, corners);
+        if (warp->live != EMBED_NULL)
+        {
+            const float *const uv = &numbers[mesh->first_uv + (2u * vertex)];
+            // a side of a picture is REDDO2D_LIVE_PICTURE_SIDE texels at most, and 16.16 holds its places
+            warp->live->texels[counts->texels] =
+                (Reddo2dLiveTexel){warp_fixed(uv[0] * (float)image->width), warp_fixed(uv[1] * (float)image->height)};
+        }
+        counts->texels += 1u;
+    }
+    for (unsigned int at = 0u; at < mesh->triangles; at += 1u)
+    {
+        if (warp->live != EMBED_NULL)
+        {
+            // the read keeps each place of a triangle a whole number below the count of the vertices
+            warp->live->indexes[counts->indexes] = (embed_u32)numbers[mesh->first_triangle + at];
+        }
+        counts->indexes += 1u;
+    }
+    counts->pictures += 1u;
+}
+
 void bake_live_warped(const BakeWarp *warp)
 {
     const Raster *const image = warp->image;
     const embed_u32 corners = warp->bends ? warp_corners_put(warp) : 0u;
+    if (bake_live_large(image))
+    {
+        warp_picture_put(warp, corners);
+        return;
+    }
     for (unsigned int y = 0u; y < image->height; y += 1u)
     {
         const Color *const row = &image->pixels[(embed_word)y * image->width];

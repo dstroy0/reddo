@@ -660,13 +660,14 @@ static embed_u32 draw_product(embed_u32 one, embed_u32 other)
            draw_channel(one, other, 24u);
 }
 
-// The draw of the capsules of a live instance. It holds the draw, the light of the tint of the instance, and its role
-// in the shadows
+// The draw of the limbs of a live instance. It holds the draw, the light of the tint of the instance, and its role in
+// the shadows. Last is the image of the page of its pictures
 typedef struct
 {
     SceneDraw *draw;
     embed_u32 light;
     DrawRole role;
+    unsigned int image;
 } DrawLive;
 
 // `value` kept inside DRAW_CAPSULE_MOST
@@ -709,6 +710,41 @@ static void draw_capsule(void *context, const SceneCapsule *capsule)
     draw->refused += recorded ? 0u : 1u;
 }
 
+// The triangle `triangle` of a picture of a live instance recorded, in the light of its joint times that of the
+// instance. Its filter mixes the texels, as the bake of a mesh does
+static void draw_triangle(void *context, const SceneTriangle *triangle)
+{
+    const DrawLive *const live = context;
+    SceneDraw *const draw = live->draw;
+    const Reddo2dLivePicture *const picture = triangle->picture;
+    CompositorTriangleCfg call = {.compositor = draw->compositor,
+                                  .surface = draw->surface,
+                                  .layer = REDDO2D_LAYER_INSTANCES,
+                                  .image = live->image,
+                                  .source_x = picture->x,
+                                  .source_y = picture->y,
+                                  .width = picture->width,
+                                  .height = picture->height,
+                                  .filter = COMPOSITOR_FILTER_LINEAR,
+                                  .light = draw_product(triangle->light, live->light),
+                                  .dark = COMPOSITOR_DARK_NONE,
+                                  .mode = COMPOSITOR_NORMAL,
+                                  .shadow = live->role.shadow,
+                                  .cutoff = live->role.cutoff,
+                                  .caster_layers = live->role.caster_layers,
+                                  .rendering = live->role.rendering,
+                                  .unlit = live->role.unlit};
+    for (unsigned int at = 0u; at < 3u; at += 1u)
+    {
+        // the scale of a window is a small whole number
+        call.corners[at][0] = triangle->corners[at][0] * (double)draw->scale;
+        call.corners[at][1] = triangle->corners[at][1] * (double)draw->scale;
+        call.texels[at][0] = triangle->texels[at][0];
+        call.texels[at][1] = triangle->texels[at][1];
+    }
+    draw->refused += compositor_compositor_record.triangle(&call) ? 0u : 1u;
+}
+
 // The live limbs of the instance at `row` with the sprite `sprite`, at `x`, `y` of the view, in the draw order of its
 // pose (scene_live.c). The capsules are those of the sprite `drawn`, its own or that of its skin
 static void draw_live(SceneDraw *draw, unsigned int row, unsigned int sprite, unsigned int drawn, embed_i32 x,
@@ -721,8 +757,10 @@ static void draw_live(SceneDraw *draw, unsigned int row, unsigned int sprite, un
     SceneLive instance = scene_live_made(&view, row, sprite, x, y);
     // the joints of a skin are those of the same skeleton, at the same frames
     instance.live = draw->scene->live[drawn];
-    DrawLive live = {draw, light, role};
-    scene_live_walked(&view, &instance, draw_capsule, &live);
+    // each frame of a live skeleton is on its one page
+    const Reddo2dScene *const scene = draw->scene;
+    DrawLive live = {draw, light, role, scene->drawn_frames[scene->first[drawn]].image};
+    scene_live_walked(&view, &instance, draw_capsule, draw_triangle, &live);
 }
 
 // The instance at the row `row` with the sprite `sprite`, at its frame and its place between the two steps. That place

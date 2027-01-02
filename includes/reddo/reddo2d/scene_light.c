@@ -806,12 +806,32 @@ static void light_body_capsule(void *context, const SceneCapsule *capsule)
     }
 }
 
+// A triangle of a picture of a live instance taken into the box of its body, each corner as a capsule of no size
+static void light_body_triangle(void *context, const SceneTriangle *triangle)
+{
+    for (unsigned int at = 0u; at < 3u; at += 1u)
+    {
+        // a corner of a picture that a window shows lies inside the 16 bits of a whole part of 16.16
+        const embed_i32 x = (embed_i32)arith_clamp(triangle->corners[at][0] * 65536.0, -2147483648.0, 2147483647.0);
+        const embed_i32 y = (embed_i32)arith_clamp(triangle->corners[at][1] * 65536.0, -2147483648.0, 2147483647.0);
+        const SceneCapsule corner = {
+            .x0 = x,
+            .y0 = y,
+            .x1 = x,
+            .y1 = y,
+            .slot = triangle->slot,
+            .body = {triangle->body[0], triangle->body[1], triangle->body[2], triangle->body[3]},
+            .held = triangle->held};
+        light_body_capsule(context, &corner);
+    }
+}
+
 // The box of each body of the ragdoll of the live instance `instance`, as Unity gives each collider of a ragdoll its
 // own shape. A box goes along the bone of its body, and it holds each capsule of the slot of the body
 static void light_bodies(LightGather *gather, const SceneLive *instance, const LightCaster *caster)
 {
     LightBodies bodies = {gather, caster, 0u, 0, {0.0f, 0.0f}, {1.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f}};
-    scene_live_walked(gather->view, instance, light_body_capsule, &bodies);
+    scene_live_walked(gather->view, instance, light_body_capsule, light_body_triangle, &bodies);
     light_body_put(&bodies);
 }
 
@@ -867,9 +887,33 @@ static void light_limb(void *context, const SceneCapsule *capsule)
     light_polygon(gather, &shape, &s_still, limbs->caster);
 }
 
+// The edges of the triangle `triangle` of a picture of the live limbs. Its corners go the way round of a box, and a
+// mesh or a mirror can have them the other way
+static void light_triangle(void *context, const SceneTriangle *triangle)
+{
+    const LightLimbs *const limbs = context;
+    LightGather *const gather = limbs->gather;
+    float corners[3][2];
+    for (unsigned int at = 0u; at < 3u; at += 1u)
+    {
+        // a pixel of a window is far inside the 24 bits of a float
+        corners[at][0] = (float)triangle->corners[at][0] * (float)gather->view->scale;
+        corners[at][1] = (float)triangle->corners[at][1] * (float)gather->view->scale;
+    }
+    const float area = ((corners[1][0] - corners[0][0]) * (corners[2][1] - corners[0][1])) -
+                       ((corners[2][0] - corners[0][0]) * (corners[1][1] - corners[0][1]));
+    const unsigned int second = (area > 0.0f) ? 2u : 1u;
+    const float wound[3][2] = {{corners[0][0], corners[0][1]},
+                               {corners[second][0], corners[second][1]},
+                               {corners[3u - second][0], corners[3u - second][1]}};
+    const LightShape shape = {EMBED_NULL, EMBED_NULL, wound, 3u};
+    light_polygon(gather, &shape, &s_still, limbs->caster);
+}
+
 // The edges of the sprite renderer caster at the row `row` of the world, of the object `named`. The sprite is the mask
 // of the instance where the object has a mask, else the sprite of the instance. Its frame is the frame on show, and
 // the edges are its outline at the alpha cutoff of the object. A sprite of live limbs gives the shape of each capsule
+// and of each triangle of its pictures
 static void light_renderer(LightGather *gather, unsigned int row, unsigned int named, const LightCaster *caster)
 {
     const SceneView *const view = gather->view;
@@ -888,7 +932,7 @@ static void light_renderer(LightGather *gather, unsigned int row, unsigned int n
                             scene_seen(scene_between(world->xprevious[row], world->x[row], view->alpha), view->view_x),
                             scene_seen(scene_between(world->yprevious[row], world->y[row], view->alpha), view->view_y));
         LightLimbs limbs = {gather, caster};
-        scene_live_walked(view, &instance, light_limb, &limbs);
+        scene_live_walked(view, &instance, light_limb, light_triangle, &limbs);
         return;
     }
     const embed_i32 index = world->image_index[row] >> REDDO2D_FIXED_SHIFT;

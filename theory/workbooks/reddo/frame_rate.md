@@ -81,6 +81,24 @@ the limbs are the cost, and the images are not.
 A mesh can move the capsules in place of triangles (`bake_live_warp.c`). Each end of a run takes the weights of its place
 on the mesh. The image then bends and keeps its look.
 
+## A large image on a mesh
+
+A mesh with an image past 64 pixels a side goes to the compositor as triangles in each frame. The
+[guide of the runtimes of Spine](https://en.esotericsoftware.com/spine-runtime-skeletons) gives a mesh to a renderer in the
+same way. A pixel on an edge that two triangles share is in one of them alone. The
+[rules of Direct3D](https://learn.microsoft.com/en-us/windows/win32/direct3d9/rasterization-rules) have this as the
+top-left rule. Thus no seam shows.
+
+The check `live_picture_test.c` draws one image of 160 pixels a side on a bent mesh of nine vertices, live and from baked
+frames.
+
+| The scale | The pixels of the image | The pixels more than 3 of 255 apart | The largest step |
+|---|---|---|---|
+| 1 | 15086 | 0 | 2 |
+| 3 | 135732 | 0 | 2 |
+
+The fighters have no such image. The intro stays at 144.0 frames in a second.
+
 ## Hair on a chain
 
 | The chain of the hair | In a calm move | In a kick and a lunge |

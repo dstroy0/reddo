@@ -94,6 +94,9 @@ typedef struct
 // place of its first triangle in the triangles of the bake. A linked mesh takes the triangles of its parent. Last come
 // the first of the capsules of a live skeleton and their count.
 //
+// `picture` is the place of the picture of a live skeleton plus 1, or 0 for none. `page_x` and `page_y` are the place
+// of its image on the page of the skeleton (bake_live_picture.c).
+//
 // `upright` is the place of the image alone, with its middle at 0, 0. It has nothing of the place, the turn and the
 // scale of the attachment (bake_picture.c).
 //
@@ -117,6 +120,9 @@ typedef struct
     unsigned int first_triangle;
     unsigned int first_capsule;
     unsigned int capsules;
+    unsigned int picture;
+    unsigned int page_x;
+    unsigned int page_y;
 } BakeRegion;
 
 // A companion of an attachment. It holds its kind: BAKE_NONE, BAKE_GROUP or BAKE_PART. It holds the place of its group
@@ -218,7 +224,8 @@ typedef struct
 // A pose bake outlasts the call that began it. Thus its bake holds a copy of that call and of its measure, and its call
 // and its measure point to them. The refusal of a paint of a pose bake goes into its own line
 //
-// `keeps` is 1 while the draw of a frame keeps its pixels, and `kept_left` is the bytes that a lane can still keep
+// `keeps` is 1 while the draw of a frame keeps its pixels, and `kept_left` is the bytes that a lane can still keep.
+// `live_page` is the width and the height of the pictures of a live skeleton on its page, 0 for none
 typedef struct Bake Bake;
 struct Bake
 {
@@ -263,6 +270,7 @@ struct Bake
     BakeCompanion *companion_art;
     unsigned int keeps;
     unsigned long long kept_left;
+    unsigned int live_page[2];
 };
 
 // the most bytes of the pixels that the frames of a bake keep from their draw
@@ -421,8 +429,9 @@ void bake_image_size(const Reddo2dAttachment *attachment, const Raster *raster, 
 // count (bake_live.c)
 unsigned int bake_live_image(Reddo2dLiveCapsule *capsules, const Raster *image, const float *size,
                              const VectorTransform *local);
-// The capsules of each attachment of a live skeleton, through the place of its keys, then its rig (bake_live.c)
-void bake_live_made(Bake *bake);
+// The capsules and the pictures of each attachment of a live skeleton, through the place of its keys, then its rig. The
+// answer is REDDO2D_READ, or the refusal of the page of its pictures (bake_live.c)
+unsigned int bake_live_made(Bake *bake);
 // the color 0xRRGGBBAA of a shape as BGRA multiplied by its alpha (bake_live.c)
 embed_u32 bake_live_color(embed_u32 color);
 
@@ -442,10 +451,19 @@ typedef struct
     Reddo2dLiveCounts *counts;
     unsigned char *weighed;
     int bends;
+    unsigned int page[2];
 } BakeWarp;
 // The capsules of the image of a warp, with the vertices and the weights of their ends. Where `bends` is 1, a deform
-// key can move the mesh, and the corners of the mesh and the bends of the ends come too (bake_live_warp.c)
+// key can move the mesh, and the corners of the mesh and the bends of the ends come too. A
+// large image gives no capsules. It gives a picture at the place `page` of the page of the skeleton, with a vertex for
+// each vertex of the mesh (bake_live_warp.c)
 void bake_live_warped(const BakeWarp *warp);
+// whether a side of `image` is past REDDO2D_LIVE_SIDE, and a mesh that moves it is a picture
+int bake_live_large(const Raster *image);
+// The place of each picture of a live skeleton on its page. The answer is REDDO2D_READ, REDDO2D_NO_CELL, or
+// REDDO2D_TABLE_FULL where no page holds them. Then their pixels put on that page (bake_live_picture.c)
+unsigned int bake_live_pictures_placed(Bake *bake);
+void bake_live_page_filled(const Bake *bake, Raster *page);
 
 // Each `slot` of `skeleton` with a deform key marked in `deformed`, which has a byte for each of REDDO2D_SLOTS. Then
 // whether a deform key can move the mesh `attachment`. Its own `slot` has a mark, or it is a linked mesh that takes the

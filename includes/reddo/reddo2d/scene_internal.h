@@ -192,13 +192,31 @@ typedef struct
 // a call that takes each capsule of a live instance, with the context of its caller
 typedef void (*SceneCapsulePut)(void *context, const SceneCapsule *capsule);
 
+// A triangle of a picture of a live instance in its place. It holds its picture. Then come its three corners in the
+// pixels of the view, across and down, and their places in the rectangle of the image in texels. The light of its
+// joint, its slot and the body of the slot follow, as a capsule has them
+typedef struct
+{
+    const Reddo2dLivePicture *picture;
+    double corners[3][2];
+    double texels[3][2];
+    embed_u32 light;
+    unsigned int slot;
+    embed_i32 body[4];
+    int held;
+} SceneTriangle;
+
+// a call that takes each triangle of the pictures of a live instance, with the context of its caller
+typedef void (*SceneTrianglePut)(void *context, const SceneTriangle *triangle);
+
 // The live instance at the row `row` with the sprite `sprite`, whose live limbs are not EMBED_NULL. Its place in the
 // view is `x`, `y` in 16.16. The capsules of a slot whose bone has a point in its ragdoll turn onto the bone of the
 // ragdoll (scene_live.c)
 SceneLive scene_live_made(const SceneView *view, unsigned int row, unsigned int sprite, embed_i32 x, embed_i32 y);
-// Each capsule of `instance` in the draw order of its pose, given to `put` with `context`. An instance with a `size` of
-// 0 gives none (scene_live.c)
-void scene_live_walked(const SceneView *view, const SceneLive *instance, SceneCapsulePut put, void *context);
+// Each capsule of `instance` in the draw order of its pose, given to `put` with `context`, and each triangle of its
+// pictures, given to `triangle_put`. An instance with a `size` of 0 gives none (scene_live.c)
+void scene_live_walked(const SceneView *view, const SceneLive *instance, SceneCapsulePut put,
+                       SceneTrianglePut triangle_put, void *context);
 // The part of the line `end` from -`bound` to `bound` on each axis, into `end`. A line has its first end across and
 // down, and then its second end. The part keeps the way of the line, and a line inside stays as it is. The answer is
 // 1, or 0 where no part lies inside, and `end` then stays as it is. A place of `end` stays inside 52 bits

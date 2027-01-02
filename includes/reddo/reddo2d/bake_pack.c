@@ -232,6 +232,10 @@ static unsigned int pack_page_put(Bake *bake, const Pack *pack, unsigned int pag
                .bytes = (embed_word)raster->width * raster->height * EMBED_SIZEOF(Color));
     bake->companions = 0u;
     unsigned int answer = bake_page_kept(bake, page, raster) ? REDDO2D_READ : bake_page_drawn(bake, page, raster);
+    if ((answer == REDDO2D_READ) && (page == 0u))
+    {
+        bake_live_page_filled(bake, raster);
+    }
     if (answer == REDDO2D_READ)
     {
         bake->args->page_put(bake->args->context, page, raster);
@@ -351,6 +355,9 @@ unsigned int bake_packed(Bake *bake)
         }
         answer = pack_frame_placed(&pack, frame);
     }
+    // no frame of a live skeleton has a pixel, and its pictures take the first page
+    pack.extent[0][0] = (bake->live_page[0] > pack.extent[0][0]) ? bake->live_page[0] : pack.extent[0][0];
+    pack.extent[0][1] = (bake->live_page[1] > pack.extent[0][1]) ? bake->live_page[1] : pack.extent[0][1];
     // the pages read the extents alone, and the draw of a page needs the room of these tables
     g_platform_guard->buf_release(pack.cell, bake->args->owner);
     return (answer == REDDO2D_READ) ? pack_atlas_made(bake, &pack) : answer;

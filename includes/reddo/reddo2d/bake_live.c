@@ -278,25 +278,43 @@ typedef struct
     embed_i32 radius;
 } LiveHeld;
 
+// The vertex of the end `end` of `region`, or EMBED_NULL past the last one and for a region that no mesh moves. The
+// ends are those of its capsules, or the vertices of its picture
+static const Reddo2dLiveVertex *live_end_vertex(const Reddo2dLive *live, const BakeRegion *region, unsigned int end)
+{
+    const Reddo2dLivePicture *const picture =
+        (region->picture != 0u) ? &live->pictures[region->picture - 1u] : EMBED_NULL;
+    if (picture != EMBED_NULL)
+    {
+        return (end < picture->vertices) ? &live->vertices[picture->vertex + end] : EMBED_NULL;
+    }
+    if ((region->kind != BAKE_MESH_PART) || (end >= (2u * region->capsules)))
+    {
+        return EMBED_NULL;
+    }
+    const Reddo2dLiveCapsule *const capsule = &live->capsules[region->first_capsule + (end / 2u)];
+    return &live->vertices[(((end % 2u) == 0u) ? capsule->from : capsule->to) - 1u];
+}
+
 // The end `end` among those of the capsules of the attachment `at`, into `held`. The answer is 1, or 0 past the last
 // one and for an attachment that no mesh moves
 static int live_held_found(const Bake *bake, unsigned int at, unsigned int end, LiveHeld *held)
 {
     const BakeRegion *const region = &bake->regions[at];
     const Reddo2dLive *const live = bake->args->live;
-    if ((region->kind != BAKE_MESH_PART) || (end >= (2u * region->capsules)))
+    const Reddo2dLiveVertex *const vertex = live_end_vertex(live, region, end);
+    if (vertex == EMBED_NULL)
     {
         return 0;
     }
-    const Reddo2dLiveCapsule *const capsule = &live->capsules[region->first_capsule + (end / 2u)];
-    const Reddo2dLiveVertex *const vertex = &live->vertices[(((end % 2u) == 0u) ? capsule->from : capsule->to) - 1u];
+    const embed_i32 radius = (region->picture != 0u) ? 0 : live->capsules[region->first_capsule + (end / 2u)].radius;
     const Reddo2dLiveWeight *most = &live->weights[vertex->first];
     for (unsigned int each = 1u; each < vertex->count; each += 1u)
     {
         const Reddo2dLiveWeight *const weight = &live->weights[vertex->first + each];
         most = (weight->share > most->share) ? weight : most;
     }
-    *held = (LiveHeld){live->bones[most->bone].bone, most->x, most->y, capsule->radius};
+    *held = (LiveHeld){live->bones[most->bone].bone, most->x, most->y, radius};
     return 1;
 }
 
@@ -628,7 +646,8 @@ static BakeWarp live_warp(const Bake *bake, const unsigned char *deformed, unsig
                       .mesh = bake_mesh_held(bake->skeleton, attachment),
                       .bone = bake->skeleton->slots[attachment->slot].bone,
                       .image = &bake->regions[at].image,
-                      .bends = bake_live_bends(bake->skeleton, deformed, attachment)};
+                      .bends = bake_live_bends(bake->skeleton, deformed, attachment),
+                      .page = {bake->regions[at].page_x, bake->regions[at].page_y}};
 }
 
 // The bones that the meshes of a live skeleton name, in the order of the bones of the skeleton. The place of each goes
@@ -660,47 +679,45 @@ static void live_bones_put(const Bake *bake, const unsigned char *deformed, unsi
 }
 
 // The ends of the capsules of the mesh of `region` in the units of the bone of its `slot` in the setup pose, and their
-// radius. The radius is that of a pixel, whose side is the mean side over the mesh. The ragdoll takes the image as one
-// circle in the middle of the box of its ends
+// radius. A picture has no capsule, and its vertices give the box of the image alone. The radius is that of a pixel,
+// whose side is the mean side over the mesh. The ragdoll takes the image as one circle in the middle of the box of its
+// ends
 static void live_warp_placed(const Bake *bake, BakeRegion *region, unsigned int bone)
 {
     const Reddo2dLive *const live = bake->args->live;
     const Reddo2dPoseBone *const own = &bake->pose.bones[bone];
     const float turn = (own->a * own->d) - (own->b * own->c);
     float box[4] = {0.0f, 0.0f, 0.0f, 0.0f};
-    for (unsigned int at = 0u; at < region->capsules; at += 1u)
+    const Reddo2dLiveVertex *vertex = live_end_vertex(live, region, 0u);
+    for (unsigned int end = 0u; vertex != EMBED_NULL; end += 1u)
     {
-        Reddo2dLiveCapsule *const capsule = &live->capsules[region->first_capsule + at];
-        embed_i32 ends[4] = {0, 0, 0, 0};
-        for (unsigned int end = 0u; end < 2u; end += 1u)
+        float world[2] = {-own->world_x, -own->world_y};
+        for (unsigned int each = vertex->first; each < (vertex->first + vertex->count); each += 1u)
         {
-            const Reddo2dLiveVertex *const vertex = &live->vertices[((end == 0u) ? capsule->from : capsule->to) - 1u];
-            float world[2] = {-own->world_x, -own->world_y};
-            for (unsigned int each = vertex->first; each < (vertex->first + vertex->count); each += 1u)
-            {
-                const Reddo2dLiveWeight *const weight = &live->weights[each];
-                const Reddo2dPoseBone *const held = &bake->pose.bones[live->bones[weight->bone].bone];
-                // a value in 16.16 of a skeleton holds in a float close enough for its draw
-                const float x = (float)weight->x / 65536.0f;
-                const float y = (float)weight->y / 65536.0f;
-                const float share = (float)weight->share / 65536.0f;
-                world[0] += share * ((held->a * x) + (held->b * y) + held->world_x);
-                world[1] += share * ((held->c * x) + (held->d * y) + held->world_y);
-            }
-            const float x = (turn != 0.0f) ? (((own->d * world[0]) - (own->b * world[1])) / turn) : 0.0f;
-            const float y = (turn != 0.0f) ? (((own->a * world[1]) - (own->c * world[0])) / turn) : 0.0f;
-            const int first = (at == 0u) && (end == 0u);
-            box[0] = (first || (x < box[0])) ? x : box[0];
-            box[1] = (first || (y < box[1])) ? y : box[1];
-            box[2] = (first || (x > box[2])) ? x : box[2];
-            box[3] = (first || (y > box[3])) ? y : box[3];
-            ends[2u * end] = live_fixed(x);
-            ends[(2u * end) + 1u] = live_fixed(y);
+            const Reddo2dLiveWeight *const weight = &live->weights[each];
+            const Reddo2dPoseBone *const held = &bake->pose.bones[live->bones[weight->bone].bone];
+            // a value in 16.16 of a skeleton holds in a float close enough for its draw
+            const float x = (float)weight->x / 65536.0f;
+            const float y = (float)weight->y / 65536.0f;
+            const float share = (float)weight->share / 65536.0f;
+            world[0] += share * ((held->a * x) + (held->b * y) + held->world_x);
+            world[1] += share * ((held->c * x) + (held->d * y) + held->world_y);
         }
-        capsule->x0 = ends[0];
-        capsule->y0 = ends[1];
-        capsule->x1 = ends[2];
-        capsule->y1 = ends[3];
+        const float x = (turn != 0.0f) ? (((own->d * world[0]) - (own->b * world[1])) / turn) : 0.0f;
+        const float y = (turn != 0.0f) ? (((own->a * world[1]) - (own->c * world[0])) / turn) : 0.0f;
+        box[0] = ((end == 0u) || (x < box[0])) ? x : box[0];
+        box[1] = ((end == 0u) || (y < box[1])) ? y : box[1];
+        box[2] = ((end == 0u) || (x > box[2])) ? x : box[2];
+        box[3] = ((end == 0u) || (y > box[3])) ? y : box[3];
+        if (region->picture == 0u)
+        {
+            Reddo2dLiveCapsule *const capsule = &live->capsules[region->first_capsule + (end / 2u)];
+            embed_i32 *const put = ((end % 2u) == 0u) ? &capsule->x0 : &capsule->x1;
+            embed_i32 *const down = ((end % 2u) == 0u) ? &capsule->y0 : &capsule->y1;
+            *put = live_fixed(x);
+            *down = live_fixed(y);
+        }
+        vertex = live_end_vertex(live, region, end + 1u);
     }
     region->local = (VectorTransform){
         .scale_x = 1.0f, .scale_y = 1.0f, .move_x = 0.5f * (box[0] + box[2]), .move_y = 0.5f * (box[1] + box[3])};
@@ -714,8 +731,13 @@ static void live_warp_placed(const Bake *bake, BakeRegion *region, unsigned int 
     }
 }
 
-void bake_live_made(Bake *bake)
+unsigned int bake_live_made(Bake *bake)
 {
+    const unsigned int placed = bake_live_pictures_placed(bake);
+    if (placed != REDDO2D_READ)
+    {
+        return placed;
+    }
     unsigned int places[REDDO2D_BONES] = {0u};
     unsigned char weighed[REDDO2D_BONES] = {0u};
     Reddo2dLiveCounts warped = {0};
@@ -755,6 +777,7 @@ void bake_live_made(Bake *bake)
             warp.weighed = weighed;
             warped.capsules = capsules;
             bake_live_warped(&warp);
+            region->picture = bake_live_large(&region->image) ? warped.pictures : 0u;
             capsules = warped.capsules;
         }
         region->capsules = capsules - region->first_capsule;
@@ -764,6 +787,7 @@ void bake_live_made(Bake *bake)
         }
     }
     live_rig_made(bake);
+    return REDDO2D_READ;
 }
 
 // The place of each point of the rig in the frame `frame`, from the root of the frame. Then the length of the link of
@@ -818,6 +842,11 @@ void bake_live_posed(Bake *bake, unsigned int frame)
         order[place] = (unsigned char)slot;
         joint->first = (region == EMBED_NULL) ? 0u : region->first_capsule;
         joint->count = (region == EMBED_NULL) ? 0u : region->capsules;
+        if ((region != EMBED_NULL) && (region->picture != 0u))
+        {
+            joint->first = region->picture - 1u;
+            joint->count = REDDO2D_LIVE_PICTURED;
+        }
         joint->matrix[0] = live_fixed(bone->a);
         joint->matrix[1] = live_fixed(bone->b);
         joint->matrix[2] = live_fixed(bone->c);

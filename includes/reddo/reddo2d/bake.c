@@ -472,7 +472,7 @@ unsigned int reddo2d_bake_baked(const Reddo2dBakeCfg *args)
     }
     if ((answer == REDDO2D_READ) && (live != EMBED_NULL))
     {
-        bake_live_made(bake);
+        answer = bake_live_made(bake);
     }
     answer = (answer == REDDO2D_READ) ? bake_animations_drawn(bake) : answer;
     answer = (answer == REDDO2D_READ) ? bake_packed(bake) : answer;

@@ -479,6 +479,20 @@ static void capsule_taken(void *context, const SceneCapsule *capsule)
     }
 }
 
+// the triangles that a walk of live limbs gave, and their count
+static SceneTriangle s_triangles[8];
+static unsigned int s_triangles_count;
+
+static void triangle_taken(void *context, const SceneTriangle *triangle)
+{
+    (void)context;
+    if (s_triangles_count < 8u)
+    {
+        s_triangles[s_triangles_count] = *triangle;
+        s_triangles_count += 1u;
+    }
+}
+
 // the live limbs of the check walked between its frames `from` and `to` at the share `share`, at the place 0, 0
 static void walked(unsigned int from, unsigned int to, embed_i32 share, CheckWalk *walk)
 {
@@ -494,7 +508,8 @@ static void walked(unsigned int from, unsigned int to, embed_i32 share, CheckWal
                                 .start = pose,
                                 .blend = 65536};
     walk->count = 0u;
-    scene_live_walked(&view, &instance, capsule_taken, walk);
+    s_triangles_count = 0u;
+    scene_live_walked(&view, &instance, capsule_taken, triangle_taken, walk);
 }
 
 // A deform key moves the last vertex of the mesh by 2 across and 1 down in the second frame. An end takes the part of
@@ -555,6 +570,45 @@ static void deformed_checked(void)
     check_that((hair_live("slot root.head.two attachment copy\n", "path face", apart, keys) == 1u) &&
                    (s_counts.offsets == 5u) && (s_counts.corners == 4u),
                "a linked mesh with no timelines of its parent takes none");
+}
+
+// whether the corner `at` of the triangle `triangle` lies at `x`, `y` in 16.16, with the texel `u`, `v`
+static int corner_at(unsigned int triangle, unsigned int at, embed_i32 x, embed_i32 y, unsigned int u, unsigned int v)
+{
+    const SceneTriangle *const held = &s_triangles[triangle];
+    // a corner of the check is far inside 16.16
+    return near((embed_i32)(held->corners[at][0] * 65536.0), x) &&
+           near((embed_i32)(held->corners[at][1] * 65536.0), y) && (held->texels[at][0] == (double)u) &&
+           (held->texels[at][1] == (double)v);
+}
+
+// A mesh with an image past the side of a live image is a picture. It has the two triangles of its mesh, and its image
+// is the page of the skeleton. A key moves the last corner by 2 across and 1 down
+static void pictured_checked(void)
+{
+    const Raster *const wide = &s_wide;
+    check_that((hair_live("", "path wide", "", "root.head.art.deform(look offset 6)\nvertices 2 1\n") == 1u) &&
+                   (s_counts.pictures == 1u) && (s_counts.indexes == 6u) && (s_counts.texels == 4u) &&
+                   (s_counts.vertices == 4u) && (s_counts.capsules == 2u),
+               "a mesh with a large image plays live as a picture, with a vertex for each vertex of the mesh");
+    image_baked();
+    check_that((s_page_width == wide->width) && (s_live.joints[2].count == REDDO2D_LIVE_PICTURED) &&
+                   (s_live.joints[2].first == 0u),
+               "the page of the skeleton has the image, and the joint names the picture");
+    CheckWalk walk;
+    walked(0u, 0u, 0, &walk);
+    check_that((walk.count == 2u) && (s_triangles_count == 2u), "a walk gives the triangles of the picture");
+    // the head stands at 5 across, and the vertices are in its units
+    check_that(corner_at(0u, 0u, 9 << 16, -(3 << 16), 0u, 0u) &&
+                   corner_at(0u, 1u, 18 << 16, -(3 << 16), wide->width, 0u) &&
+                   corner_at(0u, 2u, 9 << 16, 3 << 16, 0u, wide->height),
+               "each corner has the place of its vertex and its texel");
+    check_that(corner_at(1u, 2u, 20 << 16, 4 << 16, wide->width, wide->height),
+               "a key moves the corner of its vertex whole");
+    const Reddo2dLiveRig *const rig = s_live.rig;
+    const unsigned int tip = s_live.bones[1].body.tip;
+    check_that((tip < rig->points) && ((rig->marks[tip] & PHYSICS_MARK_LOOSE) != 0u),
+               "a picture hangs on a loose bone of the ragdoll as a small image does");
 }
 
 static void baked_checked(void)
@@ -686,5 +740,6 @@ int program_main(int word_count, char **words)
     limbs_checked();
     kinds_checked();
     deformed_checked();
+    pictured_checked();
     return check_ended();
 }

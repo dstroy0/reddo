@@ -549,6 +549,35 @@ static const Reddo2dLive s_limbs = {.counts = {.capsules = 1u, .frames = 1u, .sl
                                     .targets = s_limb_targets,
                                     .rests = s_limb_targets};
 
+// The live limbs of the hero as a picture: one triangle of 4 pixels across and 2 down, on a bone at the root
+static Reddo2dLiveJoint s_picture_joint = {
+    0u, REDDO2D_LIVE_PICTURED, {REDDO2D_FIXED(1), 0, 0, REDDO2D_FIXED(1), 0, 0}, REDDO2D_FIXED(1), 0xFFFFFFFFu};
+static Reddo2dLivePicture s_picture = {0u, 0u, 3u, 0u, 3u, 0u, 0u, 1u, 1u};
+static Reddo2dLiveVertex s_picture_vertex[3] = {{0u, 1u, 0u}, {1u, 1u, 0u}, {2u, 1u, 0u}};
+static Reddo2dLiveWeight s_picture_weight[3] = {{0u, 0, 0, REDDO2D_FIXED(1)},
+                                                {0u, REDDO2D_FIXED(4), 0, REDDO2D_FIXED(1)},
+                                                {0u, 0, REDDO2D_FIXED(2), REDDO2D_FIXED(1)}};
+static Reddo2dLiveBone s_picture_bone = {0u, {REDDO2D_LIVE_NO_POINT, REDDO2D_LIVE_NO_POINT}};
+static embed_i32 s_picture_matrix[6] = {REDDO2D_FIXED(1), 0, 0, REDDO2D_FIXED(1), 0, 0};
+static Reddo2dLiveTexel s_picture_texel[3] = {{0, 0}, {REDDO2D_FIXED(1), 0}, {0, REDDO2D_FIXED(1)}};
+static embed_u32 s_picture_index[3] = {0u, 1u, 2u};
+static const Reddo2dLive s_pictured = {.counts = {.frames = 1u, .slots = 1u, .bones = 1u, .pictures = 1u},
+                                       .joints = &s_picture_joint,
+                                       .order = s_limb_order,
+                                       .slots = 1u,
+                                       .frames = 1u,
+                                       .rig = &s_limb_rig,
+                                       .bodies = s_limb_body,
+                                       .targets = s_limb_targets,
+                                       .rests = s_limb_targets,
+                                       .vertices = s_picture_vertex,
+                                       .weights = s_picture_weight,
+                                       .bones = &s_picture_bone,
+                                       .matrices = s_picture_matrix,
+                                       .pictures = &s_picture,
+                                       .texels = s_picture_texel,
+                                       .indexes = s_picture_index};
+
 // The hero takes the live limbs of the check. A sprite skin casts the box of the points of its bones, and a collider
 // with no ragdoll casts the box of its mask. Then the hero takes a ragdoll whose bone goes down from 10, 10 to 10, 14.
 // The collider casts the box of the body along that bone, and its capsule. Last, the hero and its values go back
@@ -573,6 +602,24 @@ static void skins_checked(unsigned int hero)
         (surface->edges == 18u) && edge_is(0u, 16.414214f, 13.0f, 17.0f, 12.414214f) &&
             edge_is(3u, 16.414214f, 11.0f, 11.585786f, 11.0f) && edge_is(4u, 11.585786f, 11.0f, 11.0f, 11.585786f),
         "a sprite renderer of live limbs casts a shape of eight sides about each capsule, its sides on the capsule");
+    s_scene.live[sprite] = &s_pictured;
+    (void)drawn(REDDO2D_FIXED(1));
+    unsigned int sides = 0u;
+    for (unsigned int at = 0u; at < 3u; at += 1u)
+    {
+        sides += edge_is(at, 12.0f, 12.0f, 12.0f, 14.0f) ? 1u : 0u;
+        sides += edge_is(at, 12.0f, 14.0f, 16.0f, 12.0f) ? 1u : 0u;
+        sides += edge_is(at, 16.0f, 12.0f, 12.0f, 12.0f) ? 1u : 0u;
+    }
+    check_that((surface->edges == 13u) && (sides == 3u),
+               "a picture of live limbs casts the three sides of its triangle");
+    s_picture_index[1] = 2u;
+    s_picture_index[2] = 1u;
+    (void)drawn(REDDO2D_FIXED(1));
+    check_that((surface->edges == 13u) && edge_is(0u, 12.0f, 12.0f, 12.0f, 14.0f) &&
+                   edge_is(1u, 12.0f, 14.0f, 16.0f, 12.0f),
+               "a triangle whose corners go the other way round casts the same sides");
+    s_scene.live[sprite] = &s_limbs;
     value[REDDO2D_OBJECT_SHADOW_CASTER] = REDDO2D_FIXED(REDDO2D_CASTER_COLLIDER_2D);
     (void)drawn(REDDO2D_FIXED(1));
     check_that((surface->edges == 14u) && edge_is(0u, 11.0f, 8.0f, 11.0f, 12.0f),

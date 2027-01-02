@@ -88,8 +88,12 @@ baked frames.
 
 A mesh bends such an image by the weights of its vertices, and the image keeps the look of its pixels. Each run of pixels
 is then a stroke inside one triangle of the mesh, and its two ends go with the bones. A linked mesh, a mesh with
-a sequence and a mesh that a key deforms play live too. The game plays the baked frames for a mesh with a larger image or
-with a group of an SVG file.
+a sequence and a mesh that a key deforms play live too.
+
+A mesh with a larger image also plays live, up to 4096 pixels a side. The game draws its triangles in each frame, as the
+runtimes of Spine do. It mixes the pixels of the image as the bake does. The large images of one skeleton have 16
+million pixels at most, and a skeleton past that plays its baked frames. It does the same for a mesh with a group of an
+SVG file.
 
 A `dot`, a `circle` or an image must keep its shape in a live skeleton. Thus its bone, and each bone above it, has no shear. Its scale
 across is equal to its scale down, in the setup pose and in each key. A coin that turns by its `scaleX` alone does not play live,
