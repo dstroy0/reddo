@@ -273,6 +273,27 @@ static void held_checked(void)
     s_hold = EMBED_NULL;
 }
 
+// The animation `name` of `text` at the yaw `yaw`, and the pose of its start into `s_other`. 1 where it reads
+static int start_turned(const char *text, const char *name, double yaw, double pitch)
+{
+    PlatformText out;
+    platform_text_begun(&out, CHECK_BYTES, platform_owner_place(g_view_owner), PLATFORM_TIER_MOVABLE);
+    const unsigned int answer =
+        EMBED_CALL(reddo2d_turn.turned, Reddo2dTurnCfg, .skeleton_read = &s_skeleton, .text = text,
+                   .length = length_of(text), .names_read = &name, .names = 1u, .yaws_read = &yaw, .yaws = 1u,
+                   .pitch = pitch, .text_out = &out, .owner = g_view_owner);
+    const char *const bytes = platform_text_bytes(&out);
+    EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = s_out, .src = (bytes != EMBED_NULL) ? bytes : "",
+               .cap = CHECK_BYTES);
+    platform_text_ended(&out);
+    const int whole = (answer == REDDO2D_READ) && reads(&s_turned, s_other_cell, s_out);
+    if (whole)
+    {
+        posed(&s_turned, &s_other, 0u, 0.0);
+    }
+    return whole;
+}
+
 // Two arms on the ends of a bar, which turns round the body. From the front they are as far apart as the bar is long.
 // From the side, one is before the other. The bar does not move them in the plane of the animation
 static void bar_checked(void)
@@ -294,7 +315,8 @@ static void bar_checked(void)
         "ik d bones r.spin.hips.bar.two r.spin.hips.bar.two.low target r.aim mix 0\n"
         "animation go yaw 90\ntime 0\nr.spin.hips.trunk.bar.near.rotate(deg -90)\nr.spin.hips.trunk.rotate(deg "
         "10)\nend\n"
-        "animation round yaw 90\ntime 0\nr.spin.hips.trunk.bar.twist.rotate(deg 30)\nend\n";
+        "animation round yaw 90\ntime 0\nr.spin.hips.trunk.bar.twist.rotate(deg 30)\nend\n"
+        "animation twists layered true yaw 90\ntime 0\nr.spin.hips.trunk.bar.twist.rotate(deg 30)\nend\n";
     // with a turn of 30 degrees, the ends are 20 cos 30 apart from the front and 20 sin 30 from the side
     static const char *const s_names[4] = {"go", "go", "round", "round"};
     static const double s_yaws[4] = {0.0, 90.0, 0.0, 90.0};
@@ -324,27 +346,12 @@ static void bar_checked(void)
         }
     }
     check_that(keeps, "the arms on the ends of a bar go in a circle round the body as the bar turns");
-}
-
-// The animation `name` of `text` at the yaw `yaw`, and the pose of its start into `s_other`. 1 where it reads
-static int start_turned(const char *text, const char *name, double yaw, double pitch)
-{
-    PlatformText out;
-    platform_text_begun(&out, CHECK_BYTES, platform_owner_place(g_view_owner), PLATFORM_TIER_MOVABLE);
-    const unsigned int answer =
-        EMBED_CALL(reddo2d_turn.turned, Reddo2dTurnCfg, .skeleton_read = &s_skeleton, .text = text,
-                   .length = length_of(text), .names_read = &name, .names = 1u, .yaws_read = &yaw, .yaws = 1u,
-                   .pitch = pitch, .text_out = &out, .owner = g_view_owner);
-    const char *const bytes = platform_text_bytes(&out);
-    EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = s_out, .src = (bytes != EMBED_NULL) ? bytes : "",
-               .cap = CHECK_BYTES);
-    platform_text_ended(&out);
-    const int whole = (answer == REDDO2D_READ) && reads(&s_turned, s_other_cell, s_out);
-    if (whole)
-    {
-        posed(&s_turned, &s_other, 0u, 0.0);
-    }
-    return whole;
+    check_that(reads(&s_skeleton, s_cell, s_bar) && start_turned(s_bar, "twists", 0.0, 0.0) &&
+                   EMBED_CALL(cellul.has, CatenaFinitaCfg, .src = s_out, .other = "bar.near.translatex(",
+                              .other_len = 20u, .cap = CHECK_BYTES) &&
+                   !EMBED_CALL(cellul.has, CatenaFinitaCfg, .src = s_out, .other = "bar.near.rotate(", .other_len = 16u,
+                               .cap = CHECK_BYTES),
+               "a bar that turns over another motion moves the arms on it, and it does not turn them");
 }
 
 // 1 where the view has the drawing `drawing` with the length `length` and the turn `turn` on the page
@@ -409,6 +416,43 @@ static void depth_checked(void)
                    start_turned(s_text, "go", 0.0, 0.0) &&
                    (drawn_at("r.spin.hips.trunk.near.art") > drawn_at("r.spin.hips.trunk.art")),
                "a motion from the side gives the draw order of its arms for the front and for the back");
+}
+
+// The head of a body with a drawing for each side, which looks over the right shoulder. From the front its side shows,
+// and the face is to the left of the page. From that side the face is to the viewer
+static void neck_checked(void)
+{
+    static const char s_neck[] =
+        "skeleton body\nbone r\nbone r.spin y -60\nbone r.spin.hips y 10\nbone r.spin.hips.trunk rotation -90 length "
+        "40\n"
+        "bone r.spin.hips.trunk.head x 40 length 15\nbone r.spin.hips.trunk.head.turn bar true\n"
+        "bone r.spin.hips.trunk.head.face x 15 front 8\n"
+        "bone r.spin.hips.trunk.near x 40 rotation 180 length 20 side 10\n"
+        "bone r.spin.hips.trunk.near.low x 20 length 20\n"
+        "bone r.spin.hips.one rotation 90 length 25 side 4\nbone r.spin.hips.one.low x 25 length 25\nbone r.aim\n"
+        "slot r.spin.hips.trunk.head.art attachment art_front\nslot r.spin.hips.trunk.art attachment coat_front\n"
+        "ik a bones r.spin.hips.trunk.near r.spin.hips.trunk.near.low target r.aim mix 0\n"
+        "ik c bones r.spin.hips.one r.spin.hips.one.low target r.aim mix 0\n"
+        "skin default\nattachment r.spin.hips.trunk.head.art.art_front region\n"
+        "attachment r.spin.hips.trunk.head.art.art_side region\nattachment r.spin.hips.trunk.head.art.art_back region\n"
+        "attachment r.spin.hips.trunk.art.coat_front region\nattachment r.spin.hips.trunk.art.coat_side region\nend\n"
+        "animation look\ntime 0\nr.spin.hips.trunk.head.turn.rotate(deg 90)\nend\n";
+    check_that(reads(&s_skeleton, s_cell, s_neck), "the body with a neck reads");
+    const unsigned int face = place_of("r.spin.hips.trunk.head.face");
+    const int front = start_turned(s_neck, "look", 0.0, 0.0);
+    check_that(front &&
+                   EMBED_CALL(cellul.has, CatenaFinitaCfg, .src = s_out, .other = "attachment(art_side)",
+                              .other_len = 20u, .cap = CHECK_BYTES) &&
+                   EMBED_CALL(cellul.has, CatenaFinitaCfg, .src = s_out, .other = "attachment(coat_front)",
+                              .other_len = 22u, .cap = CHECK_BYTES) &&
+                   (arith_abs_f32(s_other.bones[face].world_x + 8.0f) < 0.1f),
+               "a head that looks to the right shows its side, and the body its front");
+    const int side = start_turned(s_neck, "look", 90.0, 0.0);
+    check_that(side &&
+                   EMBED_CALL(cellul.has, CatenaFinitaCfg, .src = s_out, .other = "attachment(art_front)",
+                              .other_len = 21u, .cap = CHECK_BYTES) &&
+                   (arith_abs_f32(s_other.bones[face].world_x) < 0.1f),
+               "from that side, the face is to the viewer");
 }
 
 // A hand of an arm that points ahead, which goes from a little under level to a little over it. From the front it
@@ -498,5 +542,6 @@ int program_main(int word_count, char **words)
     thing_checked();
     depth_checked();
     hand_checked();
+    neck_checked();
     return check_ended();
 }

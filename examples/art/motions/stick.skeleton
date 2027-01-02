@@ -10,6 +10,7 @@ bone root.spin.hips y 8
 bone root.spin.hips.trunk rotation -90 length 44
 bone root.spin.hips.trunk.head x 44 length 22
 bone root.spin.hips.trunk.head.face x 22 front 6
+bone root.spin.hips.trunk.head.turn bar true
 bone root.spin.hips.trunk.shoulders x 44 rotation 90 scaleX 0.01 bar true
 bone root.spin.hips.trunk.shoulders.twist bar true
 bone root.spin.hips.hipline scaleX 0.01 bar true
@@ -3517,6 +3518,33 @@ time 0.4667
 root.spin.hips.trunk.arm_right.fore.rotate(deg -63.87)
 time 0.5
 root.spin.hips.trunk.arm_right.fore.rotate(deg -72)
+end
+; he looks over his right shoulder, and then over his left one
+animation look layered true
+time 0
+root.spin.hips.trunk.head.turn.rotate(deg 0)
+root.spin.hips.trunk.shoulders.twist.rotate(deg 0)
+time 0.35
+root.spin.hips.trunk.head.turn.rotate(deg 0) curve bezier 0.483 0 0.617 78
+root.spin.hips.trunk.shoulders.twist.rotate(deg 0) curve bezier 0.483 0 0.617 6
+time 0.75
+root.spin.hips.trunk.head.turn.rotate(deg 78) curve bezier 0.95 78 1.15 82
+root.spin.hips.trunk.shoulders.twist.rotate(deg 6) curve bezier 0.95 6 1.15 8
+time 1.35
+root.spin.hips.trunk.head.turn.rotate(deg 82) curve bezier 1.55 82 1.75 -78
+root.spin.hips.trunk.shoulders.twist.rotate(deg 8) curve bezier 1.55 8 1.75 -6
+time 1.95
+root.spin.hips.trunk.head.turn.rotate(deg -78) curve bezier 2.18 -78 2.42 -82
+root.spin.hips.trunk.shoulders.twist.rotate(deg -6) curve bezier 2.18 -6 2.42 -8
+time 2.65
+root.spin.hips.trunk.head.turn.rotate(deg -82) curve bezier 2.8 -82 2.95 0
+root.spin.hips.trunk.shoulders.twist.rotate(deg -8) curve bezier 2.8 -8 2.95 0
+time 3.1
+root.spin.hips.trunk.head.turn.rotate(deg 0)
+root.spin.hips.trunk.shoulders.twist.rotate(deg 0)
+time 3.4
+root.spin.hips.trunk.head.turn.rotate(deg 0)
+root.spin.hips.trunk.shoulders.twist.rotate(deg 0)
 end
 ; His right arm points to the right.
 animation point layered true

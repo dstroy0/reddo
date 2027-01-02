@@ -20,7 +20,8 @@
 #define REDDO2D_JOINT_KNEE 3u
 #define REDDO2D_JOINT_TWIST 4u
 #define REDDO2D_JOINT_LEAN 5u
-#define REDDO2D_JOINT_KINDS 6u
+#define REDDO2D_JOINT_NECK 6u
+#define REDDO2D_JOINT_KINDS 7u
 // the joints of an animation that go past their range at most
 #define REDDO2D_JOINT_OVERS 32u
 

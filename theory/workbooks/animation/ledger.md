@@ -110,6 +110,7 @@ The same check plays a mix of three steps and compares it with the motions thems
 | the feet of a motion have a place on the ground, and the legs keep their length | each motion of the stick is in the range of a person | built |
 | the shoulder goes back with its arm, and the hip goes ahead with its leg | the walk of a person | built |
 | the foot of a run and of a sneak goes back with the ground while it is down | the slide of a foot is 0.6 pixels in place of 25 and 40 | built |
+| the head has a view of its own, by the yaw of the view less the turn of the neck | a head that looks to a side shows its drawing of that side | built |
 
 ### The timelines
 

@@ -11,6 +11,7 @@ bone man.spin.hips y 0.08
 bone man.spin.hips.trunk rotation -90 length 50.3
 bone man.spin.hips.trunk.head x 66.08 length 34
 bone man.spin.hips.trunk.head.face x 14 front 10
+bone man.spin.hips.trunk.head.turn bar true
 bone man.spin.hips.trunk.shoulders x 50.3 rotation 90 length 22.1 bar true
 bone man.spin.hips.trunk.shoulders.twist bar true
 bone man.spin.hips.trunk.shoulders.arm_left x -22.1 rotation 112.95 length 36.47

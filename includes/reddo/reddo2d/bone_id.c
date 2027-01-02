@@ -129,7 +129,7 @@ static unsigned int id_base(const Reddo2dSkeleton *skeleton, const Reddo2dBoneId
     return shared;
 }
 
-// the first bone under `parent` that leads to no chain and is not `other`, REDDO2D_NONE for none
+// the first bone under `parent` that leads to no chain, is no bar and is not `other`, REDDO2D_NONE for none
 static unsigned int id_child(const Reddo2dSkeleton *skeleton, const Reddo2dBoneIds *ids, unsigned int parent,
                              unsigned int other)
 {
@@ -140,7 +140,8 @@ static unsigned int id_child(const Reddo2dSkeleton *skeleton, const Reddo2dBoneI
         {
             begins = begins || (ids->reach[at].bone[0] == bone) || id_above(skeleton, bone, ids->reach[at].bone[0]);
         }
-        if ((skeleton->bones[bone].parent == parent) && !begins && (bone != other))
+        const int bar = skeleton->bones[bone].value[REDDO2D_BONE_BAR] != 0.0;
+        if ((skeleton->bones[bone].parent == parent) && !begins && !bar && (bone != other))
         {
             return bone;
         }
@@ -200,6 +201,8 @@ unsigned int reddo2d_bone_id_found(const Reddo2dBoneIdCfg *args)
     id_bars_found(skeleton, ids);
     ids->turn[REDDO2D_TURN_BODY] = turns;
     ids->turn[REDDO2D_TURN_HEAD] = id_child(skeleton, ids, ids->top, REDDO2D_NONE);
+    ids->neck =
+        (ids->turn[REDDO2D_TURN_HEAD] != REDDO2D_NONE) ? id_out(skeleton, ids->turn[REDDO2D_TURN_HEAD]) : REDDO2D_NONE;
     ids->move[REDDO2D_MOVE_FACE] = id_child(skeleton, ids, ids->turn[REDDO2D_TURN_HEAD], REDDO2D_NONE);
     // a body that is the root has the identity of the bone that moves all
     for (unsigned int level = REDDO2D_MOVE_FACE + 1u; level > 0u; level -= 1u)

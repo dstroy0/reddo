@@ -164,9 +164,9 @@ static void measure_said(const ReddoMeasureRun *run, const Reddo2dAnimation *ani
 // has no limb
 static int measure_joints_said(const Reddo2dSkeleton *skeleton, unsigned int animation)
 {
-    static const char *const s_said[REDDO2D_JOINT_KINDS] = {"reddo.joint-shoulder", "reddo.joint-hip",
-                                                            "reddo.joint-elbow",    "reddo.joint-knee",
-                                                            "reddo.joint-twist",    "reddo.joint-lean"};
+    static const char *const s_said[REDDO2D_JOINT_KINDS] = {
+        "reddo.joint-shoulder", "reddo.joint-hip",  "reddo.joint-elbow", "reddo.joint-knee",
+        "reddo.joint-twist",    "reddo.joint-lean", "reddo.joint-neck"};
     Reddo2dJointOver overs[REDDO2D_JOINT_OVERS];
     unsigned int count = 0u;
     const unsigned int answer =

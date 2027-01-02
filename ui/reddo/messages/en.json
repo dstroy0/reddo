@@ -360,6 +360,7 @@
     "reddo.joint-hip": "  {name}: the hip goes {degrees} degrees past its range at {seconds} s",
     "reddo.joint-knee": "  {name}: the knee goes {degrees} degrees past its range at {seconds} s",
     "reddo.joint-lean": "  {name}: the trunk leans {degrees} degrees past its range at {seconds} s",
+    "reddo.joint-neck": "  {name}: the neck turns {degrees} degrees past its range at {seconds} s",
     "reddo.joint-shoulder": "  {name}: the shoulder goes {degrees} degrees past its range at {seconds} s",
     "reddo.joint-twist": "  {name}: the trunk turns {degrees} degrees past its range at {seconds} s",
     "reddo.measure-unknown": "{path} has no {name}",

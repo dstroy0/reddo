@@ -26,6 +26,8 @@
 #define JOINT_BACK 10.0f
 // the turn of the shoulders against the hips
 #define JOINT_TWIST 30.0f
+// the turn of the head against the shoulders, which goes past 90 degrees
+#define JOINT_NECK 100.0f
 // the lean of the trunk to the front, to the back and to a side
 #define JOINT_LEAN_FRONT 90.0f
 #define JOINT_LEAN_BACK 30.0f
@@ -166,7 +168,7 @@ static void joint_hinge_read(const JointRoom *room, const Reddo2dReachChain *cha
     joint_over_put(room, chain->bone[1], kind, (right < 0.0f) ? (bend - JOINT_BACK) : 0.0f);
 }
 
-// the turn of the shoulders against the hips, and the lean of the trunk
+// the turn of the shoulders against the hips, the turn of the head, and the lean of the trunk
 static void joint_trunk_read(const JointRoom *room)
 {
     const unsigned int trunk = room->ids.turn[REDDO2D_TURN_BODY];
@@ -176,6 +178,9 @@ static void joint_trunk_read(const JointRoom *room)
     }
     const float twist = joint_turn(room, room->ids.twist[1]) - joint_turn(room, room->ids.twist[0]);
     joint_over_put(room, trunk, REDDO2D_JOINT_TWIST, arith_abs_f32(twist) - JOINT_TWIST);
+    const float looks = joint_turn(room, room->ids.neck) - joint_turn(room, room->ids.twist[1]);
+    joint_over_put(room, room->ids.turn[REDDO2D_TURN_HEAD], REDDO2D_JOINT_NECK,
+                   (room->ids.neck != REDDO2D_NONE) ? (arith_abs_f32(looks) - JOINT_NECK) : 0.0f);
     const float lean = joint_turn(room, trunk);
     const int aside = arith_abs_f32(room->yaw[1]) >= JOINT_ASIDE;
     const int front = (lean * room->yaw[1]) > 0.0f;

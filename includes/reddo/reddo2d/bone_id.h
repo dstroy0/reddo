@@ -45,7 +45,7 @@ typedef struct
 // level share. `bar` has the bars of the hips and of the shoulders. `twist` has the bar on each of them, and its turn
 // is the turn of that bar round the body, as from above.
 //
-// Last are the chains with their count
+// `neck` has the bar on the head, and its turn is the turn of the face to a side. Last are the chains with their count
 typedef struct
 {
     embed_u32 id[REDDO2D_BONES];
@@ -54,6 +54,7 @@ typedef struct
     unsigned int top;
     unsigned int bar[2];
     unsigned int twist[2];
+    unsigned int neck;
     Reddo2dReachChain reach[REDDO2D_CONSTRAINTS];
     unsigned int reaches;
 } Reddo2dBoneIds;

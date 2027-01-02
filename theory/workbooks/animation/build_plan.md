@@ -21,7 +21,6 @@ its run.
 | A14 | the pose of a sheet from the sheet itself. The poses of the warriors come from the joints of the art, and a sheet from another hand has no such joints | open |
 | A19 | views at 45 and 135 degrees on the sheets of the nine other warriors. The void knight has them | open |
 | A23 | the range of the joints in a view that `reddo turn` made. Such a view does not tell its yaw, and a leg that goes ahead counts as one that goes out | open |
-| A22 | the turn of the neck, which goes past 90 degrees to each side. The head has no such turn, and it needs its drawings from each side | open |
 | A17 | the ten wizards on bones. They wear robes, and their body is not that of the warriors | open |
 | A18 | a program that does not end. One time in about 200 exports, 7 of 16 at one time took a processor each and did not end. 88 more runs did not show it again | open |
 | A15 | a drawing between two others: the front and the side of a part as one mesh, which goes from one to the other with the yaw | open |

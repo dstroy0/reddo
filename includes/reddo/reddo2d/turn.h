@@ -21,6 +21,9 @@
 // that plane. Thus an arm of an animation of the front reaches ahead. Such a `layered` animation gives the draw
 // order too, as an arm before the chest is behind the body in a view from the back.
 //
+// A bar on the head turns it on its neck. Over 0, the left side of the face goes to the front. The head then shows the
+// drawing of the side that the viewer sees, apart from the body.
+//
 // A skeleton with one bone and a bar on it is a thing, as a sword. Its motions have three turns, and each view has its
 // length and its drawing (turn_thing.c)
 //

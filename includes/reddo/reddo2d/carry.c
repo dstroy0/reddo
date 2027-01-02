@@ -26,7 +26,9 @@
 #define CARRY_FACE 4u
 // the two bars, and then the two bars on them
 #define CARRY_BAR 5u
-#define CARRY_CHAIN 9u
+// the bar on the head
+#define CARRY_NECK 9u
+#define CARRY_CHAIN 10u
 // the bars on the two bones of each chain
 #define CARRY_OUT (CARRY_CHAIN + REDDO2D_CONSTRAINTS)
 #define CARRY_GROUPS (CARRY_OUT + (2u * REDDO2D_CONSTRAINTS))
@@ -367,6 +369,10 @@ static unsigned int carry_group(const CarryRoom *room, unsigned int bone)
             return (other != REDDO2D_NONE) ? (CARRY_BAR + level + (twists ? 2u : 0u)) : CARRY_LOST;
         }
     }
+    if (bone == ids->neck)
+    {
+        return (into->neck != REDDO2D_NONE) ? CARRY_NECK : CARRY_LOST;
+    }
     if ((bone == all) && (all != body))
     {
         return CARRY_ALL;
@@ -685,6 +691,11 @@ static void carry_bar_put(const Carry *carry, unsigned int group)
         bone = room->from.ids.reach[chain].out[(group - CARRY_OUT) % 2u];
         other = room->into.ids.reach[room->pair[chain]].out[(group - CARRY_OUT) % 2u];
     }
+    else if (group == CARRY_NECK)
+    {
+        bone = room->from.ids.neck;
+        other = room->into.ids.neck;
+    }
     else
     {
         const unsigned int level = (group - CARRY_BAR) % 2u;
@@ -848,6 +859,7 @@ static void carry_time_put(const Carry *carry, const Reddo2dAnimation *animation
         case CARRY_BAR + 1u:
         case CARRY_BAR + 2u:
         case CARRY_BAR + 3u:
+        case CARRY_NECK:
             if (room->group[group].kinds & CARRY_TURNS)
             {
                 carry_bar_put(carry, group);

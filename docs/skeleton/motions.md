@@ -115,6 +115,8 @@ motion, and its feet stand still on the ground. A foot that `stick.skeleton` doe
 - A bone between the trunk and an arm, as a bar for the shoulders, changes no identity. Each arm of the bar is the arm that it was.
 - A body with a width needs bars. The warriors have one for the shoulders and one for the hips, each with `bar true`, and the limbs are at their ends. An
   arm then swings from its shoulder and not from the neck, and `reddo turn` reads how wide the body is from the bar.
+- The head turns on its neck by a bar on its bone: `head.turn.rotate`. Over 0 he looks over his right shoulder. `reddo turn` gives the head the drawing of the
+  side that the viewer sees, and the body keeps its own. `look` is such a motion, and it goes over a walk or a stand in a mix.
 - An arm can reach out of the plane of its animation. A bar on each of its two bones does that: `arm_left.out.rotate` and `arm_left.fore.out.rotate`. At 0 the
   bone is in the plane, and at 90 it points at the viewer. `reddo turn` then gives the arm its depth in each view. It gives the draw order too, and the back of
   a character thus hides an arm that is before the chest. On another body, two hands that meet still meet, for shoulders of any width.
@@ -305,6 +307,7 @@ get_up: 0.40 s, 94 keys, gap 36.00
 | shoulder | out, ahead and up with no limit, 45 degrees across the chest, 60 to the back |
 | hip | 130 degrees to the front, 35 to the back, 50 out, 30 across |
 | elbow, knee | 150 degrees, an elbow to the front and a knee to the back |
+| neck | 100 degrees to each side |
 | trunk | the shoulders turn 30 degrees against the hips. It leans 90 to the front, 30 to the back and 35 to a side |
 
 With `--joints`, a joint past its range gives the exit 1, and a build can thus refuse such a motion. The chest counts: with the shoulders turned, an arm
