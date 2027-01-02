@@ -430,7 +430,7 @@
     "reddo.tool-global": "Global",
     "reddo.tool-local": "Local",
     "reddo.tool-pivot": "Pivot",
-    "reddo.turn-usage": "Usage: reddo turn <skeleton> [<animation>]... [--yaw <degrees>]... [--pitch <degrees>] [--hold <pose> <bone>]...",
+    "reddo.turn-usage": "Usage: reddo turn <skeleton> [<animation>]... [--yaw <degrees>]... [--pitch <degrees>] [--hold <pose> <bone>]... [--sway <part>]",
     "reddo.unpack-usage": "Usage: reddo unpack <atlas> <folder> [<pages>] [--unpremultiply] [--project <skeleton>]",
     "reddo.unsaved-cancel": "Cancel",
     "reddo.unsaved-changes": "Your project has unsaved changes.",

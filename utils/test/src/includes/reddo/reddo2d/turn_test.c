@@ -23,6 +23,8 @@ static Reddo2dPose s_other;
 static char s_out[CHECK_BYTES];
 // the limb that holds the pose `grip` in the next turn, EMBED_NULL for none
 static const char *s_hold;
+// the part of its swing that this limb keeps
+static double s_sway;
 
 // A body with two arms, two legs, a head with a face, and a bar for the shoulders. `go` shows the side. In it the near
 // arm points ahead at the start. `lift` shows the front
@@ -85,10 +87,11 @@ static unsigned int turned(const char *name, double yaw, double pitch)
 {
     PlatformText text;
     platform_text_begun(&text, CHECK_BYTES, platform_owner_place(g_view_owner), PLATFORM_TIER_MOVABLE);
-    unsigned int answer = EMBED_CALL(
-        reddo2d_turn.turned, Reddo2dTurnCfg, .skeleton_read = &s_skeleton, .text = s_text, .length = length_of(s_text),
-        .names_read = &name, .names = 1u, .yaws_read = &yaw, .yaws = 1u, .pitch = pitch, .hold = "grip",
-        .holds_read = &s_hold, .holds = (s_hold != EMBED_NULL) ? 1u : 0u, .text_out = &text, .owner = g_view_owner);
+    unsigned int answer =
+        EMBED_CALL(reddo2d_turn.turned, Reddo2dTurnCfg, .skeleton_read = &s_skeleton, .text = s_text,
+                   .length = length_of(s_text), .names_read = &name, .names = 1u, .yaws_read = &yaw, .yaws = 1u,
+                   .pitch = pitch, .hold = "grip", .holds_read = &s_hold, .holds = (s_hold != EMBED_NULL) ? 1u : 0u,
+                   .sway = s_sway, .text_out = &text, .owner = g_view_owner);
     const char *const bytes = platform_text_bytes(&text);
     EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = s_out, .src = (bytes != EMBED_NULL) ? bytes : "",
                .cap = CHECK_BYTES);
@@ -248,6 +251,21 @@ static void held_checked(void)
         }
     }
     check_that(holds, "a limb that holds its place does not swing, from each side");
+    // the upper arm of `go` turns from -90 to 30, and a fourth of that is 30 degrees
+    s_sway = 0.25;
+    const int sways = turned("go", 90.0, 0.0) == REDDO2D_READ;
+    float turn[2] = {0.0f, 0.0f};
+    for (unsigned int end = 0u; sways && (end < 2u); end += 1u)
+    {
+        // the two ends of the animation are 0 and 1 second
+        posed(&s_turned, &s_other, 0u, (double)end);
+        turn[end] = arith_atan2_f32(s_other.bones[shoulder].c, s_other.bones[shoulder].a) * (float)(180.0 / ARITH_PI);
+    }
+    check_that(sways && (arith_abs_f32((turn[1] - turn[0]) - 30.0f) < 0.6f),
+               "with a sway, such a limb keeps that part of its swing");
+    s_sway = 2.0;
+    check_that(turned("go", 90.0, 0.0) == REDDO2D_RANGE, "a sway over 1 is a refusal");
+    s_sway = 0.0;
     s_hold = "r.spin.hips.trunk.head";
     check_that(turned("go", 90.0, 0.0) == REDDO2D_NAME_UNKNOWN, "a bone that begins no limb is a refusal");
     s_hold = EMBED_NULL;

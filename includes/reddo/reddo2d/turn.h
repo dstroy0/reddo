@@ -58,10 +58,14 @@ typedef struct
 // a limb goes with its shoulder and does not swing, as an arm with a spear. It counts for an animation with no
 // `layered` alone.
 //
+// `sway` is the part of its own swing that such a limb keeps, from 0 to 1. The limb turns round its first joint by that
+// part, and a sword thus moves with each step. The pose is the lowest place of that sway, as a point goes up from the
+// floor.
+//
 // The body is the bone that the lowest chains hang on, and a skeleton with no chain is a refusal (bone_id.h). The cells
 // come from `owner`. The answer is REDDO2D_READ, REDDO2D_NO_CELL, or REDDO2D_NAME_UNKNOWN for a name with no animation.
-// REDDO2D_RANGE is for a skeleton with no body and for a pitch out of its range. It is also for an animation that moves
-// a slider, as a mix does. REDDO2D_NAME_UNKNOWN is also for a bone of `holds_read` that begins no limb
+// REDDO2D_RANGE is for a skeleton with no body, and for a pitch or a sway out of its range. It is also for an animation
+// that moves a slider, as a mix does. REDDO2D_NAME_UNKNOWN is also for a bone of `holds_read` that begins no limb
 unsigned int reddo2d_turn_turned(const Reddo2dTurnCfg *args);
 // The setup pose of `skeleton_read` from the yaw `yaws_read[0]`, down by `pitch`, with the place of each bone into
 // `places_out`. The setup pose shows the front. With 1 for `names`, it is the first pose of the animation
@@ -82,6 +86,7 @@ struct Reddo2dTurnCfg
     const char *hold;
     const char *const *holds_read;
     unsigned int holds;
+    double sway;
     Reddo2dTurnPlace *places_out;
     PlatformText *text_out;
     const CellOwner *owner;

@@ -117,6 +117,7 @@ struct Reddo2dMergeCfg
     const char *hold;
     const char *const *holds_read;
     unsigned int holds;
+    double sway;
     const CellOwner *owner;
 };
 

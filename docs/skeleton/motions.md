@@ -190,7 +190,7 @@ rpx --macro paladin_character.macro --run save-as paladin_sheet
 reddo rig paladin_sheet.rpx warrior_body.skeleton paladin.skeleton --front 140 273 --side 384 273 --back 628 273 --pose paladin --skin weapon \
     --on haft $hand --on "foot of the haft" $hand --on "head of the hammer" $hand --on "point of the hammer" $hand --on "light of the hammer" $hand
 reddo import stick.skeleton --merge paladin.skeleton
-reddo turn paladin.skeleton walk run wave --pitch 20 --hold paladin man.spin.hips.trunk.arm_left
+reddo turn paladin.skeleton walk run wave --pitch 20 --hold paladin man.spin.hips.trunk.arm_left --sway 0.25
 ```
 
 - `--front`, `--side` and `--back` are the places on the sheet of the ground under the character. The side looks to the left.
@@ -204,6 +204,7 @@ reddo turn paladin.skeleton walk run wave --pitch 20 --hold paladin man.spin.hip
 - `--skin <name>` puts the layers of each `--on` after it into the skin of that name. The weapon is then apart from the character. The skeleton
   shows it with that skin alone, and another weapon can take its place in a skin of its own.
 - `--hold <pose> <bone>` of `reddo turn` keeps a limb in the pose of the sheet. The arm with the hammer then goes with the shoulder and does not swing.
+  `--sway <part>` lets it keep a part of its swing, from 0 to 1, and the weapon then moves with each step.
 - The names of the layers say nothing to the command. The side and the back follow the front, where two layers have one name.
 
 The images go into a folder beside the skeleton, and each one shows from its own side alone. `examples/art/warriors/rigged` has the duelist, the

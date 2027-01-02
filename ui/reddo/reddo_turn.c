@@ -3,7 +3,9 @@
 // reddo_turn.c: the word `turn` of reddo. `reddo turn <skeleton> [<animation>]...` puts the animations into the
 // skeleton again as the view has them from other sides (turn.h). Each `--yaw <degrees>` names a side, and without one
 // the word gives the eight sides that are 45 degrees apart. `--pitch <degrees>` looks down on the character.
+//
 // Each `--hold <pose> <bone>` names a limb that keeps its place of that pose. A run has one such pose.
+// `--sway <part>` is the part of its own swing that such a limb keeps, from 0 to 1.
 //
 // A new animation whose name is there takes the place of the old one, as the turn of a motion that changed does
 #include "../../includes/reddo/reddo2d/merge.h"
@@ -34,6 +36,7 @@ typedef struct
     const char *hold;
     const char *held[TURN_HOLDS];
     unsigned int holds;
+    double sway;
 } ReddoTurnRun;
 
 // a run of reddo turns one skeleton
@@ -61,11 +64,12 @@ static int turn_run_read(const ReddoWordsCfg *args, ReddoTurnRun *run)
     {
         const char *const word = args->words[at];
         const int yaw = turn_word_is(word, "--yaw");
-        if (yaw || turn_word_is(word, "--pitch"))
+        const int sway = turn_word_is(word, "--sway");
+        if (yaw || sway || turn_word_is(word, "--pitch"))
         {
             at += 1;
             reads = (at < args->count) && (!yaw || (run->yaws < TURN_YAWS)) &&
-                    turn_number_read(args->words[at], yaw ? &run->yaw[run->yaws] : &run->pitch);
+                    turn_number_read(args->words[at], yaw ? &run->yaw[run->yaws] : (sway ? &run->sway : &run->pitch));
             run->yaws += (reads && yaw) ? 1u : 0u;
             continue;
         }
@@ -138,7 +142,8 @@ int reddo_turned(const ReddoWordsCfg *args)
         answer = EMBED_CALL(reddo2d_merge.turned, Reddo2dMergeCfg, .into = {into, (unsigned int)got},
                             .names_read = s_run.name, .names = s_run.names, .yaws_read = s_run.yaw, .yaws = s_run.yaws,
                             .pitch = s_run.pitch, .hold = s_run.hold, .holds_read = s_run.held, .holds = s_run.holds,
-                            .text_out = &text, .counts_out = &counts, .line_out = &line, .owner = g_reddo_owner);
+                            .sway = s_run.sway, .text_out = &text, .counts_out = &counts, .line_out = &line,
+                            .owner = g_reddo_owner);
     }
     if (answer == REDDO2D_READ)
     {
