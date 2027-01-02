@@ -813,7 +813,7 @@ static int make_line(RenpyMake *make, StatementLine line)
     {
         return 1;
     }
-    if (make_is(make, 0u, RENPY_END) && (make->count == 1u))
+    if (make_is(make, 0u, RENPY_END))
     {
         make_refused(make, (make->depth != 0u) ? REDDO2D_READ : REDDO2D_BLOCK);
         make->depth -= (make->depth != 0u) ? 1u : 0u;
@@ -849,9 +849,15 @@ static int make_line(RenpyMake *make, StatementLine line)
 // one with no line end after its last line
 static void make_head(RenpyMake *make, int *mark, int *open)
 {
-    const StatementLine line = statement_line(make->text.text, make->text.length, 0u);
-    make->at = line.next;
+    StatementLine line = statement_line(make->text.text, make->text.length, 0u);
     make->number = 1u;
+    // a comment before the head is no part of the file
+    while (((line.length == 0u) || (line.text[0] == ';')) && (line.next < make->text.length))
+    {
+        line = statement_line(make->text.text, make->text.length, line.next);
+        make->number += 1u;
+    }
+    make->at = line.next;
     if ((statement_words_split(line.text, line.length, make->words, &make->count) != REDDO2D_READ) ||
         !make_is(make, 0u, RENPY_FORMAT) || !make_is(make, 1u, RENPY_NAME))
     {
@@ -913,7 +919,7 @@ unsigned int reddo2d_renpy_text_exported(const Reddo2dRenpyTextCfg *args)
         make->at = line.next;
         make->number += 1u;
         // the line end goes before the next line, and thus the last one can have none
-        if (!((line.length != 0u) && statement_begins(line, RENPY_END) && (line.length == 3u)))
+        if (!((line.length != 0u) && statement_begins(line, RENPY_END)))
         {
             mmgr_line_put(make->out, lines ? make->end : "");
             lines = 1;

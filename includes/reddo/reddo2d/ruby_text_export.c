@@ -942,8 +942,11 @@ unsigned int reddo2d_ruby_text_exported(const Reddo2dRubyTextCfg *args)
     {
         if (!make_begins(make, RUBY_VALUE))
         {
-            make_refused(make, make_begins(make, RUBY_END) ? REDDO2D_BLOCK : REDDO2D_UNKNOWN);
-            break;
+            // a line after the end of a value is no part of the file
+            make_refused(make, (values != 0u)                ? REDDO2D_READ
+                               : make_begins(make, RUBY_END) ? REDDO2D_BLOCK
+                                                             : REDDO2D_UNKNOWN);
+            continue;
         }
         // each value of a file has its own names and objects
         EMBED_CALL(memor.set, MemoriaCfg, .dst = make->labels, .val = 0,

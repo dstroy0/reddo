@@ -216,6 +216,7 @@ that it does not know.
 | --- | --- |
 | XML: Tiled, Starling, BMFont, and the lists of Cocos2d | the comment at the end |
 | JSON: Tiled, LDtk, DragonBones, TexturePacker, and the maps of RPG Maker | the member `reddo.text` |
-| GameMaker, and the lists of RPG Maker such as `Items.json` | nowhere, and the export gives a note |
+| Godot, Defold, Ren'Py and the `.pct` of Phaser | lines of comment at the end, from `reddo.text` on |
+| GameMaker, Aseprite, a font with lines or bytes, and the other files of RPG Maker | nowhere, and the export gives a note |
 
 A text that goes out to another program than its own keeps none of them.

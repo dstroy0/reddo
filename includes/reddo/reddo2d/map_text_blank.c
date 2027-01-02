@@ -316,6 +316,7 @@ static char blank_byte(char letter)
            : (letter == 'r') ? '\r'
            : (letter == 'q') ? '"'
            : (letter == 'm') ? '-'
+           : (letter == 'p') ? '|'
                              : '\\';
 }
 

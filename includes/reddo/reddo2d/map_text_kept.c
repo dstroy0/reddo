@@ -90,12 +90,11 @@ static int kept_same(StatementWord one, StatementWord other)
            (EMBED_CALL(memor.cmp, MemoriaCfg, .src = one.text, .other = other.text, .bytes = one.length) == 0);
 }
 
-// The bytes `bytes` in the letters of a statement, in double quotes. A comment of XML cannot have two hyphens, and thus
-// the first of two is a letter
-static void kept_quoted_put(VerbaLinea *out, StatementWord bytes)
+// The bytes `bytes` in the letters of a statement. A comment of XML cannot have two hyphens, and thus the first of two
+// is a letter
+static void kept_letters_put(VerbaLinea *out, StatementWord bytes)
 {
     unsigned int at = 0u;
-    mmgr_line_ch(out, '"');
     while (at < bytes.length)
     {
         const char *const two = EMBED_CALL(cellul.find, CatenaFinitaCfg, .src = bytes.text + at,
@@ -105,6 +104,24 @@ static void kept_quoted_put(VerbaLinea *out, StatementWord bytes)
         map_letters_put(out, (StatementWord){bytes.text + at, plain});
         mmgr_line_put(out, (two != EMBED_NULL) ? "\\m" : "");
         at += plain + ((two != EMBED_NULL) ? 1u : 0u);
+    }
+}
+
+// The bytes `bytes` in those letters, in double quotes. A bar is a letter too, as Phaser takes a line with two of them
+// for an image
+static void kept_quoted_put(VerbaLinea *out, StatementWord bytes)
+{
+    unsigned int at = 0u;
+    mmgr_line_ch(out, '"');
+    while (at < bytes.length)
+    {
+        const char *const bar = (const char *)EMBED_CALL(memor.chr, MemoriaCfg, .src = bytes.text + at, .val = '|',
+                                                         .bytes = bytes.length - at);
+        // the bar lies inside the bytes
+        const unsigned int plain = (bar != EMBED_NULL) ? (unsigned int)(bar - (bytes.text + at)) : (bytes.length - at);
+        kept_letters_put(out, (StatementWord){bytes.text + at, plain});
+        mmgr_line_put(out, (bar != EMBED_NULL) ? "\\p" : "");
+        at += plain + ((bar != EMBED_NULL) ? 1u : 0u);
     }
     mmgr_line_ch(out, '"');
 }
@@ -323,7 +340,7 @@ static void kept_text_begun(PlatformText *text, const CellOwner *owner)
     platform_text_begun(text, REDDO2D_FILE_BYTES, platform_owner_place(owner), PLATFORM_TIER_MOVABLE);
 }
 
-unsigned int map_kept_found(const MapKeptWay *way, StatementWord text, StatementWord file, PlatformText *out)
+unsigned int map_kept_found(const Reddo2dKeptWay *way, StatementWord text, StatementWord file, PlatformText *out)
 {
     PlatformText made;
     PlatformText laid;
@@ -349,8 +366,8 @@ unsigned int map_kept_found(const MapKeptWay *way, StatementWord text, Statement
     return answer;
 }
 
-unsigned int map_kept_taken(const MapKeptWay *way, const MapKept *kept, PlatformText *text_out, PlatformText *notes_out,
-                            int *taken)
+unsigned int map_kept_taken(const Reddo2dKeptWay *way, const Reddo2dKept *kept, PlatformText *text_out,
+                            PlatformText *notes_out, int *taken)
 {
     PlatformText made;
     PlatformText notes;
@@ -435,16 +452,16 @@ static unsigned int kept_xml_exported(const void *args, StatementWord text, Plat
     return map_text_export(&own);
 }
 
-static MapKeptWay kept_xml(const Reddo2dMapTextCfg *args)
+static Reddo2dKeptWay kept_xml(const Reddo2dMapTextCfg *args)
 {
-    return (MapKeptWay){args, args->owner, kept_xml_imported, kept_xml_exported};
+    return (Reddo2dKeptWay){args, args->owner, kept_xml_imported, kept_xml_exported};
 }
 
 unsigned int map_kept_put(const Reddo2dMapTextCfg *args, unsigned long long from)
 {
     PlatformText file;
     PlatformText lines;
-    const MapKeptWay way = kept_xml(args);
+    const Reddo2dKeptWay way = kept_xml(args);
     kept_text_begun(&file, args->owner);
     kept_text_begun(&lines, args->owner);
     const char *const bytes = platform_text_bytes(args->text_out);
@@ -485,7 +502,7 @@ static unsigned int kept_at(const char *file, unsigned int length)
     return REDDO2D_NONE;
 }
 
-int map_kept_split(StatementWord file, MapKept *kept)
+int map_kept_split(StatementWord file, Reddo2dKept *kept)
 {
     const unsigned int at = kept_at(file.text, file.length);
     if (at == REDDO2D_NONE)
@@ -493,7 +510,7 @@ int map_kept_split(StatementWord file, MapKept *kept)
         return 0;
     }
     // kept_at found the two ends of the comment
-    *kept = (MapKept){
+    *kept = (Reddo2dKept){
         .file = file,
         .bare = {file.text, at},
         .statements = {file.text + at + KEPT_OPENS_LENGTH, file.length - at - KEPT_OPENS_LENGTH - KEPT_CLOSES_LENGTH}};
@@ -502,8 +519,8 @@ int map_kept_split(StatementWord file, MapKept *kept)
 
 unsigned int map_kept_import(const Reddo2dMapTextCfg *args, int *taken)
 {
-    const MapKeptWay way = kept_xml(args);
-    MapKept kept;
+    const Reddo2dKeptWay way = kept_xml(args);
+    Reddo2dKept kept;
     *taken = 0;
     return map_kept_split((StatementWord){args->text, args->length}, &kept)
                ? map_kept_taken(&way, &kept, args->text_out, args->notes_out, taken)

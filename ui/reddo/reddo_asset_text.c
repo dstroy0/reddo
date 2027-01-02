@@ -48,6 +48,7 @@
 #include "../../includes/reddo/reddo2d/renpy_text.h"
 #include "../../includes/reddo/reddo2d/ruby_text.h"
 #include "../../includes/reddo/reddo2d/sprite_text.h"
+#include "../../includes/reddo/reddo2d/text_kept.h"
 #include "base/system_calls/command_line_base_calls.h"
 #include "reddo.h"
 #include "reddo_started.h"
@@ -87,6 +88,9 @@ typedef struct
     unsigned int (*imported)(AssetTrip *trip);
     unsigned int (*exported)(AssetTrip *trip);
     AssetConverted converted;
+    // what begins a comment of a file, whose lines then keep the bytes of its text (text_kept.h). It is empty for a
+    // format with no comments, and EMBED_NULL for one whose export has a place of its own for them
+    const char *mark;
 } AssetProgram;
 
 static unsigned int asset_map_imported(AssetTrip *trip)
@@ -339,7 +343,12 @@ static unsigned int asset_defold_exported(AssetTrip *trip);
 
 static const AssetProgram s_programs[] = {
     {"tiled", {".tmx", ".tsx", ".tx"}, {".map", ".tileset", ".template"}, asset_map_imported, asset_map_exported},
-    {"aseprite", {".aseprite", ".ase"}, {".sprite", ".sprite"}, asset_sprite_imported, asset_sprite_exported},
+    {"aseprite",
+     {".aseprite", ".ase"},
+     {".sprite", ".sprite"},
+     asset_sprite_imported,
+     asset_sprite_exported,
+     .mark = ""},
     {"gamemaker",
      {".yy", ".yy", ".yy", ".yy", ".yy", ".yy", ".yy"},
      {".map", ".tileset", ".sprite", ".level", ".asset", ".asset", ".asset"},
@@ -383,7 +392,8 @@ static const AssetProgram s_programs[] = {
      {".asset", ".asset", ".asset", ".asset", ".asset", ".textureatlas", ".asset"},
      asset_phaser_imported,
      asset_phaser_exported,
-     reddo2d_atlas_pct_converted},
+     reddo2d_atlas_pct_converted,
+     ";"},
     {"rpgmaker",
      {".json", EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL, ".json", ".rxdata", ".rvdata", ".rvdata2",
       ".lmu", ".ldb", ".lmt"},
@@ -391,20 +401,23 @@ static const AssetProgram s_programs[] = {
       ".rvdata2.ruby", ".lmu.lcf", ".ldb.lcf", ".lmt.lcf"},
      asset_rpgmaker_imported,
      asset_rpgmaker_exported,
-     reddo2d_map_rpgmaker_converted},
+     reddo2d_map_rpgmaker_converted,
+     ""},
     {"renpy",
      {".rpy", ".rpym"},
      {".rpy.renpy", ".rpym.renpy"},
      asset_renpy_imported,
      asset_renpy_exported,
-     reddo2d_atlas_renpy_converted},
-    {"bmfont", {".fnt"}, {".font"}, asset_font_imported, asset_font_exported},
+     reddo2d_atlas_renpy_converted,
+     "#"},
+    {"bmfont", {".fnt"}, {".font"}, asset_font_imported, asset_font_exported, .mark = ""},
     {"godot",
      {".tscn", ".tres"},
      {".scene", ".resource"},
      asset_godot_imported,
      asset_godot_exported,
-     reddo2d_atlas_godot_converted},
+     reddo2d_atlas_godot_converted,
+     ";"},
     {"defold",
      {".atlas",
       ".camera",
@@ -456,7 +469,8 @@ static const AssetProgram s_programs[] = {
       ".tilesource.defold"},
      asset_defold_imported,
      asset_defold_exported,
-     reddo2d_atlas_defold_converted}};
+     reddo2d_atlas_defold_converted,
+     "#"}};
 #define ASSET_PROGRAMS (EMBED_SIZEOF(s_programs) / EMBED_SIZEOF(s_programs[0]))
 
 // the program of the word `word` of an export, EMBED_NULL for none
@@ -589,6 +603,71 @@ static unsigned int asset_defold_exported(AssetTrip *trip)
     trip->root = asset_text_end(trip, "defold");
     return EMBED_CALL(reddo2d_defold_text.exported, Reddo2dDefoldTextCfg, .text = trip->bytes, .length = trip->length,
                       .text_out = trip->text, .owner = g_reddo_owner, .line_out = &trip->line);
+}
+
+// What the two calls of the keeper take: the program of a text, and the trip that the text makes
+typedef struct
+{
+    const AssetProgram *program;
+    AssetTrip *trip;
+} AssetKept;
+
+// the text of the file `file` of the program of `args`. The trip gets what its root is where the notes go too
+static unsigned int asset_kept_imported(const void *args, StatementWord file, PlatformText *text, PlatformText *notes)
+{
+    const AssetKept *const kept = (const AssetKept *)args;
+    AssetTrip own = *kept->trip;
+    own.bytes = file.text;
+    own.length = file.length;
+    own.text = text;
+    own.notes = notes;
+    const unsigned int answer = kept->program->imported(&own);
+    kept->trip->root = (notes != EMBED_NULL) ? own.root : kept->trip->root;
+    return answer;
+}
+
+// the file of the text `text` of the program of `args`, with no bytes that it keeps
+static unsigned int asset_kept_exported(const void *args, StatementWord text, PlatformText *file)
+{
+    const AssetKept *const kept = (const AssetKept *)args;
+    AssetTrip own = *kept->trip;
+    own.bytes = text.text;
+    own.length = text.length;
+    own.text = file;
+    own.notes = EMBED_NULL;
+    // the end of the text tells the form of the file, and the import has the path of no text
+    own.path = (own.path != EMBED_NULL) ? own.path : kept->program->texts[own.root];
+    return kept->program->exported(&own);
+}
+
+// The file of `trip` by its program, with the bytes of its text that the file has no place for. The answer is that of
+// the export
+static unsigned int asset_exported(const AssetProgram *program, AssetTrip *trip)
+{
+    const unsigned int answer = program->exported(trip);
+    const int listed = (program->exported == asset_rpgmaker_exported) && (trip->root < ASSET_RPGMAKER_JSON);
+    if ((answer != REDDO2D_READ) || !trip->keeps || listed || (program->mark == EMBED_NULL))
+    {
+        return answer;
+    }
+    const AssetKept kept = {program, trip};
+    const Reddo2dKeptWay way = {&kept, g_reddo_owner, asset_kept_imported, asset_kept_exported};
+    return EMBED_CALL(reddo2d_text_kept.put, Reddo2dTextKeptCfg, .way = &way, .text = trip->bytes,
+                      .length = trip->length, .mark = program->mark, .text_out = trip->text, .notes_out = trip->notes);
+}
+
+// The text of `trip` by its program, with the bytes that its file keeps. The answer is that of the import
+static unsigned int asset_imported(const AssetProgram *program, AssetTrip *trip)
+{
+    const AssetKept kept = {program, trip};
+    const Reddo2dKeptWay way = {&kept, g_reddo_owner, asset_kept_imported, asset_kept_exported};
+    int taken = 0;
+    const unsigned int answer = ((program->mark != EMBED_NULL) && (program->mark[0] != '\0'))
+                                    ? EMBED_CALL(reddo2d_text_kept.taken, Reddo2dTextKeptCfg, .way = &way,
+                                                 .text = trip->bytes, .length = trip->length, .mark = program->mark,
+                                                 .text_out = trip->text, .notes_out = trip->notes, .taken_out = &taken)
+                                    : REDDO2D_READ;
+    return taken ? answer : program->imported(trip);
 }
 
 int reddo_asset_is(const char *path)
@@ -1024,7 +1103,7 @@ int reddo_asset_imported(const char *path)
     platform_text_begun(&folder.map, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
     // the file is below REDDO2D_FILE_BYTES, which an unsigned int holds
     AssetTrip trip = {.bytes = bytes, .length = (unsigned int)size, .text = &text, .notes = &notes, .root = end};
-    answer = program->imported(&trip);
+    answer = asset_imported(program, &trip);
     const int played = (trip.root == REDDO2D_JSON_ATLAS) || (program->imported == asset_godot_imported) ||
                        (program->imported == asset_defold_imported) || (program->imported == asset_renpy_imported) ||
                        ((program->imported == asset_rpgmaker_imported) &&
@@ -1290,7 +1369,7 @@ int reddo_asset_exported(const char *path, const char *folder, const char *word,
                       .text = &text,
                       .notes = &notes,
                       .keeps = !turned};
-    answer = program->exported(&trip);
+    answer = asset_exported(program, &trip);
     reddo_asset_notes_said(path, &notes);
     platform_text_ended(&notes);
     answer = ((answer == REDDO2D_READ) && ((trip.root >= ASSET_ENDS) || (program->ends[trip.root] == EMBED_NULL)))

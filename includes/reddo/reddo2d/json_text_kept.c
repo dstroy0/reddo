@@ -181,7 +181,7 @@ static void kept_noted(const Reddo2dJsonTextCfg *args)
 
 unsigned int json_kept_put(const Reddo2dJsonTextCfg *args, StatementWord file)
 {
-    const MapKeptWay way = {args, args->owner, kept_json_imported, kept_json_exported};
+    const Reddo2dKeptWay way = {args, args->owner, kept_json_imported, kept_json_exported};
     const int listed = args->program == REDDO2D_JSON_COCOS;
     const unsigned int brace = (args->program == REDDO2D_JSON_GAMEMAKER) ? 0u : kept_root(file);
     VerbaLinea *const out = &args->text_out->line;
@@ -211,11 +211,11 @@ unsigned int json_kept_import(const Reddo2dJsonTextCfg *args, int *taken)
     const StatementWord file = {args->text, args->length};
     const unsigned int brace = kept_root(file);
     const unsigned int from = brace + KEPT_MEMBER_LENGTH;
-    MapKept listed;
+    Reddo2dKept listed;
     *taken = 0;
     if ((args->program == REDDO2D_JSON_COCOS) && map_words_ready() && map_kept_split(file, &listed))
     {
-        const MapKeptWay way = {args, args->owner, kept_json_imported, kept_json_exported};
+        const Reddo2dKeptWay way = {args, args->owner, kept_json_imported, kept_json_exported};
         return map_kept_taken(&way, &listed, args->text_out, args->notes_out, taken);
     }
     if ((brace == 0u) || (file.length < (from + KEPT_END_LENGTH)) ||
@@ -230,7 +230,7 @@ unsigned int json_kept_import(const Reddo2dJsonTextCfg *args, int *taken)
     if ((after <= file.length) && (EMBED_CALL(memor.cmp, MemoriaCfg, .src = file.text + from + string.length,
                                               .other = KEPT_MEMBER_END, .bytes = KEPT_END_LENGTH) == 0))
     {
-        const MapKeptWay way = {args, args->owner, kept_json_imported, kept_json_exported};
+        const Reddo2dKeptWay way = {args, args->owner, kept_json_imported, kept_json_exported};
         PlatformText bare;
         PlatformText lines;
         platform_text_begun(&bare, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
@@ -239,7 +239,7 @@ unsigned int json_kept_import(const Reddo2dJsonTextCfg *args, int *taken)
         (void)mmgr_line_put_n(&bare.line, file.text + after, file.length - after);
         if (kept_string_taken(&lines.line, string))
         {
-            const MapKept kept = {.file = file, .bare = kept_bytes(&bare), .statements = kept_bytes(&lines)};
+            const Reddo2dKept kept = {.file = file, .bare = kept_bytes(&bare), .statements = kept_bytes(&lines)};
             answer = map_kept_taken(&way, &kept, args->text_out, args->notes_out, taken);
         }
         platform_text_ended(&lines);

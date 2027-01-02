@@ -106,7 +106,7 @@ static void values_checked(void)
     check_that(trips("a: 1\r\nb {\r\n  c: \"d\"\r\n}\r\n") && has(s_text, "format defold\r\na 1\r\n"),
                "a file with the line ends of Windows comes back");
     check_that(trips(""), "an empty file comes back");
-    check_that((exported("; by hand\nformat defold\n\nimages :\n  image \"/b.png\"\nend\n") == REDDO2D_NO_HEAD) &&
+    check_that((exported("; by hand\nformat defold\n\nimages :\n  image \"/b.png\"\nend\n") == REDDO2D_READ) &&
                    (exported("format defold\n; by hand\nimages :\n  image \"/b.png\"\nend\n") == REDDO2D_READ) &&
                    same(s_back, "images {\n  image: \"/b.png\"\n}\n"),
                "a text that a person wrote gives a file with the blanks of Defold");

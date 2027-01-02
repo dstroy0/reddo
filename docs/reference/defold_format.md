@@ -56,7 +56,8 @@ end
 - `format defold` is the first line.
 - A field of the file is a statement: its name, and then its value.
 - A field with a message in it has a body, which begins with `:` and ends with `end`.
-- A line that begins with `;` is a comment of the text. The file does not have it.
+- A line that begins with `;` is a comment of the text. The export puts it into a comment at the
+  [end of the file](map_format.md#what-only-the-text-has), and the import gives it back.
 - A comment of the file is a statement: `comment "# by hand"`.
 
 Defold saves an embedded component as a text inside a string. Such a string has a backslash before each quote, and each

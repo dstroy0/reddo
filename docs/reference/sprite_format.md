@@ -26,7 +26,7 @@ A line is one statement: a word, and then its keys, each with a value.
 - A line that ends in `:` has a body. The body goes to its `end`.
 - A name goes in double quotes. `&quot;` stands for a quote in it, `&amp;` for `&`, and `&#10;` for a line end.
 - A key that the text leaves out has the value 0, or the one that a table below gives.
-- A line that begins with `;` is a comment.
+- A line that begins with `;` is a comment. The file has no place for it, and the export gives a note.
 
 `sprite` is the first statement, and its body has a `frame` for each frame. The body of a frame has the statements of
 that frame. The layers and the palettes of a sprite are in its first frame.

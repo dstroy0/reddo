@@ -1006,12 +1006,6 @@ unsigned int reddo2d_sprite_text_exported(const Reddo2dSpriteTextCfg *args)
         SpriteForm form = {.rules = &rules, .owner = args->owner};
         SpriteCursor cursor = {.text = args->text, .length = args->length};
         answer = export_file_put(&form, &cursor, args->text_out);
-        // the text after the last statement has comments alone
-        SpriteStatement statement;
-        if ((answer == REDDO2D_READ) && (export_next(&cursor, &statement) != REDDO2D_MARKUP))
-        {
-            answer = REDDO2D_NO_HEAD;
-        }
         const Reddo2dXml text = {.text = args->text, .length = args->length};
         *args->line_out = (answer != REDDO2D_READ)
                               ? EMBED_CALL(reddo2d_xml.line, Reddo2dXmlCfg, .xml_read = &text, .at = cursor.line)

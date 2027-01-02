@@ -897,8 +897,15 @@ unsigned int reddo2d_defold_text_exported(const Reddo2dDefoldTextCfg *args)
     Reddo2dRules rules;
     void *cell = EMBED_NULL;
     unsigned int count = 0u;
-    *args->line_out = 1u;
-    const StatementLine line = statement_line(args->text, args->length, 0u);
+    unsigned int lines = 1u;
+    StatementLine line = statement_line(args->text, args->length, 0u);
+    // a comment before the head is no part of the file
+    while (((line.length == 0u) || (line.text[0] == ';')) && (line.next < args->length))
+    {
+        line = statement_line(args->text, args->length, line.next);
+        lines += 1u;
+    }
+    *args->line_out = lines;
     if ((statement_words_split(line.text, line.length, words, &count) != REDDO2D_READ) || (count != 2u) ||
         !statement_word_is(words[0], JSON_FORMAT) || !statement_word_is(words[1], DEFOLD_FORMAT))
     {
@@ -913,7 +920,6 @@ unsigned int reddo2d_defold_text_exported(const Reddo2dDefoldTextCfg *args)
     const int returned =
         (line.next >= 2u) && (args->text[line.next - 1u] == '\n') && (args->text[line.next - 2u] == '\r');
     unsigned int at = line.next;
-    unsigned int lines = 1u;
     while ((at < args->length) && statement_begins(statement_line(args->text, args->length, at), JSON_BLANK))
     {
         at = statement_line(args->text, args->length, at).next;

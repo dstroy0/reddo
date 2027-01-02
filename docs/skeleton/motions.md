@@ -204,7 +204,7 @@ reddo turn paladin.skeleton walk run wave --pitch 20 --hold paladin man.spin.hip
   arm that bends on the sheet needs it, or its parts stay on the trunk. `warrior_body.skeleton` has the pose of nine warriors, and
   `void_knight_body.skeleton` that of the tenth.
 - `--on <layer> <bone>` puts a layer on a bone whole. Use it for a hammer that a hand holds. The bone `hold` of a hand goes with the hand and stays
-  upright. A layer with two such words goes to the nearer bone. The plates of a shoulder go on `cap_left` and `cap_right` in this way: they are at the ends of
+  upright. A layer with two such words goes to the nearer bone. The plates of a shoulder go on `cap_left` and `cap_right` in this way. Those are at the ends of
   the bar of the shoulders, and the arm swings under them.
 - `--skin <name>` puts the layers of each `--on` after it into the skin of that name. The weapon is then apart from the character. The skeleton
   shows it with that skin alone, and another weapon can take its place in a skin of its own.

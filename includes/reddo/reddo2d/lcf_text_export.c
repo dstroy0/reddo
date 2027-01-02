@@ -442,7 +442,7 @@ static void make_record(LcfMake *make, const Reddo2dRuleRecord *record, unsigned
         const unsigned int from = make->size;
         const Reddo2dRule *const rule = make_member(make, record, each);
         make_refused(make, ((rule == EMBED_NULL) || make_single(rule)) ? REDDO2D_READ : REDDO2D_WORD_COUNT);
-        if (make->answer == REDDO2D_READ)
+        if ((make->answer == REDDO2D_READ) && (rule != EMBED_NULL))
         {
             make_word(make, rule, each + 1u);
             make_part(make, from, rule->bits, EMBED_NULL);
@@ -559,7 +559,7 @@ static void make_file(LcfMake *make)
             make_varint(make, 0u);
         }
     }
-    make_refused(make, make_next(make) ? REDDO2D_UNKNOWN : REDDO2D_READ);
+    // the lines after the root are no part of the file
 }
 
 unsigned int reddo2d_lcf_text_exported(const Reddo2dLcfTextCfg *args)

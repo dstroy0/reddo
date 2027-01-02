@@ -189,6 +189,38 @@ static const AssetRow s_rows[] = {
      "hero.textureatlas", "arm", "dragonbones", "out/hero_tex.json", EMBED_NULL},
 };
 
+// The text of `row` with a comment before it, an empty line and a comment after it. It comes back from its file with
+// the same bytes, or the export says that the file has no place for them
+static void comments_checked(const AssetRow *row)
+{
+    static char s_own[CHECK_BYTES];
+    char back[PATH_MAX_LEN];
+    VerbaLinea path = mmgr_line_over(back, EMBED_SIZEOF(back));
+    mmgr_line_put(&path, "out/");
+    mmgr_line_put(&path, row->text);
+    (void)mmgr_line_finish(&path);
+    check_that(file_got(row->text), row->text);
+    VerbaLinea line = mmgr_line_over(s_own, EMBED_SIZEOF(s_own));
+    mmgr_line_put(&line, "; by hand -- \"with\" a | b | c \\\n\n");
+    mmgr_line_put(&line, s_file);
+    mmgr_line_put(&line, "\n; the last line\n");
+    (void)mmgr_line_finish(&line);
+    file_put(row->text, s_own);
+    const int out = exported(row->text, row->word, EMBED_NULL);
+    // these files have no comments, and neither has a list of RPG Maker
+    const int bare = holds(row->word, "gamemaker") || holds(row->word, "aseprite") || holds(row->file, ".fnt") ||
+                     holds(row->file, "Items.json");
+    const int noted = holds(s_said, "have no place in the file");
+    check_that(noted == bare, row->file);
+    check_that(out, out ? "a text with comments goes out" : s_said);
+    // an import leaves a text alone that is there and differs
+    (void)platform_file_removed(path_of(back));
+    const int in = noted || (imported(row->out) && file_got(back));
+    check_that(in && (noted ||
+                      (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = s_file, .other = s_own, .cap = CHECK_BYTES) != 0)),
+               in ? row->text : s_said);
+}
+
 // each row in and out again. A row says the refusal where one comes
 static void rows_checked(void)
 {
@@ -206,6 +238,7 @@ static void rows_checked(void)
         check_that(got, row->out);
         check_text(s_file, length_of(s_file), (row->back != EMBED_NULL) ? row->back : row->bytes,
                    "the file comes back as it was");
+        comments_checked(row);
     }
 }
 

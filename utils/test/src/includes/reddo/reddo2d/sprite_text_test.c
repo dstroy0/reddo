@@ -253,7 +253,8 @@ static void refusals_checked(void)
     refusal_checked(CHECK_CEL "row 01\nend\nend\nend\n", REDDO2D_RANGE, 6u, "an image has the pixels of its size");
     refusal_checked(CHECK_CEL "row 01 0g\nend\nend\nend\n", REDDO2D_NUMBER, 5u, "a pixel is hex digits");
     refusal_checked(CHECK_CEL "row 01 02\n", REDDO2D_MARKUP, 5u, "a body has its end");
-    refusal_checked("sprite width 1 height 1 depth 8\nsprite\n", REDDO2D_NO_HEAD, 2u, "a text has one sprite");
+    check_that(exported("sprite width 1 height 1 depth 8\nsprite\n") == REDDO2D_READ,
+               "a line after the sprite is no part of the file");
 }
 
 int program_main(int word_count, char **words)
