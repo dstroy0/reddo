@@ -58,6 +58,9 @@ row name name truth default false
 row select select truth default true
 row iconSize iconSize number default 1
 row iconRotation iconRotation number default 0
+row side side number default 0
+row front front number default 0
+row bar bar truth default false
 row icon icon word
 
 record slot at slot
@@ -191,6 +194,7 @@ row start start number default 0
 row layered layered truth default false
 row export export truth default true
 row additive additive truth default false
+row yaw yaw number default 0
 
 record time at time
 row seconds 0 number

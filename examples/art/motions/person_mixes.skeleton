@@ -10,14 +10,16 @@ bone root.spin y -62
 bone root.spin.hips y 8
 bone root.spin.hips.trunk rotation -90 length 44
 bone root.spin.hips.trunk.head x 44 length 22
-bone root.spin.hips.trunk.head.face x 22
-bone root.spin.hips.trunk.arm_left x 44 rotation 206 length 23
+bone root.spin.hips.trunk.head.face x 22 front 6
+bone root.spin.hips.trunk.arm_left x 44 rotation 206 length 23 side -11
 bone root.spin.hips.trunk.arm_left.fore x 23 rotation -12 length 21
-bone root.spin.hips.trunk.arm_right x 44 rotation 154 length 23
+bone root.spin.hips.trunk.arm_left.fore.hand x 20
+bone root.spin.hips.trunk.arm_right x 44 rotation 154 length 23 side 11
 bone root.spin.hips.trunk.arm_right.fore x 23 rotation 12 length 21
-bone root.spin.hips.leg_left rotation 103.17 length 25.7
+bone root.spin.hips.trunk.arm_right.fore.hand x 20
+bone root.spin.hips.leg_left rotation 103.17 length 25.7 side -5
 bone root.spin.hips.leg_left.shin x 25.7 rotation -6.32 length 25.7 inherit noScale
-bone root.spin.hips.leg_right rotation 76.83 length 25.7
+bone root.spin.hips.leg_right rotation 76.83 length 25.7 side 5
 bone root.spin.hips.leg_right.shin x 25.7 rotation 6.32 length 25.7 inherit noScale
 bone root.target
 bone root.target.leg_left
@@ -43,18 +45,118 @@ slot root.spin.hips.trunk.arm_left.edge attachment shape
 slot root.spin.hips.trunk.arm_left.fill attachment shape
 slot root.spin.hips.trunk.arm_left.fore.edge attachment shape
 slot root.spin.hips.trunk.arm_left.fore.fill attachment shape
+slot root.spin.hips.trunk.arm_left.fore.hand.edge attachment shape
+slot root.spin.hips.trunk.arm_left.fore.hand.fill attachment shape
 slot root.spin.hips.trunk.arm_right.edge attachment shape
 slot root.spin.hips.trunk.arm_right.fill attachment shape
 slot root.spin.hips.trunk.arm_right.fore.edge attachment shape
 slot root.spin.hips.trunk.arm_right.fore.fill attachment shape
+slot root.spin.hips.trunk.arm_right.fore.hand.edge attachment shape
+slot root.spin.hips.trunk.arm_right.fore.hand.fill attachment shape
 slot root.fire_aura_front
 ik root.spin.hips.leg_left.ik bones root.spin.hips.leg_left root.spin.hips.leg_left.shin target root.target.leg_left mix 0
 ik root.spin.hips.leg_right.ik bones root.spin.hips.leg_right root.spin.hips.leg_right.shin target root.target.leg_right mix 0
 ik root.spin.hips.trunk.arm_left.ik bones root.spin.hips.trunk.arm_left root.spin.hips.trunk.arm_left.fore target root.target.arm_left mix 0
 ik root.spin.hips.trunk.arm_right.ik bones root.spin.hips.trunk.arm_right root.spin.hips.trunk.arm_right.fore target root.target.arm_right mix 0
+slider slider animation run loop true mix 0
+slider slider2 animation wave loop true mix 0
+slider slider3 animation face_happy mix 0
+slider slider4 animation walk loop true mix 0
+slider slider5 animation hold_head loop true mix 0
+slider slider6 animation shake loop true additive true mix 0
+slider slider7 animation face_scared mix 0
+slider slider8 animation crouch loop true mix 0
+slider slider9 animation flex loop true mix 0
+slider slider10 animation shake loop true additive true mix 0
+slider slider11 animation face_angry mix 0
+slider slider12 animation color_fire mix 0
+slider slider13 animation jump loop true mix 0
+slider slider14 animation hop loop true mix 0
+slider slider15 animation clap loop true mix 0
+slider slider16 animation face_glad mix 0
+slider slider17 animation stand loop true mix 0
+slider slider18 animation floats loop true mix 0
+slider slider19 animation hands_up loop true mix 0
+slider slider20 animation sway loop true additive true mix 0
+slider slider21 animation face_glad mix 0
+slider slider22 animation color_light mix 0
+slider slider23 animation tumble mix 0
+slider slider24 animation thrown additive true mix 0
+slider slider25 animation shake loop true additive true mix 0
+slider slider26 animation face_pain mix 0
+slider slider27 animation color_storm mix 0
+slider slider28 animation sit loop true mix 0
+slider slider29 animation wave loop true mix 0
+slider slider30 animation sway loop true additive true mix 0
+slider slider31 animation face_happy mix 0
+slider slider32 animation sneak mix 0
+slider slider33 animation hold_chest loop true mix 0
+slider slider34 animation sway additive true mix 0
+slider slider35 animation face_sad mix 0
+slider slider36 animation color_poison mix 0
+slider slider37 animation flail loop true mix 0
+slider slider38 animation nod loop true additive true mix 0
+slider slider39 animation face_scared mix 0
+slider slider40 animation color_void mix 0
+slider slider41 animation face_angry mix 0
+slider slider42 animation color_fire mix 0
+slider slider43 animation effect_fire_aura loop true mix 0
+slider slider44 animation effect_fire_aura mix 0
+slider slider45 animation tuck mix 0
+slider slider46 animation rolled additive true mix 0
+slider slider47 animation sit mix 0
+slider slider48 animation face_dizzy mix 0
+slider slider49 animation get_up mix 0
+slider slider50 animation face_dizzy mix 0
+slider slider51 animation walk loop true mix 0
+slider slider52 animation walked additive true mix 0
+slider slider53 animation walked additive true mix 0
+slider slider54 animation face_angry mix 0
 skin default
 attachment root.fire_aura_behind.fire_aura region path fire_aura/fire_aura_behind_ count 24 start 1 digits 2 x 0 y -84 width 149.33 height 205.33
 attachment root.fire_aura_front.fire_aura region path fire_aura/fire_aura_front_ count 24 start 1 digits 2 x 0 y -84 width 149.33 height 205.33
+attachment root.spin.hips.trunk.head.fill.shape_back region
+line 0 0 14 0 color e8ac84ff stroke 7
+circle 23.5 0 12.6 color 5a3420ff
+line 14 -8 14 8 color 5a3420ff stroke 5
+end
+attachment root.spin.hips.trunk.head.fill.shape_side region
+line 0 0 14 0 color e8ac84ff stroke 7
+circle 23.5 0 12.6 color 5a3420ff
+circle 20.6 2.6 10 color e8ac84ff
+line 30.4 -4 30.4 8 color 5a3420ff stroke 6
+line 15 -7 27 -7 color 5a3420ff stroke 8
+line 19 -1 21 -1 color d08c68ff stroke 3.4
+line 18 12.4 20 12.4 color e8ac84ff stroke 3.6
+end
+attachment root.spin.hips.trunk.fill.shape_back region
+line -3 0 6 0 color 28468aff stroke 25
+line 4 0 35 0 color 3c62b0ff stroke 26
+line 12 0 34 0 color 34569eff stroke 2
+line 9 -12 9 12 color 5c3a20ff stroke 4
+end
+attachment root.spin.hips.trunk.edge.shape_side region
+line 4 0 35 0 color 2e2d33ff stroke 22
+end
+attachment root.spin.hips.trunk.fill.shape_side region
+line -3 0 6 0 color 28468aff stroke 18
+line 4 0 35 0 color 3c62b0ff stroke 19
+line 8 6 32 6 color 5c84d4ff stroke 3
+line 9 -8.6 9 8.6 color 5c3a20ff stroke 4
+line 9 7.6 9 9 color e0b850ff stroke 4
+end
+attachment root.spin.hips.trunk.arm_right.fore.hand.edge.shape region
+circle 0 0 5.9 color 2e2d33ff
+end
+attachment root.spin.hips.trunk.arm_right.fore.hand.fill.shape region
+circle 0 0 4.6 color e8ac84ff
+end
+attachment root.spin.hips.trunk.arm_left.fore.hand.edge.shape region
+circle 0 0 5.9 color 2e2d33ff
+end
+attachment root.spin.hips.trunk.arm_left.fore.hand.fill.shape region
+circle 0 0 4.6 color e8ac84ff
+end
 attachment root.spin.hips.leg_left.edge.shape region
 line 0 0 25.7 0 color 2e2d33ff stroke 14
 end
@@ -175,7 +277,6 @@ end
 attachment root.spin.hips.trunk.arm_left.fore.fill.shape region
 line 0 0 13 0 color 3c62b0ff stroke 8.4
 line 14 0 15 0 color 28468aff stroke 7
-circle 20 0 4.6 color e8ac84ff
 end
 attachment root.spin.hips.trunk.arm_right.edge.shape region
 line 0 0 23.0 0 color 2e2d33ff stroke 12
@@ -189,66 +290,8 @@ end
 attachment root.spin.hips.trunk.arm_right.fore.fill.shape region
 line 0 0 13 0 color 3c62b0ff stroke 8.4
 line 14 0 15 0 color 28468aff stroke 7
-circle 20 0 4.6 color e8ac84ff
 end
 end
-slider slider animation run loop true mix 0
-slider slider2 animation wave loop true mix 0
-slider slider3 animation face_happy mix 0
-slider slider4 animation walk loop true mix 0
-slider slider5 animation hold_head loop true mix 0
-slider slider6 animation shake loop true additive true mix 0
-slider slider7 animation face_scared mix 0
-slider slider8 animation crouch loop true mix 0
-slider slider9 animation flex loop true mix 0
-slider slider10 animation shake loop true additive true mix 0
-slider slider11 animation face_angry mix 0
-slider slider12 animation color_fire mix 0
-slider slider13 animation jump loop true mix 0
-slider slider14 animation hop loop true mix 0
-slider slider15 animation clap loop true mix 0
-slider slider16 animation face_glad mix 0
-slider slider17 animation stand loop true mix 0
-slider slider18 animation floats loop true mix 0
-slider slider19 animation hands_up loop true mix 0
-slider slider20 animation sway loop true additive true mix 0
-slider slider21 animation face_glad mix 0
-slider slider22 animation color_light mix 0
-slider slider23 animation tumble mix 0
-slider slider24 animation thrown mix 0
-slider slider25 animation shake loop true additive true mix 0
-slider slider26 animation face_pain mix 0
-slider slider27 animation color_storm mix 0
-slider slider28 animation sit loop true mix 0
-slider slider29 animation wave loop true mix 0
-slider slider30 animation sway loop true additive true mix 0
-slider slider31 animation face_happy mix 0
-slider slider32 animation sneak mix 0
-slider slider33 animation hold_chest loop true mix 0
-slider slider34 animation sway additive true mix 0
-slider slider35 animation face_sad mix 0
-slider slider36 animation color_poison mix 0
-slider slider37 animation flail loop true mix 0
-slider slider38 animation nod loop true additive true mix 0
-slider slider39 animation face_scared mix 0
-slider slider40 animation color_void mix 0
-slider slider41 animation face_angry mix 0
-slider slider42 animation color_fire mix 0
-slider slider43 animation effect_fire_aura loop true mix 0
-slider slider44 animation effect_fire_aura mix 0
-slider slider45 animation tuck mix 0
-slider slider46 animation rolled mix 0
-slider slider47 animation thrown additive true mix 0
-slider slider48 animation shake loop true additive true mix 0
-slider slider49 animation face_pain mix 0
-slider slider50 animation sit mix 0
-slider slider51 animation face_dizzy mix 0
-slider slider52 animation get_up mix 0
-slider slider53 animation face_dizzy mix 0
-slider slider54 animation walk loop true mix 0
-slider slider55 animation walked additive true mix 0
-slider slider56 animation walked additive true mix 0
-slider slider57 animation face_angry mix 0
 animation stand
 time 0
 root.spin.hips.leg_left.rotate(deg 1.87)
@@ -335,7 +378,7 @@ root.spin.hips.trunk.arm_left.fore.rotate(deg 0)
 root.spin.hips.trunk.arm_right.rotate(deg 0)
 root.spin.hips.trunk.arm_right.fore.rotate(deg 0)
 end
-animation walk
+animation walk yaw 90
 time 0
 root.spin.hips.leg_left.rotate(deg -23.42)
 root.spin.hips.leg_right.rotate(deg -21.23)
@@ -535,7 +578,7 @@ root.spin.hips.trunk.arm_left.fore.rotate(deg -10)
 root.spin.hips.trunk.arm_right.rotate(deg 51)
 root.spin.hips.trunk.arm_right.fore.rotate(deg -22)
 end
-animation run
+animation run yaw 90
 time 0
 root.spin.hips.leg_left.rotate(deg -21.13)
 root.spin.hips.leg_right.rotate(deg -39.17)
@@ -691,7 +734,7 @@ root.spin.hips.trunk.arm_left.fore.rotate(deg -66)
 root.spin.hips.trunk.arm_right.rotate(deg 70)
 root.spin.hips.trunk.arm_right.fore.rotate(deg -78)
 end
-animation sneak
+animation sneak yaw 90
 time 0
 root.spin.hips.leg_left.rotate(deg -43.51)
 root.spin.hips.leg_right.rotate(deg -47.06)
@@ -897,7 +940,7 @@ root.spin.hips.trunk.arm_left.fore.rotate(deg -52)
 root.spin.hips.trunk.arm_right.rotate(deg -36)
 root.spin.hips.trunk.arm_right.fore.rotate(deg -76)
 end
-animation crouch
+animation crouch yaw 90
 time 0
 root.spin.hips.leg_left.rotate(deg 32.08)
 root.spin.hips.leg_left.scalex(0.846)
@@ -968,7 +1011,7 @@ root.spin.hips.leg_right.shin.rotate(deg 42.73)
 root.spin.hips.leg_right.shin.scalex(0.846)
 root.spin.hips.translatey(14)
 end
-animation sit
+animation sit yaw 90
 time 0
 root.spin.hips.leg_left.rotate(deg -150.36)
 root.spin.hips.leg_right.rotate(deg -116.91)
@@ -993,7 +1036,7 @@ time 2
 root.spin.hips.trunk.rotate(deg 0)
 root.spin.hips.trunk.head.rotate(deg 0)
 end
-animation get_up
+animation get_up yaw 90
 time 0
 root.spin.hips.leg_left.rotate(deg 77.68)
 root.spin.hips.leg_left.scalex(0.613)
@@ -1505,7 +1548,7 @@ root.spin.hips.trunk.arm_left.fore.rotate(deg 36)
 root.spin.hips.trunk.arm_right.rotate(deg -70)
 root.spin.hips.trunk.arm_right.fore.rotate(deg -26)
 end
-animation tuck
+animation tuck yaw 90
 time 0
 root.spin.hips.leg_left.rotate(deg 1.87)
 root.spin.hips.leg_left.scalex(0.992)
@@ -1666,7 +1709,7 @@ root.spin.hips.trunk.arm_right.fore.rotate(deg 0)
 root.spin.hips.trunk.head.rotate(deg 0)
 root.spin.hips.trunk.head.face.translatex(0)
 end
-animation stagger
+animation stagger yaw 90
 time 0
 root.spin.hips.leg_left.rotate(deg 8.77)
 root.spin.hips.leg_left.scalex(0.997)
@@ -1896,7 +1939,7 @@ root.spin.hips.trunk.arm_right.rotate(deg 2.25)
 root.spin.hips.trunk.arm_right.fore.rotate(deg -5.32)
 root.spin.hips.trunk.head.rotate(deg -0.24)
 end
-animation hop layered true
+animation hop layered true yaw 90
 time 0
 root.translatey(0)
 time 0.2
@@ -1932,7 +1975,7 @@ root.translatey(0)
 time 0.9
 root.translatey(0)
 end
-animation pushed layered true
+animation pushed layered true yaw 90
 time 0
 root.translatex(0)
 root.translatey(0)
@@ -1961,7 +2004,7 @@ time 0.26
 root.translatex(-46)
 root.translatey(0)
 end
-animation thrown layered true
+animation thrown layered true yaw 90
 time 0
 root.translatex(0)
 root.translatey(0)
@@ -2023,7 +2066,7 @@ root.translatex(-100)
 root.translatey(0)
 root.spin.rotate(deg -360)
 end
-animation rolled layered true
+animation rolled layered true yaw 90
 time 0
 root.translatex(0)
 root.translatey(0)
@@ -2104,7 +2147,7 @@ root.translatex(110)
 root.translatey(0)
 root.spin.rotate(deg 360)
 end
-animation dashed layered true
+animation dashed layered true yaw 90
 time 0
 root.translatex(0)
 root.translatey(0)
@@ -2127,19 +2170,19 @@ time 0.22
 root.translatex(120)
 root.translatey(0)
 end
-animation walked layered true
+animation walked layered true yaw 90
 time 0
 root.translatex(0)
 time 0.9
 root.translatex(46.67)
 end
-animation ran layered true
+animation ran layered true yaw 90
 time 0
 root.translatex(0)
 time 0.56
 root.translatex(111.11)
 end
-animation sneaked layered true
+animation sneaked layered true yaw 90
 time 0
 root.translatex(0)
 time 1.6
@@ -2163,7 +2206,7 @@ root.translatey(-9.57)
 time 2
 root.translatey(-12)
 end
-animation circles layered true
+animation circles layered true yaw 90
 time 0
 root.translatex(0)
 root.translatey(-21)
@@ -2999,60 +3042,60 @@ animation knocked_down
 time 0
 slider slider23.mix(1) curve stepped
 slider slider23.time(0)
-slider slider47.mix(1)
-slider slider47.time(0)
-slider slider48.mix(1) curve stepped
-slider slider48.time(0)
-slider slider49.mix(1) curve stepped
-slider slider49.time(0)
+slider slider24.mix(1)
+slider slider24.time(0)
+slider slider25.mix(1) curve stepped
+slider slider25.time(0)
+slider slider26.mix(1) curve stepped
+slider slider26.time(0)
 time 0.56
-slider slider47.time(0.56)
-slider slider48.mix(1)
-slider slider50.mix(0)
-slider slider50.time(0)
-slider slider51.mix(0)
-slider slider51.time(0)
+slider slider24.time(0.56)
+slider slider25.mix(1)
+slider slider47.mix(0)
+slider slider47.time(0)
+slider slider48.mix(0)
+slider slider48.time(0)
 time 0.64
 slider slider23.time(0.64)
 slider slider23.mix(0)
-slider slider48.time(0.64)
-slider slider48.mix(0)
-slider slider49.time(0.64)
-slider slider49.mix(0)
-slider slider50.mix(1) curve stepped
-slider slider51.mix(1) curve stepped
+slider slider25.time(0.64)
+slider slider25.mix(0)
+slider slider26.time(0.64)
+slider slider26.mix(0)
+slider slider47.mix(1) curve stepped
+slider slider48.mix(1) curve stepped
 time 1.26
-slider slider52.mix(0)
-slider slider52.time(0)
-slider slider53.mix(0)
-slider slider53.time(0)
-time 1.34
-slider slider50.time(0.78)
+slider slider49.mix(0)
+slider slider49.time(0)
 slider slider50.mix(0)
-slider slider51.time(0.78)
-slider slider51.mix(0)
-slider slider52.mix(1) curve stepped
-slider slider53.mix(1) curve stepped
+slider slider50.time(0)
+time 1.34
+slider slider47.time(0.78)
+slider slider47.mix(0)
+slider slider48.time(0.78)
+slider slider48.mix(0)
+slider slider49.mix(1) curve stepped
+slider slider50.mix(1) curve stepped
 time 1.66
+slider slider51.mix(0)
+slider slider51.time(0)
+slider slider52.mix(1)
+slider slider52.time(0)
 slider slider54.mix(0)
 slider slider54.time(0)
-slider slider55.mix(1)
-slider slider55.time(0)
-slider slider57.mix(0)
-slider slider57.time(0)
 time 1.74
-slider slider52.time(0.48)
-slider slider52.mix(0)
-slider slider53.time(0.48)
-slider slider53.mix(0)
+slider slider49.time(0.48)
+slider slider49.mix(0)
+slider slider50.time(0.48)
+slider slider50.mix(0)
+slider slider51.mix(1)
 slider slider54.mix(1)
-slider slider57.mix(1)
 time 2.56
-slider slider55.time(0.9)
-slider slider56.mix(1)
-slider slider56.time(0)
+slider slider52.time(0.9)
+slider slider53.mix(1)
+slider slider53.time(0)
 time 3.46
+slider slider51.time(1.8)
+slider slider53.time(0.9)
 slider slider54.time(1.8)
-slider slider56.time(0.9)
-slider slider57.time(1.8)
 end

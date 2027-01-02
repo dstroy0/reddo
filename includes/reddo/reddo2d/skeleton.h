@@ -86,7 +86,9 @@ EMBED_INLINE unsigned int skeleton_kind_scopes(unsigned int kind)
 }
 
 // The values of a bone. `inherit` is a code of REDDO2D_INHERIT_*, and `color` is 0xRRGGBBAA. The size of the icon is a
-// scale, and its turn is in degrees
+// scale, and its turn is in degrees. `side` and `front` are how far the bone is from its parent to the side
+// of the body and to its front. `bar` is 1 for a bone that goes to the side of the body, as the line of the shoulders.
+// These three are for the turn of an animation alone (turn.h)
 #define REDDO2D_BONE_X 0u
 #define REDDO2D_BONE_Y 1u
 #define REDDO2D_BONE_ROTATION 2u
@@ -103,7 +105,10 @@ EMBED_INLINE unsigned int skeleton_kind_scopes(unsigned int kind)
 #define REDDO2D_BONE_SELECT 13u
 #define REDDO2D_BONE_ICON_SIZE 14u
 #define REDDO2D_BONE_ICON_ROTATION 15u
-#define REDDO2D_BONE_VALUES 16u
+#define REDDO2D_BONE_SIDE 16u
+#define REDDO2D_BONE_FRONT 17u
+#define REDDO2D_BONE_BAR 18u
+#define REDDO2D_BONE_VALUES 19u
 
 // the codes of `inherit`, in the order of their words in skeleton_format.md
 #define REDDO2D_INHERIT_NORMAL 0u
@@ -539,7 +544,10 @@ typedef struct
 // bytes of its block in the text, which the read alone uses and leaves at 0, and the line of its `end`. Then comes 1
 // for an animation that lies over other animations, as the checkbox `Layered` of Spine says it. Then comes 1 where an
 // export takes it, as `Export` of Spine. Last are the place and the bytes of its lines `order` in the table of
-// strings, 0 for none. `additive` is 1 for an animation that adds the change of its keys to the pose under it
+// strings, 0 for none.
+//
+// `additive` is 1 for an animation that adds the change of its keys to the pose under it. `yaw` is the side that the
+// animation shows, in degrees from the front of the character (turn.h)
 typedef struct
 {
     char name[REDDO2D_CHAIN_BYTES];
@@ -554,6 +562,7 @@ typedef struct
     unsigned int layered;
     unsigned int exported;
     unsigned int additive;
+    double yaw;
     unsigned int order;
     unsigned int order_length;
 } Reddo2dAnimation;

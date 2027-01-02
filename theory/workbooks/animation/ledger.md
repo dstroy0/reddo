@@ -56,6 +56,17 @@ The same check plays a mix of three steps and compares it with the motions thems
 | a blend of 0.2 s from 30 to 70 degrees | 30, 50, 70 and 70 at 0.9, 1.1, 1.2 and 1.9 s | proved |
 | `knocked_down` on the person and on `raze`, from the same words | both play it | built, one look at the frames |
 
+### The sides
+
+`harness.py reddo2d check turn` turns a walk that was drawn from the side, and compares the end of each limb with its place in the room.
+
+| What | Result | Settles |
+|---|---|---|
+| the frames at 90, 270 and 45 degrees, within 0.6 units | 31 of 31 each | proved |
+| the frames at 0 degrees, within 1.1 units | 31 of 31 | proved. A limb that points at the viewer keeps a twentieth of its length, which is one unit here |
+| a way of 50 units with one turn round, at 45 degrees | 35.36 units and one turn | proved |
+| the time of `reddo turn` for 7 motions from 8 sides | 0.25 s | measured |
+
 ### The timelines
 
 | What | Result | Settles |

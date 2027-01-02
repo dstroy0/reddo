@@ -85,6 +85,11 @@ unsigned int reddo2d_merge_cleaned(const Reddo2dMergeCfg *args);
 //   that is the mix itself, or that moves a slider and another thing.
 // - REDDO2D_TABLE_FULL for more constraints than a skeleton can have
 unsigned int reddo2d_merge_mixed(const Reddo2dMergeCfg *args);
+// The text `into` with its `names` animations at `names_read` turned to each of the `yaws` yaws at `yaws_read` and down
+// by `pitch` degrees, onto the empty text `text_out` (turn.h). Each animation goes for 0 names, but for one that is a
+// turn itself. A new animation whose name is there takes the place of the old one. The counts go into `counts_out`. The
+// answer is that of the turn, or a refusal of a read with its line in `line_out`
+unsigned int reddo2d_merge_turned(const Reddo2dMergeCfg *args);
 
 struct Reddo2dMergeCfg
 {
@@ -105,6 +110,9 @@ struct Reddo2dMergeCfg
     unsigned int steps;
     const double *seconds_read;
     double blend;
+    const double *yaws_read;
+    unsigned int yaws;
+    double pitch;
     const CellOwner *owner;
 };
 
@@ -113,12 +121,14 @@ typedef struct
     unsigned int (*animations)(const Reddo2dMergeCfg *args);
     unsigned int (*cleaned)(const Reddo2dMergeCfg *args);
     unsigned int (*mixed)(const Reddo2dMergeCfg *args);
+    unsigned int (*turned)(const Reddo2dMergeCfg *args);
 } Reddo2dMergeNs;
-EMBED_TABLE_LAYOUT(Reddo2dMergeNs, animations, cleaned, mixed);
+EMBED_TABLE_LAYOUT(Reddo2dMergeNs, animations, cleaned, mixed, turned);
 EMBED_TABLE_STORAGE Reddo2dMergeNs reddo2d_merge EMBED_UNUSED = {
     .animations = reddo2d_merge_animations,
     .cleaned = reddo2d_merge_cleaned,
     .mixed = reddo2d_merge_mixed,
+    .turned = reddo2d_merge_turned,
 };
 
 #endif

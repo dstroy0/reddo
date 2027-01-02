@@ -161,6 +161,8 @@ the editor imports the file again with them. The bake does not read the file.
 | `icon` | the icon of the bone in the editor | none |
 | `iconSize` | the scale of the icon | 1 |
 | `iconRotation` | the turn of the icon in degrees | 0 |
+| `side`, `front` | how far the bone is from its parent to the side of the body and to its front, for [the turn of a motion](../skeleton/motions.md#one-motion-from-each-side) alone | 0 |
+| `bar` | `true` for a bone that goes to the side of the body, as the line of the shoulders, for that turn alone | `false` |
 | `visible` | a truth | `true` |
 | `name` | a truth: whether the viewport always shows the name of the bone | `false` |
 | `select` | a truth: whether a press in the viewport selects the bone | `true` |

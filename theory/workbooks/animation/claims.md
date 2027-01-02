@@ -34,6 +34,17 @@
 | Two limbs of a level match by the order of their bones | **built** | the far side of `raze` is the left side of the stick figure. No rule says which side is which |
 | An effect of the magic goes on the bones | **built** | the aura of fire, 1 of 66 effects with a layer behind and a layer before |
 
+## One motion from each side
+
+| Claim | Status | What stands behind it |
+|---|---|---|
+| A motion from the side that it was drawn in is the same motion | **proved** | 31 of 31 frames, each of 6 ends within 0.6 units of a body of 115 |
+| From the other side it is the mirror, and between the sides each joint is between | **proved** | 31 of 31 frames at 270, at 45 and at 0 degrees |
+| A view from above moves what is near down by the sine of its pitch | **proved** | two shoulders 20 units apart are 10 units apart in the view at 30 degrees |
+| A motion drawn from the front goes on a motion drawn from the side, from each side | **built** | the wave on the walk from 8 sides, one look at the frames |
+| One set of three drawings is enough for eight sides | **built** | the head and the coat of the person. The front stands for 45 degrees and the back for 135, and no drawing is between two others |
+| A character of a sheet, with its front, its side and its back, turns as the person does | **theory** | no sheet has its parts apart. The build plan has it as A14 |
+
 ## Motions that look right
 
 | Claim | Status | What stands behind it |

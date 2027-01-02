@@ -9,20 +9,24 @@ bone root.spin y -62
 bone root.spin.hips y 8
 bone root.spin.hips.trunk rotation -90 length 44
 bone root.spin.hips.trunk.head x 44 length 22
-bone root.spin.hips.trunk.head.face x 22
-bone root.spin.hips.trunk.arm_left x 44 rotation 206 length 23
+bone root.spin.hips.trunk.head.face x 22 front 6
+bone root.spin.hips.trunk.shoulders x 44 rotation 90 scaleX 0.01 bar true
+bone root.spin.hips.hipline scaleX 0.01 bar true
+bone root.spin.hips.trunk.arm_left x 44 rotation 206 length 23 side -11
 bone root.spin.hips.trunk.arm_left.fore x 23 rotation -12 length 21
-bone root.spin.hips.trunk.arm_right x 44 rotation 154 length 23
+bone root.spin.hips.trunk.arm_right x 44 rotation 154 length 23 side 11
 bone root.spin.hips.trunk.arm_right.fore x 23 rotation 12 length 21
-bone root.spin.hips.leg_left rotation 103.17 length 25.7
+bone root.spin.hips.leg_left rotation 103.17 length 25.7 side -5
 bone root.spin.hips.leg_left.shin x 25.7 rotation -6.32 length 25.7 inherit noScale
-bone root.spin.hips.leg_right rotation 76.83 length 25.7
+bone root.spin.hips.leg_right rotation 76.83 length 25.7 side 5
 bone root.spin.hips.leg_right.shin x 25.7 rotation 6.32 length 25.7 inherit noScale
 bone root.target
 bone root.target.leg_left
 bone root.target.leg_right
 bone root.target.arm_left
 bone root.target.arm_right
+slot root.spin.hips.trunk.shoulders.edge attachment shape
+slot root.spin.hips.hipline.edge attachment shape
 slot root.spin.hips.leg_left.edge attachment shape
 slot root.spin.hips.leg_left.shin.edge attachment shape
 slot root.spin.hips.leg_right.edge attachment shape
@@ -33,6 +37,8 @@ slot root.spin.hips.leg_left.shin.fill attachment shape
 slot root.spin.hips.leg_right.fill attachment shape
 slot root.spin.hips.leg_right.shin.fill attachment shape
 slot root.spin.hips.trunk.fill attachment shape
+slot root.spin.hips.trunk.shoulders.fill attachment shape
+slot root.spin.hips.hipline.fill attachment shape
 slot root.spin.hips.trunk.head.edge attachment shape
 slot root.spin.hips.trunk.head.fill attachment shape
 slot root.spin.hips.trunk.head.face.eyes attachment open
@@ -72,7 +78,7 @@ slider slider20 animation sway loop true additive true mix 0
 slider slider21 animation face_glad mix 0
 slider slider22 animation color_light mix 0
 slider slider23 animation tumble mix 0
-slider slider24 animation thrown mix 0
+slider slider24 animation thrown additive true mix 0
 slider slider25 animation shake loop true additive true mix 0
 slider slider26 animation face_pain mix 0
 slider slider27 animation color_storm mix 0
@@ -90,19 +96,28 @@ slider slider38 animation nod loop true additive true mix 0
 slider slider39 animation face_scared mix 0
 slider slider40 animation color_void mix 0
 slider slider41 animation tuck mix 0
-slider slider42 animation rolled mix 0
-slider slider43 animation thrown additive true mix 0
-slider slider44 animation shake loop true additive true mix 0
-slider slider45 animation face_pain mix 0
-slider slider46 animation sit mix 0
-slider slider47 animation face_dizzy mix 0
-slider slider48 animation get_up mix 0
-slider slider49 animation face_dizzy mix 0
-slider slider50 animation walk loop true mix 0
-slider slider51 animation walked additive true mix 0
-slider slider52 animation walked additive true mix 0
-slider slider53 animation face_angry mix 0
+slider slider42 animation rolled additive true mix 0
+slider slider43 animation sit mix 0
+slider slider44 animation face_dizzy mix 0
+slider slider45 animation get_up mix 0
+slider slider46 animation face_dizzy mix 0
+slider slider47 animation walk loop true mix 0
+slider slider48 animation walked additive true mix 0
+slider slider49 animation walked additive true mix 0
+slider slider50 animation face_angry mix 0
 skin default
+attachment root.spin.hips.trunk.shoulders.edge.shape region
+line -11 0 11 0 color 2e2d33ff stroke 5.4
+end
+attachment root.spin.hips.trunk.shoulders.fill.shape region
+line -11 0 11 0 color eef0f6ff stroke 3.4
+end
+attachment root.spin.hips.hipline.edge.shape region
+line -5 0 5 0 color 2e2d33ff stroke 5.4
+end
+attachment root.spin.hips.hipline.fill.shape region
+line -5 0 5 0 color eef0f6ff stroke 3.4
+end
 attachment root.spin.hips.leg_left.edge.shape region
 line 0 0 25.7 0 color 2e2d33ff stroke 5.4
 end
@@ -314,7 +329,7 @@ root.spin.hips.trunk.arm_right.rotate(deg 0)
 root.spin.hips.trunk.arm_right.fore.rotate(deg 0)
 end
 ; He walks in his place, to the right.
-animation walk
+animation walk yaw 90
 time 0
 root.spin.hips.leg_left.rotate(deg -23.42)
 root.spin.hips.leg_right.rotate(deg -21.23)
@@ -515,7 +530,7 @@ root.spin.hips.trunk.arm_right.rotate(deg 51)
 root.spin.hips.trunk.arm_right.fore.rotate(deg -22)
 end
 ; He runs in his place, to the right.
-animation run
+animation run yaw 90
 time 0
 root.spin.hips.leg_left.rotate(deg -21.13)
 root.spin.hips.leg_right.rotate(deg -39.17)
@@ -672,7 +687,7 @@ root.spin.hips.trunk.arm_right.rotate(deg 70)
 root.spin.hips.trunk.arm_right.fore.rotate(deg -78)
 end
 ; He goes on the tips of his feet, low and slow.
-animation sneak
+animation sneak yaw 90
 time 0
 root.spin.hips.leg_left.rotate(deg -43.51)
 root.spin.hips.leg_right.rotate(deg -47.06)
@@ -879,7 +894,7 @@ root.spin.hips.trunk.arm_right.rotate(deg -36)
 root.spin.hips.trunk.arm_right.fore.rotate(deg -76)
 end
 ; He stays low, and he is ready.
-animation crouch
+animation crouch yaw 90
 time 0
 root.spin.hips.leg_left.rotate(deg 32.08)
 root.spin.hips.leg_left.scalex(0.846)
@@ -951,7 +966,7 @@ root.spin.hips.leg_right.shin.scalex(0.846)
 root.spin.hips.translatey(14)
 end
 ; He sits on the ground with his knees up.
-animation sit
+animation sit yaw 90
 time 0
 root.spin.hips.leg_left.rotate(deg -150.36)
 root.spin.hips.leg_right.rotate(deg -116.91)
@@ -977,7 +992,7 @@ root.spin.hips.trunk.rotate(deg 0)
 root.spin.hips.trunk.head.rotate(deg 0)
 end
 ; He gets up from the ground.
-animation get_up
+animation get_up yaw 90
 time 0
 root.spin.hips.leg_left.rotate(deg 77.68)
 root.spin.hips.leg_left.scalex(0.613)
@@ -1492,7 +1507,7 @@ root.spin.hips.trunk.arm_right.rotate(deg -70)
 root.spin.hips.trunk.arm_right.fore.rotate(deg -26)
 end
 ; He makes himself small and comes up again, as of a person who rolls.
-animation tuck
+animation tuck yaw 90
 time 0
 root.spin.hips.leg_left.rotate(deg 1.87)
 root.spin.hips.leg_left.scalex(0.992)
@@ -1654,7 +1669,7 @@ root.spin.hips.trunk.head.rotate(deg 0)
 root.spin.hips.trunk.head.face.translatex(0)
 end
 ; He goes back from a blow, and he sways until he has his feet.
-animation stagger
+animation stagger yaw 90
 time 0
 root.spin.hips.leg_left.rotate(deg 8.77)
 root.spin.hips.leg_left.scalex(0.997)
@@ -1885,7 +1900,7 @@ root.spin.hips.trunk.arm_right.fore.rotate(deg -5.32)
 root.spin.hips.trunk.head.rotate(deg -0.24)
 end
 ; The way up and down of a jump of 46 pixels.
-animation hop layered true
+animation hop layered true yaw 90
 time 0
 root.translatey(0)
 time 0.2
@@ -1922,7 +1937,7 @@ time 0.9
 root.translatey(0)
 end
 ; A blow pushes him 46 pixels to the left.
-animation pushed layered true
+animation pushed layered true yaw 90
 time 0
 root.translatex(0)
 root.translatey(0)
@@ -1952,7 +1967,7 @@ root.translatex(-46)
 root.translatey(0)
 end
 ; A heavy blow throws him 100 pixels to the left, and he turns over one time.
-animation thrown layered true
+animation thrown layered true yaw 90
 time 0
 root.translatex(0)
 root.translatey(0)
@@ -2015,7 +2030,7 @@ root.translatey(0)
 root.spin.rotate(deg -360)
 end
 ; He rolls 110 pixels to the right, on the ground. The body is in the motion `tuck`.
-animation rolled layered true
+animation rolled layered true yaw 90
 time 0
 root.translatex(0)
 root.translatey(0)
@@ -2097,7 +2112,7 @@ root.translatey(0)
 root.spin.rotate(deg 360)
 end
 ; He goes 120 pixels to the right, faster than the eye.
-animation dashed layered true
+animation dashed layered true yaw 90
 time 0
 root.translatex(0)
 root.translatey(0)
@@ -2121,21 +2136,21 @@ root.translatex(120)
 root.translatey(0)
 end
 ; The way of one turn of `walk`: 46.67 pixels to the right.
-animation walked layered true
+animation walked layered true yaw 90
 time 0
 root.translatex(0)
 time 0.9
 root.translatex(46.67)
 end
 ; The way of one turn of `run`: 111.11 pixels to the right.
-animation ran layered true
+animation ran layered true yaw 90
 time 0
 root.translatex(0)
 time 0.56
 root.translatex(111.11)
 end
 ; The way of one turn of `sneak`: 45.45 pixels to the right.
-animation sneaked layered true
+animation sneaked layered true yaw 90
 time 0
 root.translatex(0)
 time 1.6
@@ -2161,7 +2176,7 @@ time 2
 root.translatey(-12)
 end
 ; He goes round a place, as in a wind.
-animation circles layered true
+animation circles layered true yaw 90
 time 0
 root.translatex(0)
 root.translatey(-21)
@@ -2981,60 +2996,60 @@ animation knocked_down
 time 0
 slider slider23.mix(1) curve stepped
 slider slider23.time(0)
-slider slider43.mix(1)
-slider slider43.time(0)
-slider slider44.mix(1) curve stepped
-slider slider44.time(0)
-slider slider45.mix(1) curve stepped
-slider slider45.time(0)
+slider slider24.mix(1)
+slider slider24.time(0)
+slider slider25.mix(1) curve stepped
+slider slider25.time(0)
+slider slider26.mix(1) curve stepped
+slider slider26.time(0)
 time 0.56
-slider slider43.time(0.56)
-slider slider44.mix(1)
-slider slider46.mix(0)
-slider slider46.time(0)
-slider slider47.mix(0)
-slider slider47.time(0)
+slider slider24.time(0.56)
+slider slider25.mix(1)
+slider slider43.mix(0)
+slider slider43.time(0)
+slider slider44.mix(0)
+slider slider44.time(0)
 time 0.64
 slider slider23.time(0.64)
 slider slider23.mix(0)
-slider slider44.time(0.64)
-slider slider44.mix(0)
-slider slider45.time(0.64)
-slider slider45.mix(0)
-slider slider46.mix(1) curve stepped
-slider slider47.mix(1) curve stepped
+slider slider25.time(0.64)
+slider slider25.mix(0)
+slider slider26.time(0.64)
+slider slider26.mix(0)
+slider slider43.mix(1) curve stepped
+slider slider44.mix(1) curve stepped
 time 1.26
-slider slider48.mix(0)
-slider slider48.time(0)
-slider slider49.mix(0)
-slider slider49.time(0)
-time 1.34
-slider slider46.time(0.78)
+slider slider45.mix(0)
+slider slider45.time(0)
 slider slider46.mix(0)
-slider slider47.time(0.78)
-slider slider47.mix(0)
-slider slider48.mix(1) curve stepped
-slider slider49.mix(1) curve stepped
+slider slider46.time(0)
+time 1.34
+slider slider43.time(0.78)
+slider slider43.mix(0)
+slider slider44.time(0.78)
+slider slider44.mix(0)
+slider slider45.mix(1) curve stepped
+slider slider46.mix(1) curve stepped
 time 1.66
+slider slider47.mix(0)
+slider slider47.time(0)
+slider slider48.mix(1)
+slider slider48.time(0)
 slider slider50.mix(0)
 slider slider50.time(0)
-slider slider51.mix(1)
-slider slider51.time(0)
-slider slider53.mix(0)
-slider slider53.time(0)
 time 1.74
-slider slider48.time(0.48)
-slider slider48.mix(0)
-slider slider49.time(0.48)
-slider slider49.mix(0)
+slider slider45.time(0.48)
+slider slider45.mix(0)
+slider slider46.time(0.48)
+slider slider46.mix(0)
+slider slider47.mix(1)
 slider slider50.mix(1)
-slider slider53.mix(1)
 time 2.56
-slider slider51.time(0.9)
-slider slider52.mix(1)
-slider slider52.time(0)
+slider slider48.time(0.9)
+slider slider49.mix(1)
+slider slider49.time(0)
 time 3.46
+slider slider47.time(1.8)
+slider slider49.time(0.9)
 slider slider50.time(1.8)
-slider slider52.time(0.9)
-slider slider53.time(1.8)
 end

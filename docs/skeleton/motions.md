@@ -12,6 +12,7 @@ character with the same bones can take them.
 | `stick_mixes.skeleton` | the same, with animations that play many motions at one time |
 | `person.skeleton` | a person with clothes on the same bones, with the motions of the stick figure |
 | `person_mixes.skeleton` | the same with the mixes, and with an aura of fire |
+| `person_sides.skeleton` | the person from eight sides |
 | `duelist.skeleton` | one picture, with the motions of the way through the room |
 | `gifs/raze` | the fighter of the demo with these motions. It has other names, half the size and another setup pose |
 
@@ -124,6 +125,46 @@ reddo import arm.skeleton --merge stick.skeleton --limb root.spin.hips.trunk.arm
 
 **One picture** can take the way through the room, as `duelist.skeleton` does. It has the bones `root` and `root.spin` alone, with the
 picture on `root.spin`. Then `thrown` throws the picture head over heels.
+
+## One motion from each side
+
+![One walk with a wave, from eight sides](../images/skeleton_sides.png)
+
+`reddo turn` makes a motion again as the view has it from another side. The character thus walks to each side of a room that the game shows from
+above, as in an isometric map, and the walk was drawn one time:
+
+```sh
+reddo turn person.skeleton walk wave --pitch 30
+```
+
+This gives `walk_0`, `walk_45` and so on up to `walk_315`, and the same for `wave`. At 0 the character looks at the viewer, and at 90 to the
+right. `--yaw <degrees>` picks a side, and a command can have many. `--pitch` is how far the view looks down, 0 for none. A new turn takes the
+place of the old one.
+
+The skeleton needs a place in the room for each joint. Its motions give two numbers of that place, and these words give the third one:
+
+| Word | Where | What it says |
+|---|---|---|
+| `yaw 90` | an animation | the side that it was drawn from. 0 is the front, and it is the default |
+| `side 11` | a bone | how far it is from its parent to the side of the body, as a shoulder or a hip |
+| `front 6` | a bone | how far it is before its parent, as a face before its head. Its slots do not show from behind |
+| `bar true` | a bone | it goes to the side of the body, as the line between the shoulders |
+
+They change nothing but the turn. The limbs also need their IK constraints, as above.
+
+**A limb gets short where it points at the viewer.** A head, a hand and a foot keep their size. The part that is nearer draws over the others.
+
+**A part can have three drawings.** The attachment of the setup pose is the front. Those with its name and `_side` or `_back` are the others, such
+as `coat`, `coat_side` and `coat_back`. The turn shows the nearest one. The drawing of the side looks to the right, and the turn mirrors it for
+the left.
+
+**Turn the motions first, then mix them.** The walk was drawn from the side and the wave from the front, and the two turns go together:
+
+```sh
+reddo mix person.skeleton walk_and_wave_45 walk_45 wave_45
+```
+
+`person_sides.skeleton` has the walk, the run and the wave from eight sides.
 
 ## An effect of the magic as a layer
 

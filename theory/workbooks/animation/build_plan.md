@@ -17,6 +17,9 @@ its run.
 | A8 | the faces and the colors on a character with other names of its slots | open |
 | A10 | a mix of a body and a way on a character with no bone for the spin. The two then move one bone, and the way wins | open |
 | A12 | one slider for two plays of a motion at two times of a mix. Each play has its own today, and a skeleton has 64 constraints. The library has no room for `knocked_down*2` | open |
-| A13 | joints with a depth: one motion from the front, the side and the back, and between them | open |
+| A13 | the turn of `raze` and of the other figures with a body, with a `side` for their shoulders and hips | open |
+| A14 | the parts of a character sheet on the bones: the front, the side and the back of one wizard or warrior, cut at the same joints | open |
+| A15 | a drawing between two others: the front and the side of a part as one mesh, which goes from one to the other with the yaw | open |
+| A16 | the slide of a foot from each side, with the way of that side | open |
 | A11 | the identities of two skeletons compared as one answer: is this body that body | open |
 | A9 | the time of the pose of a mix in a game, against the time of one animation | open |

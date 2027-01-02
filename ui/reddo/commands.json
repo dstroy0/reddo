@@ -7,6 +7,7 @@
     { "label": "reddo.help.mix", "command": "reddo mix", "args": "<skeleton> <name> [+]<animation>[*<n>]... [--seconds <n>] [--then <animation>...]... [--blend <n>] [--replace]" },
     { "label": "reddo.help.pack", "command": "reddo pack", "args": "<images> <folder> <name|settings> [<name>] [--project <skeleton>] [--set <name>=<value>]" },
     { "label": "reddo.help.package", "command": "reddo package", "args": "<game> <out> [--player <program>] [--scales <n>[,<n>]...]" },
+    { "label": "reddo.help.turn", "command": "reddo turn", "args": "<skeleton> [<animation>]... [--yaw <degrees>]... [--pitch <degrees>]" },
     { "label": "reddo.help.unpack", "command": "reddo unpack", "args": "<atlas> <folder> [<pages>] [--unpremultiply] [--project <skeleton>]" }
   ],
   "menus": [

@@ -9,6 +9,7 @@
 #include "edit_tree.h"
 #include "memoria_operor/memoria_operor.h"
 #include "merge_internal.h"
+#include "turn.h"
 
 // The merge: its values, its two skeletons, and the walk of the text that takes the animations. `blocks` has the line
 // of the new text where each animation of `from` begins, 0 for one that stays out. `out_line` is the next line there
@@ -216,6 +217,32 @@ static unsigned int merge_done(Merge *merge)
     return answer;
 }
 
+// The merge of the animations of the skeleton in `text`, which has the bones of `into`. The answer is that of the merge
+static unsigned int merge_own(const Reddo2dMergeCfg *args, const MergeRead *into, PlatformText *text)
+{
+    const unsigned long long size = platform_text_size(text);
+    if ((platform_text_bytes(text) == EMBED_NULL) || (size >= REDDO2D_FILE_BYTES))
+    {
+        return (platform_text_bytes(text) == EMBED_NULL) ? REDDO2D_NO_CELL : REDDO2D_TOO_LARGE;
+    }
+    Reddo2dMergeCfg given = *args;
+    // the size is under REDDO2D_FILE_BYTES, which an unsigned int holds
+    given.from = (Reddo2dMergeText){platform_text_bytes(text), (unsigned int)size};
+    MergeRead made;
+    unsigned int answer = merge_read(&given.from, args->owner, &made, args->line_out);
+    if (answer == REDDO2D_READ)
+    {
+        Merge merge = {.args = &given,
+                       .into = &into->skeleton,
+                       .from = &made.skeleton,
+                       .walk = {.text = args->into, .at = 0u, .line = 1u},
+                       .out_line = 1u};
+        answer = merge_done(&merge);
+    }
+    merge_read_ended(&made, args->owner);
+    return answer;
+}
+
 // The merge of the animations of `from` on the bones of `into`, by what the bones do. Those animations make a skeleton
 // of their own on the bones of `into`, and its animations then go as each other one does. `text` takes its text
 static unsigned int merge_carried(const Reddo2dMergeCfg *args, const MergeRead *into, const MergeRead *from,
@@ -225,28 +252,9 @@ static unsigned int merge_carried(const Reddo2dMergeCfg *args, const MergeRead *
     unsigned int answer = EMBED_CALL(reddo2d_carry.carried, Reddo2dCarryCfg, .from_read = &from->skeleton,
                                      .into_read = &into->skeleton, .text = args->into.text, .length = args->into.length,
                                      .text_out = text, .lost_out = &lost, .limb = args->limb, .owner = args->owner);
-    const unsigned long long size = platform_text_size(text);
-    if ((answer != REDDO2D_READ) || (platform_text_bytes(text) == EMBED_NULL) || (size >= REDDO2D_FILE_BYTES))
-    {
-        return (answer != REDDO2D_READ) ? answer : REDDO2D_TOO_LARGE;
-    }
-    Reddo2dMergeCfg given = *args;
-    // the size is under REDDO2D_FILE_BYTES, which an unsigned int holds
-    given.from = (Reddo2dMergeText){platform_text_bytes(text), (unsigned int)size};
-    MergeRead carried;
-    answer = merge_read(&given.from, args->owner, &carried, args->line_out);
-    if (answer == REDDO2D_READ)
-    {
-        Merge merge = {.args = &given,
-                       .into = &into->skeleton,
-                       .from = &carried.skeleton,
-                       .walk = {.text = args->into, .at = 0u, .line = 1u},
-                       .out_line = 1u};
-        answer = merge_done(&merge);
-        args->counts_out->carried = args->counts_out->added + args->counts_out->replaced;
-        args->counts_out->lost = lost;
-    }
-    merge_read_ended(&carried, args->owner);
+    answer = (answer == REDDO2D_READ) ? merge_own(args, into, text) : answer;
+    args->counts_out->carried = args->counts_out->added + args->counts_out->replaced;
+    args->counts_out->lost = lost;
     return answer;
 }
 
@@ -283,6 +291,33 @@ unsigned int reddo2d_merge_animations(const Reddo2dMergeCfg *args)
         answer = merge_done(&merge);
     }
     merge_read_ended(&from, args->owner);
+    merge_read_ended(&into, args->owner);
+    return answer;
+}
+
+unsigned int reddo2d_merge_turned(const Reddo2dMergeCfg *args)
+{
+    unsigned int refused = REDDO2D_MERGE_INTO;
+    *args->counts_out = (Reddo2dMergeCounts){0u, 0u, 0u, 0u, 0u};
+    *args->line_out = 0u;
+    MergeRead into;
+    unsigned int answer = merge_read(&args->into, args->owner, &into, args->line_out);
+    if (answer == REDDO2D_READ)
+    {
+        PlatformText text;
+        platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+        answer = EMBED_CALL(reddo2d_turn.turned, Reddo2dTurnCfg, .skeleton_read = &into.skeleton,
+                            .text = args->into.text, .length = args->into.length, .names_read = args->names_read,
+                            .names = args->names, .yaws_read = args->yaws_read, .yaws = args->yaws,
+                            .pitch = args->pitch, .text_out = &text, .owner = args->owner);
+        // each animation of the turn goes, and it takes the place of the one before it
+        Reddo2dMergeCfg given = *args;
+        given.names = 0u;
+        given.replaces = 1;
+        given.refused_out = &refused;
+        answer = (answer == REDDO2D_READ) ? merge_own(&given, &into, &text) : answer;
+        platform_text_ended(&text);
+    }
     merge_read_ended(&into, args->owner);
     return answer;
 }

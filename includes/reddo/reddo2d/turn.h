@@ -1,0 +1,65 @@
+// reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+// turn.h: an animation of a flat skeleton as the same motion from another side. Each joint takes a place in the room.
+// The animation gives two numbers of it, in the plane that it shows. Its `yaw` tells which plane that is: 0 is
+// the front of the character, and 90 is its side. The bones give the third number. `side` is how far a bone is from the
+// middle of the body, and `front` is how far it is before the body.
+//
+// The character then turns to the new yaw, and the view looks down on it by the pitch. Each bone has the place and the
+// length that the view shows. Thus a limb that points at the viewer is short, and two shoulders go apart or one behind
+// the other. A bone with `bar` goes to the side of the body, and it turns with the shoulders. The limbs and the body
+// get short, and each other bone, as a head or a hand, keeps its size.
+//
+// A `slot` can have a drawing for each side: the attachment of the setup pose for the front, and those with its name
+// and
+// `_side` or `_back`. The turn shows the nearest one. A drawing of the side shows the right side of the character, and
+// the turn mirrors it for the left one (turn.c)
+#ifndef REDDO2D_TURN_H
+#define REDDO2D_TURN_H
+#include "embed_dispatch_layout.h"
+#include "platform/platform.h"
+#include "platform/platform_pool.h"
+#include "skeleton.h"
+
+typedef struct Reddo2dTurnCfg Reddo2dTurnCfg;
+
+// The text of a skeleton onto the empty text `text_out`. It has the lines of `text`, the text of `skeleton_read`,
+// before its first animation. Then it has the `names` animations at `names_read` for each of the `yaws` yaws at
+// `yaws_read`, each animation of a bone for 0 names. The name of a new one is the name of the animation, `_` and its
+// yaw as a whole number from 0 to 359. `pitch` is from 0 for a view from before the character up to 90 for one from
+// above.
+//
+// An animation with no `layered` gives each bone of the body its place for the yaw, and the slots their draw order. One
+// with `layered` has keys for its own bones alone. A bone with a `front` is a face, and its slots do not show from
+// behind.
+//
+// The body is the bone that the lowest chains hang on, and a skeleton with no chain is a refusal (bone_id.h). The cells
+// come from `owner`. The answer is REDDO2D_READ, REDDO2D_NO_CELL, or REDDO2D_NAME_UNKNOWN for a name with no animation.
+// REDDO2D_RANGE is for a skeleton with no body and for a pitch out of its range. It is also for an animation that moves
+// a slider, as a mix does
+unsigned int reddo2d_turn_turned(const Reddo2dTurnCfg *args);
+
+struct Reddo2dTurnCfg
+{
+    const Reddo2dSkeleton *skeleton_read;
+    const char *text;
+    unsigned int length;
+    const char *const *names_read;
+    unsigned int names;
+    const double *yaws_read;
+    unsigned int yaws;
+    double pitch;
+    PlatformText *text_out;
+    const CellOwner *owner;
+};
+
+typedef struct
+{
+    unsigned int (*turned)(const Reddo2dTurnCfg *args);
+} Reddo2dTurnNs;
+EMBED_TABLE_LAYOUT(Reddo2dTurnNs, turned);
+EMBED_TABLE_STORAGE Reddo2dTurnNs reddo2d_turn EMBED_UNUSED = {
+    .turned = reddo2d_turn_turned,
+};
+
+#endif

@@ -129,6 +129,11 @@ int program_main(int word_count, char **words)
         return reddo_mixed(&given);
     }
     if ((word_count >= 2) &&
+        EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = words[1], .other = "turn", .cap = EMBED_SIZEOF("turn")))
+    {
+        return reddo_turned(&given);
+    }
+    if ((word_count >= 2) &&
         EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = words[1], .other = "measure", .cap = EMBED_SIZEOF("measure")))
     {
         return reddo_measured(&given);

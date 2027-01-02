@@ -1,0 +1,235 @@
+// reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+// turn_test.c: the check of an animation from other sides (turn.h). From the side that it shows in the file, a motion
+// is the same. From the other side it is the mirror of that. A limb that points ahead is short from the front, and the
+// two shoulders go one behind the other from the side. A view from above moves what is near down. A way goes as far as
+// the view shows, and a whole turn of the body stays a whole turn
+#include "../../../../../../includes/reddo/reddo2d/pose.h"
+#include "../../../../../../includes/reddo/reddo2d/turn.h"
+#include "../../../check/check.h"
+#include "base/arith/arith.h"
+#include "cellularum_laboro/cellularum_laboro.h"
+
+#define CHECK_BYTES 262144u
+#define CHECK_CELL_DOUBLES (1u << 18u)
+#define CHECK_FRAMES 30u
+
+static double s_cell[CHECK_CELL_DOUBLES];
+static double s_other_cell[CHECK_CELL_DOUBLES];
+static Reddo2dSkeleton s_skeleton;
+static Reddo2dSkeleton s_turned;
+static Reddo2dPose s_pose;
+static Reddo2dPose s_other;
+static char s_out[CHECK_BYTES];
+
+// A body with two arms, two legs, a head with a face, and a bar for the shoulders. `go` shows the side. In it the near
+// arm points ahead at the start. `lift` shows the front
+static const char s_text[] =
+    "skeleton body\nbone r\nbone r.spin y -60\nbone r.spin.hips y 10\nbone r.spin.hips.trunk rotation -90 length 40\n"
+    "bone r.spin.hips.trunk.head x 40 length 15\nbone r.spin.hips.trunk.head.face x 15 front 8\n"
+    "bone r.spin.hips.trunk.bar x 40 rotation 90 scaleX 0.01 bar true\n"
+    "bone r.spin.hips.trunk.near x 40 rotation 180 length 20 side 10\nbone r.spin.hips.trunk.near.low x 20 length 20\n"
+    "bone r.spin.hips.trunk.far x 40 rotation 180 length 20 side -10\nbone r.spin.hips.trunk.far.low x 20 length 20\n"
+    "bone r.spin.hips.one rotation 90 length 25 side 4\nbone r.spin.hips.one.low x 25 length 25 inherit noScale\n"
+    "bone r.spin.hips.two rotation 90 length 25 side -4\nbone r.spin.hips.two.low x 25 length 25 inherit noScale\n"
+    "bone r.aim\nslot r.spin.hips.trunk.far.art attachment arm\nslot r.spin.hips.trunk.art attachment coat\n"
+    "slot r.spin.hips.trunk.head.face.eyes attachment open\nslot r.spin.hips.trunk.near.art attachment arm\n"
+    "ik a bones r.spin.hips.trunk.near r.spin.hips.trunk.near.low target r.aim mix 0\n"
+    "ik b bones r.spin.hips.trunk.far r.spin.hips.trunk.far.low target r.aim mix 0\n"
+    "ik c bones r.spin.hips.one r.spin.hips.one.low target r.aim mix 0\n"
+    "ik d bones r.spin.hips.two r.spin.hips.two.low target r.aim mix 0\n"
+    "skin default\nattachment r.spin.hips.trunk.far.art.arm region\nline 0 0 20 0 color ffffffff stroke 3\nend\n"
+    "attachment r.spin.hips.trunk.art.coat region\nline 0 0 40 0 color ffffffff stroke 9\nend\n"
+    "attachment r.spin.hips.trunk.art.coat_back region\nline 0 0 40 0 color 808080ff stroke 9\nend\n"
+    "attachment r.spin.hips.trunk.head.face.eyes.open region\ncircle 0 0 2 color 000000ff\nend\n"
+    "attachment r.spin.hips.trunk.near.art.arm region\nline 0 0 20 0 color ffffffff stroke 3\nend\nend\n"
+    "animation go yaw 90\ntime 0\nr.spin.hips.trunk.near.rotate(deg -90)\nr.spin.hips.trunk.near.low.rotate(deg 0)\n"
+    "r.spin.hips.one.rotate(deg -30)\nr.spin.hips.one.low.rotate(deg 50)\nr.spin.hips.translatey(3)\n"
+    "time 1\nr.spin.hips.trunk.near.rotate(deg 30)\nr.spin.hips.trunk.near.low.rotate(deg -60)\n"
+    "r.spin.hips.one.rotate(deg 25)\nr.spin.hips.one.low.rotate(deg 10)\nr.spin.hips.translatey(6)\nend\n"
+    "animation lift layered true\ntime 0\nr.spin.hips.trunk.near.rotate(deg -90)\nend\n"
+    "animation over layered true yaw 90\ntime 0\nr.translatex(0)\nr.spin.rotate(deg 0)\ntime 0.25\n"
+    "r.spin.rotate(deg 90)\ntime 0.5\nr.spin.rotate(deg 180)\ntime 0.75\nr.spin.rotate(deg 270)\ntime 1\n"
+    "r.translatex(50)\nr.spin.rotate(deg 360)\nend\n"
+    "animation tremble layered true additive true yaw 90\ntime 0\nr.spin.hips.trunk.near.rotate(deg 0)\ntime 0.5\n"
+    "r.spin.hips.trunk.near.rotate(deg 8)\nend\n";
+
+static unsigned int length_of(const char *text)
+{
+    // a text of the check is under CHECK_BYTES
+    return (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = text, .cap = CHECK_BYTES);
+}
+
+// the text `text` read into `skeleton` at the cell `cell`: 1, or 0
+static int reads(Reddo2dSkeleton *skeleton, double *cell, const char *text)
+{
+    Reddo2dSkeletonCounts counts;
+    unsigned int line = 0u;
+    const unsigned int length = length_of(text);
+    if ((EMBED_CALL(reddo2d_skeleton.counted, Reddo2dSkeletonCfg, .text = text, .length = length,
+                    .counts_out = &counts) != REDDO2D_READ) ||
+        (EMBED_CALL(reddo2d_skeleton.bytes, Reddo2dSkeletonCfg, .counts = &counts) > EMBED_SIZEOF(s_cell)))
+    {
+        return 0;
+    }
+    EMBED_CALL(reddo2d_skeleton.laid, Reddo2dSkeletonCfg, .counts = &counts, .cell = cell, .skeleton = skeleton);
+    return EMBED_CALL(reddo2d_skeleton.read, Reddo2dSkeletonCfg, .text = text, .length = length, .skeleton = skeleton,
+                      .owner = g_view_owner, .line_out = &line) == REDDO2D_READ;
+}
+
+// the animation `name` turned to the yaw `yaw`, down by `pitch`, and the new text read
+static unsigned int turned(const char *name, double yaw, double pitch)
+{
+    PlatformText text;
+    platform_text_begun(&text, CHECK_BYTES, platform_owner_place(g_view_owner), PLATFORM_TIER_MOVABLE);
+    unsigned int answer = EMBED_CALL(reddo2d_turn.turned, Reddo2dTurnCfg, .skeleton_read = &s_skeleton, .text = s_text,
+                                     .length = length_of(s_text), .names_read = &name, .names = 1u, .yaws_read = &yaw,
+                                     .yaws = 1u, .pitch = pitch, .text_out = &text, .owner = g_view_owner);
+    const char *const bytes = platform_text_bytes(&text);
+    EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = s_out, .src = (bytes != EMBED_NULL) ? bytes : "",
+               .cap = CHECK_BYTES);
+    platform_text_ended(&text);
+    answer = ((answer == REDDO2D_READ) && !reads(&s_turned, s_other_cell, s_out)) ? REDDO2D_UNREAD : answer;
+    return answer;
+}
+
+// the pose of the animation `animation` of `skeleton` at the time `time` into `pose`, in the world
+static void posed(const Reddo2dSkeleton *skeleton, Reddo2dPose *pose, unsigned int animation, double time)
+{
+    EMBED_CALL(reddo2d_pose.setup, Reddo2dPoseCfg, .skeleton_read = skeleton, .pose = pose, .skin = REDDO2D_NONE);
+    EMBED_CALL(reddo2d_pose.animated, Reddo2dPoseCfg, .skeleton_read = skeleton, .pose = pose, .animation = animation,
+               .time = time);
+    EMBED_CALL(reddo2d_pose.world, Reddo2dPoseCfg, .pose = pose);
+}
+
+static unsigned int place_of(const char *name)
+{
+    return REDDO2D_SKELETON_INDEX(
+        EMBED_CALL(reddo2d_skeleton.found, Reddo2dSkeletonCfg, .skeleton_read = &s_skeleton, .name = name));
+}
+
+static int near(float value, float other, float within)
+{
+    return arith_abs_f32(value - other) <= within;
+}
+
+// the end of the bone `name` of `pose`, one length along it, into `end`
+static void end_of(const Reddo2dPose *pose, const char *name, float *end)
+{
+    const unsigned int bone = place_of(name);
+    const Reddo2dPoseBone *const own = &pose->bones[bone];
+    const float length = (float)s_skeleton.bones[bone].value[REDDO2D_BONE_LENGTH];
+    end[0] = own->world_x + (own->a * length);
+    end[1] = own->world_y + (own->c * length);
+}
+
+// The frames of `go` whose turn by `yaw` has each joint where the first one has it, across times `across`. A joint of a
+// bone with a `side` keeps its distance to the side, as `aside` of it shows. A bone keeps a twentieth of its length at
+// least, and thus an end that points at the viewer is a unit from its place
+static unsigned int frames_same(float across, float aside, float within)
+{
+    static const char *const s_ends[] = {"r.spin.hips.trunk",          "r.spin.hips.trunk.head",
+                                         "r.spin.hips.trunk.near.low", "r.spin.hips.trunk.far.low",
+                                         "r.spin.hips.one.low",        "r.spin.hips.two.low"};
+    static const float s_side[] = {0.0f, 0.0f, 10.0f, -10.0f, 4.0f, -4.0f};
+    unsigned int same = 0u;
+    for (unsigned int frame = 0u; frame <= CHECK_FRAMES; frame += 1u)
+    {
+        const double time = (double)frame / (double)CHECK_FRAMES;
+        int whole = 1;
+        posed(&s_skeleton, &s_pose, 0u, time);
+        posed(&s_turned, &s_other, 0u, time);
+        for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_side) / EMBED_SIZEOF(s_side[0])); at += 1u)
+        {
+            float one[2];
+            float two[2];
+            end_of(&s_pose, s_ends[at], one);
+            end_of(&s_other, s_ends[at], two);
+            whole =
+                whole && near((one[0] * across) + (s_side[at] * aside), two[0], within) && near(one[1], two[1], within);
+        }
+        same += whole ? 1u : 0u;
+    }
+    return same;
+}
+
+static void sides_checked(void)
+{
+    check_that((turned("go", 90.0, 0.0) == REDDO2D_READ) && (frames_same(1.0f, 0.0f, 0.6f) == (CHECK_FRAMES + 1u)),
+               "from the side that it was drawn in, a motion has each joint in its place");
+    check_that((turned("go", 270.0, 0.0) == REDDO2D_READ) && (frames_same(-1.0f, 0.0f, 0.6f) == (CHECK_FRAMES + 1u)),
+               "from the other side it is the mirror of that");
+    check_that((turned("go", 45.0, 0.0) == REDDO2D_READ) &&
+                   (frames_same(0.70711f, 0.70711f, 0.6f) == (CHECK_FRAMES + 1u)),
+               "between the front and the side, each joint is between, and the shoulders are apart");
+    check_that((turned("go", 0.0, 0.0) == REDDO2D_READ) && (frames_same(0.0f, 1.0f, 1.1f) == (CHECK_FRAMES + 1u)),
+               "from the front, what goes ahead shows no way across");
+}
+
+static void view_checked(void)
+{
+    (void)turned("go", 0.0, 0.0);
+    posed(&s_turned, &s_other, 0u, 0.0);
+    const Reddo2dPoseBone *const arm = &s_other.bones[place_of("r.spin.hips.trunk.near")];
+    check_that(near(arith_hypot_f32(arm->a, arm->c), 0.05f, 0.01f) &&
+                   near(arith_hypot_f32(arm->b, arm->d), 1.0f, 0.02f),
+               "an arm that points at the viewer is short, and as wide as before");
+    const Reddo2dPoseBone *const bar = &s_other.bones[place_of("r.spin.hips.trunk.bar")];
+    check_that(near(bar->a, 1.0f, 0.02f) && near(bar->c, 0.0f, 0.02f), "the bar of the shoulders goes across");
+    (void)turned("go", 90.0, 30.0);
+    posed(&s_turned, &s_other, 0u, 1.0);
+    const float near_arm = s_other.bones[place_of("r.spin.hips.trunk.near")].world_y;
+    const float far_arm = s_other.bones[place_of("r.spin.hips.trunk.far")].world_y;
+    check_that(near(far_arm - near_arm, 10.0f, 0.3f), "from above, the shoulder that is nearer is lower");
+    const Reddo2dPoseBone *const head = &s_other.bones[place_of("r.spin.hips.trunk.head")];
+    check_that(near(arith_hypot_f32(head->a, head->c), 1.0f, 0.02f), "a head keeps its size");
+    const unsigned int first = s_other.order[0];
+    check_that(first == place_of("r.spin.hips.trunk.near.art"), "the arm that is farther draws first");
+    (void)turned("go", 180.0, 0.0);
+    posed(&s_turned, &s_other, 0u, 0.0);
+    const unsigned int shown = s_other.slots[place_of("r.spin.hips.trunk.art")].attachment;
+    check_that((s_other.slots[place_of("r.spin.hips.trunk.head.face.eyes")].color[3] == 0.0f) &&
+                   (shown != REDDO2D_NONE) &&
+                   EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = s_turned.attachments[shown].name, .other = "coat_back",
+                              .cap = REDDO2D_CHAIN_BYTES),
+               "from behind, the face does not show, and the coat has its back");
+}
+
+static void layers_checked(void)
+{
+    check_that((turned("lift", 90.0, 0.0) == REDDO2D_READ) && (s_turned.count.keys != 0u),
+               "a layered motion turns too");
+    int own = 1;
+    for (unsigned int at = 0u; at < s_turned.count.keys; at += 1u)
+    {
+        own = own && (REDDO2D_SKELETON_INDEX(s_turned.keys[at].target) == place_of("r.spin.hips.trunk.near"));
+    }
+    check_that(own && (s_turned.animations[0].layered == 1u), "a layered motion has keys for its own bones alone");
+    check_that(turned("over", 45.0, 0.0) == REDDO2D_READ, "a way of the whole body turns");
+    posed(&s_turned, &s_other, 0u, 1.0);
+    check_that(near(s_other.bones[0].world_x, 35.36f, 0.1f) &&
+                   near(s_other.bones[place_of("r.spin")].local.rotation, 360.0f, 0.3f),
+               "a way goes as far as the view shows, and a whole turn stays a whole turn");
+    posed(&s_turned, &s_other, 0u, 0.5);
+    check_that(near(s_other.bones[place_of("r.spin.hips")].world_y, -70.0f, 0.3f),
+               "a body that is upside down has its hips over its middle");
+    check_that(turned("tremble", 45.0, 0.0) == REDDO2D_READ, "an additive motion turns too");
+    posed(&s_turned, &s_other, 0u, 0.0);
+    const Reddo2dPoseValues *const arm = &s_other.bones[place_of("r.spin.hips.trunk.near")].local;
+    check_that(near(arm->rotation, 180.0f, 0.1f) && near(arm->x, 40.0f, 0.1f) && near(arm->y, 0.0f, 0.1f),
+               "an additive motion gives its change alone, and not the place of the shoulder");
+}
+
+int program_main(int word_count, char **words)
+{
+    (void)word_count;
+    (void)words;
+    (void)pool_made(POOL_BYTES);
+    check_that(reads(&s_skeleton, s_cell, s_text), "the skeleton of the check reads");
+    sides_checked();
+    view_checked();
+    layers_checked();
+    check_that((turned("swim", 0.0, 0.0) == REDDO2D_NAME_UNKNOWN) && (turned("go", 0.0, 91.0) == REDDO2D_RANGE),
+               "a name with no animation and a pitch out of its range refuse");
+    return check_ended();
+}

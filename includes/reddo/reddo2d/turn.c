@@ -1,0 +1,717 @@
+// reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+// turn.c: an animation from another side (turn.h). The body of the room has three axes: to the side of the character,
+// to its front, and down. A place that an animation drew at its yaw m has the side x cos m and the front x sin m. The
+// bones over it add their `side` and their `front`.
+//
+// At the yaw p of the view, its place across is side cos p + front
+// sin p. Its place toward the viewer is front cos p - side sin p. A view from above by the pitch t shows the place down
+// cos t + near sin t.
+//
+// Each bone then gets the matrix of its place, its way and its length in the view. Its keys are that matrix against its
+// parent. The bones over the body move all of it, and the view changes their turn A to Q A Q^-1. Q is the matrix of the
+// view on the plane of the animation
+#include "turn.h"
+
+#include "base/arith/arith.h"
+#include "bone_id.h"
+#include "cellularum_laboro/cellularum_laboro.h"
+#include "dopesheet_internal.h"
+#include "draw_order.h"
+#include "memoria_operor/memoria_operor.h"
+#include "merge_internal.h"
+#include "pose.h"
+#include "skeleton_word.h"
+
+// the poses of a second
+#define TURN_RATE 30.0
+// the values of a bone in a pose: the turn, the place across and down, the two scales and the shear
+#define TURN_ROTATE 0u
+#define TURN_ACROSS 1u
+#define TURN_DOWN 2u
+#define TURN_LONG 3u
+#define TURN_WIDE 4u
+#define TURN_SHEAR 5u
+#define TURN_VALUES 6u
+// the least part of its length that a bone shows, as a way of no length has no direction
+#define TURN_LEAST 0.05f
+// the least width of a face from the side, as a part of its width from the front
+#define TURN_FACE 0.4f
+// the part toward the viewer under which a drawing of the side shows
+#define TURN_ASIDE 0.5f
+// the least part of the plane of an animation that the turn of the whole body takes, as its inverse needs one
+#define TURN_PLANE 0.2f
+// the drawings of a `slot`, and the ends of the names of those after the first
+#define TURN_FRONT 0u
+#define TURN_SIDE 1u
+#define TURN_BACK 2u
+// two places toward the viewer nearer than this have no order of their own
+#define TURN_DEPTH 0.5f
+
+// The timeline of each value, how far a straight line can be from it, and the rounds of its key
+static const unsigned int s_turn_timeline[TURN_VALUES] = {REDDO2D_TIMELINE_ROTATE,      REDDO2D_TIMELINE_TRANSLATE_X,
+                                                          REDDO2D_TIMELINE_TRANSLATE_Y, REDDO2D_TIMELINE_SCALE_X,
+                                                          REDDO2D_TIMELINE_SCALE_Y,     REDDO2D_TIMELINE_SHEAR_Y};
+static const float s_turn_near[TURN_VALUES] = {0.3f, 0.06f, 0.06f, 0.006f, 0.006f, 0.3f};
+static const double s_turn_round[TURN_VALUES] = {100.0, 100.0, 100.0, 1000.0, 1000.0, 100.0};
+static const char *const s_turn_drawing[] = {"", "_side", "_back"};
+
+// The view of an animation: the parts of the turn of the character, those of the plane of the animation, and those of
+// the pitch. `plane` has the matrix of the view on that plane: across to across, across to down, and down to down
+typedef struct
+{
+    float yaw[2];
+    float drawn[2];
+    float pitch[2];
+    float plane[3];
+} TurnView;
+
+// a matrix of a bone: a, b, c and d as in a pose, then its place
+typedef struct
+{
+    float a;
+    float b;
+    float c;
+    float d;
+    float x;
+    float y;
+} TurnMatrix;
+
+// The room of a turn: the identities, the setup pose before the world and in the world, and the pose at work. Then come
+// the sum of `side` and of `front` over each bone. `over` is 1 for a bone over the body, `body` for the body and the
+// bones under it, and `goes` for a bone that gets keys. `limb` is 1 for a bone that gets short in the view. Last are
+// the matrix of each bone and its last way
+typedef struct
+{
+    Reddo2dBoneIds ids;
+    Reddo2dPose setup;
+    Reddo2dPose rest;
+    Reddo2dPose pose;
+    float side[REDDO2D_BONES];
+    float front[REDDO2D_BONES];
+    unsigned char over[REDDO2D_BONES];
+    unsigned char body[REDDO2D_BONES];
+    unsigned char goes[REDDO2D_BONES];
+    unsigned char limb[REDDO2D_BONES];
+    TurnMatrix matrix[REDDO2D_BONES];
+    float way[REDDO2D_BONES][2];
+    float still[REDDO2D_BONES][TURN_VALUES];
+} TurnRoom;
+
+// The turn: its values, its room, the view and the line of the new text. `value` has the values of each bone at each
+// pose, and `kept` is 1 for one that gets a key. `poses` is the count of the poses of the animation
+typedef struct
+{
+    const Reddo2dTurnCfg *args;
+    TurnRoom *room;
+    TurnView view;
+    VerbaLinea *out;
+    float *value;
+    unsigned char *kept;
+    unsigned int poses;
+} Turn;
+
+// the cosine and the sine of `turn` degrees into `parts`
+static void turn_parts(double turn, float *parts)
+{
+    // a cosine and a sine are far inside a float
+    parts[0] = (float)arith_cos(turn * (ARITH_PI / 180.0));
+    parts[1] = (float)arith_sin(turn * (ARITH_PI / 180.0));
+}
+
+// the view at the yaw `yaw` of an animation that shows the yaw `drawn`, down by `pitch`
+static TurnView turn_view(double yaw, double drawn, double pitch)
+{
+    TurnView view;
+    turn_parts(yaw, view.yaw);
+    turn_parts(drawn, view.drawn);
+    turn_parts(pitch, view.pitch);
+    view.plane[0] = (view.drawn[0] * view.yaw[0]) + (view.drawn[1] * view.yaw[1]);
+    view.plane[1] = ((view.drawn[1] * view.yaw[0]) - (view.drawn[0] * view.yaw[1])) * view.pitch[1];
+    view.plane[2] = view.pitch[0];
+    return view;
+}
+
+// how near to the viewer a place is that is `side` and `front` from the middle of the body
+static float turn_near(const TurnView *view, float side, float front)
+{
+    return (front * view->yaw[0]) - (side * view->yaw[1]);
+}
+
+// the place of the bone `bone` at `x`, `y` of the plane of the animation, in the view, into `place`
+static void turn_placed(const Turn *turn, unsigned int bone, float x, float y, float *place)
+{
+    const TurnView *const view = &turn->view;
+    const float side = turn->room->side[bone];
+    const float front = turn->room->front[bone];
+    place[0] = (x * view->plane[0]) + (side * view->yaw[0]) + (front * view->yaw[1]);
+    place[1] = (x * view->plane[1]) + (y * view->plane[2]) + (turn_near(view, side, front) * view->pitch[1]);
+}
+
+// the drawing that the view shows: that of the front, of the side or of the back
+static unsigned int turn_drawing(const TurnView *view)
+{
+    const int aside = arith_abs_f32(view->yaw[0]) < TURN_ASIDE;
+    return aside ? TURN_SIDE : ((view->yaw[0] < 0.0f) ? TURN_BACK : TURN_FRONT);
+}
+
+// the matrix of the bone `bone` of the pose of the room in the view. A bone over the body keeps that of its setup pose
+static TurnMatrix turn_matrix(Turn *turn, unsigned int bone)
+{
+    TurnRoom *const room = turn->room;
+    const TurnView *const view = &turn->view;
+    const Reddo2dPoseBone *const own = &(room->over[bone] ? &room->rest : &room->pose)->bones[bone];
+    TurnMatrix made = {own->a, own->b, own->c, own->d, own->world_x, own->world_y};
+    if (room->body[bone] == 0u)
+    {
+        return made;
+    }
+    float place[2];
+    turn_placed(turn, bone, own->world_x, own->world_y, place);
+    const float whole = arith_hypot_f32(own->a, own->c);
+    const float across = own->a * view->plane[0];
+    const float down = (own->a * view->plane[1]) + (own->c * view->plane[2]);
+    const float shown = arith_hypot_f32(across, down);
+    const int shows = shown > (whole * TURN_LEAST);
+    room->way[bone][0] = shows ? (across / shown) : room->way[bone][0];
+    room->way[bone][1] = shows ? (down / shown) : room->way[bone][1];
+    const float length = (room->limb[bone] == 0u) ? whole : (shows ? shown : (whole * TURN_LEAST));
+    // the width of a bone stays, as a limb is as wide from each side. A face gets narrow as it turns
+    const float sides = (turn_drawing(view) == TURN_SIDE) && (view->yaw[1] < 0.0f) ? -1.0f : 1.0f;
+    const float mirror = (((own->a * own->d) - (own->b * own->c)) < 0.0f) ? -sides : sides;
+    const int face = turn->args->skeleton_read->bones[bone].value[REDDO2D_BONE_FRONT] != 0.0;
+    const float narrow = face ? arith_max_f32(arith_abs_f32(view->yaw[0]), TURN_FACE) : 1.0f;
+    const float wide = arith_hypot_f32(own->b, own->d) * mirror * narrow;
+    made.a = room->way[bone][0] * length;
+    made.c = room->way[bone][1] * length;
+    made.b = -room->way[bone][1] * wide;
+    made.d = room->way[bone][0] * wide;
+    made.x = place[0];
+    made.y = place[1];
+    if (turn->args->skeleton_read->bones[bone].value[REDDO2D_BONE_BAR] != 0.0)
+    {
+        // the side of the body in the view, whatever the animation does in its plane
+        made.a = view->yaw[0];
+        made.c = -view->yaw[1] * view->pitch[1];
+        made.b = 0.0f;
+        made.d = 1.0f;
+    }
+    return made;
+}
+
+// The values of the matrix `own` of the bone `bone` against its parent `over`, as keys have them, into `value`
+static void turn_values(const Turn *turn, unsigned int bone, const TurnMatrix *own, const TurnMatrix *over,
+                        float *value)
+{
+    const Reddo2dPoseValues *const setup = &turn->room->setup.bones[bone].local;
+    const float size = (over->a * over->d) - (over->b * over->c);
+    // a parent of no size has no child that shows
+    const float share = (arith_abs_f32(size) > 0.0f) ? (1.0f / size) : 0.0f;
+    const float x = own->x - over->x;
+    const float y = own->y - over->y;
+    const float a = ((own->a * over->d) - (own->c * over->b)) * share;
+    const float c = ((own->c * over->a) - (own->a * over->c)) * share;
+    const float b = ((own->b * over->d) - (own->d * over->b)) * share;
+    const float d = ((own->d * over->a) - (own->b * over->c)) * share;
+    const float degrees = (float)(180.0 / ARITH_PI);
+    const float long_way = arith_atan2_f32(c, a) * degrees;
+    const float wide_way = arith_atan2_f32(d, b) * degrees;
+    const float shear = wide_way - long_way - 90.0f;
+    value[TURN_ROTATE] = long_way - setup->rotation;
+    value[TURN_ACROSS] = (((x * over->d) - (y * over->b)) * share) - setup->x;
+    value[TURN_DOWN] = (((y * over->a) - (x * over->c)) * share) - setup->y;
+    value[TURN_LONG] = arith_hypot_f32(a, c) / ((setup->scale_x != 0.0f) ? setup->scale_x : 1.0f);
+    value[TURN_WIDE] = arith_hypot_f32(b, d) / ((setup->scale_y != 0.0f) ? setup->scale_y : 1.0f);
+    value[TURN_SHEAR] = shear - (360.0f * arith_round_f32(shear / 360.0f));
+}
+
+// The values of the bone `bone` over the body at the pose of the room, in the view, into `value`. Its turn goes round
+// its own place in the view
+static void turn_over_values(const Turn *turn, unsigned int bone, float *value)
+{
+    const TurnRoom *const room = turn->room;
+    const TurnView *const view = &turn->view;
+    const Reddo2dPoseValues *const now = &room->pose.bones[bone].local;
+    const Reddo2dPoseValues *const setup = &room->setup.bones[bone].local;
+    const float across = now->x - setup->x;
+    const float down = now->y - setup->y;
+    const float angle = (now->rotation - setup->rotation) * (float)(ARITH_PI / 180.0);
+    const float cosine = arith_cos_f32(angle);
+    const float sine = arith_sin_f32(angle);
+    // the plane with a width at least, and its side
+    const float flat = arith_max_f32(arith_abs_f32(view->plane[0]), TURN_PLANE);
+    const float one = (view->plane[0] < 0.0f) ? -flat : flat;
+    const float two = view->plane[1];
+    const float three = arith_max_f32(view->plane[2], TURN_PLANE);
+    // Q A, and then that by the inverse of Q
+    const float turned[4] = {one * cosine, -one * sine, (two * cosine) + (three * sine),
+                             (three * cosine) - (two * sine)};
+    const float size = one * three;
+    TurnMatrix own = {((turned[0] * three) - (turned[1] * two)) / size,
+                      (turned[1] * one) / size,
+                      ((turned[2] * three) - (turned[3] * two)) / size,
+                      (turned[3] * one) / size,
+                      0.0f,
+                      0.0f};
+    const Reddo2dPoseBone *const rest = &room->rest.bones[bone];
+    const float gone[2] = {(rest->world_x * view->plane[0]) - rest->world_x,
+                           (rest->world_x * two) + (rest->world_y * view->plane[2]) - rest->world_y};
+    own.x = setup->x + (across * view->plane[0]) + gone[0] - ((own.a * gone[0]) + (own.b * gone[1]));
+    own.y = setup->y + (across * two) + (down * view->plane[2]) + gone[1] - ((own.c * gone[0]) + (own.d * gone[1]));
+    const TurnMatrix none = {1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f};
+    const float whole = now->rotation - setup->rotation;
+    turn_values(turn, bone, &own, &none, value);
+    // the turn goes on past a half round, where the matrix starts again
+    value[TURN_ROTATE] += setup->rotation;
+    value[TURN_ROTATE] += 360.0f * arith_round_f32((whole - value[TURN_ROTATE]) / 360.0f);
+    value[TURN_ROTATE] -= setup->rotation;
+}
+
+// the values of each bone that gets keys at the pose of the room into `value`, TURN_VALUES of each bone
+static void turn_pose_read(Turn *turn, float *value)
+{
+    const Reddo2dSkeleton *const skeleton = turn->args->skeleton_read;
+    TurnRoom *const room = turn->room;
+    for (unsigned int bone = 0u; bone < skeleton->count.bones; bone += 1u)
+    {
+        if ((room->goes[bone] != 0u) && (room->over[bone] != 0u))
+        {
+            turn_over_values(turn, bone, &value[bone * TURN_VALUES]);
+            // the body below has its place against the setup pose of the bones over it
+            room->pose.bones[bone].local = room->setup.bones[bone].local;
+        }
+    }
+    EMBED_CALL(reddo2d_pose.world, Reddo2dPoseCfg, .pose = &room->pose);
+    // a parent stands before its child bones in the table
+    for (unsigned int bone = 0u; bone < skeleton->count.bones; bone += 1u)
+    {
+        room->matrix[bone] = turn_matrix(turn, bone);
+        const unsigned int parent = skeleton->bones[bone].parent;
+        if ((room->goes[bone] != 0u) && (room->body[bone] != 0u) && (parent != REDDO2D_NONE))
+        {
+            turn_values(turn, bone, &room->matrix[bone], &room->matrix[parent], &value[bone * TURN_VALUES]);
+        }
+    }
+}
+
+// The bones that the animation `animation` gives keys: those that it moves, and each one of the body where it does not
+// have `layered`. The answer is REDDO2D_READ, REDDO2D_RANGE for one that moves a slider, or REDDO2D_NONE for one of no
+// bone
+static unsigned int turn_bones_marked(const Turn *turn, const Reddo2dAnimation *animation)
+{
+    const Reddo2dSkeleton *const skeleton = turn->args->skeleton_read;
+    TurnRoom *const room = turn->room;
+    unsigned int moved = 0u;
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = room->goes, .val = 0u, .bytes = EMBED_SIZEOF(room->goes));
+    for (unsigned int at = animation->first_key; at < (animation->first_key + animation->keys); at += 1u)
+    {
+        const unsigned int target = skeleton->keys[at].target;
+        const unsigned int place = REDDO2D_SKELETON_INDEX(target);
+        if (REDDO2D_SKELETON_KIND(target) == REDDO2D_SKELETON_CONSTRAINT)
+        {
+            return REDDO2D_RANGE;
+        }
+        if ((REDDO2D_SKELETON_KIND(target) == REDDO2D_SKELETON_BONE) &&
+            ((room->over[place] != 0u) || (room->body[place] != 0u)))
+        {
+            room->goes[place] = 1u;
+            moved += 1u;
+        }
+    }
+    for (unsigned int bone = 0u; (animation->layered == 0u) && (bone < skeleton->count.bones); bone += 1u)
+    {
+        room->goes[bone] |= room->body[bone];
+    }
+    return (moved != 0u) ? REDDO2D_READ : REDDO2D_NONE;
+}
+
+// the time of the pose `pose` of an animation of `duration` seconds
+static double turn_time(unsigned int pose, double duration)
+{
+    return arith_min((double)pose / TURN_RATE, duration);
+}
+
+// the values of each pose of the animation `animation`, and the way round of each turn
+static void turn_read(Turn *turn, unsigned int animation)
+{
+    const Reddo2dSkeleton *const skeleton = turn->args->skeleton_read;
+    const Reddo2dAnimation *const own = &skeleton->animations[animation];
+    TurnRoom *const room = turn->room;
+    const unsigned int row = skeleton->count.bones * TURN_VALUES;
+    for (unsigned int bone = 0u; bone < skeleton->count.bones; bone += 1u)
+    {
+        room->way[bone][0] = 0.0f;
+        room->way[bone][1] = 1.0f;
+    }
+    room->pose = room->setup;
+    turn_pose_read(turn, &room->still[0][0]);
+    for (unsigned int pose = 0u; pose < turn->poses; pose += 1u)
+    {
+        float *const value = &turn->value[pose * row];
+        room->pose = room->setup;
+        EMBED_CALL(reddo2d_pose.animated, Reddo2dPoseCfg, .skeleton_read = skeleton, .pose = &room->pose,
+                   .animation = animation, .time = turn_time(pose, own->duration));
+        turn_pose_read(turn, value);
+        for (unsigned int bone = 0u; bone < skeleton->count.bones; bone += 1u)
+        {
+            float *const rotate = &value[(bone * TURN_VALUES) + TURN_ROTATE];
+            if ((room->goes[bone] == 0u) || (room->over[bone] != 0u))
+            {
+                continue;
+            }
+            const float last = (pose != 0u) ? rotate[-(long long)row] : 0.0f;
+            *rotate -= 360.0f * arith_round_f32((*rotate - last) / 360.0f);
+        }
+    }
+    // an additive animation gives its change alone, as the animation under it has the place of each bone for the view
+    for (unsigned int at = 0u; (own->additive != 0u) && (at < (turn->poses * row)); at += 1u)
+    {
+        const unsigned int kind = at % TURN_VALUES;
+        const float whole = ((kind == TURN_LONG) || (kind == TURN_WIDE)) ? 1.0f : 0.0f;
+        const float gone = turn->value[at] - room->still[(at % row) / TURN_VALUES][kind];
+        turn->value[at] = whole + ((kind == TURN_ROTATE) ? (gone - (360.0f * arith_round_f32(gone / 360.0f))) : gone);
+    }
+}
+
+// The keys of the value `place` of each pose that a straight line between the others does not give. A value that stays
+// at the one of the setup pose gets none where `rests` is 1
+static void turn_thinned(Turn *turn, unsigned int row, unsigned int place, int rests)
+{
+    const unsigned int kind = place % TURN_VALUES;
+    const float near = s_turn_near[kind];
+    const float whole = ((kind == TURN_LONG) || (kind == TURN_WIDE)) ? 1.0f : 0.0f;
+    int still = 1;
+    int even = 1;
+    for (unsigned int pose = 0u; pose < turn->poses; pose += 1u)
+    {
+        const float value = turn->value[(pose * row) + place];
+        still = still && (arith_abs_f32(value - whole) <= near);
+        even = even && (arith_abs_f32(value - turn->value[place]) <= near);
+        turn->kept[(pose * row) + place] = 0u;
+    }
+    if (still && rests)
+    {
+        return;
+    }
+    turn->kept[place] = 1u;
+    unsigned int first = 0u;
+    while (!even && ((first + 1u) < turn->poses))
+    {
+        // the last pose that a line from the first one reaches with each pose between them near to it
+        unsigned int last = first + 1u;
+        int straight = 1;
+        while (straight && ((last + 1u) < turn->poses))
+        {
+            const float from = turn->value[(first * row) + place];
+            // the count of the poses is far inside a float
+            const float step = (turn->value[((last + 1u) * row) + place] - from) / (float)(last + 1u - first);
+            for (unsigned int at = first + 1u; straight && (at <= last); at += 1u)
+            {
+                const float line = from + (step * (float)(at - first));
+                straight = arith_abs_f32(turn->value[(at * row) + place] - line) <= near;
+            }
+            last += straight ? 1u : 0u;
+        }
+        turn->kept[(last * row) + place] = 1u;
+        first = last;
+    }
+}
+
+// the drawing of the `slot` `slot` that the view shows onto the new text, where the slot has one for that side
+static void turn_drawing_put(const Turn *turn, unsigned int slot)
+{
+    const Reddo2dSkeleton *const skeleton = turn->args->skeleton_read;
+    const char *const shown = skeleton->slots[slot].attachment;
+    const unsigned int drawing = turn_drawing(&turn->view);
+    char name[REDDO2D_CHAIN_BYTES];
+    VerbaLinea line = mmgr_line_over(name, EMBED_SIZEOF(name));
+    mmgr_line_put(&line, shown);
+    mmgr_line_put(&line, s_turn_drawing[drawing]);
+    (void)mmgr_line_finish(&line);
+    for (unsigned int at = 0u; (drawing != TURN_FRONT) && (shown[0] != '\0') && (at < skeleton->count.attachments);
+         at += 1u)
+    {
+        if ((skeleton->attachments[at].slot == slot) &&
+            EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = skeleton->attachments[at].name, .other = name,
+                       .cap = REDDO2D_CHAIN_BYTES))
+        {
+            statement_name_put(turn->out, skeleton->slots[slot].name);
+            mmgr_line_ch(turn->out, '.');
+            skeleton_timeline_put(turn->out, REDDO2D_TIMELINE_ATTACHMENT);
+            statement_name_put(turn->out, name);
+            mmgr_line_put(turn->out, ")\n");
+            return;
+        }
+    }
+}
+
+// the slots in the order from the farthest to the nearest, and the slots of a face from behind, onto the new text
+static void turn_slots_put(const Turn *turn)
+{
+    const Reddo2dSkeleton *const skeleton = turn->args->skeleton_read;
+    const TurnRoom *const room = turn->room;
+    unsigned int order[REDDO2D_SLOTS];
+    float near[REDDO2D_SLOTS];
+    for (unsigned int slot = 0u; slot < skeleton->count.slots; slot += 1u)
+    {
+        const unsigned int bone = skeleton->slots[slot].bone;
+        near[slot] = turn_near(&turn->view, room->side[bone], room->front[bone]);
+        // a `slot` goes before those that are nearer, and after each other one in the order of the file
+        unsigned int place = slot;
+        while ((place > 0u) && (near[order[place - 1u]] > (near[slot] + TURN_DEPTH)))
+        {
+            order[place] = order[place - 1u];
+            place -= 1u;
+        }
+        order[place] = slot;
+        turn_drawing_put(turn, slot);
+        if ((room->front[bone] != 0.0f) && (turn->view.yaw[0] < -TURN_LEAST))
+        {
+            statement_name_put(turn->out, skeleton->slots[slot].name);
+            mmgr_line_ch(turn->out, '.');
+            skeleton_timeline_put(turn->out, REDDO2D_TIMELINE_ALPHA);
+            mmgr_line_put(turn->out, "0)\n");
+        }
+    }
+    unsigned int lines = 0u;
+    draw_order_put(skeleton, order, EMBED_NULL, skeleton->count.slots, turn->out, &lines);
+}
+
+// the key of the value `place` at the pose `pose` onto the new text
+static void turn_key_put(const Turn *turn, unsigned int row, unsigned int place, unsigned int pose)
+{
+    const unsigned int kind = place % TURN_VALUES;
+    const double value = (double)turn->value[(pose * row) + place];
+    statement_name_put(turn->out, turn->args->skeleton_read->bones[place / TURN_VALUES].name);
+    mmgr_line_ch(turn->out, '.');
+    skeleton_timeline_put(turn->out, s_turn_timeline[kind]);
+    dopesheet_number_put(turn->out, arith_round(value * s_turn_round[kind]) / s_turn_round[kind]);
+    mmgr_line_put(turn->out, ")\n");
+}
+
+// a truth of an animation onto the new text, where it is not 0
+static void turn_truth_put(const Turn *turn, unsigned int place, unsigned int is)
+{
+    if (is != 0u)
+    {
+        skeleton_key_word_put(turn->out, SKELETON_RULES_ANIMATION, STATEMENT_NUMBER, place);
+        mmgr_line_put(turn->out, "true");
+    }
+}
+
+// the head of the new animation of `animation` at the yaw `yaw` onto the new text
+static void turn_head_put(const Turn *turn, const Reddo2dAnimation *animation, double yaw)
+{
+    char name[REDDO2D_CHAIN_BYTES + 8u];
+    VerbaLinea line = mmgr_line_over(name, EMBED_SIZEOF(name));
+    const double round = yaw - (360.0 * arith_floor(yaw / 360.0));
+    mmgr_line_put(&line, animation->name);
+    mmgr_line_ch(&line, '_');
+    // a yaw in a round is from 0 to 359 as a whole number
+    mmgr_line_decimal(&line, (unsigned long long)arith_round(round) % 360ULL, 1u);
+    (void)mmgr_line_finish(&line);
+    skeleton_statement_put(turn->out, SKELETON_RULES_ANIMATION);
+    statement_name_put(turn->out, name);
+    turn_truth_put(turn, SKELETON_SEQUENCE_LAYERED, animation->layered);
+    turn_truth_put(turn, SKELETON_SEQUENCE_ADDITIVE, animation->additive);
+    mmgr_line_ch(turn->out, '\n');
+}
+
+// The animation `place` at the yaw `yaw` onto the new text
+static void turn_animation_put(Turn *turn, unsigned int place, double yaw)
+{
+    const Reddo2dSkeleton *const skeleton = turn->args->skeleton_read;
+    const Reddo2dAnimation *const animation = &skeleton->animations[place];
+    const TurnRoom *const room = turn->room;
+    const unsigned int row = skeleton->count.bones * TURN_VALUES;
+    const int base = (animation->layered == 0u) && (animation->additive == 0u);
+    turn->view = turn_view(yaw, animation->yaw, turn->args->pitch);
+    turn_read(turn, place);
+    for (unsigned int at = 0u; at < row; at += 1u)
+    {
+        if (room->goes[at / TURN_VALUES] != 0u)
+        {
+            turn_thinned(turn, row, at, base || (animation->additive != 0u) || (room->over[at / TURN_VALUES] != 0u));
+        }
+    }
+    turn_head_put(turn, animation, yaw);
+    for (unsigned int pose = 0u; pose < turn->poses; pose += 1u)
+    {
+        int keyed = pose == 0u;
+        for (unsigned int at = 0u; !keyed && (at < row); at += 1u)
+        {
+            keyed = (room->goes[at / TURN_VALUES] != 0u) && (turn->kept[(pose * row) + at] != 0u);
+        }
+        if (!keyed)
+        {
+            continue;
+        }
+        skeleton_statement_put(turn->out, SKELETON_RULES_TIME);
+        dopesheet_number_put(turn->out, turn_time(pose, animation->duration));
+        mmgr_line_ch(turn->out, '\n');
+        for (unsigned int at = 0u; at < row; at += 1u)
+        {
+            const unsigned int bone = at / TURN_VALUES;
+            const int goes = room->goes[bone] != 0u;
+            const int inherits = skeleton->bones[bone].value[REDDO2D_BONE_INHERIT] == (double)REDDO2D_INHERIT_NORMAL;
+            if (goes && (pose == 0u) && ((at % TURN_VALUES) == 0u) && !inherits && (animation->additive == 0u))
+            {
+                // the values are against the whole matrix of the parent
+                statement_name_put(turn->out, skeleton->bones[bone].name);
+                mmgr_line_ch(turn->out, '.');
+                skeleton_timeline_put(turn->out, REDDO2D_TIMELINE_INHERIT);
+                mmgr_line_put(turn->out, skeleton_words()[SKELETON_WORDS_INHERIT].words[REDDO2D_INHERIT_NORMAL]);
+                mmgr_line_put(turn->out, ")\n");
+            }
+            if (goes && (turn->kept[(pose * row) + at] != 0u))
+            {
+                turn_key_put(turn, row, at, pose);
+            }
+        }
+        if (base && (pose == 0u))
+        {
+            turn_slots_put(turn);
+        }
+    }
+    skeleton_end_put(turn->out);
+}
+
+// the identities and the setup pose of the room, and the place of each bone against the body: 1, or 0 with no body
+static int turn_room_made(const Turn *turn)
+{
+    const Reddo2dSkeleton *const skeleton = turn->args->skeleton_read;
+    TurnRoom *const room = turn->room;
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = room, .val = 0u, .bytes = EMBED_SIZEOF(TurnRoom));
+    (void)EMBED_CALL(reddo2d_bone_id.found, Reddo2dBoneIdCfg, .skeleton_read = skeleton, .ids_out = &room->ids);
+    EMBED_CALL(reddo2d_pose.setup, Reddo2dPoseCfg, .skeleton_read = skeleton, .pose = &room->setup,
+               .skin = REDDO2D_NONE);
+    room->rest = room->setup;
+    EMBED_CALL(reddo2d_pose.world, Reddo2dPoseCfg, .pose = &room->rest);
+    const unsigned int body = room->ids.move[REDDO2D_MOVE_BODY];
+    if (body == REDDO2D_NONE)
+    {
+        return 0;
+    }
+    for (unsigned int bone = skeleton->bones[body].parent; bone != REDDO2D_NONE; bone = skeleton->bones[bone].parent)
+    {
+        room->over[bone] = 1u;
+    }
+    for (unsigned int bone = 0u; bone < skeleton->count.bones; bone += 1u)
+    {
+        const unsigned int parent = skeleton->bones[bone].parent;
+        const int hangs = (parent != REDDO2D_NONE) && (parent < bone);
+        room->body[bone] = ((bone == body) || (hangs && (room->body[parent] != 0u))) ? 1u : 0u;
+        // a place of a bone is far inside a float
+        room->side[bone] = (float)skeleton->bones[bone].value[REDDO2D_BONE_SIDE] + (hangs ? room->side[parent] : 0.0f);
+        room->front[bone] =
+            (float)skeleton->bones[bone].value[REDDO2D_BONE_FRONT] + (hangs ? room->front[parent] : 0.0f);
+    }
+    // the body gets short from its bone up to the one that the upper chains share
+    for (unsigned int bone = room->ids.top; (bone != REDDO2D_NONE) && (room->body[bone] != 0u);
+         bone = skeleton->bones[bone].parent)
+    {
+        room->limb[bone] = 1u;
+    }
+    for (unsigned int at = 0u; at < room->ids.reaches; at += 1u)
+    {
+        room->limb[room->ids.reach[at].bone[0]] = 1u;
+        room->limb[room->ids.reach[at].bone[1]] = 1u;
+    }
+    return 1;
+}
+
+// 1 where the animation `name` is the turn of another one: that name, `_` and a yaw
+static int turn_made(const Reddo2dSkeleton *skeleton, const char *name)
+{
+    char stem[REDDO2D_CHAIN_BYTES];
+    const char *const line =
+        EMBED_CALL(cellul.chr_last, CatenaFinitaCfg, .src = name, .cap = REDDO2D_CHAIN_BYTES, .byte = '_');
+    if ((line == EMBED_NULL) || (line[1] == '\0'))
+    {
+        return 0;
+    }
+    const embed_word digits =
+        EMBED_CALL(cellul.span, CatenaFinitaCfg, .src = line + 1, .other = "0123456789", .cap = REDDO2D_CHAIN_BYTES);
+    EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = stem, .src = name, .cap = REDDO2D_CHAIN_BYTES);
+    stem[line - name] = '\0';
+    return (line[1u + digits] == '\0') && (merge_found(skeleton, stem) < skeleton->count.animations);
+}
+
+// 1 where the names of the turn pick the animation `place`
+static int turn_picks(const Reddo2dTurnCfg *args, unsigned int place)
+{
+    int picks = (args->names == 0u) && !turn_made(args->skeleton_read, args->skeleton_read->animations[place].name);
+    for (unsigned int at = 0u; !picks && (at < args->names); at += 1u)
+    {
+        picks = merge_found(args->skeleton_read, args->names_read[at]) == place;
+    }
+    return picks;
+}
+
+// Each animation that the names pick, at each yaw, onto the new text. The answer is REDDO2D_READ, or a refusal
+static unsigned int turn_each_put(Turn *turn)
+{
+    const Reddo2dTurnCfg *const args = turn->args;
+    const Reddo2dSkeleton *const skeleton = args->skeleton_read;
+    MergeWalk walk = {.text = {args->text, args->length}, .at = 0u, .line = 1u};
+    // a line past the last one is the end of the text
+    merge_walked(&walk, (skeleton->count.animations != 0u) ? skeleton->animations[0].line : 0xffffffffu);
+    (void)mmgr_line_put_n(turn->out, args->text, walk.at);
+    for (unsigned int place = 0u; place < skeleton->count.animations; place += 1u)
+    {
+        const Reddo2dAnimation *const own = &skeleton->animations[place];
+        const unsigned int marked = turn_picks(args, place) ? turn_bones_marked(turn, own) : REDDO2D_NONE;
+        if ((marked == REDDO2D_RANGE) && (args->names != 0u))
+        {
+            return marked;
+        }
+        // an animation of a minute has a few thousand poses, which an unsigned int holds
+        turn->poses = (own->duration > 0.0) ? ((unsigned int)arith_ceil(own->duration * TURN_RATE) + 1u) : 1u;
+        for (unsigned int yaw = 0u; (marked == REDDO2D_READ) && (yaw < args->yaws); yaw += 1u)
+        {
+            turn_animation_put(turn, place, args->yaws_read[yaw]);
+        }
+    }
+    return REDDO2D_READ;
+}
+
+unsigned int reddo2d_turn_turned(const Reddo2dTurnCfg *args)
+{
+    const Reddo2dSkeleton *const skeleton = args->skeleton_read;
+    if (!((args->pitch >= 0.0) && (args->pitch <= 90.0)))
+    {
+        return REDDO2D_RANGE;
+    }
+    for (unsigned int at = 0u; at < args->names; at += 1u)
+    {
+        if (merge_found(skeleton, args->names_read[at]) >= skeleton->count.animations)
+        {
+            return REDDO2D_NAME_UNKNOWN;
+        }
+    }
+    double longest = 0.0;
+    for (unsigned int at = 0u; at < skeleton->count.animations; at += 1u)
+    {
+        longest = turn_picks(args, at) ? arith_max(longest, skeleton->animations[at].duration) : longest;
+    }
+    const embed_word most = ((embed_word)(longest * TURN_RATE) + 3u) * skeleton->count.bones * TURN_VALUES;
+    Turn turn = {.args = args, .out = &args->text_out->line};
+    turn.room = g_platform_guard->temporary_buf_alloc(EMBED_SIZEOF(TurnRoom), args->owner);
+    turn.value = g_platform_guard->temporary_buf_alloc((most + 1u) * EMBED_SIZEOF(float), args->owner);
+    turn.kept = g_platform_guard->temporary_buf_alloc(most + 1u, args->owner);
+    unsigned int answer = REDDO2D_NO_CELL;
+    if ((turn.room != EMBED_NULL) && (turn.value != EMBED_NULL) && (turn.kept != EMBED_NULL))
+    {
+        answer = turn_room_made(&turn) ? turn_each_put(&turn) : REDDO2D_RANGE;
+        answer = ((answer == REDDO2D_READ) && !mmgr_line_ok(turn.out)) ? REDDO2D_NO_CELL : answer;
+    }
+    void *const cell[3] = {turn.kept, turn.value, turn.room};
+    for (unsigned int at = 0u; at < 3u; at += 1u)
+    {
+        if (cell[at] != EMBED_NULL)
+        {
+            g_platform_guard->buf_release(cell[at], args->owner);
+        }
+    }
+    return answer;
+}

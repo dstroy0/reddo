@@ -69,11 +69,11 @@ the start of the motion to its end. A motion with a gap does not repeat, as it e
 | `power_of_fire` | `crouch`, `flex`, `+shake`, `face_angry`, `color_fire` | 6.00 | 0.00 |
 | `jump_for_joy` | `jump`, `hop`, `clap`, `face_glad` | 3.60 | 0.00 |
 | `float_in_light` | `stand`, `floats`, `hands_up`, `+sway`, `face_glad`, `color_light` | 8.00 | 0.00 |
-| `thrown_by_storm` | `tumble`, `thrown`, `+shake`, `face_pain`, `color_storm` | 0.56 | 101.60 |
+| `thrown_by_storm` | `tumble`, `+thrown`, `+shake`, `face_pain`, `color_storm` | 0.56 | 101.60 |
 | `sit_and_wave` | `sit`, `wave`, `+sway`, `face_happy` | 8.00 | 0.00 |
 | `sneak_with_poison` | `sneak`, `hold_chest`, `+sway`, `face_sad`, `color_poison` | 1.60 | 0.00 |
 | `run_from_ghosts` | `run`, `flail`, `+nod`, `face_scared`, `color_void` | 8.40 | 0.00 |
 | `walk_in_fire` | `walk`, `hold_chest`, `face_angry`, `color_fire`, `effect_fire_aura` | 25.20 | 0.00 |
-| `thrown_in_fire` | `tumble`, `thrown`, `face_pain`, `effect_fire_aura` | 0.56 | 100.00 |
-| `roll` | `tuck`, `rolled` | 0.70 | 110.00 |
+| `thrown_in_fire` | `tumble`, `+thrown`, `face_pain`, `effect_fire_aura` | 0.56 | 100.00 |
+| `roll` | `tuck`, `+rolled` | 0.70 | 110.00 |
 | `knocked_down` | `tumble`, `+thrown`, `+shake`, `face_pain`, `+shake`, `sit`, `face_dizzy`, `get_up`, `face_dizzy`, `+walked`, `walk`, `face_angry`, `+walked` | 3.46 | 80.73 |

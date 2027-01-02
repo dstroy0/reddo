@@ -27,6 +27,9 @@ static const StatementKey s_bone_keys[] = {{"x", REDDO2D_BONE_X, STATEMENT_NUMBE
                                            {"icon", 0u, STATEMENT_NAME, 0u},
                                            {"iconSize", REDDO2D_BONE_ICON_SIZE, STATEMENT_NUMBER, 0u},
                                            {"iconRotation", REDDO2D_BONE_ICON_ROTATION, STATEMENT_NUMBER, 0u},
+                                           {"side", REDDO2D_BONE_SIDE, STATEMENT_NUMBER, 0u},
+                                           {"front", REDDO2D_BONE_FRONT, STATEMENT_NUMBER, 0u},
+                                           {"bar", REDDO2D_BONE_BAR, STATEMENT_TRUTH, 0u},
                                            {"visible", REDDO2D_BONE_VISIBLE, STATEMENT_TRUTH, 0u},
                                            {"name", REDDO2D_BONE_NAME, STATEMENT_TRUTH, 0u},
                                            {"select", REDDO2D_BONE_SELECT, STATEMENT_TRUTH, 0u}};
@@ -145,9 +148,10 @@ static const StatementKey s_layout_keys[] = {{"columns", SKELETON_LAYOUT_COLUMNS
 static const StatementKey s_animation_keys[] = {{"start", SKELETON_SEQUENCE_START, STATEMENT_NUMBER, 0u},
                                                 {"layered", SKELETON_SEQUENCE_LAYERED, STATEMENT_TRUTH, 0u},
                                                 {"export", SKELETON_SEQUENCE_EXPORT, STATEMENT_TRUTH, 0u},
-                                                {"additive", SKELETON_SEQUENCE_ADDITIVE, STATEMENT_TRUTH, 0u}};
+                                                {"additive", SKELETON_SEQUENCE_ADDITIVE, STATEMENT_TRUTH, 0u},
+                                                {"yaw", SKELETON_SEQUENCE_YAW, STATEMENT_NUMBER, 0u}};
 static const double s_head_defaults[SKELETON_HEAD_VALUES] = {0.0, 0.0, 30.0, 100.0, 1.0, 0.0, 1.0};
-static const double s_animation_defaults[SKELETON_SEQUENCE_VALUES] = {0.0, 0.0, 1.0, 0.0};
+static const double s_animation_defaults[SKELETON_SEQUENCE_VALUES] = {0.0, 0.0, 1.0, 0.0, 0.0};
 // the first word of the line of each record
 static const char *const s_statements[SKELETON_RULES] = {
     "bone",       "slot",        "ik",         "transform",  "path",       "physics",    "slider",     "event",
@@ -307,8 +311,8 @@ static const unsigned int s_mixes[REDDO2D_CONSTRAINT_KINDS][3] = {{5u, 2u, REDDO
                                                                   {1u, 1u, REDDO2D_SLIDER_MIX}};
 
 // the values of a record that gives none, by their places
-static const double s_bone_defaults[REDDO2D_BONE_VALUES] = {0.0, 0.0, 0.0,         1.0, 1.0, 0.0, 0.0, 0.0,
-                                                            0.0, 0.0, 0x989898ffu, 1.0, 0.0, 1.0, 1.0, 0.0};
+static const double s_bone_defaults[REDDO2D_BONE_VALUES] = {0.0,         0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+                                                            0x989898ffu, 1.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0};
 static const double s_slot_defaults[REDDO2D_SLOT_VALUES] = {0xffffffffu, 0.0, 0.0, 1.0};
 static const double s_constraint_defaults[4][REDDO2D_CONSTRAINT_VALUES] = {
     {0.0, 0.0, 1.0, 0.0, 1.0},

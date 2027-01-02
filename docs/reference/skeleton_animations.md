@@ -19,6 +19,9 @@ an animation under it.
 `animation <name> additive true` says that the animation adds the change of its keys to the pose under it, as a tremble does. Its default is
 false. `reddo mix` then adds it with no `+`, and a merge onto other bones gives the change of its turns alone.
 
+`animation <name> yaw <degrees>` gives the side that the animation shows, 0 for the front of the character and 90 for its side. It is for
+[the turn of a motion](../skeleton/motions.md#one-motion-from-each-side) alone, and it changes no pose.
+
 `animation <name> export false` keeps the animation out of an export of data, and out of an export of all animations as
 images. The property `Export` of a skin, of an attachment and of an animation turns this key in the editor.
 

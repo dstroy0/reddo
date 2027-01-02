@@ -65,7 +65,8 @@
 #define SKELETON_SEQUENCE_LAYERED 1u
 #define SKELETON_SEQUENCE_EXPORT 2u
 #define SKELETON_SEQUENCE_ADDITIVE 3u
-#define SKELETON_SEQUENCE_VALUES 4u
+#define SKELETON_SEQUENCE_YAW 4u
+#define SKELETON_SEQUENCE_VALUES 5u
 
 // the numbers of a map of a transform constraint
 #define SKELETON_MAP_NUMBERS 4u
