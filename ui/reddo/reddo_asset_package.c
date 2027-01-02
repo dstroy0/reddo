@@ -94,7 +94,7 @@ static int package_named(StatementWord name, const PackageFile *file, char *whol
 static int package_chosen(const char *data, const PackageFile *file, char *whole)
 {
     char path[PATH_MAX_LEN];
-    char *bytes = EMBED_NULL;
+    const char *bytes = EMBED_NULL;
     unsigned long long size = 0ULL;
     VerbaLinea line = mmgr_line_over(path, EMBED_SIZEOF(path));
     mmgr_line_put(&line, data);
@@ -121,7 +121,7 @@ static int package_chosen(const char *data, const PackageFile *file, char *whole
         }
         at += length + 1u;
     }
-    g_platform_guard->buf_release(bytes, g_reddo_owner);
+    reddo_asset_read_ended(bytes, size);
     return found;
 }
 

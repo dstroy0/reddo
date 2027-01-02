@@ -33,7 +33,7 @@ static int merge_path(char *out, const char *folder, const char *name, const cha
 
 int reddo_map_text_read(const char *path, char **bytes, embed_word *size)
 {
-    char *file = EMBED_NULL;
+    const char *file = EMBED_NULL;
     unsigned long long length = 0ULL;
     const unsigned int loaded = reddo_asset_read(path, &file, &length);
     if (loaded != REDDO2D_READ)
@@ -68,7 +68,7 @@ int reddo_map_text_read(const char *path, char **bytes, embed_word *size)
         answer = EMBED_CALL(reddo2d_map_text.imported, Reddo2dMapTextCfg, .text = file, .length = (unsigned int)length,
                             .text_out = &text, .notes_out = &notes, .owner = g_reddo_owner, .line_out = &line);
     }
-    g_platform_guard->buf_release(file, g_reddo_owner);
+    reddo_asset_read_ended(file, length);
     const embed_word taken = (embed_word)platform_text_size(&text);
     *bytes = (answer == REDDO2D_READ) ? (char *)g_platform_guard->temporary_buf_alloc(taken + 1u, g_reddo_owner)
                                       : EMBED_NULL;
@@ -135,7 +135,7 @@ static int merge_level_written(void *context, const char *path, const char *text
 
 int reddo_project_merged(const char *path, const char *folder, const char *maps)
 {
-    char *bytes = EMBED_NULL;
+    const char *bytes = EMBED_NULL;
     unsigned long long size = 0ULL;
     unsigned int line = 0u;
     unsigned int changes = 0u;
@@ -157,6 +157,8 @@ int reddo_project_merged(const char *path, const char *folder, const char *maps)
                                 .text = bytes, .length = (unsigned int)size, .text_out = &text, .notes_out = &notes,
                                 .changes_out = &changes, .owner = g_reddo_owner, .line_out = &line)
                    : REDDO2D_TEXT_LONG;
+    // the result can go over the file that it came from
+    reddo_asset_read_ended(bytes, size);
     reddo_asset_notes_said(path, &notes);
     char base[PATH_MAX_LEN];
     char name[REDDO2D_CHAIN_BYTES];
@@ -181,6 +183,5 @@ int reddo_project_merged(const char *path, const char *folder, const char *maps)
     }
     platform_text_ended(&notes);
     platform_text_ended(&text);
-    g_platform_guard->buf_release(bytes, g_reddo_owner);
     return (answer == REDDO2D_READ) || reddo_file_refused(path, line, answer);
 }

@@ -297,9 +297,30 @@ int reddo_asset_sprite_is(const char *path);
 int reddo_asset_word(const char *word);
 // The file at `path` imported as a text beside it. 1, or 0 with the refusal said
 int reddo_asset_imported(const char *path);
-// The file at `path` read whole into a cell, which goes into `bytes` for the caller to give back, with its size into
-// `size`. The answer is REDDO2D_READ, or a refusal with no cell
-unsigned int reddo_asset_read(const char *path, char **bytes, unsigned long long *size);
+// The bytes of the file at `path` into `bytes`, with their count into `size`. The system pages them in as the caller
+// reads them, and they take no cell of the pool. No 0 comes after them. The answer is REDDO2D_READ, and the caller
+// lets them go with reddo_asset_read_ended. It can be a refusal too, with no bytes
+unsigned int reddo_asset_read(const char *path, const char **bytes, unsigned long long *size);
+// the `size` bytes at `bytes` that reddo_asset_read gave, let go. A write of the same file comes after this
+void reddo_asset_read_ended(const char *bytes, unsigned long long size);
+
+// An output that goes into a shadow file. A reader then has its bytes where they lie, with no cell for them. `file` is
+// there while the output goes out, and `bytes` after it
+typedef struct
+{
+    char path[PATH_MAX_LEN];
+    PlatformFile *file;
+    const char *bytes;
+    unsigned long long size;
+} ReddoShadow;
+
+// The shadow `shadow` made, and the line that its bytes go through. EMBED_NULL is the answer where the system makes no
+// file (reddo_asset_shadow.c)
+VerbaLinea *reddo_shadow_begun(ReddoShadow *shadow);
+// The bytes that went out, into `bytes` and `size` of `shadow`. 1, or 0 where the system did not take all of them
+int reddo_shadow_read(ReddoShadow *shadow);
+// The shadow let go and its file removed. A shadow with zeros, or one that is over, needs nothing
+void reddo_shadow_ended(ReddoShadow *shadow);
 // Each note `<line>: <text>` of `notes` said for the file at `path`. A line of 0 names no line
 void reddo_asset_notes_said(const char *path, PlatformText *notes);
 // The path `path` cut into its folder, `.` for none, and the name of its file. The two texts have PATH_MAX_LEN and

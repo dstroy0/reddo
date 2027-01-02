@@ -530,6 +530,26 @@ static void texts_checked(void)
                "and each has a note with its line");
 }
 
+// whether the import of `text` gives `file` through a line, or its export with `exports`
+static int gives(const char *text, const char *file, int exports)
+{
+    const Reddo2dMapTextCfg own = {.text = text,
+                                   .length = length_of(text),
+                                   .file = file,
+                                   .file_length = length_of(file),
+                                   .owner = g_program_owner};
+    return exports ? reddo2d_map_text.export_gives(&own) : reddo2d_map_text.import_gives(&own);
+}
+
+static void gives_checked(void)
+{
+    check_that((imported(s_map) == REDDO2D_READ) && gives(s_map, s_text, 0) && gives(s_text, s_map, 1),
+               "an output through a line has the bytes of one in memory, both ways");
+    check_that(!gives(s_map, "map\n", 0) && !gives(s_text, "<?xml", 1) && !gives(s_text, s_packed, 1),
+               "and another file is not what it gives");
+    check_that(!gives(s_returns, s_text, 0), "the line ends of Windows need the whole file");
+}
+
 static void refusals_checked(void)
 {
     refusal_checked("", REDDO2D_NO_HEAD, 1u, "a text with no statement has no root");
@@ -563,6 +583,7 @@ int program_main(int word_count, char **words)
     texts_checked();
     atlases_checked();
     game_checked();
+    gives_checked();
     refusals_checked();
     return check_ended();
 }

@@ -159,7 +159,7 @@ int reddo_frames_imported(const char *path)
     EMBED_CALL(memor.set, MemoriaCfg, .dst = &import, .val = 0, .bytes = EMBED_SIZEOF(import));
     char name[REDDO2D_CHAIN_BYTES];
     char record[PATH_MAX_LEN];
-    char *bytes = EMBED_NULL;
+    const char *bytes = EMBED_NULL;
     unsigned long long size = 0ULL;
     if (!reddo_asset_path_cut(path, import.folder, name))
     {
@@ -181,7 +181,7 @@ int reddo_frames_imported(const char *path)
             EMBED_CALL(reddo2d_import_record.begun, Reddo2dImportRecordCfg, .record = &import.record,
                        .folder = import.folder, .name = import.stem, .kind = "frames", .source = name, .bytes = bytes,
                        .size = size, .owner = g_reddo_owner, .text_place = platform_owner_place(g_reddo_owner));
-        g_platform_guard->buf_release(bytes, g_reddo_owner);
+        reddo_asset_read_ended(bytes, size);
         PixelSprite *const sprite = (answer == REDDO2D_READ) ? pixel_file_read(path) : EMBED_NULL;
         if (sprite != EMBED_NULL)
         {

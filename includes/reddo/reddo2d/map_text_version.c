@@ -1035,6 +1035,7 @@ static unsigned int version_file_put(const Reddo2dMapTextCfg *args, PlatformText
         own.text = args->text;
         own.length = args->length;
         own.text_out = &none;
+        own.out = EMBED_NULL;
         (void)map_text_export(&own);
         platform_text_ended(&none);
     }

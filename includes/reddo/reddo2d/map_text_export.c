@@ -543,7 +543,7 @@ static unsigned int export_blanks_put(const Reddo2dMapTextCfg *args, unsigned lo
 
 unsigned int map_text_export(const Reddo2dMapTextCfg *args)
 {
-    const unsigned long long from = platform_text_size(args->text_out);
+    const unsigned long long from = (args->out == EMBED_NULL) ? platform_text_size(args->text_out) : 0ULL;
     Reddo2dRules rules;
     void *cell = EMBED_NULL;
     unsigned int refused_at = 0u;
@@ -555,7 +555,7 @@ unsigned int map_text_export(const Reddo2dMapTextCfg *args)
         MapTextExport export;
         EMBED_CALL(memor.set, MemoriaCfg, .dst = &export, .val = 0, .bytes = EMBED_SIZEOF(export));
         export.rules = &rules;
-        export.out = &args->text_out->line;
+        export.out = (args->out != EMBED_NULL) ? args->out : &args->text_out->line;
         export.owner = args->owner;
         export.level = MAP_PACKED_LEVEL;
         StatementRoom room = {.words = EMBED_NULL, .room = 0u, .owner = args->owner};
@@ -570,9 +570,12 @@ unsigned int map_text_export(const Reddo2dMapTextCfg *args)
         {
             g_platform_guard->buf_release(export.open, args->owner);
         }
+        if ((answer == REDDO2D_READ) && (export.blanks != 0u))
+        {
+            answer = (args->out == EMBED_NULL) ? export_blanks_put(args, from, export.blanks) : REDDO2D_UNKNOWN;
+        }
         answer =
-            ((answer == REDDO2D_READ) && (export.blanks != 0u)) ? export_blanks_put(args, from, export.blanks) : answer;
-        answer = ((answer == REDDO2D_READ) && args->keeps) ? map_kept_put(args, from) : answer;
+            ((answer == REDDO2D_READ) && args->keeps && (args->out == EMBED_NULL)) ? map_kept_put(args, from) : answer;
         answer = ((answer == REDDO2D_READ) && !mmgr_line_ok(export.out)) ? REDDO2D_TOO_LARGE : answer;
     }
     if (answer != REDDO2D_READ)

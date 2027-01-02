@@ -50,7 +50,7 @@ static int armature_path(char *out, const char *folder, const char *stem, const 
 static int armature_atlas_read(ArmatureImport *import)
 {
     char path[PATH_MAX_LEN];
-    char *bytes = EMBED_NULL;
+    const char *bytes = EMBED_NULL;
     unsigned long long size = 0ULL;
     unsigned int root = 0u;
     unsigned int line = 0u;
@@ -65,7 +65,7 @@ static int armature_atlas_read(ArmatureImport *import)
         answer = EMBED_CALL(reddo2d_json_text.imported, Reddo2dJsonTextCfg, .text = bytes, .length = (unsigned int)size,
                             .program = REDDO2D_JSON_DRAGONBONES, .text_out = &import->atlas,
                             .notes_out = &import->notes, .owner = g_reddo_owner, .root_out = &root, .line_out = &line);
-        g_platform_guard->buf_release(bytes, g_reddo_owner);
+        reddo_asset_read_ended(bytes, size);
     }
     return (answer == REDDO2D_READ) || reddo_file_refused(path, line, answer);
 }

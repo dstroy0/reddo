@@ -58,6 +58,11 @@ static unsigned int ends_called(const Reddo2dMapTextCfg *args, MapTextCall call)
 {
     PlatformText plain;
     PlatformText out;
+    if (args->out != EMBED_NULL)
+    {
+        *args->line_out = 0u;
+        return REDDO2D_UNKNOWN;
+    }
     platform_text_begun(&plain, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
     platform_text_begun(&out, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
     ends_put(&plain.line, args->text, args->length, ENDS_RETURN, "");
@@ -80,6 +85,58 @@ static unsigned int ends_called(const Reddo2dMapTextCfg *args, MapTextCall call)
     platform_text_ended(&out);
     platform_text_ended(&plain);
     return answer;
+}
+
+// the bytes that one flush of a comparison takes
+#define ENDS_STAGE 4096u
+
+// The file that a comparison has for an output, and the bytes of it that came so far
+typedef struct
+{
+    const char *file;
+    unsigned int length;
+    unsigned int at;
+} EndsCompared;
+
+// the flush of that output: 1 where the next `size` bytes of the file are those at `bytes`. Another byte ends the
+// output
+static int ends_compared(void *context, const char *bytes, embed_word size)
+{
+    // Explicit cast reads the context as the file of the comparison
+    EndsCompared *const trip = (EndsCompared *)context;
+    const int same =
+        (size <= (trip->length - trip->at)) &&
+        (EMBED_CALL(memor.cmp, MemoriaCfg, .src = trip->file + trip->at, .other = bytes, .bytes = size) == 0);
+    // the bytes lie inside the file, whose length is an unsigned int
+    trip->at += same ? (unsigned int)size : 0u;
+    return same;
+}
+
+// whether the call `call` of `args` gives each byte of its file
+static int ends_gives(const Reddo2dMapTextCfg *args, MapTextCall call)
+{
+    char stage[ENDS_STAGE];
+    unsigned int line = 0u;
+    EndsCompared trip = {args->file, args->file_length, 0u};
+    VerbaLinea out = mmgr_line_over(stage, EMBED_SIZEOF(stage));
+    out.flush = ends_compared;
+    out.context = &trip;
+    Reddo2dMapTextCfg own = *args;
+    own.out = &out;
+    own.text_out = EMBED_NULL;
+    own.notes_out = EMBED_NULL;
+    own.line_out = &line;
+    return (call(&own) == REDDO2D_READ) && (mmgr_line_flush(&out) != EMBED_FALSE) && (trip.at == args->file_length);
+}
+
+int reddo2d_map_text_import_gives(const Reddo2dMapTextCfg *args)
+{
+    return ends_gives(args, reddo2d_map_text_imported);
+}
+
+int reddo2d_map_text_export_gives(const Reddo2dMapTextCfg *args)
+{
+    return ends_gives(args, reddo2d_map_text_exported);
 }
 
 unsigned int reddo2d_map_text_imported(const Reddo2dMapTextCfg *args)
