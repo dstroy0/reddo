@@ -273,7 +273,7 @@ static void held_checked(void)
     s_hold = EMBED_NULL;
 }
 
-// Two arms on the ends of a bar, which turns round the body: from the front they are as far apart as the bar is long.
+// Two arms on the ends of a bar, which turns round the body. From the front they are as far apart as the bar is long.
 // From the side, one is before the other. The bar does not move them in the plane of the animation
 static void bar_checked(void)
 {

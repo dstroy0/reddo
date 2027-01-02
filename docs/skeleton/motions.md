@@ -259,6 +259,27 @@ reddo mix void_knight.skeleton slash_0 stand_0 cut_0 sword_slash
 The skin of the sword has the name of its skeleton, `void_sword`. Another weapon has another skin, and the same `cut` goes with it. The skin `weapon` of the
 knight has the sword as the sheet draws it in his hand, for a walk.
 
+## What a body can do
+
+A shoulder is a ball in a socket. The arm can go to each way in the room, and the body masks a part of them off. `reddo measure` knows that mask, and it
+says each joint that goes past its range, with how far and when:
+
+```text
+$ reddo measure stick.skeleton crouch --joints
+crouch: 1.20 s, 56 keys, gap 0.00
+  root.spin.hips.trunk.arm_left.fore: the elbow goes 24 degrees past its range at 0.00 s
+```
+
+| Joint | Its range |
+|---|---|
+| shoulder | out, ahead and up with no limit, 45 degrees across the chest, 60 to the back |
+| hip | 130 degrees to the front, 35 to the back, 50 out, 30 across |
+| elbow, knee | 150 degrees, an elbow to the front and a knee to the back |
+| trunk | the shoulders turn 30 degrees against the hips. It leans 90 to the front, 30 to the back and 35 to a side |
+
+With `--joints`, a joint past its range gives the exit 1, and a build can thus refuse such a motion. The chest counts: with the shoulders turned, an arm
+goes further back. An animation of the front has no depth, and the measure sees the ways of its own plane alone.
+
 ## An effect of the magic as a layer
 
 The sheets of [the magic](../pixel/magic_in_a_game.md) go on the same bones. `person_mixes.skeleton` has the aura of fire as two slots of

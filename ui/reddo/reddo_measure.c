@@ -4,8 +4,12 @@
 // animation, or of those that the words name (measure.h). Each `--foot <bone>` names a bone whose end is a foot.
 // `--way <animation>` names the animation that moves the character through the room.
 //
+// A line comes for each joint that goes past the range of a person, with how far and when (joint.h). With `--joints`
+// such a joint gives the exit 1.
+//
 // `--slide <units>` is the most that a foot may slide, and a foot that slides further gives the exit 1. The skeleton
 // stays as it is
+#include "../../includes/reddo/reddo2d/joint.h"
 #include "../../includes/reddo/reddo2d/measure.h"
 #include "../../includes/reddo/reddo2d/statement.h"
 #include "reddo.h"
@@ -15,7 +19,7 @@
 #define MEASURE_SKELETON 2
 
 // The words of a run: the name of the way, and the names of the feet with their count. Then come the count of the names
-// of animations, and the most slide, below 0 for none
+// of animations, and the most slide, below 0 for none. `joints` is 1 where a joint past its range is a fault
 typedef struct
 {
     const char *way;
@@ -23,6 +27,7 @@ typedef struct
     unsigned int feet;
     unsigned int animations;
     double slide;
+    int joints;
 } ReddoMeasureRun;
 
 static int measure_word_is(const char *one, const char *other)
@@ -68,6 +73,11 @@ static int measure_run_read(const ReddoWordsCfg *args, ReddoMeasureRun *run)
             run->animations += 1u;
             continue;
         }
+        if (measure_word_is(args->words[at], "--joints"))
+        {
+            run->joints = 1;
+            continue;
+        }
         reads = measure_option_read(args->words[at], ((at + 1) < args->count) ? args->words[at + 1] : EMBED_NULL, run);
         at += 1;
     }
@@ -82,7 +92,7 @@ static const char *measure_name(const ReddoWordsCfg *args, unsigned int number)
     {
         if (args->words[at][0] == '-')
         {
-            at += 1;
+            at += measure_word_is(args->words[at], "--joints") ? 0 : 1;
             continue;
         }
         if (seen == number)
@@ -150,6 +160,38 @@ static void measure_said(const ReddoMeasureRun *run, const Reddo2dAnimation *ani
     EMBED_CALL(reddo_said, ReddoCfg, .text = said);
 }
 
+// Each joint of the animation `animation` that goes past its range said. 1 where there is none, or where the skeleton
+// has no limb
+static int measure_joints_said(const Reddo2dSkeleton *skeleton, unsigned int animation)
+{
+    static const char *const s_said[REDDO2D_JOINT_KINDS] = {"reddo.joint-shoulder", "reddo.joint-hip",
+                                                            "reddo.joint-elbow",    "reddo.joint-knee",
+                                                            "reddo.joint-twist",    "reddo.joint-lean"};
+    Reddo2dJointOver overs[REDDO2D_JOINT_OVERS];
+    unsigned int count = 0u;
+    const unsigned int answer =
+        EMBED_CALL(reddo2d_joint.measured, Reddo2dJointCfg, .skeleton_read = skeleton, .animation = animation,
+                   .overs_out = overs, .count_out = &count, .owner = g_reddo_owner);
+    for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < count); at += 1u)
+    {
+        char text[2][32];
+        char said[REDDO2D_CHAIN_BYTES + ERR_MSG_MAX_LEN];
+        VerbaLinea line = mmgr_line_over(said, EMBED_SIZEOF(said));
+        command_line_message_put(
+            &(MessageCfg){.id = s_said[overs[at].kind],
+                          .out = &line,
+                          .names = (const char *const[]){"name", "degrees", "seconds"},
+                          .values = (const char *const[]){skeleton->bones[overs[at].bone].name,
+                                                          measure_number(text[0], (double)overs[at].degrees, 0u),
+                                                          measure_number(text[1], overs[at].time, 2u)},
+                          .count = 3u});
+        mmgr_line_ch(&line, '\n');
+        (void)mmgr_line_finish(&line);
+        EMBED_CALL(reddo_said, ReddoCfg, .text = said);
+    }
+    return count == 0u;
+}
+
 // Each animation of the run measured and said. The answer is the exit of the program
 static int measure_each(const ReddoWordsCfg *args, const ReddoMeasureRun *run, const Reddo2dSkeleton *skeleton)
 {
@@ -186,6 +228,8 @@ static int measure_each(const ReddoWordsCfg *args, const ReddoMeasureRun *run, c
             return reddo_file_refused(path, 0u, answer) ? 0 : 1;
         }
         measure_said(run, &skeleton->animations[animation], &measure);
+        const int ranges = measure_joints_said(skeleton, animation);
+        whole = whole && (ranges || (run->joints == 0));
         whole = whole && ((run->slide < 0.0) || ((double)measure.slide <= run->slide));
     }
     return whole ? 0 : 1;

@@ -13,9 +13,9 @@
 // A bone on a bone with `bar`, as an arm on the bar of the shoulders, has its place along the bar as its `side`. The
 // bar then keeps its middle and its way, and each such bone goes to its own place in the view.
 //
-// A bar goes two ways. Its own turn tilts it. A bar on that bar has no place of its own, and its turn is the turn round
-// the body as one sees it from above: over 0, the left side goes to the front. The ends of the bar go in a circle, and
-// with them goes each limb on the bar, or beside it on the same bone. Thus the shoulders turn against the hips.
+// A bar goes two ways. Its own turn tilts it. A bar on that bar has no place of its own. Its turn is the turn round the
+// body, as from above. Over 0, the left side goes to the front. The ends of the bar go in a circle, and with them goes
+// each limb on the bar, or beside it on the same bone. Thus the shoulders turn against the hips.
 //
 // A `slot` can have a drawing for each side: the attachment of the setup pose for the front, and those with its name
 // and

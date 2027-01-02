@@ -114,7 +114,7 @@ typedef struct
     // 1 for a bone on a bar, and 1 for a bar with such a bone
     unsigned char hung[REDDO2D_BONES];
     // the bar that takes each bone along, and one more, with the place of that bone on it. Then comes the place of each
-    // bone at the pose at work: to the side, to the front, and down by the tilt of the bar
+    // bone at the pose at work. It is to the side, to the front, and down by the tilt of the bar
     unsigned int bar[REDDO2D_BONES];
     float along[REDDO2D_BONES];
     float now[REDDO2D_BONES][3];
