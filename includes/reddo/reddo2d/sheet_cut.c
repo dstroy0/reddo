@@ -403,7 +403,7 @@ static unsigned int cut_image_put(Cut *cut, unsigned int layer, unsigned int lim
                         .pixels = pixels,
                         .width = (unsigned int)own.width,
                         .height = (unsigned int)own.height,
-                        .given = (args->layers_read[layer].bone != EMBED_NULL) ? 1u : 0u};
+                        .given = (args->layers_read[layer].skin != EMBED_NULL) ? 1u : 0u};
     cut_image_named(cut, layer, part, image->name);
     const float middle[2] = {
         (((float)(cut->box.x + own.x) + (0.5f * (float)own.width)) - args->places_read[view][0]) * cut->unit,
@@ -730,6 +730,37 @@ static unsigned int cut_hidden_put(Cut *cut)
             room->images += 1u;
         }
     }
+    // a part with two bones, as the plates of a shoulder, goes on the one that the side hides too
+    for (unsigned int at = 0u; at < images; at += 1u)
+    {
+        const CutImage *const read = &room->image[at];
+        const Reddo2dSheetLayer *const own = &cut->args->layers_read[read->layer];
+        if ((read->view != REDDO2D_SHEET_SIDE) || (own->bone == EMBED_NULL) || (own->other == EMBED_NULL))
+        {
+            continue;
+        }
+        const unsigned int one = cut_bone_named(cut->args->skeleton_read, own->bone);
+        const unsigned int two = cut_bone_named(cut->args->skeleton_read, own->other);
+        const unsigned int bone = (read->bone == one) ? two : one;
+        int shows = 0;
+        for (unsigned int other = 0u; !shows && (other < images); other += 1u)
+        {
+            shows = (room->image[other].view == REDDO2D_SHEET_SIDE) && (room->image[other].bone == bone) &&
+                    cut_name_same(cut->args->layers_read[room->image[other].layer].name, own->name);
+        }
+        if (!shows && (room->images == CUT_IMAGES))
+        {
+            return REDDO2D_TABLE_FULL;
+        }
+        if (!shows)
+        {
+            CutImage *const made = &room->image[room->images];
+            *made = *read;
+            made->bone = bone;
+            made->far = CUT_FAR_PART;
+            room->images += 1u;
+        }
+    }
     return REDDO2D_READ;
 }
 
@@ -834,6 +865,8 @@ static int cut_image_under(const CutRoom *room, unsigned int at)
 // after the last one of a leg
 static void cut_slots_put(const Cut *cut, VerbaLinea *out)
 {
+    // the hidden limbs, then what the sheet shows, and last the hidden parts that go over a limb
+    static const unsigned int s_order[3] = {1u, 0u, CUT_FAR_PART};
     const CutRoom *const room = cut->room;
     unsigned int last = REDDO2D_NONE;
     for (unsigned int at = 0u; at < room->images; at += 1u)
@@ -849,13 +882,13 @@ static void cut_slots_put(const Cut *cut, VerbaLinea *out)
             cut_slot_put(cut, out, &room->image[at]);
         }
     }
-    for (unsigned int step = 0u; step < 2u; step += 1u)
+    for (unsigned int step = 0u; step < 3u; step += 1u)
     {
         for (unsigned int at = 0u; at < cut->room->images; at += 1u)
         {
             const CutImage *const image = &cut->room->image[at];
             const int waits = (last != REDDO2D_NONE) && (image->view == REDDO2D_SHEET_SIDE) && (image->behind != 0u);
-            if ((image->far == step) || waits || cut_image_joins(image) || cut_image_under(room, at))
+            if ((image->far != s_order[step]) || waits || cut_image_joins(image) || cut_image_under(room, at))
             {
                 continue;
             }

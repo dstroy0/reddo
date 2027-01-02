@@ -380,8 +380,9 @@ def front(x, ground):
     out += cuirass(x, ground)
     free = (x + 78, top + 109)
     out += gauntlet((x + 50, top + 12), free, -1) + hand("free hand", free, math.pi / 2, 1, IRON_HAND, HAND_SIZE)
-    out += pauldron(x - 53, top + 6, -1) + pauldron(x + 53, top + 6, 1) + helmet_front(x, chin)
-    return out + arm + blade + handle + closed
+    # the plates of a shoulder are over its arm
+    out += arm + pauldron(x - 53, top + 6, -1) + pauldron(x + 53, top + 6, 1) + helmet_front(x, chin)
+    return out + blade + handle + closed
 
 
 def rear(x, ground):

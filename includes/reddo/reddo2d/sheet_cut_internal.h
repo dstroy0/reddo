@@ -12,6 +12,9 @@
 // those drawings of a skeleton at most, as a bone has one set for itself and one for what hangs behind it
 #define CUT_ROUNDS (REDDO2D_BONES * CUT_ROUND_YAWS)
 
+// the `far` of a part with two bones that the side hides, as the plates of a shoulder. It goes over the limb there
+#define CUT_FAR_PART 2u
+
 // the images of a cut at most. Those of a view between two others have no `slot`, as they go into one drawing of a bone
 #define CUT_IMAGES 768u
 

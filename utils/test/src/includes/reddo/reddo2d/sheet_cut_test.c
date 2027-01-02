@@ -321,6 +321,13 @@ int program_main(int word_count, char **words)
                    (slots_of("m.hips.trunk", "art_225") == 1u) &&
                    ((slots_of("m.hips.trunk.head", "art_45") + slots_of("m.hips.trunk", "art_45")) == 1u),
                "a view between the front and the side takes the place of the drawings there, for both sides");
+    s_view = REDDO2D_SHEET_SIDE;
+    s_other = "m.hips.two";
+    check_that((cut("m.hips.one", EMBED_NULL) == REDDO2D_READ) &&
+                   (slots_of("m.hips.one", "art_side") == slots_of("m.hips.two", "art_side")) &&
+                   (slots_of("m.hips.one", "art_side") != 0u),
+               "a part with two bones is on both of them from the side");
+    s_other = EMBED_NULL;
     s_view = REDDO2D_SHEET_FRONT;
     check_that(cut("m.tail", EMBED_NULL) == REDDO2D_NAME_UNKNOWN, "a bone that the body does not have is a refusal");
     check_that((cut(EMBED_NULL, "bent") == REDDO2D_READ) && (slots_of("m.hips.trunk.right.low", "art_front") == 1u),
