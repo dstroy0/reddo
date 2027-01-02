@@ -298,6 +298,12 @@ row type type word default string
 row propertytype propertytype text
 row value value text default ""
 
+# the line before the root of a file of Tiled 0.8 and before, which the text has as the statement `doctype`
+record doctype
+begin
+    <!DOCTYPE map SYSTEM "http://mapeditor.org/dtd/1.0/map.dtd">
+end
+
 # the word of the lines that keep the packed tiles of a file (map_text_packed.c)
 record words at map_text
 code packed 0

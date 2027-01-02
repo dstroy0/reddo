@@ -13,26 +13,11 @@
 #include "rules.h"
 #include "statement.h"
 
-// The words of a map text that are no element. MAP_TEXT_BODY ends a statement with a body, and MAP_TEXT_END ends the
-// body. MAP_TEXT_LINE is a line of the text of an element. MAP_TEXT_ATLAS is the root of an atlas, and
-// MAP_TEXT_FONT is that of a bitmap font. MAP_TEXT_DOCTYPE is
-// the line before the root of a file with a DOCTYPE, and MAP_TEXT_DOCTYPE_FILE is that line in the file
+// the mark at the end of a statement with a body. The words of a map text that are no element are in map_words.rrs
 #define MAP_TEXT_BODY ":"
-#define MAP_TEXT_END "end"
-#define MAP_TEXT_LINE "line"
-#define MAP_TEXT_ATLAS "atlas"
-#define MAP_TEXT_FONT "font"
-#define MAP_TEXT_DOCTYPE "doctype"
-#define MAP_TEXT_DOCTYPE_FILE "<!DOCTYPE map SYSTEM \"http://mapeditor.org/dtd/1.0/map.dtd\">"
 
-// The statements after the root of a text: the blanks of one depth, and the bytes between two words of the file
-// (map_text_blank.c)
-#define MAP_TEXT_INDENT "indent"
-#define MAP_TEXT_BLANK "blank"
-
-// The key of `data` with the system that a gzip file names in its head, and the first bytes of the file that hold that
-// head. Then the system of an export with no such key. 255 is a system that the file does not name (RFC 1952)
-#define MAP_TEXT_SYSTEM_KEY "system"
+// The first bytes of a gzip file that hold its head, which names a system. Then the system of an export with no key
+// `system`. 255 is a system that the file does not name (RFC 1952)
 #define MAP_TEXT_GZIP_HEAD 12u
 #define MAP_TEXT_SYSTEM 255u
 
@@ -47,6 +32,9 @@ unsigned int map_text_rules(unsigned int program, const char *version, Reddo2dRu
 // The name of the ruleset `name` for the version `version`, as `1.8`, into `out` of REDDO2D_RULE_BYTES. The answer is
 // REDDO2D_READ, or REDDO2D_NAME_UNKNOWN for a word that is no version
 unsigned int map_text_version_name(const char *name, const char *version, char *out);
+// The line of a file with a DOCTYPE, from the record `doctype` of the ruleset `rules`. It has no bytes for a program
+// with no such line
+StatementWord map_text_doctype(const Reddo2dRules *rules);
 // The record of the element `word`, or of the statement `word` where `element` is 0. EMBED_NULL is none
 const Reddo2dRuleRecord *map_text_record(const Reddo2dRules *rules, StatementWord word, int element);
 // The row of the record `record` for the attribute `word`, or for the key `word` where `attribute` is 0. EMBED_NULL is

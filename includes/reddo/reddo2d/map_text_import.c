@@ -198,10 +198,12 @@ static unsigned int import_tiles_put(const MapTextImport *import, unsigned int n
     unsigned int columns = 0u;
     unsigned int rows = 0u;
     const StatementWord text = import_word(import, import->xml->nodes[node].text);
-    unsigned int answer = map_data_coded(map_word(import->source, data, "encoding"),
-                                         map_word(import->source, data, "compression"), &encoding, &compression);
-    answer = (answer == REDDO2D_READ) ? map_whole(map_word(import->source, sized, "width"), 65535.0, &columns) : answer;
-    answer = (answer == REDDO2D_READ) ? map_whole(map_word(import->source, sized, "height"), 65535.0, &rows) : answer;
+    unsigned int answer = map_data_coded(map_word(import->source, data, MAP_WORD_ENCODING),
+                                         map_word(import->source, data, MAP_WORD_COMPRESSION), &encoding, &compression);
+    answer = (answer == REDDO2D_READ) ? map_whole(map_word(import->source, sized, MAP_WORD_WIDTH), 65535.0, &columns)
+                                      : answer;
+    answer =
+        (answer == REDDO2D_READ) ? map_whole(map_word(import->source, sized, MAP_WORD_HEIGHT), 65535.0, &rows) : answer;
     if ((answer != REDDO2D_READ) || (encoding == REDDO2D_MAP_CSV))
     {
         if (answer == REDDO2D_READ)
@@ -243,7 +245,7 @@ static void import_lines_put(const MapTextImport *import, unsigned int node, uns
             {
                 quoted = more || import_quoted(line);
                 import_depth_put(import, depth);
-                mmgr_line_put(import->out, MAP_TEXT_LINE);
+                mmgr_line_put(import->out, map_word_at(MAP_WORD_LINE));
                 mmgr_line_put(import->out, quoted ? " \"" : " ");
             }
             if (import->xml->nodes[each].cdata != 0u)
@@ -309,8 +311,8 @@ static void import_element_put(const MapTextImport *import, unsigned int node, u
 static unsigned int import_packed_keyed(MapTextImport *import, unsigned int node)
 {
     const Reddo2dXmlNode *const nodes = import->xml->nodes;
-    if (!statement_word_is(import_word(import, nodes[node].name), "data") ||
-        !statement_word_is(map_word(import->source, node, "compression"), "gzip"))
+    if (!statement_word_is(import_word(import, nodes[node].name), map_word_at(MAP_WORD_DATA)) ||
+        !statement_word_is(map_word(import->source, node, MAP_WORD_COMPRESSION), map_word_at(MAP_WORD_GZIP)))
     {
         import->system = MAP_TEXT_SYSTEM;
         return REDDO2D_READ;
@@ -326,7 +328,9 @@ static unsigned int import_packed_keyed(MapTextImport *import, unsigned int node
     import->system = system;
     if ((answer == REDDO2D_READ) && (system != MAP_TEXT_SYSTEM))
     {
-        mmgr_line_put(import->out, " " MAP_TEXT_SYSTEM_KEY " ");
+        mmgr_line_ch(import->out, ' ');
+        mmgr_line_put(import->out, map_word_at(MAP_WORD_SYSTEM));
+        mmgr_line_ch(import->out, ' ');
         mmgr_line_decimal(import->out, system, 1u);
     }
     return answer;
@@ -340,9 +344,9 @@ static unsigned int import_text_put(const MapTextImport *import, unsigned int no
     const unsigned int parent = nodes[node].parent;
     const unsigned int above = (parent != REDDO2D_NONE) ? nodes[parent].parent : REDDO2D_NONE;
     const int held = above != REDDO2D_NONE;
-    const int chunk = held && statement_word_is(import_word(import, nodes[parent].name), "chunk");
-    const int data = held && statement_word_is(import_word(import, nodes[parent].name), "data") &&
-                     statement_word_is(import_word(import, nodes[above].name), "layer");
+    const int chunk = held && statement_word_is(import_word(import, nodes[parent].name), map_word_at(MAP_WORD_CHUNK));
+    const int data = held && statement_word_is(import_word(import, nodes[parent].name), map_word_at(MAP_WORD_DATA)) &&
+                     statement_word_is(import_word(import, nodes[above].name), map_word_at(MAP_WORD_LAYER));
     if (!chunk && !data)
     {
         if (!import_text_follows(import, node))
@@ -383,7 +387,8 @@ static unsigned int import_nodes_put(MapTextImport *import)
         {
             // each open body lies inside the parent of the node, as the nodes come in the order of the file
             import_depth_put(import, nodes[open].depth);
-            mmgr_line_put(import->out, MAP_TEXT_END "\n");
+            mmgr_line_put(import->out, map_word_at(MAP_WORD_END));
+            mmgr_line_ch(import->out, '\n');
             open = nodes[open].parent;
         }
         if (node == import->xml->nodes_count)
@@ -489,13 +494,16 @@ unsigned int map_text_import(const Reddo2dMapTextCfg *args)
                                 .notes = args->notes_out,
                                 .owner = args->owner,
                                 .system = MAP_TEXT_SYSTEM};
-        import.level = map_text_level(map_word(&parse.source, 0u, "compressionlevel"), MAP_PACKED_LEVEL);
+        import.level = map_text_level(map_word(&parse.source, 0u, MAP_WORD_COMPRESSIONLEVEL), MAP_PACKED_LEVEL);
         // the reader passes over the DOCTYPE, and a file of an early Tiled has one before its root
         const embed_word before = (parse.xml.nodes_count != 0u) ? parse.xml.nodes[0].at : 0u;
+        const StatementWord doctype = map_text_doctype(&rules);
         const int typed =
-            EMBED_CALL(cellul.find, CatenaFinitaCfg, .src = args->text, .cap = before, .other = MAP_TEXT_DOCTYPE_FILE,
-                       .other_len = EMBED_SIZEOF(MAP_TEXT_DOCTYPE_FILE) - 1u) != EMBED_NULL;
-        mmgr_line_put(import.out, typed ? MAP_TEXT_DOCTYPE "\n" : "");
+            (doctype.length != 0u) &&
+            (EMBED_CALL(cellul.find, CatenaFinitaCfg, .src = args->text, .cap = before, .other = doctype.text,
+                        .other_len = doctype.length, .other_cap = doctype.length) != EMBED_NULL);
+        mmgr_line_put(import.out, typed ? map_word_at(MAP_WORD_DOCTYPE) : "");
+        mmgr_line_put(import.out, typed ? "\n" : "");
         const int rooted = (parse.xml.nodes_count != 0u) &&
                            (map_text_rooted(&rules, import_word(&import, parse.xml.nodes[0].name), 1) != REDDO2D_NONE);
         answer = rooted ? import_nodes_put(&import) : REDDO2D_UNKNOWN;

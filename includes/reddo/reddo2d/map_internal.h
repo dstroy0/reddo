@@ -74,12 +74,12 @@ typedef struct
     unsigned int node;
 } MapRead;
 
-// The field `name` of the node `node`: its bytes in the file, with no quotes. The bytes are none where the node has no
-// such field. A JSON string keeps its escapes
-StatementWord map_word(const MapSource *source, unsigned int node, const char *name);
-// The field `name` of the node `node` into `out` of `room` bytes, with its escapes put back and a 0 at its end. A field
+// The field `code` of the node `node`, a word of map_words.h: its bytes in the file, with no quotes. The bytes are none
+// where the node has no such field. A JSON string keeps its escapes
+StatementWord map_word(const MapSource *source, unsigned int node, unsigned int code);
+// The field `code` of the node `node` into `out` of `room` bytes, with its escapes put back and a 0 at its end. A field
 // that the node does not have gives an empty text. The answer is REDDO2D_READ, or REDDO2D_TEXT_LONG
-unsigned int map_text(const MapSource *source, unsigned int node, const char *name, char *out, unsigned int room);
+unsigned int map_text(const MapSource *source, unsigned int node, unsigned int code, char *out, unsigned int room);
 // the line of the node `node`, 1 for the first line
 unsigned int map_line(const MapSource *source, unsigned int node);
 // The field read as a whole number from 0 to `high` into `value`, which keeps its value where the node has no such
@@ -95,7 +95,8 @@ unsigned int map_head_filled(MapRead *read, unsigned int node);
 // The tileset at the node `node` into `tileset`, without its image, its flags or its animations. The answer is as above
 unsigned int map_tileset_filled(MapRead *read, unsigned int node, Reddo2dMapTileset *tileset);
 // The image of a tileset from the fields `names` of the node `node`: its path, its width and its height
-unsigned int map_image_filled(MapRead *read, unsigned int node, const char *const names[3], Reddo2dMapTileset *tileset);
+unsigned int map_image_filled(MapRead *read, unsigned int node, const unsigned int names[3],
+                              Reddo2dMapTileset *tileset);
 // The move of the tiles of a tileset at the node `node` into `tileset`: the `tileoffset` element of TMX, or the member
 // of that name in TMJ. The answer is as above
 unsigned int map_offset_filled(MapRead *read, unsigned int node, Reddo2dMapTileset *tileset);

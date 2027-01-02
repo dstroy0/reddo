@@ -12,6 +12,7 @@
 #include "map_internal.h"
 #include "map_project.h"
 #include "map_text_internal.h"
+#include "map_words.h"
 #include "memoria_operor/memoria_operor.h"
 
 // The cell of the tables of a map, and of its finish. The flags, the animations and the frames of the tileset `n` of
@@ -78,6 +79,11 @@ unsigned int map_parsed(const char *text, unsigned int length, MapParse *parse, 
     if (!xml && !json)
     {
         return REDDO2D_MARKUP;
+    }
+    // the readers look for the words of the ruleset
+    if (!map_words_ready())
+    {
+        return REDDO2D_NO_CELL;
     }
     if (json)
     {
@@ -190,7 +196,7 @@ static int map_text_is(const Reddo2dMapCfg *args)
     // the word lies inside its line
     const StatementWord word = {line.text, (unsigned int)EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = line.text,
                                                                     .cap = line.length, .other = s_blanks)};
-    return (map_text_root(word) != REDDO2D_NONE) || statement_word_is(word, MAP_TEXT_DOCTYPE);
+    return (map_text_root(word) != REDDO2D_NONE) || statement_word_is(word, map_word_at(MAP_WORD_DOCTYPE));
 }
 
 // The file of `args` read by `read`, through the file of Tiled of it where it is a map text (map_text.h). A text of a

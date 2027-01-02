@@ -5,10 +5,9 @@
 // order of the read. A key of TMX is an attribute of the element of the layer. A key of TMJ is a member of the object
 // of the layer
 #include "map_internal.h"
+#include "map_words.h"
 
-// the names of the keys, in the order of REDDO2D_MAP_KEYS, and the place of the tint, whose value in TMJ is a string
-static const char *const s_key_names[REDDO2D_MAP_KEYS] = {"offsetx", "offsety", "parallaxx", "parallaxy",
-                                                          "opacity", "visible", "tintcolor"};
+// the place of the tint among the keys, whose value in TMJ is a string
 #define KEYS_TINT 6u
 
 // The key `name` of the element `node` of `xml` into `key`. A removal takes the attribute and the blank before it. A
@@ -44,13 +43,13 @@ static unsigned int keys_tmj_end(const MapSource *source, unsigned int value)
     return (unsigned int)source->tokens[value].end + quote;
 }
 
-// The key at `place` of s_key_names of the object `node` of `source` into `key`. A removal of a member before the last
-// takes it and its comma, up to the name of the next member. A removal of the last member takes the comma before it. A
-// write goes after the open brace of the object, with a comma after it, since a layer always has members
+// The key at `place` of MAP_WORDS_LAYER_KEYS of the object `node` of `source` into `key`. A removal of a member before
+// the last takes it and its comma, up to the name of the next member. A removal of the last member takes the comma
+// before it. A write goes after the open brace of the object, with a comma after it, since a layer always has members
 static void keys_tmj_place(const MapSource *source, unsigned int node, unsigned int place, Reddo2dMapKey *key)
 {
     const CfgJsonToken *const tokens = source->tokens;
-    const char *const name = s_key_names[place];
+    const char *const name = map_words(MAP_WORDS_LAYER_KEYS)->words[place];
     // a token of a map file lies inside its text, whose length is an unsigned int
     const unsigned int open = (unsigned int)tokens[node].start + 1u;
     const unsigned int quoted = (place == KEYS_TINT) ? 1u : 0u;
@@ -143,7 +142,7 @@ unsigned int reddo2d_map_keys(const Reddo2dMapCfg *args)
         {
             if (tmx)
             {
-                keys_tmx_place(&parse.xml, node, s_key_names[key], &keys[key]);
+                keys_tmx_place(&parse.xml, node, map_words(MAP_WORDS_LAYER_KEYS)->words[key], &keys[key]);
             }
             else
             {

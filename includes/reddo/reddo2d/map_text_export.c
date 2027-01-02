@@ -53,6 +53,20 @@ unsigned int map_text_rules(unsigned int program, const char *version, Reddo2dRu
                                    : named;
 }
 
+StatementWord map_text_doctype(const Reddo2dRules *rules)
+{
+    const Reddo2dRuleRecord *const record = map_text_record(rules, statement_word_of(map_word_at(MAP_WORD_DOCTYPE)), 0);
+    for (unsigned int at = 0u; (record != EMBED_NULL) && (at < record->rules); at += 1u)
+    {
+        const Reddo2dRule *const rule = &rules->rules[record->first_rule + at];
+        if (rule->statement == REDDO2D_RULE_LINE)
+        {
+            return rule->body;
+        }
+    }
+    return (StatementWord){"", 0u};
+}
+
 const Reddo2dRuleRecord *map_text_record(const Reddo2dRules *rules, StatementWord word, int element)
 {
     for (unsigned int at = 0u; at < rules->records_count; at += 1u)
@@ -84,10 +98,7 @@ const Reddo2dRule *map_text_row(const Reddo2dRules *rules, const Reddo2dRuleReco
 
 unsigned int map_text_root(StatementWord word)
 {
-    static const char *const s_roots[] = {"map", "tileset", "template"};
-    static const StatementWords s_words = {s_roots, (unsigned int)(EMBED_SIZEOF(s_roots) / EMBED_SIZEOF(s_roots[0]))};
-    unsigned int code = 0u;
-    return (statement_code(word, &s_words, &code) == REDDO2D_READ) ? code : REDDO2D_NONE;
+    return map_words_code(MAP_WORDS_ROOT, word);
 }
 
 unsigned int map_text_rooted(const Reddo2dRules *rules, StatementWord word, int element)
@@ -100,9 +111,9 @@ unsigned int map_text_rooted(const Reddo2dRules *rules, StatementWord word, int 
         const embed_word length =
             EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = record->name, .cap = REDDO2D_RULE_BYTES);
         const StatementWord name = {record->name, (unsigned int)length};
-        root = statement_word_is(name, MAP_TEXT_ATLAS)  ? REDDO2D_MAP_TEXT_ATLAS
-               : statement_word_is(name, MAP_TEXT_FONT) ? REDDO2D_MAP_TEXT_FONT
-                                                        : map_text_root(name);
+        root = statement_word_is(name, map_word_at(MAP_WORD_ATLAS))  ? REDDO2D_MAP_TEXT_ATLAS
+               : statement_word_is(name, map_word_at(MAP_WORD_FONT)) ? REDDO2D_MAP_TEXT_FONT
+                                                                     : map_text_root(name);
     }
     return root;
 }
@@ -126,8 +137,9 @@ unsigned int map_text_level(StatementWord value, unsigned int level)
 // form of the data, and the level of the map. The answer is REDDO2D_READ, or a refusal of a value
 static unsigned int export_sized(MapTextExport *export, const StatementWord *words, unsigned int count)
 {
-    const int data = statement_word_is(words[0], "data");
-    const int sized = statement_word_is(words[0], "layer") || statement_word_is(words[0], "chunk");
+    const int data = statement_word_is(words[0], map_word_at(MAP_WORD_DATA));
+    const int sized = statement_word_is(words[0], map_word_at(MAP_WORD_LAYER)) ||
+                      statement_word_is(words[0], map_word_at(MAP_WORD_CHUNK));
     StatementWord encoding = {"", 0u};
     StatementWord compression = {"", 0u};
     unsigned int answer = REDDO2D_READ;
@@ -135,27 +147,27 @@ static unsigned int export_sized(MapTextExport *export, const StatementWord *wor
     for (unsigned int at = 1u; (answer == REDDO2D_READ) && ((at + 1u) < count); at += 2u)
     {
         const StatementWord value = words[at + 1u];
-        if (sized && statement_word_is(words[at], "width"))
+        if (sized && statement_word_is(words[at], map_word_at(MAP_WORD_WIDTH)))
         {
             answer = map_whole(value, 65535.0, &export->columns);
         }
-        else if (sized && statement_word_is(words[at], "height"))
+        else if (sized && statement_word_is(words[at], map_word_at(MAP_WORD_HEIGHT)))
         {
             answer = map_whole(value, 65535.0, &export->rows);
         }
-        else if (data && statement_word_is(words[at], MAP_TEXT_SYSTEM_KEY))
+        else if (data && statement_word_is(words[at], map_word_at(MAP_WORD_SYSTEM)))
         {
             answer = map_whole(value, 255.0, &export->system);
         }
-        else if (statement_word_is(words[at], "compressionlevel"))
+        else if (statement_word_is(words[at], map_word_at(MAP_WORD_COMPRESSIONLEVEL)))
         {
             double level = 0.0;
             answer = statement_number(value, &level);
             // zlib takes a level of its own for a number that is no level
             export->level = map_text_level(value, export->level);
         }
-        encoding = statement_word_is(words[at], "encoding") ? value : encoding;
-        compression = statement_word_is(words[at], "compression") ? value : compression;
+        encoding = statement_word_is(words[at], map_word_at(MAP_WORD_ENCODING)) ? value : encoding;
+        compression = statement_word_is(words[at], map_word_at(MAP_WORD_COMPRESSION)) ? value : compression;
     }
     if ((answer == REDDO2D_READ) && data && (encoding.length != 0u))
     {
@@ -188,7 +200,8 @@ static unsigned int export_element_put(MapTextExport *export, const StatementWor
     for (unsigned int at = 1u; at < count; at += 2u)
     {
         const Reddo2dRule *const row = map_text_row(export->rules, record, words[at], 0);
-        if (statement_word_is(words[0], "data") && statement_word_is(words[at], MAP_TEXT_SYSTEM_KEY))
+        if (statement_word_is(words[0], map_word_at(MAP_WORD_DATA)) &&
+            statement_word_is(words[at], map_word_at(MAP_WORD_SYSTEM)))
         {
             // the system goes into the head of the packed tiles
             continue;
@@ -312,7 +325,7 @@ static unsigned int export_tiles_put(MapTextExport *export, const Reddo2dMapText
     const char *const word =
         (export->rules->words_count != 0u) ? export->rules->words[0].words[MAP_TEXT_PACKED] : EMBED_NULL;
     unsigned int past = 0u;
-    while ((at < args->length) && !statement_begins(line, MAP_TEXT_END))
+    while ((at < args->length) && !statement_begins(line, map_word_at(MAP_WORD_END)))
     {
         past = ((past == 0u) && (word != EMBED_NULL) && statement_begins(line, word)) ? at : past;
         at = line.next;
@@ -337,7 +350,7 @@ static unsigned int export_statement_put(MapTextExport *export, const StatementW
 {
     const int marked =
         (count > 1u) && statement_word_is(words[count - 1u], MAP_TEXT_BODY) && (words[count - 1u].text[-1] != '"');
-    if (statement_word_is(words[0], MAP_TEXT_END))
+    if (statement_word_is(words[0], map_word_at(MAP_WORD_END)))
     {
         if (export->depth == 0u)
         {
@@ -346,7 +359,7 @@ static unsigned int export_statement_put(MapTextExport *export, const StatementW
         export_body_ended(export);
         return REDDO2D_READ;
     }
-    if (statement_word_is(words[0], MAP_TEXT_LINE))
+    if (statement_word_is(words[0], map_word_at(MAP_WORD_LINE)))
     {
         if ((export->depth == 0u) || (count != 2u))
         {
@@ -397,9 +410,11 @@ static unsigned int export_text_put(MapTextExport *export, const Reddo2dMapTextC
         {
             continue;
         }
-        if ((root == REDDO2D_NONE) && statement_word_is(words[0], MAP_TEXT_DOCTYPE))
+        if ((root == REDDO2D_NONE) && statement_word_is(words[0], map_word_at(MAP_WORD_DOCTYPE)))
         {
-            mmgr_line_put(export->out, MAP_TEXT_DOCTYPE_FILE "\n");
+            const StatementWord own = map_text_doctype(export->rules);
+            (void)mmgr_line_put_n(export->out, own.text, own.length);
+            mmgr_line_ch(export->out, '\n');
             continue;
         }
         if (export->depth == 0u)
@@ -409,7 +424,7 @@ static unsigned int export_text_put(MapTextExport *export, const Reddo2dMapTextC
             answer = ((root != REDDO2D_NONE) || (found == REDDO2D_NONE)) ? REDDO2D_NO_HEAD : REDDO2D_READ;
             root = found;
         }
-        lines = statement_word_is(words[0], MAP_TEXT_LINE) ? lines : 0u;
+        lines = statement_word_is(words[0], map_word_at(MAP_WORD_LINE)) ? lines : 0u;
         answer = (answer == REDDO2D_READ) ? export_statement_put(export, words, count, &lines) : answer;
     }
     if (answer != REDDO2D_READ)

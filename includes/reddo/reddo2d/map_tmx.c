@@ -5,12 +5,14 @@
 // layer, an object layer and an image layer each read their own elements. A group gives each layer inside it what it
 // holds, from each group that holds the layer
 #include "map_internal.h"
+#include "map_words.h"
 
-// whether the node `node` of `xml` is an element whose name is the terminated `name`
-static int tmx_is(const Reddo2dXml *xml, unsigned int node, const char *name)
+// whether the node `node` of `xml` is an element whose name is the word `code`
+static int tmx_is(const Reddo2dXml *xml, unsigned int node, unsigned int code)
 {
     return (xml->nodes[node].kind == REDDO2D_XML_ELEMENT) &&
-           EMBED_CALL(reddo2d_xml.is, Reddo2dXmlCfg, .xml_read = xml, .piece = xml->nodes[node].name, .name = name);
+           EMBED_CALL(reddo2d_xml.is, Reddo2dXmlCfg, .xml_read = xml, .piece = xml->nodes[node].name,
+                      .name = map_word_at(code));
 }
 
 // the first element of `xml` with no parent, REDDO2D_NONE where the file has none
@@ -26,12 +28,12 @@ static unsigned int tmx_root(const Reddo2dXml *xml)
     return REDDO2D_NONE;
 }
 
-// the first child of the node `node` whose name is `name`, REDDO2D_NONE where none
-static unsigned int tmx_child(const Reddo2dXml *xml, unsigned int node, const char *name)
+// the first child of the node `node` whose name is the word `code`, REDDO2D_NONE where none
+static unsigned int tmx_child(const Reddo2dXml *xml, unsigned int node, unsigned int code)
 {
     for (unsigned int child = node + 1u; child < xml->nodes[node].end; child = xml->nodes[child].end)
     {
-        if (tmx_is(xml, child, name))
+        if (tmx_is(xml, child, code))
         {
             return child;
         }
@@ -39,14 +41,14 @@ static unsigned int tmx_child(const Reddo2dXml *xml, unsigned int node, const ch
     return REDDO2D_NONE;
 }
 
-// the count of the children of the node `node` whose name is `name`, 0 where `node` is REDDO2D_NONE
-static unsigned int tmx_children(const Reddo2dXml *xml, unsigned int node, const char *name)
+// the count of the children of the node `node` whose name is the word `code`, 0 where `node` is REDDO2D_NONE
+static unsigned int tmx_children(const Reddo2dXml *xml, unsigned int node, unsigned int code)
 {
     unsigned int count = 0u;
     for (unsigned int child = node + 1u; (node != REDDO2D_NONE) && (child < xml->nodes[node].end);
          child = xml->nodes[child].end)
     {
-        count += tmx_is(xml, child, name) ? 1u : 0u;
+        count += tmx_is(xml, child, code) ? 1u : 0u;
     }
     return count;
 }
@@ -57,10 +59,11 @@ static void tmx_tiles_counted(const Reddo2dXml *xml, unsigned int node, MapTileC
 {
     for (unsigned int tile = node + 1u; tile < xml->nodes[node].end; tile = xml->nodes[tile].end)
     {
-        const int is = tmx_is(xml, tile, "tile");
-        const unsigned int properties = is ? tmx_child(xml, tile, "properties") : REDDO2D_NONE;
-        const unsigned int frames = tmx_children(xml, is ? tmx_child(xml, tile, "animation") : REDDO2D_NONE, "frame");
-        tiles->flags += tmx_children(xml, properties, "property");
+        const int is = tmx_is(xml, tile, MAP_WORD_TILE);
+        const unsigned int properties = is ? tmx_child(xml, tile, MAP_WORD_PROPERTIES) : REDDO2D_NONE;
+        const unsigned int frames =
+            tmx_children(xml, is ? tmx_child(xml, tile, MAP_WORD_ANIMATION) : REDDO2D_NONE, MAP_WORD_FRAME);
+        tiles->flags += tmx_children(xml, properties, MAP_WORD_PROPERTY);
         tiles->animations += (frames != 0u) ? 1u : 0u;
         tiles->frames += frames;
     }
@@ -71,23 +74,23 @@ static void tmx_tiles_counted(const Reddo2dXml *xml, unsigned int node, MapTileC
 static unsigned int tmx_tile_read(MapRead *read, unsigned int node, Reddo2dMapTileset *tileset)
 {
     const Reddo2dXml *const xml = read->source->xml;
-    const unsigned int properties = tmx_child(xml, node, "properties");
-    const unsigned int animation = tmx_child(xml, node, "animation");
-    const unsigned int frames = tmx_children(xml, animation, "frame");
+    const unsigned int properties = tmx_child(xml, node, MAP_WORD_PROPERTIES);
+    const unsigned int animation = tmx_child(xml, node, MAP_WORD_ANIMATION);
+    const unsigned int frames = tmx_children(xml, animation, MAP_WORD_FRAME);
     unsigned int id = 0u;
     if ((properties == REDDO2D_NONE) && (frames == 0u))
     {
         return REDDO2D_READ;
     }
     read->node = node;
-    unsigned int answer = map_whole(map_word(read->source, node, "id"), (double)REDDO2D_MAP_GID, &id);
+    unsigned int answer = map_whole(map_word(read->source, node, MAP_WORD_ID), (double)REDDO2D_MAP_GID, &id);
     answer = ((answer == REDDO2D_READ) && (id >= tileset->tiles)) ? REDDO2D_RANGE : answer;
     for (unsigned int property = properties + 1u;
          (answer == REDDO2D_READ) && (properties != REDDO2D_NONE) && (property < xml->nodes[properties].end);
          property = xml->nodes[property].end)
     {
         unsigned int kept = 0u;
-        answer = tmx_is(xml, property, "property")
+        answer = tmx_is(xml, property, MAP_WORD_PROPERTY)
                      ? map_flag_filled(read, property, id, &tileset->flags[tileset->flags_count], &kept)
                      : REDDO2D_READ;
         tileset->flags_count += kept;
@@ -101,7 +104,7 @@ static unsigned int tmx_tile_read(MapRead *read, unsigned int node, Reddo2dMapTi
     for (unsigned int frame = animation + 1u; (answer == REDDO2D_READ) && (frame < xml->nodes[animation].end);
          frame = xml->nodes[frame].end)
     {
-        answer = tmx_is(xml, frame, "frame") ? map_frame_filled(read, frame, tileset) : REDDO2D_READ;
+        answer = tmx_is(xml, frame, MAP_WORD_FRAME) ? map_frame_filled(read, frame, tileset) : REDDO2D_READ;
     }
     return answer;
 }
@@ -110,16 +113,16 @@ static unsigned int tmx_tile_read(MapRead *read, unsigned int node, Reddo2dMapTi
 // `tileset` has. The answer is REDDO2D_READ, or a refusal
 static unsigned int tmx_tileset_read(MapRead *read, unsigned int node, Reddo2dMapTileset *tileset)
 {
-    static const char *const names[3] = {"source", "width", "height"};
+    static const unsigned int names[3] = {MAP_WORD_SOURCE, MAP_WORD_WIDTH, MAP_WORD_HEIGHT};
     const Reddo2dXml *const xml = read->source->xml;
-    const unsigned int image = tmx_child(xml, node, "image");
-    const unsigned int offset = tmx_child(xml, node, "tileoffset");
+    const unsigned int image = tmx_child(xml, node, MAP_WORD_IMAGE);
+    const unsigned int offset = tmx_child(xml, node, MAP_WORD_TILEOFFSET);
     unsigned int answer = (image != REDDO2D_NONE) ? map_image_filled(read, image, names, tileset) : REDDO2D_READ;
     answer = ((answer == REDDO2D_READ) && (offset != REDDO2D_NONE)) ? map_offset_filled(read, offset, tileset) : answer;
     for (unsigned int tile = node + 1u; (answer == REDDO2D_READ) && (tile < xml->nodes[node].end);
          tile = xml->nodes[tile].end)
     {
-        answer = tmx_is(xml, tile, "tile") ? tmx_tile_read(read, tile, tileset) : REDDO2D_READ;
+        answer = tmx_is(xml, tile, MAP_WORD_TILE) ? tmx_tile_read(read, tile, tileset) : REDDO2D_READ;
     }
     return answer;
 }
@@ -143,7 +146,7 @@ unsigned int map_tmx_counted(const Reddo2dXml *xml, MapCounts *counts)
 {
     *counts = (MapCounts){0u, 0u, 0u, 0u, 0u, {0u, 0u, 0u}};
     const unsigned int root = tmx_root(xml);
-    if ((root == REDDO2D_NONE) || !tmx_is(xml, root, "map"))
+    if ((root == REDDO2D_NONE) || !tmx_is(xml, root, MAP_WORD_MAP))
     {
         return REDDO2D_MARKUP;
     }
@@ -151,10 +154,10 @@ unsigned int map_tmx_counted(const Reddo2dXml *xml, MapCounts *counts)
     unsigned int node = root + 1u;
     while (node < xml->nodes[root].end)
     {
-        const int tiles = tmx_is(xml, node, "layer");
-        const int objects = tmx_is(xml, node, "objectgroup");
-        const int tileset = tmx_is(xml, node, "tileset");
-        counts->layers += (tiles || objects || tmx_is(xml, node, "imagelayer")) ? 1u : 0u;
+        const int tiles = tmx_is(xml, node, MAP_WORD_LAYER);
+        const int objects = tmx_is(xml, node, MAP_WORD_OBJECTGROUP);
+        const int tileset = tmx_is(xml, node, MAP_WORD_TILESET);
+        counts->layers += (tiles || objects || tmx_is(xml, node, MAP_WORD_IMAGELAYER)) ? 1u : 0u;
         counts->tile_layers += tiles ? 1u : 0u;
         counts->tilesets += tileset ? 1u : 0u;
         if (tileset)
@@ -164,9 +167,9 @@ unsigned int map_tmx_counted(const Reddo2dXml *xml, MapCounts *counts)
         for (unsigned int object = node + 1u; objects && (object < xml->nodes[node].end);
              object = xml->nodes[object].end)
         {
-            counts->objects += tmx_is(xml, object, "object") ? 1u : 0u;
+            counts->objects += tmx_is(xml, object, MAP_WORD_OBJECT) ? 1u : 0u;
         }
-        node = tmx_is(xml, node, "group") ? (node + 1u) : xml->nodes[node].end;
+        node = tmx_is(xml, node, MAP_WORD_GROUP) ? (node + 1u) : xml->nodes[node].end;
     }
     return REDDO2D_READ;
 }
@@ -180,18 +183,18 @@ static unsigned int tmx_layer_read(MapRead *read, unsigned int node, unsigned in
     unsigned int answer = tmx_groups(read, node, root, &group);
     answer = (answer == REDDO2D_READ) ? map_layer_put(read, node, kind, &group) : answer;
     const unsigned int properties =
-        (kind == REDDO2D_MAP_TILE_LAYER) ? tmx_child(xml, node, "properties") : REDDO2D_NONE;
+        (kind == REDDO2D_MAP_TILE_LAYER) ? tmx_child(xml, node, MAP_WORD_PROPERTIES) : REDDO2D_NONE;
     for (unsigned int property = properties + 1u;
          (answer == REDDO2D_READ) && (properties != REDDO2D_NONE) && (property < xml->nodes[properties].end);
          property = xml->nodes[property].end)
     {
-        if (tmx_is(xml, property, "property"))
+        if (tmx_is(xml, property, MAP_WORD_PROPERTY))
         {
             map_layer_property(read, property);
         }
     }
-    const unsigned int data = (kind == REDDO2D_MAP_TILE_LAYER) ? tmx_child(xml, node, "data") : REDDO2D_NONE;
-    const unsigned int image = (kind == REDDO2D_MAP_IMAGE_LAYER) ? tmx_child(xml, node, "image") : REDDO2D_NONE;
+    const unsigned int data = (kind == REDDO2D_MAP_TILE_LAYER) ? tmx_child(xml, node, MAP_WORD_DATA) : REDDO2D_NONE;
+    const unsigned int image = (kind == REDDO2D_MAP_IMAGE_LAYER) ? tmx_child(xml, node, MAP_WORD_IMAGE) : REDDO2D_NONE;
     if ((answer == REDDO2D_READ) && (data != REDDO2D_NONE))
     {
         const unsigned int text = data + 1u;
@@ -200,20 +203,20 @@ static unsigned int tmx_layer_read(MapRead *read, unsigned int node, unsigned in
             has_text ? (StatementWord){xml->text + xml->nodes[text].text.at, xml->nodes[text].text.length}
                      : (StatementWord){xml->text, 0u};
         read->node = data;
-        answer = map_data_read(read, words, map_word(read->source, data, "encoding"),
-                               map_word(read->source, data, "compression"));
+        answer = map_data_read(read, words, map_word(read->source, data, MAP_WORD_ENCODING),
+                               map_word(read->source, data, MAP_WORD_COMPRESSION));
     }
     if ((answer == REDDO2D_READ) && (image != REDDO2D_NONE))
     {
         read->node = image;
-        answer =
-            map_text(read->source, image, "source", map->layers[map->layers_count - 1u].image, REDDO2D_MAP_PATH_BYTES);
+        answer = map_text(read->source, image, MAP_WORD_SOURCE, map->layers[map->layers_count - 1u].image,
+                          REDDO2D_MAP_PATH_BYTES);
     }
     for (unsigned int object = node + 1u;
          (answer == REDDO2D_READ) && (kind == REDDO2D_MAP_OBJECT_LAYER) && (object < xml->nodes[node].end);
          object = xml->nodes[object].end)
     {
-        answer = tmx_is(xml, object, "object") ? map_object_put(read, object) : REDDO2D_READ;
+        answer = tmx_is(xml, object, MAP_WORD_OBJECT) ? map_object_put(read, object) : REDDO2D_READ;
     }
     return answer;
 }
@@ -227,35 +230,35 @@ unsigned int map_tmx_read(MapRead *read)
     unsigned int node = root + 1u;
     while ((answer == REDDO2D_READ) && (node < xml->nodes[root].end))
     {
-        if (tmx_is(xml, node, "tileset"))
+        if (tmx_is(xml, node, MAP_WORD_TILESET))
         {
             Reddo2dMapTileset *const tileset = &map->tilesets[map->tilesets_count];
             map->tilesets_count += 1u;
             map_tiles_begun(map, tileset);
             answer = map_tileset_filled(read, node, tileset);
-            answer = (answer == REDDO2D_READ) ? map_whole(map_word(read->source, node, "firstgid"),
+            answer = (answer == REDDO2D_READ) ? map_whole(map_word(read->source, node, MAP_WORD_FIRSTGID),
                                                           (double)REDDO2D_MAP_GID, &tileset->first_gid)
                                               : answer;
             answer = (answer == REDDO2D_READ)
-                         ? map_text(read->source, node, "source", tileset->source, REDDO2D_MAP_PATH_BYTES)
+                         ? map_text(read->source, node, MAP_WORD_SOURCE, tileset->source, REDDO2D_MAP_PATH_BYTES)
                          : answer;
             answer = (answer == REDDO2D_READ) ? tmx_tileset_read(read, node, tileset) : answer;
             tileset->read = (tileset->source[0] == '\0') ? 1u : 0u;
             map_tiles_ended(map, tileset);
         }
-        else if (tmx_is(xml, node, "layer"))
+        else if (tmx_is(xml, node, MAP_WORD_LAYER))
         {
             answer = tmx_layer_read(read, node, root, REDDO2D_MAP_TILE_LAYER);
         }
-        else if (tmx_is(xml, node, "objectgroup"))
+        else if (tmx_is(xml, node, MAP_WORD_OBJECTGROUP))
         {
             answer = tmx_layer_read(read, node, root, REDDO2D_MAP_OBJECT_LAYER);
         }
-        else if (tmx_is(xml, node, "imagelayer"))
+        else if (tmx_is(xml, node, MAP_WORD_IMAGELAYER))
         {
             answer = tmx_layer_read(read, node, root, REDDO2D_MAP_IMAGE_LAYER);
         }
-        node = tmx_is(xml, node, "group") ? (node + 1u) : xml->nodes[node].end;
+        node = tmx_is(xml, node, MAP_WORD_GROUP) ? (node + 1u) : xml->nodes[node].end;
     }
     return answer;
 }
@@ -263,7 +266,7 @@ unsigned int map_tmx_read(MapRead *read)
 unsigned int map_tsx_counted(const Reddo2dXml *xml, MapTileCounts *tiles)
 {
     const unsigned int root = tmx_root(xml);
-    if ((root == REDDO2D_NONE) || !tmx_is(xml, root, "tileset"))
+    if ((root == REDDO2D_NONE) || !tmx_is(xml, root, MAP_WORD_TILESET))
     {
         return REDDO2D_MARKUP;
     }
@@ -286,14 +289,14 @@ unsigned int map_tmx_layer_node(const Reddo2dXml *xml, unsigned int layer)
     unsigned int node = (root == REDDO2D_NONE) ? 0u : (root + 1u);
     while ((root != REDDO2D_NONE) && (node < xml->nodes[root].end))
     {
-        const int kept =
-            tmx_is(xml, node, "layer") || tmx_is(xml, node, "objectgroup") || tmx_is(xml, node, "imagelayer");
+        const int kept = tmx_is(xml, node, MAP_WORD_LAYER) || tmx_is(xml, node, MAP_WORD_OBJECTGROUP) ||
+                         tmx_is(xml, node, MAP_WORD_IMAGELAYER);
         if (kept && (left == 0u))
         {
             return node;
         }
         left -= kept ? 1u : 0u;
-        node = tmx_is(xml, node, "group") ? (node + 1u) : xml->nodes[node].end;
+        node = tmx_is(xml, node, MAP_WORD_GROUP) ? (node + 1u) : xml->nodes[node].end;
     }
     return REDDO2D_NONE;
 }

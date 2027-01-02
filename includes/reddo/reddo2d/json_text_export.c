@@ -10,6 +10,7 @@
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "json_text_internal.h"
 #include "map_text_internal.h"
+#include "map_words.h"
 #include "memoria_operor/memoria_operor.h"
 
 // The rulesets of each program, the newest first
@@ -971,7 +972,8 @@ unsigned int json_text_built(const Reddo2dJsonTextCfg *args, JsonBuilt *built)
     while (blanks)
     {
         const StatementLine line = build_line(&build);
-        blanks = (line.length != 0u) && (statement_begins(line, JSON_BLANK) || statement_begins(line, MAP_TEXT_INDENT));
+        blanks = (line.length != 0u) &&
+                 (statement_begins(line, JSON_BLANK) || statement_begins(line, map_word_at(MAP_WORD_INDENT)));
         build.at = blanks ? line.next : build.at;
     }
     built->blanks = (StatementWord){args->text + first, build.at - first};

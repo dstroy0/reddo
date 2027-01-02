@@ -14,210 +14,244 @@ code null 0
 code name 1
 # the statement after the root of a map text that keeps a whole file (map_text_blank.c)
 code file 2
+# The words of a map text that are no element (map_text_internal.h), and the key of `data` with the system that a gzip
+# file names
+code atlas 3
+code font 4
+code indent 5
+code blank 6
+code system 7
+# The names of a map file that its reader looks for (map_fill.c, map_tmx.c, map_tmj.c). Most of them are words from
+# below
+code tileid 8
+code duration 9
+code animation 10
+code frame 11
+code tileoffset 12
+code chunk 13
+code compression 14
+code compressionlevel 15
+code staggeraxis 16
+code staggerindex 17
+code even 18
+code hexsidelength 19
+code base64 20
+code gzip 21
+code tileproperties 22
+code tilepropertytypes 23
+code tilelayer 24
+code bool 25
+code float 26
+code int 27
+code string 28
+# the properties of a layer that tell how its tiles draw (map.h)
+code tilemap_mode 29
+code individual 30
+code sort_offset_y 31
 # the keys of a project of LDtk, of its levels and of their definitions
-code level 3
-code defs 4
-code layers 5
-code tilesets 6
-code identifier 7
-code uid 8
-code layerDefUid 9
-code gridSize 10
-code intGridValues 11
-code value 12
-code color 13
-code image 14
-code imagewidth 15
-code imageheight 16
-code rows 17
-code columns 18
-code parallaxFactorX 19
-code parallaxFactorY 20
-code bgRelPath 21
-code __bgPos 22
-code scale 23
-code cropRect 24
-code topLeftPx 25
-code externalRelPath 26
-code fieldInstances 27
-code entities 28
-code pivotX 29
-code pivotY 30
+code level 32
+code defs 33
+code layers 34
+code tilesets 35
+code identifier 36
+code uid 37
+code layerDefUid 38
+code gridSize 39
+code intGridValues 40
+code value 41
+code color 42
+code image 43
+code imagewidth 44
+code imageheight 45
+code rows 46
+code columns 47
+code parallaxFactorX 48
+code parallaxFactorY 49
+code bgRelPath 50
+code __bgPos 51
+code scale 52
+code cropRect 53
+code topLeftPx 54
+code externalRelPath 55
+code fieldInstances 56
+code entities 57
+code pivotX 58
+code pivotY 59
 # the keys of a layer, of its tiles and of its entities
-code type 31
-code Entities 32
-code Tiles 33
-code objects 34
-code tiles 35
-code autotiles 36
-code data 37
-code tileset 38
-code at 39
-code flip 40
-code tile 41
-code pivot 42
-code fields 43
-code iid 44
-code visible 45
+code type 60
+code Entities 61
+code Tiles 62
+code objects 63
+code tiles 64
+code autotiles 65
+code data 66
+code tileset 67
+code at 68
+code flip 69
+code tile 70
+code pivot 71
+code fields 72
+code iid 73
+code visible 74
 # the members of a project that a merge writes
-code px 46
-code src 47
-code f 48
-code t 49
-code d 50
-code a 51
-code coordId 52
-code tileId 53
-code __grid 54
-code width 55
-code height 56
-code __worldX 57
-code __worldY 58
-code __pivot 59
-code __tags 60
-code __tile 61
-code defUid 62
-code __identifier 63
-code __value 64
-code realEditorValues 65
-code params 66
-code Array 67
+code px 75
+code src 76
+code f 77
+code t 78
+code d 79
+code a 80
+code coordId 81
+code tileId 82
+code __grid 83
+code width 84
+code height 85
+code __worldX 86
+code __worldY 87
+code __pivot 88
+code __tags 89
+code __tile 90
+code defUid 91
+code __identifier 92
+code __value 93
+code realEditorValues 94
+code params 95
+code Array 96
 # the statements of a map, and the keys of them that a conversion works out
-code map 68
-code layer 69
-code objectgroup 70
-code imagelayer 71
-code group 72
-code object 73
-code item 74
-code properties 75
-code property 76
-code end 77
-code doctype 78
-code version 79
-code orientation 80
-code renderorder 81
-code infinite 82
-code tilewidth 83
-code tileheight 84
-code firstgid 85
-code class 86
-code spacing 87
-code margin 88
-code tilecount 89
-code source 90
-code id 91
-code gid 92
-code x 93
-code y 94
-code rotation 95
-code parallaxx 96
-code parallaxy 97
-code offsetx 98
-code offsety 99
-code opacity 100
-code encoding 101
-code backgroundcolor 102
-code tintcolor 103
-code repeatx 104
-code repeaty 105
-code propertytype 106
-code points 107
-code text 108
-code template 109
-code objectalignment 110
+code map 97
+code layer 98
+code objectgroup 99
+code imagelayer 100
+code group 101
+code object 102
+code item 103
+code properties 104
+code property 105
+code end 106
+code doctype 107
+code version 108
+code orientation 109
+code renderorder 110
+code infinite 111
+code tilewidth 112
+code tileheight 113
+code firstgid 114
+code class 115
+code spacing 116
+code margin 117
+code tilecount 118
+code source 119
+code id 120
+code gid 121
+code x 122
+code y 123
+code rotation 124
+code parallaxx 125
+code parallaxy 126
+code offsetx 127
+code offsety 128
+code opacity 129
+code encoding 130
+code backgroundcolor 131
+code tintcolor 132
+code repeatx 133
+code repeaty 134
+code propertytype 135
+code points 136
+code text 137
+code template 138
+code objectalignment 139
 # the values that a map has for a level or for a room
-code 1.10 111
-code right-down 112
-code orthogonal 113
-code csv 114
+code 1.10 140
+code right-down 141
+code orthogonal 142
+code csv 143
 # a layer above another one of its name, one of the values of a grid, and the background. One of single tiles has the
 # word `tiles` from above
-code part 115
-code values 116
-code Background 117
+code part 144
+code values 145
+code Background 146
 # the property with the id of an entity, and the end of the image of a grid
-code ldtk.iid 118
-code .png 119
+code ldtk.iid 147
+code .png 148
 # the statements of a room of GameMaker
-code assetlayer 120
-code layerfolder 121
-code graphic 122
-code order 123
-code view 124
-code data.packed 125
+code assetlayer 149
+code layerfolder 150
+code graphic 151
+code order 152
+code view 153
+code data.packed 154
 # the keys of a room, of its layers and of its things
-code depth 126
-code scalex 127
-code scaley 128
-code scaleX 129
-code scaleY 130
-code %Name 131
-code colour 132
-code instances 133
-code assets 134
-code htiled 135
-code vtiled 136
-code stretch 137
-code userdefinedDepth 138
-code parent 139
-code viewSettings.clearViewBackground 140
-code path 141
-code w 142
-code h 143
+code depth 155
+code scalex 156
+code scaley 157
+code scaleX 158
+code scaleY 159
+code %Name 160
+code colour 161
+code instances 162
+code assets 163
+code htiled 164
+code vtiled 165
+code stretch 166
+code userdefinedDepth 167
+code parent 168
+code viewSettings.clearViewBackground 169
+code path 170
+code w 171
+code h 172
 # the keys of a sprite, of a tileset and of a project of GameMaker
-code frames 144
-code xorig 145
-code yorig 146
-code sequence.xorigin 147
-code sequence.yorigin 148
-code tilehsep 149
-code tilevsep 150
-code tilexoff 151
-code tileyoff 152
-code resourcePath 153
+code frames 173
+code xorig 174
+code yorig 175
+code sequence.xorigin 176
+code sequence.yorigin 177
+code tilehsep 178
+code tilevsep 179
+code tilexoff 180
+code tileyoff 181
+code resourcePath 182
 # the folders of a project of GameMaker with the end of a file, and the id of no thing
-code sprites/ 154
-code tilesets/ 155
-code objects/ 156
-code .yy 157
-code 00000000-0000-0000-0000-000000000000 158
+code sprites/ 183
+code tilesets/ 184
+code objects/ 185
+code .yy 186
+code 00000000-0000-0000-0000-000000000000 187
 # the ruleset of a room with no other one, and those of the two early forms
-code gamemaker2024 159
-code gamemaker2 160
-code gamemaker2_3 161
+code gamemaker2024 188
+code gamemaker2 189
+code gamemaker2_3 190
 # the name of a thing with none: the start, and then a number. Then comes the tileset of the sprites
-code inst_ 162
-code graphic_ 163
-code Sprites 164
+code inst_ 191
+code graphic_ 192
+code Sprites 193
 # The properties that carry a room through Tiled (map_carry.h): the start of each name, and the keys of the two ways.
 # Some of the keys are words from above
-code gamemaker. 165
-code body. 166
-code blank. 167
-code order. 168
-code line 169
-code format 170
-code size 171
-code ground 172
-code asset 173
-code empty 174
-code turned 175
-code order.path 176
-code image.name 177
-code object.type 178
-code originx 179
-code originy 180
+code gamemaker. 194
+code body. 195
+code blank. 196
+code order. 197
+code line 198
+code format 199
+code size 200
+code ground 201
+code asset 202
+code empty 203
+code turned 204
+code order.path 205
+code image.name 206
+code object.type 207
+code originx 208
+code originy 209
 # The fields of an entity that carry an object of Tiled through a level of LDtk. Each name begins with the first of
 # these words, or with the second for a key of a text. Most of the keys are words from above
-code tiled_ 181
-code tiled_text. 182
-code flip_across 183
-code flip_down 184
-code flip_diagonal 185
+code tiled_ 210
+code tiled_text. 211
+code flip_across 212
+code flip_down 213
+code flip_diagonal 214
 # the type of an object of Tiled that has none and no name, and that of an image layer
-code Object 186
-code Image 187
+code Object 215
+code Image 216
 
 # The types of a field of LDtk, each at the code of its type in tiled.rrs. Each other type is a string there
 record words at type
@@ -506,6 +540,47 @@ code point 2
 record words at line
 code polygon 0
 code polyline 1
+
+# The orientations and the orders of the draw that the read of a map takes, each at its code of map.h. The word
+# `oblique` of Tiled has no place. Then come the compressions of base64, from REDDO2D_MAP_ZLIB on
+record words at orientation
+code orthogonal 0
+code isometric 1
+code staggered 2
+code hexagonal 3
+
+record words at render_order
+code right-down 0
+code right-up 1
+code left-down 2
+code left-up 3
+
+record words at compression
+code zlib 0
+code gzip 1
+code zstd 2
+
+# the shares of the surface of a tile, from REDDO2D_MAP_STATIC_FRICTION on
+record words at share
+code static_friction 0
+code dynamic_friction 1
+code restitution 2
+
+# the roots of a file of Tiled, in the order of REDDO2D_MAP_TEXT_MAP
+record words at root
+code map 0
+code tileset 1
+code template 2
+
+# the keys of a layer that an editor writes, in the order of REDDO2D_MAP_KEYS
+record words at layer_keys
+code offsetx 0
+code offsety 1
+code parallaxx 2
+code parallaxy 3
+code opacity 4
+code visible 5
+code tintcolor 6
 
 # the places of a tile in the box of its object, three in a row from the top left on
 record words at align

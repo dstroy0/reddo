@@ -346,7 +346,8 @@ int map_blanks_found(StatementWord file, StatementWord made, VerbaLinea *out)
     int more = 1;
     if (!statement_word_is(indent, " "))
     {
-        mmgr_line_put(out, MAP_TEXT_INDENT " ");
+        mmgr_line_put(out, map_word_at(MAP_WORD_INDENT));
+        mmgr_line_ch(out, ' ');
         map_quoted_put(out, indent);
         mmgr_line_ch(out, '\n');
     }
@@ -361,7 +362,8 @@ int map_blanks_found(StatementWord file, StatementWord made, VerbaLinea *out)
         more = !own.ended;
         if (same && (bare || !blank_indented(&other, own.before, indent)))
         {
-            mmgr_line_put(out, MAP_TEXT_BLANK " ");
+            mmgr_line_put(out, map_word_at(MAP_WORD_BLANKS));
+            mmgr_line_ch(out, ' ');
             mmgr_line_decimal(out, place, 1u);
             mmgr_line_ch(out, ' ');
             map_quoted_put(out, own.before);
@@ -388,7 +390,7 @@ static BlankStatement blank_statement_next(StatementWord statements, unsigned in
         const StatementLine line = statement_line(statements.text, statements.length, *next);
         *next = line.next;
         statement.is = (statement_words_split(line.text, line.length, words, &count) == REDDO2D_READ) &&
-                       ((count == 3u) || (count == 4u)) && statement_word_is(words[0], MAP_TEXT_BLANK) &&
+                       ((count == 3u) || (count == 4u)) && statement_word_is(words[0], map_word_at(MAP_WORD_BLANKS)) &&
                        (statement_number(words[1], &statement.place) == REDDO2D_READ);
         statement.bytes = statement.is ? words[2] : statement.bytes;
         statement.word = (statement.is && (count == 4u)) ? words[3] : (StatementWord){"", 0u};
@@ -408,7 +410,7 @@ static StatementWord blank_indent_read(StatementWord statements)
         const StatementLine line = statement_line(statements.text, statements.length, next);
         next = line.next;
         const int is = (statement_words_split(line.text, line.length, words, &count) == REDDO2D_READ) &&
-                       (count == 2u) && statement_word_is(words[0], MAP_TEXT_INDENT);
+                       (count == 2u) && statement_word_is(words[0], map_word_at(MAP_WORD_INDENT));
         indent = is ? words[1] : indent;
     }
     return indent;
@@ -504,8 +506,8 @@ void map_blanks_put(StatementWord statements, StatementWord made, VerbaLinea *ou
 
 int map_past_root(StatementLine line)
 {
-    return statement_begins(line, MAP_TEXT_BLANK) || statement_begins(line, MAP_TEXT_INDENT) ||
-           statement_begins(line, map_word_at(MAP_WORD_FILE));
+    return statement_begins(line, map_word_at(MAP_WORD_BLANKS)) ||
+           statement_begins(line, map_word_at(MAP_WORD_INDENT)) || statement_begins(line, map_word_at(MAP_WORD_FILE));
 }
 
 void map_file_hash(StatementWord text, unsigned char *hash)

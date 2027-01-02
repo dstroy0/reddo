@@ -42,6 +42,12 @@ static const unsigned int s_counts[MAP_WORDS_TABLES] = {
     [MAP_WORDS_PROPERTY] = 6u,
     [MAP_WORDS_SHAPE] = 3u,
     [MAP_WORDS_LINE] = 2u,
+    [MAP_WORDS_ORIENTATION] = 4u,
+    [MAP_WORDS_RENDER_ORDER] = 4u,
+    [MAP_WORDS_COMPRESSION] = 3u,
+    [MAP_WORDS_SHARE] = 3u,
+    [MAP_WORDS_ROOT] = 3u,
+    [MAP_WORDS_LAYER_KEYS] = 7u,
     [MAP_WORDS_ALIGN] = 9u,
 };
 

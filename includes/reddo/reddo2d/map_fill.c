@@ -14,37 +14,15 @@
 #include "map_data.h"
 #include "map_grid.h"
 #include "map_internal.h"
+#include "map_words.h"
 #include "memoria_operor/memoria_operor.h"
 
 // the greatest number of a double
 #define MAP_NUMBER_TOP 1.7976931348623157e308
 
-// The orientations of a map that the read takes, each at the place of its code. The word `oblique` of Tiled has no row
-static const char *const s_orientations[] = {"orthogonal", "isometric", "staggered", "hexagonal"};
-static const StatementWords s_orientation_words = {
-    s_orientations, (unsigned int)(EMBED_SIZEOF(s_orientations) / EMBED_SIZEOF(s_orientations[0]))};
-
-_Static_assert((EMBED_SIZEOF(s_orientations) / EMBED_SIZEOF(s_orientations[0])) == (REDDO2D_MAP_HEXAGONAL + 1u),
-               "each orientation of map.h must have its word");
-
-// the orders of the draw of the tiles, each at the place of its code
-static const char *const s_render_orders[] = {"right-down", "right-up", "left-down", "left-up"};
-static const StatementWords s_render_order_words = {
-    s_render_orders, (unsigned int)(EMBED_SIZEOF(s_render_orders) / EMBED_SIZEOF(s_render_orders[0]))};
-
-_Static_assert((EMBED_SIZEOF(s_render_orders) / EMBED_SIZEOF(s_render_orders[0])) == (REDDO2D_MAP_LEFT_UP + 1u),
-               "each order of map.h must have its word");
-
-// the words of the compressions of base64, each at the place of its code. No compression has no word
-static const char *const s_compressions[] = {"", "zlib", "gzip", "zstd"};
-static const StatementWords s_compression_words = {
-    s_compressions, (unsigned int)(EMBED_SIZEOF(s_compressions) / EMBED_SIZEOF(s_compressions[0]))};
-
-_Static_assert((EMBED_SIZEOF(s_compressions) / EMBED_SIZEOF(s_compressions[0])) == (REDDO2D_MAP_ZSTD + 1u),
-               "each compression of map_data.h must have its word");
-
-StatementWord map_word(const MapSource *source, unsigned int node, const char *name)
+StatementWord map_word(const MapSource *source, unsigned int node, unsigned int code)
 {
+    const char *const name = map_word_at(code);
     if (source->kind == REDDO2D_MAP_TMX)
     {
         const unsigned int attribute =
@@ -66,8 +44,9 @@ StatementWord map_word(const MapSource *source, unsigned int node, const char *n
                            (unsigned int)(source->tokens[member].end - source->tokens[member].start)};
 }
 
-unsigned int map_text(const MapSource *source, unsigned int node, const char *name, char *out, unsigned int room)
+unsigned int map_text(const MapSource *source, unsigned int node, unsigned int code, char *out, unsigned int room)
 {
+    const char *const name = map_word_at(code);
     EMBED_CALL(memor.set, MemoriaCfg, .dst = out, .val = 0, .bytes = room);
     if (source->kind == REDDO2D_MAP_TMX)
     {
@@ -151,8 +130,10 @@ unsigned int map_whole(StatementWord word, double high, unsigned int *value)
 // The field read as a truth into `value`: true or 1, false or 0. It keeps its value where the node has no such field
 static unsigned int map_truth(StatementWord word, unsigned int *value)
 {
-    const unsigned int truth = (statement_word_is(word, "true") || statement_word_is(word, "1")) ? 1u : 0u;
-    const unsigned int other = (statement_word_is(word, "false") || statement_word_is(word, "0")) ? 1u : 0u;
+    const unsigned int truth =
+        (statement_word_is(word, statement_truth_word(1)) || statement_word_is(word, "1")) ? 1u : 0u;
+    const unsigned int other =
+        (statement_word_is(word, statement_truth_word(0)) || statement_word_is(word, "0")) ? 1u : 0u;
     *value = truth | ((word.text == EMBED_NULL) ? *value : 0u);
     return ((word.text == EMBED_NULL) || (truth == 1u) || (other == 1u)) ? REDDO2D_READ : REDDO2D_NUMBER;
 }
@@ -164,16 +145,18 @@ static unsigned int map_truth(StatementWord word, unsigned int *value)
 // REDDO2D_UNKNOWN for a word of no orientation
 static unsigned int map_grid_filled(const MapSource *source, unsigned int node, Reddo2dMap *map)
 {
-    const StatementWord orientation = map_word(source, node, "orientation");
+    const StatementWord orientation = map_word(source, node, MAP_WORD_ORIENTATION);
     map->orientation = REDDO2D_MAP_ORTHOGONAL;
-    map->stagger_x = statement_word_is(map_word(source, node, "staggeraxis"), "x") ? 1u : 0u;
-    map->stagger_even = statement_word_is(map_word(source, node, "staggerindex"), "even") ? 1u : 0u;
+    map->stagger_x = statement_word_is(map_word(source, node, MAP_WORD_STAGGERAXIS), map_word_at(MAP_WORD_X)) ? 1u : 0u;
+    map->stagger_even =
+        statement_word_is(map_word(source, node, MAP_WORD_STAGGERINDEX), map_word_at(MAP_WORD_EVEN)) ? 1u : 0u;
     map->render_order = REDDO2D_MAP_RIGHT_DOWN;
-    (void)statement_code(map_word(source, node, "renderorder"), &s_render_order_words, &map->render_order);
+    (void)statement_code(map_word(source, node, MAP_WORD_RENDERORDER), map_words(MAP_WORDS_RENDER_ORDER),
+                         &map->render_order);
     const unsigned int answer = (orientation.text != EMBED_NULL)
-                                    ? statement_code(orientation, &s_orientation_words, &map->orientation)
+                                    ? statement_code(orientation, map_words(MAP_WORDS_ORIENTATION), &map->orientation)
                                     : REDDO2D_READ;
-    return (answer == REDDO2D_READ) ? map_whole(map_word(source, node, "hexsidelength"), 4096.0, &map->hex_side)
+    return (answer == REDDO2D_READ) ? map_whole(map_word(source, node, MAP_WORD_HEXSIDELENGTH), 4096.0, &map->hex_side)
                                     : answer;
 }
 
@@ -194,11 +177,15 @@ unsigned int map_head_filled(MapRead *read, unsigned int node)
     unsigned int tile_width = 0u;
     unsigned int tile_height = 0u;
     read->node = node;
-    unsigned int answer = map_truth(map_word(source, node, "infinite"), &infinite);
-    answer = (answer == REDDO2D_READ) ? map_whole(map_word(source, node, "width"), 65535.0, &map->width) : answer;
-    answer = (answer == REDDO2D_READ) ? map_whole(map_word(source, node, "height"), 65535.0, &map->height) : answer;
-    answer = (answer == REDDO2D_READ) ? map_whole(map_word(source, node, "tilewidth"), 4096.0, &tile_width) : answer;
-    answer = (answer == REDDO2D_READ) ? map_whole(map_word(source, node, "tileheight"), 4096.0, &tile_height) : answer;
+    unsigned int answer = map_truth(map_word(source, node, MAP_WORD_INFINITE), &infinite);
+    answer =
+        (answer == REDDO2D_READ) ? map_whole(map_word(source, node, MAP_WORD_WIDTH), 65535.0, &map->width) : answer;
+    answer =
+        (answer == REDDO2D_READ) ? map_whole(map_word(source, node, MAP_WORD_HEIGHT), 65535.0, &map->height) : answer;
+    answer =
+        (answer == REDDO2D_READ) ? map_whole(map_word(source, node, MAP_WORD_TILEWIDTH), 4096.0, &tile_width) : answer;
+    answer = (answer == REDDO2D_READ) ? map_whole(map_word(source, node, MAP_WORD_TILEHEIGHT), 4096.0, &tile_height)
+                                      : answer;
     answer = (answer == REDDO2D_READ) ? map_grid_filled(source, node, map) : answer;
     answer = ((answer == REDDO2D_READ) && (infinite == 1u)) ? REDDO2D_UNKNOWN : answer;
     if (answer != REDDO2D_READ)
@@ -224,23 +211,26 @@ unsigned int map_tileset_filled(MapRead *read, unsigned int node, Reddo2dMapTile
     const MapSource *const source = read->source;
     read->node = node;
     tileset->line = map_line(source, node);
-    unsigned int answer = map_text(source, node, "name", tileset->name, REDDO2D_CHAIN_BYTES);
-    answer = (answer == REDDO2D_READ) ? map_whole(map_word(source, node, "tilewidth"), 4096.0, &tileset->tile_width)
-                                      : answer;
-    answer = (answer == REDDO2D_READ) ? map_whole(map_word(source, node, "tileheight"), 4096.0, &tileset->tile_height)
-                                      : answer;
-    answer =
-        (answer == REDDO2D_READ) ? map_whole(map_word(source, node, "spacing"), 4096.0, &tileset->spacing) : answer;
-    answer = (answer == REDDO2D_READ) ? map_whole(map_word(source, node, "margin"), 4096.0, &tileset->margin) : answer;
+    unsigned int answer = map_text(source, node, MAP_WORD_NAME, tileset->name, REDDO2D_CHAIN_BYTES);
     answer = (answer == REDDO2D_READ)
-                 ? map_whole(map_word(source, node, "tilecount"), (double)REDDO2D_MAP_GID, &tileset->tiles)
+                 ? map_whole(map_word(source, node, MAP_WORD_TILEWIDTH), 4096.0, &tileset->tile_width)
                  : answer;
-    answer =
-        (answer == REDDO2D_READ) ? map_whole(map_word(source, node, "columns"), 65535.0, &tileset->columns) : answer;
+    answer = (answer == REDDO2D_READ)
+                 ? map_whole(map_word(source, node, MAP_WORD_TILEHEIGHT), 4096.0, &tileset->tile_height)
+                 : answer;
+    answer = (answer == REDDO2D_READ) ? map_whole(map_word(source, node, MAP_WORD_SPACING), 4096.0, &tileset->spacing)
+                                      : answer;
+    answer = (answer == REDDO2D_READ) ? map_whole(map_word(source, node, MAP_WORD_MARGIN), 4096.0, &tileset->margin)
+                                      : answer;
+    answer = (answer == REDDO2D_READ)
+                 ? map_whole(map_word(source, node, MAP_WORD_TILECOUNT), (double)REDDO2D_MAP_GID, &tileset->tiles)
+                 : answer;
+    answer = (answer == REDDO2D_READ) ? map_whole(map_word(source, node, MAP_WORD_COLUMNS), 65535.0, &tileset->columns)
+                                      : answer;
     return answer;
 }
 
-unsigned int map_image_filled(MapRead *read, unsigned int node, const char *const names[3], Reddo2dMapTileset *tileset)
+unsigned int map_image_filled(MapRead *read, unsigned int node, const unsigned int names[3], Reddo2dMapTileset *tileset)
 {
     const MapSource *const source = read->source;
     read->node = node;
@@ -255,8 +245,8 @@ unsigned int map_offset_filled(MapRead *read, unsigned int node, Reddo2dMapTiles
 {
     double offset[2] = {0.0, 0.0};
     read->node = node;
-    unsigned int answer = map_number(map_word(read->source, node, "x"), &offset[0]);
-    answer = (answer == REDDO2D_READ) ? map_number(map_word(read->source, node, "y"), &offset[1]) : answer;
+    unsigned int answer = map_number(map_word(read->source, node, MAP_WORD_X), &offset[0]);
+    answer = (answer == REDDO2D_READ) ? map_number(map_word(read->source, node, MAP_WORD_Y), &offset[1]) : answer;
     answer = (answer == REDDO2D_READ) ? statement_fixed(offset[0], &tileset->offset_x) : answer;
     return (answer == REDDO2D_READ) ? statement_fixed(offset[1], &tileset->offset_y) : answer;
 }
@@ -265,20 +255,17 @@ unsigned int map_offset_filled(MapRead *read, unsigned int node, Reddo2dMapTiles
 // each other name
 static unsigned int map_share(StatementWord name)
 {
-    static const char *const s_shares[] = {"static_friction", "dynamic_friction", "restitution"};
-    unsigned int share = REDDO2D_MAP_NO_SHARE;
-    for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_shares) / EMBED_SIZEOF(s_shares[0])); at += 1u)
-    {
-        share = statement_word_is(name, s_shares[at]) ? (at + REDDO2D_MAP_STATIC_FRICTION) : share;
-    }
-    return share;
+    const unsigned int code = map_words_code(MAP_WORDS_SHARE, name);
+    return (code != REDDO2D_NONE) ? (code + REDDO2D_MAP_STATIC_FRICTION) : REDDO2D_MAP_NO_SHARE;
 }
 
 unsigned int map_flag_put(const MapFlagWords *words, unsigned int tile, Reddo2dMapFlag *flag, unsigned int *kept)
 {
-    const int truth = statement_word_is(words->type, "bool") && statement_word_is(words->value, "true");
+    const int truth = statement_word_is(words->type, map_word_at(MAP_WORD_BOOL)) &&
+                      statement_word_is(words->value, statement_truth_word(1));
     // Tiled gives a whole number of a property the type int, and each other number the type float
-    const int number = statement_word_is(words->type, "float") || statement_word_is(words->type, "int");
+    const int number = statement_word_is(words->type, map_word_at(MAP_WORD_FLOAT)) ||
+                       statement_word_is(words->type, map_word_at(MAP_WORD_INT));
     flag->tile = tile;
     flag->value = 0;
     flag->share = number ? map_share(words->name) : REDDO2D_MAP_NO_SHARE;
@@ -298,12 +285,12 @@ unsigned int map_flag_filled(MapRead *read, unsigned int node, unsigned int tile
                              unsigned int *kept)
 {
     const MapSource *const source = read->source;
-    const MapFlagWords words = {map_word(source, node, "name"), map_word(source, node, "type"),
-                                map_word(source, node, "value")};
+    const MapFlagWords words = {map_word(source, node, MAP_WORD_NAME), map_word(source, node, MAP_WORD_TYPE),
+                                map_word(source, node, MAP_WORD_VALUE)};
     read->node = node;
     const unsigned int answer = map_flag_put(&words, tile, flag, kept);
     const int named = (*kept != 0u) && (flag->share == REDDO2D_MAP_NO_SHARE);
-    return ((answer == REDDO2D_READ) && named) ? map_text(source, node, "name", flag->name, REDDO2D_CHAIN_BYTES)
+    return ((answer == REDDO2D_READ) && named) ? map_text(source, node, MAP_WORD_NAME, flag->name, REDDO2D_CHAIN_BYTES)
                                                : answer;
 }
 
@@ -314,10 +301,10 @@ unsigned int map_frame_filled(MapRead *read, unsigned int node, Reddo2dMapTilese
     Reddo2dMapFrame *const frame = &tileset->frames[tileset->frames_count];
     *frame = (Reddo2dMapFrame){0u, 0u};
     read->node = node;
-    unsigned int answer = map_whole(map_word(source, node, "tileid"), (double)REDDO2D_MAP_GID, &frame->tile);
+    unsigned int answer = map_whole(map_word(source, node, MAP_WORD_TILEID), (double)REDDO2D_MAP_GID, &frame->tile);
     answer = ((answer == REDDO2D_READ) && (frame->tile >= tileset->tiles)) ? REDDO2D_RANGE : answer;
     // the most that the time of the animation has room for in 32 bits
-    answer = (answer == REDDO2D_READ) ? map_whole(map_word(source, node, "duration"),
+    answer = (answer == REDDO2D_READ) ? map_whole(map_word(source, node, MAP_WORD_DURATION),
                                                   (double)(0xffffffffu - animation->total), &frame->duration)
                                       : answer;
     // a time of 0 after a frame is that of an animation that stays
@@ -386,13 +373,13 @@ unsigned int map_group_filled(MapRead *read, unsigned int node, const MapGroup *
     unsigned int visible = 1u;
     embed_u32 tint = MAP_TINT_NONE;
     read->node = node;
-    unsigned int answer = map_number(map_word(source, node, "offsetx"), &offset_x);
-    answer = (answer == REDDO2D_READ) ? map_number(map_word(source, node, "offsety"), &offset_y) : answer;
-    answer = (answer == REDDO2D_READ) ? map_number(map_word(source, node, "parallaxx"), &parallax_x) : answer;
-    answer = (answer == REDDO2D_READ) ? map_number(map_word(source, node, "parallaxy"), &parallax_y) : answer;
-    answer = (answer == REDDO2D_READ) ? map_number(map_word(source, node, "opacity"), &opacity) : answer;
-    answer = (answer == REDDO2D_READ) ? map_truth(map_word(source, node, "visible"), &visible) : answer;
-    answer = (answer == REDDO2D_READ) ? map_color(map_word(source, node, "tintcolor"), &tint) : answer;
+    unsigned int answer = map_number(map_word(source, node, MAP_WORD_OFFSETX), &offset_x);
+    answer = (answer == REDDO2D_READ) ? map_number(map_word(source, node, MAP_WORD_OFFSETY), &offset_y) : answer;
+    answer = (answer == REDDO2D_READ) ? map_number(map_word(source, node, MAP_WORD_PARALLAXX), &parallax_x) : answer;
+    answer = (answer == REDDO2D_READ) ? map_number(map_word(source, node, MAP_WORD_PARALLAXY), &parallax_y) : answer;
+    answer = (answer == REDDO2D_READ) ? map_number(map_word(source, node, MAP_WORD_OPACITY), &opacity) : answer;
+    answer = (answer == REDDO2D_READ) ? map_truth(map_word(source, node, MAP_WORD_VISIBLE), &visible) : answer;
+    answer = (answer == REDDO2D_READ) ? map_color(map_word(source, node, MAP_WORD_TINTCOLOR), &tint) : answer;
     *group = (MapGroup){.offset_x = outer->offset_x + offset_x,
                         .offset_y = outer->offset_y + offset_y,
                         .parallax_x = outer->parallax_x * parallax_x,
@@ -416,11 +403,15 @@ unsigned int map_layer_put(MapRead *read, unsigned int node, unsigned int kind, 
     unsigned int width = map->width;
     unsigned int height = map->height;
     unsigned int answer = map_group_filled(read, node, group, &own);
-    answer = (answer == REDDO2D_READ) ? map_text(read->source, node, "name", layer->name, REDDO2D_CHAIN_BYTES) : answer;
+    answer = (answer == REDDO2D_READ) ? map_text(read->source, node, MAP_WORD_NAME, layer->name, REDDO2D_CHAIN_BYTES)
+                                      : answer;
+    answer = (answer == REDDO2D_READ)
+                 ? map_text(read->source, node, MAP_WORD_IMAGE, layer->image, REDDO2D_MAP_PATH_BYTES)
+                 : answer;
     answer =
-        (answer == REDDO2D_READ) ? map_text(read->source, node, "image", layer->image, REDDO2D_MAP_PATH_BYTES) : answer;
-    answer = (answer == REDDO2D_READ) ? map_whole(map_word(read->source, node, "width"), 65535.0, &width) : answer;
-    answer = (answer == REDDO2D_READ) ? map_whole(map_word(read->source, node, "height"), 65535.0, &height) : answer;
+        (answer == REDDO2D_READ) ? map_whole(map_word(read->source, node, MAP_WORD_WIDTH), 65535.0, &width) : answer;
+    answer =
+        (answer == REDDO2D_READ) ? map_whole(map_word(read->source, node, MAP_WORD_HEIGHT), 65535.0, &height) : answer;
     answer = (answer == REDDO2D_READ) ? statement_fixed(own.offset_x, &layer->offset_x) : answer;
     answer = (answer == REDDO2D_READ) ? statement_fixed(own.offset_y, &layer->offset_y) : answer;
     answer = (answer == REDDO2D_READ) ? statement_fixed(own.parallax_x, &layer->parallax_x) : answer;
@@ -447,16 +438,16 @@ unsigned int map_layer_put(MapRead *read, unsigned int node, unsigned int kind, 
 void map_layer_property(MapRead *read, unsigned int node)
 {
     Reddo2dMapLayer *const layer = &read->map->layers[read->map->layers_count - 1u];
-    const StatementWord name = map_word(read->source, node, "name");
-    const StatementWord value = map_word(read->source, node, "value");
+    const StatementWord name = map_word(read->source, node, MAP_WORD_NAME);
+    const StatementWord value = map_word(read->source, node, MAP_WORD_VALUE);
     double number = 0.0;
     embed_i32 pixels = 0;
-    if (statement_word_is(name, "tilemap_mode"))
+    if (statement_word_is(name, map_word_at(MAP_WORD_TILEMAP_MODE)))
     {
-        layer->individual = statement_word_is(value, "individual") ? 1u : 0u;
+        layer->individual = statement_word_is(value, map_word_at(MAP_WORD_INDIVIDUAL)) ? 1u : 0u;
     }
-    if (statement_word_is(name, "sort_offset_y") && (statement_number(value, &number) == REDDO2D_READ) &&
-        (statement_fixed(number, &pixels) == REDDO2D_READ))
+    if (statement_word_is(name, map_word_at(MAP_WORD_SORT_OFFSET_Y)) &&
+        (statement_number(value, &number) == REDDO2D_READ) && (statement_fixed(number, &pixels) == REDDO2D_READ))
     {
         layer->sort_offset_y = pixels;
     }
@@ -467,23 +458,25 @@ unsigned int map_object_put(MapRead *read, unsigned int node)
     const MapSource *const source = read->source;
     Reddo2dMap *const map = read->map;
     Reddo2dMapObject *const object = &map->objects[map->objects_count];
-    const StatementWord type = map_word(source, node, "type");
+    const StatementWord type = map_word(source, node, MAP_WORD_TYPE);
     double box[5] = {0.0, 0.0, 0.0, 0.0, 0.0};
     read->node = node;
     object->layer = map->layers_count - 1u;
     object->visible = 1u;
     object->line = map_line(source, node);
-    unsigned int answer = map_text(source, node, "name", object->name, REDDO2D_CHAIN_BYTES);
-    answer = (answer == REDDO2D_READ) ? map_text(source, node, (type.text != EMBED_NULL) ? "type" : "class",
-                                                 object->type, REDDO2D_CHAIN_BYTES)
-                                      : answer;
-    answer = (answer == REDDO2D_READ) ? map_number(map_word(source, node, "x"), &box[0]) : answer;
-    answer = (answer == REDDO2D_READ) ? map_number(map_word(source, node, "y"), &box[1]) : answer;
-    answer = (answer == REDDO2D_READ) ? map_number(map_word(source, node, "width"), &box[2]) : answer;
-    answer = (answer == REDDO2D_READ) ? map_number(map_word(source, node, "height"), &box[3]) : answer;
-    answer = (answer == REDDO2D_READ) ? map_number(map_word(source, node, "rotation"), &box[4]) : answer;
-    answer = (answer == REDDO2D_READ) ? map_whole(map_word(source, node, "gid"), MAP_GID_TOP, &object->gid) : answer;
-    answer = (answer == REDDO2D_READ) ? map_truth(map_word(source, node, "visible"), &object->visible) : answer;
+    unsigned int answer = map_text(source, node, MAP_WORD_NAME, object->name, REDDO2D_CHAIN_BYTES);
+    answer = (answer == REDDO2D_READ)
+                 ? map_text(source, node, (type.text != EMBED_NULL) ? MAP_WORD_TYPE : MAP_WORD_CLASS, object->type,
+                            REDDO2D_CHAIN_BYTES)
+                 : answer;
+    answer = (answer == REDDO2D_READ) ? map_number(map_word(source, node, MAP_WORD_X), &box[0]) : answer;
+    answer = (answer == REDDO2D_READ) ? map_number(map_word(source, node, MAP_WORD_Y), &box[1]) : answer;
+    answer = (answer == REDDO2D_READ) ? map_number(map_word(source, node, MAP_WORD_WIDTH), &box[2]) : answer;
+    answer = (answer == REDDO2D_READ) ? map_number(map_word(source, node, MAP_WORD_HEIGHT), &box[3]) : answer;
+    answer = (answer == REDDO2D_READ) ? map_number(map_word(source, node, MAP_WORD_ROTATION), &box[4]) : answer;
+    answer =
+        (answer == REDDO2D_READ) ? map_whole(map_word(source, node, MAP_WORD_GID), MAP_GID_TOP, &object->gid) : answer;
+    answer = (answer == REDDO2D_READ) ? map_truth(map_word(source, node, MAP_WORD_VISIBLE), &object->visible) : answer;
     // the place of a tile object is its bottom left, and the box keeps its top left
     box[1] -= (object->gid != 0u) ? box[3] : 0.0;
     answer = (answer == REDDO2D_READ) ? statement_fixed(box[0], &object->x) : answer;
@@ -584,15 +577,17 @@ static unsigned int map_base64_read(StatementWord data, unsigned int compression
 unsigned int map_data_coded(StatementWord encoding, StatementWord compression, unsigned int *encoding_out,
                             unsigned int *compression_out)
 {
-    const int csv = statement_word_is(encoding, "csv");
+    const int csv = statement_word_is(encoding, map_word_at(MAP_WORD_CSV));
     *encoding_out = csv ? REDDO2D_MAP_CSV : REDDO2D_MAP_BASE64;
     *compression_out = REDDO2D_MAP_PLAIN;
-    if ((!csv && !statement_word_is(encoding, "base64")) || (csv && (compression.length != 0u)))
+    if ((!csv && !statement_word_is(encoding, map_word_at(MAP_WORD_BASE64))) || (csv && (compression.length != 0u)))
     {
         return REDDO2D_UNKNOWN;
     }
-    return (compression.length == 0u) ? REDDO2D_READ
-                                      : statement_code(compression, &s_compression_words, compression_out);
+    const unsigned int code = (compression.length != 0u) ? map_words_code(MAP_WORDS_COMPRESSION, compression) : 0u;
+    *compression_out =
+        ((compression.length != 0u) && (code != REDDO2D_NONE)) ? (code + REDDO2D_MAP_ZLIB) : REDDO2D_MAP_PLAIN;
+    return (code != REDDO2D_NONE) ? REDDO2D_READ : REDDO2D_UNKNOWN;
 }
 
 // the bytes `data` with no escape in the codes of map_gids_read, into the `places` gids at `gids`: its answer

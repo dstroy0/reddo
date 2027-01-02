@@ -14,6 +14,7 @@
 #include "codecs/zstd/zstd.h"
 #include "endian/endian.h"
 #include "map_internal.h"
+#include "map_words.h"
 #include "memoria_operor/memoria_operor.h"
 
 // the blanks round a text, and the bytes of a number of JSON
@@ -36,17 +37,12 @@ static const char s_number[] = "+-.0123456789Ee";
 #define DATA_GZIP_NONE 0xffu
 static const unsigned char s_gzip_head[DATA_GZIP_HEAD] = {0x1fu, 0x8bu, 8u, 0u, 0u, 0u, 0u, 0u, 0u, DATA_GZIP_NONE};
 
-// the tags that a put writes before and after its data, each at the bits of what the text lacks
-static const char *const s_before[4] = {"", ">", "<data encoding=\"csv\">", "><data encoding=\"csv\">"};
-static const char *const s_after[4] = {"", "</data>", "</data>", "</data></layer>"};
-
-_Static_assert((REDDO2D_MAP_NO_END | REDDO2D_MAP_NO_DATA) == 3u, "each sum of the two bits must have its tags");
-
-// whether the node `node` of `xml` is an element whose name is the terminated `name`
-static int data_tmx_is(const Reddo2dXml *xml, unsigned int node, const char *name)
+// whether the node `node` of `xml` is an element whose name is the word `code`
+static int data_tmx_is(const Reddo2dXml *xml, unsigned int node, unsigned int code)
 {
     return (xml->nodes[node].kind == REDDO2D_XML_ELEMENT) &&
-           EMBED_CALL(reddo2d_xml.is, Reddo2dXmlCfg, .xml_read = xml, .piece = xml->nodes[node].name, .name = name);
+           EMBED_CALL(reddo2d_xml.is, Reddo2dXmlCfg, .xml_read = xml, .piece = xml->nodes[node].name,
+                      .name = map_word_at(code));
 }
 
 // The bytes inside the element `node` of `xml` into `data`, from the end of its start tag to its end tag. An element
@@ -94,7 +90,7 @@ static unsigned int data_tmx_placed(const MapSource *source, unsigned int node, 
     const Reddo2dXml *const xml = source->xml;
     const unsigned int end = xml->nodes[node].end;
     unsigned int found = node + 1u;
-    while ((found < end) && !data_tmx_is(xml, found, "data"))
+    while ((found < end) && !data_tmx_is(xml, found, MAP_WORD_DATA))
     {
         found = xml->nodes[found].end;
     }
@@ -106,8 +102,8 @@ static unsigned int data_tmx_placed(const MapSource *source, unsigned int node, 
         data->from = ((data->lacks & REDDO2D_MAP_NO_END) != 0u) ? data->from : data->to;
         return REDDO2D_READ;
     }
-    const StatementWord encoding = map_word(source, found, "encoding");
-    const StatementWord compression = map_word(source, found, "compression");
+    const StatementWord encoding = map_word(source, found, MAP_WORD_ENCODING);
+    const StatementWord compression = map_word(source, found, MAP_WORD_COMPRESSION);
     const unsigned int first = found + 1u;
     if (encoding.length != 0u)
     {
@@ -126,7 +122,7 @@ static unsigned int data_tmx_placed(const MapSource *source, unsigned int node, 
     }
     for (unsigned int child = first; child < xml->nodes[found].end; child = xml->nodes[child].end)
     {
-        if ((xml->nodes[child].kind != REDDO2D_XML_ELEMENT) || data_tmx_is(xml, child, "chunk"))
+        if ((xml->nodes[child].kind != REDDO2D_XML_ELEMENT) || data_tmx_is(xml, child, MAP_WORD_CHUNK))
         {
             return REDDO2D_UNKNOWN;
         }
@@ -140,7 +136,7 @@ static unsigned int data_tmx_placed(const MapSource *source, unsigned int node, 
 // is as for the place of the data
 static unsigned int data_tmj_placed(const MapSource *source, unsigned int node, Reddo2dMapData *data)
 {
-    const unsigned int member = cfg_json_member(source->text, source->tokens, node, "data");
+    const unsigned int member = cfg_json_member(source->text, source->tokens, node, map_word_at(MAP_WORD_DATA));
     const CfgJsonToken *const token = &source->tokens[member];
     // a token of a map file lies inside its text, whose length is an unsigned int
     data->from = (unsigned int)token->start;
@@ -153,7 +149,7 @@ static unsigned int data_tmj_placed(const MapSource *source, unsigned int node, 
         return REDDO2D_READ;
     }
     return ((member != 0u) && (token->type == CFG_JSON_STRING))
-               ? map_data_coded(map_word(source, node, "encoding"), map_word(source, node, "compression"),
+               ? map_data_coded(map_word(source, node, MAP_WORD_ENCODING), map_word(source, node, MAP_WORD_COMPRESSION),
                                 &data->encoding, &data->compression)
                : REDDO2D_UNKNOWN;
 }
@@ -171,8 +167,9 @@ static unsigned int data_layer_node(const MapParse *parse, const Reddo2dMapDataC
     {
         return (answer != REDDO2D_READ) ? answer : REDDO2D_NAME_UNKNOWN;
     }
-    const int tiles = tmx ? data_tmx_is(&parse->xml, *node_out, "layer")
-                          : statement_word_is(map_word(&parse->source, *node_out, "type"), "tilelayer");
+    const int tiles =
+        tmx ? data_tmx_is(&parse->xml, *node_out, MAP_WORD_LAYER)
+            : statement_word_is(map_word(&parse->source, *node_out, MAP_WORD_TYPE), map_word_at(MAP_WORD_TILELAYER));
     return tiles ? REDDO2D_READ : REDDO2D_NAME_UNKNOWN;
 }
 
@@ -194,8 +191,10 @@ static unsigned int data_placed(const MapParse *parse, const Reddo2dMapDataCfg *
     answer = (answer == REDDO2D_READ) ? data_layer_node(parse, args, &node) : answer;
     data.columns = map.width;
     data.rows = map.height;
-    answer = (answer == REDDO2D_READ) ? map_whole(map_word(source, node, "width"), 65535.0, &data.columns) : answer;
-    answer = (answer == REDDO2D_READ) ? map_whole(map_word(source, node, "height"), 65535.0, &data.rows) : answer;
+    answer =
+        (answer == REDDO2D_READ) ? map_whole(map_word(source, node, MAP_WORD_WIDTH), 65535.0, &data.columns) : answer;
+    answer =
+        (answer == REDDO2D_READ) ? map_whole(map_word(source, node, MAP_WORD_HEIGHT), 65535.0, &data.rows) : answer;
     if ((answer == REDDO2D_READ) && ((data.columns != map.width) || (data.rows != map.height)))
     {
         answer = REDDO2D_RANGE;
@@ -289,10 +288,11 @@ static unsigned int data_elements_read(StatementWord inside, embed_u32 *gids, un
     for (unsigned int node = 0u; (answer == REDDO2D_READ) && (node < parse.xml.nodes_count);
          node = parse.xml.nodes[node].end)
     {
-        if (data_tmx_is(&parse.xml, node, "tile"))
+        if (data_tmx_is(&parse.xml, node, MAP_WORD_TILE))
         {
-            answer = (count == places) ? REDDO2D_RANGE
-                                       : map_whole(map_word(&parse.source, node, "gid"), MAP_GID_TOP, &gids[count]);
+            answer = (count == places)
+                         ? REDDO2D_RANGE
+                         : map_whole(map_word(&parse.source, node, MAP_WORD_GID), MAP_GID_TOP, &gids[count]);
             count += 1u;
         }
     }
@@ -468,6 +468,16 @@ static void data_csv_put(const Reddo2dMapDataCfg *args, unsigned int places, int
     }
 }
 
+// the attribute with the gid `gid` onto `line`
+static void data_gid_put(VerbaLinea *line, embed_u32 gid)
+{
+    mmgr_line_ch(line, ' ');
+    mmgr_line_put(line, map_word_at(MAP_WORD_GID));
+    mmgr_line_put(line, "=\"");
+    mmgr_line_decimal(line, gid, 1u);
+    mmgr_line_ch(line, '"');
+}
+
 // The `places` gids at `gids` into the `tile` elements `inside` onto `line`. A gid takes the place of the value of its
 // element, or goes in as an attribute where the element has none. Each other byte stays. The places past the last
 // element get an element each, up to the last one with a gid. The answer is REDDO2D_READ or a refusal
@@ -483,7 +493,7 @@ static unsigned int data_elements_put(StatementWord inside, const embed_u32 *gid
     for (unsigned int node = 0u; (answer == REDDO2D_READ) && (node < xml->nodes_count); node = xml->nodes[node].end)
     {
         const Reddo2dXmlNode *const element = &xml->nodes[node];
-        if (!data_tmx_is(xml, node, "tile"))
+        if (!data_tmx_is(xml, node, MAP_WORD_TILE))
         {
             continue;
         }
@@ -492,17 +502,22 @@ static unsigned int data_elements_put(StatementWord inside, const embed_u32 *gid
             answer = REDDO2D_RANGE;
             break;
         }
-        const unsigned int attribute =
-            EMBED_CALL(reddo2d_xml.attribute, Reddo2dXmlCfg, .xml_read = xml, .node = node, .name = "gid");
+        const unsigned int attribute = EMBED_CALL(reddo2d_xml.attribute, Reddo2dXmlCfg, .xml_read = xml, .node = node,
+                                                  .name = map_word_at(MAP_WORD_GID));
         const int given = attribute != REDDO2D_NONE;
         if (given || (gids[place] != 0u))
         {
             const Reddo2dXmlPiece piece = given ? xml->attributes[attribute].value : element->name;
             const unsigned int before = given ? piece.at : (piece.at + piece.length);
             (void)mmgr_line_put_n(line, inside.text + at, before - at);
-            mmgr_line_put(line, given ? "" : " gid=\"");
-            mmgr_line_decimal(line, gids[place], 1u);
-            mmgr_line_put(line, given ? "" : "\"");
+            if (given)
+            {
+                mmgr_line_decimal(line, gids[place], 1u);
+            }
+            else
+            {
+                data_gid_put(line, gids[place]);
+            }
             at = piece.at + piece.length;
         }
         place += 1u;
@@ -521,17 +536,53 @@ static unsigned int data_elements_put(StatementWord inside, const embed_u32 *gid
     // the empty places are `places` at most
     for (const unsigned int last = places - (unsigned int)empty; place < last; place += 1u)
     {
-        mmgr_line_put(line, "<tile");
+        mmgr_line_ch(line, '<');
+        mmgr_line_put(line, map_word_at(MAP_WORD_TILE));
         if (gids[place] != 0u)
         {
-            mmgr_line_put(line, " gid=\"");
-            mmgr_line_decimal(line, gids[place], 1u);
-            mmgr_line_ch(line, '"');
+            data_gid_put(line, gids[place]);
         }
         mmgr_line_put(line, "/>");
     }
     (void)mmgr_line_put_n(line, inside.text + end, inside.length - end);
     return REDDO2D_READ;
+}
+
+// The tags that the text lacks before the data. They are the end of an open start tag, and the start tag of the data
+static void data_tags_begun(VerbaLinea *line, unsigned int lacks)
+{
+    mmgr_line_put(line, ((lacks & REDDO2D_MAP_NO_END) != 0u) ? ">" : "");
+    if ((lacks & REDDO2D_MAP_NO_DATA) != 0u)
+    {
+        mmgr_line_ch(line, '<');
+        mmgr_line_put(line, map_word_at(MAP_WORD_DATA));
+        mmgr_line_ch(line, ' ');
+        mmgr_line_put(line, map_word_at(MAP_WORD_ENCODING));
+        mmgr_line_put(line, "=\"");
+        mmgr_line_put(line, map_word_at(MAP_WORD_CSV));
+        mmgr_line_put(line, "\">");
+    }
+}
+
+// the end tag of the element `code` onto `line`
+static void data_tag_ended(VerbaLinea *line, unsigned int code)
+{
+    mmgr_line_put(line, "</");
+    mmgr_line_put(line, map_word_at(code));
+    mmgr_line_ch(line, '>');
+}
+
+// the end tags that the text lacks after the data: that of the data, and that of a layer with neither of the two
+static void data_tags_ended(VerbaLinea *line, unsigned int lacks)
+{
+    if (lacks != 0u)
+    {
+        data_tag_ended(line, MAP_WORD_DATA);
+    }
+    if (lacks == (REDDO2D_MAP_NO_END | REDDO2D_MAP_NO_DATA))
+    {
+        data_tag_ended(line, MAP_WORD_LAYER);
+    }
 }
 
 unsigned int reddo2d_map_data_put(const Reddo2dMapDataCfg *args)
@@ -553,7 +604,7 @@ unsigned int reddo2d_map_data_put(const Reddo2dMapDataCfg *args)
     }
     VerbaLinea line = mmgr_line_over(args->out, (embed_word)args->room);
     unsigned int answer = REDDO2D_READ;
-    mmgr_line_put(&line, s_before[data->lacks]);
+    data_tags_begun(&line, data->lacks);
     if (data->encoding == REDDO2D_MAP_ELEMENTS)
     {
         answer = data_elements_put(word, args->gids, places, args->owner, &line);
@@ -567,7 +618,7 @@ unsigned int reddo2d_map_data_put(const Reddo2dMapDataCfg *args)
         const char *const digits = (data->encoding == REDDO2D_MAP_LIST) ? s_number : MAP_DIGITS;
         answer = data_numbers_put(word, digits, args->gids, places, &line);
     }
-    mmgr_line_put(&line, s_after[data->lacks]);
+    data_tags_ended(&line, data->lacks);
     if (answer != REDDO2D_READ)
     {
         return answer;

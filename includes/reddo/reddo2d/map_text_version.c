@@ -11,6 +11,7 @@
 // with them. This file knows those by the codes of the words in the ruleset of the program
 #include "json_text_internal.h"
 #include "map_text_internal.h"
+#include "map_words.h"
 #include "memoria_operor/memoria_operor.h"
 #include "text/messages/messages.h"
 
@@ -156,7 +157,7 @@ static unsigned int version_body_end(const Reddo2dMapTextCfg *args, unsigned int
     {
         const StatementLine line = statement_line(args->text, args->length, at);
         depth += version_opens(line) ? 1u : 0u;
-        depth -= statement_begins(line, MAP_TEXT_END) ? 1u : 0u;
+        depth -= statement_begins(line, map_word_at(MAP_WORD_END)) ? 1u : 0u;
         if (depth == 0u)
         {
             return line.at;
@@ -730,7 +731,8 @@ static int version_plain(const MapTextVersion *version, StatementLine line)
 {
     return (line.length == 0u) || (line.text[0] == ';') ||
            (EMBED_CALL(cellul.digit, CatenaFinitaCfg, .src = line.text, .at = 0u) != EMBED_FALSE) ||
-           statement_begins(line, MAP_TEXT_LINE) || statement_begins(line, MAP_TEXT_DOCTYPE) ||
+           statement_begins(line, map_word_at(MAP_WORD_LINE)) ||
+           statement_begins(line, map_word_at(MAP_WORD_DOCTYPE)) ||
            statement_begins(line, version->from->words[0].words[MAP_TEXT_PACKED]);
 }
 
