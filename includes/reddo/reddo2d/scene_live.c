@@ -137,8 +137,8 @@ static void live_pose_point(const SceneView *view, const SceneLive *instance, un
         for (unsigned int pose = 0u; pose < 3u; pose += 1u)
         {
             const embed_word at = ((embed_word)point * 2u) + axis;
-            const embed_i32 from = live->targets[((embed_word)poses[pose]->from * REDDO2D_LIVE_POINTS * 2u) + at];
-            const embed_i32 to = live->targets[((embed_word)poses[pose]->to * REDDO2D_LIVE_POINTS * 2u) + at];
+            const embed_i32 from = live->targets[((embed_word)poses[pose]->from * live->rig->points * 2u) + at];
+            const embed_i32 to = live->targets[((embed_word)poses[pose]->to * live->rig->points * 2u) + at];
             place[pose] = scene_between(from, to, poses[pose]->share);
         }
         blended[axis] = scene_between(place[0], scene_between(place[1], place[2], view->alpha), instance->blend);
@@ -236,7 +236,7 @@ static LiveBone live_bone_placed(const SceneView *view, const SceneLive *instanc
     // A bone that swings from a mesh turns and keeps its length. Its link is longer for a moment where the body moves
     // fast
     const unsigned int tip = live->bones[bone].body.tip;
-    const int firm = (tip < REDDO2D_LIVE_POINTS) && (((live->rig->held >> tip) & 1u) != 0u);
+    const int firm = (tip < REDDO2D_LIVE_POINTS) && ((live->rig->marks[tip] & PHYSICS_MARK_HELD) != 0u);
     const double length =
         arith_root(((double)body.cosine * (double)body.cosine) + ((double)body.sine * (double)body.sine));
     const double kept = (firm && (length > 1.0)) ? (1.0 / length) : 1.0;

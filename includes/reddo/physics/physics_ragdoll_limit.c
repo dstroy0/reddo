@@ -74,11 +74,11 @@ static int limit_posed(const PhysicsRagdoll *ragdoll, const embed_i32 *pose, uns
 // whether the point `at` of `ragdoll` swings with no drive of the body
 static int limit_swings(const PhysicsRagdoll *ragdoll, unsigned int at)
 {
-    return ((ragdoll->loose >> at) & 1u) != 0u;
+    return ragdoll_marked(ragdoll, at, PHYSICS_MARK_LOOSE);
 }
 
 // The range of the joint of `at` over the `count` poses at `poses`. A loose point has its first angle alone. The
-// joint of a loose point on the body has a range where its bit is in `held`, and else none
+// joint of a loose point on the body has a range with the mark PHYSICS_MARK_HELD, and else none
 static PhysicsRange limit_ranged(const PhysicsRagdoll *ragdoll, unsigned int at, const embed_i32 *poses,
                                  unsigned int count)
 {
@@ -86,7 +86,7 @@ static PhysicsRange limit_ranged(const PhysicsRagdoll *ragdoll, unsigned int at,
     const int jointed = parent < at;
     const int swings = limit_swings(ragdoll, at);
     const int chained = swings && jointed && limit_swings(ragdoll, parent);
-    const int held = ((ragdoll->held >> at) & 1u) != 0u;
+    const int held = ragdoll_marked(ragdoll, at, PHYSICS_MARK_HELD);
     const int based = jointed && (ragdoll->base[at] < PHYSICS_POINTS) && (!swings || chained || held);
     embed_i64 center = 0;
     embed_i64 least = 0;
@@ -95,7 +95,7 @@ static PhysicsRange limit_ranged(const PhysicsRagdoll *ragdoll, unsigned int at,
     for (unsigned int pose = 0u; based && (pose < count); pose += 1u)
     {
         embed_i64 angle = 0;
-        const int some = limit_posed(ragdoll, &poses[pose * PHYSICS_POINTS * 2u], at, &angle);
+        const int some = limit_posed(ragdoll, &poses[(embed_word)pose * ragdoll->count * 2u], at, &angle);
         center = (some && !counted) ? angle : center;
         const embed_i64 apart = limit_wrapped(angle - center);
         const int ranges = some && !swings;
@@ -111,10 +111,9 @@ void physics_ragdoll_ranged(const PhysicsCfg *args)
 {
     const PhysicsRagdoll *const ragdoll = args->ragdoll;
     const unsigned int count = (ragdoll->count < PHYSICS_POINTS) ? ragdoll->count : PHYSICS_POINTS;
-    for (unsigned int at = 0u; at < PHYSICS_POINTS; at += 1u)
+    for (unsigned int at = 0u; at < count; at += 1u)
     {
-        args->ranges_out[at] =
-            (at < count) ? limit_ranged(ragdoll, at, args->poses, args->count) : (PhysicsRange){0, 0, 0};
+        args->ranges_out[at] = limit_ranged(ragdoll, at, args->poses, args->count);
     }
 }
 
@@ -122,7 +121,6 @@ void physics_ragdoll_limited(const PhysicsCfg *args)
 {
     PhysicsRagdoll *const ragdoll = args->ragdoll;
     const unsigned int count = (ragdoll->count < PHYSICS_POINTS) ? ragdoll->count : PHYSICS_POINTS;
-    embed_u32 limited = 0u;
     for (unsigned int at = 0u; at < count; at += 1u)
     {
         const embed_i64 margin = limit_swings(ragdoll, at) ? PHYSICS_LOOSE_BEND : args->margin;
@@ -134,9 +132,10 @@ void physics_ragdoll_limited(const PhysicsCfg *args)
         // limits less than a whole turn apart fit 32 bits
         ragdoll->low[at] = limits ? (embed_i32)low : 0;
         ragdoll->high[at] = limits ? (embed_i32)high : 0;
-        limited |= limits ? (1u << at) : 0u;
+        const unsigned int others = ragdoll->marks[at] & (unsigned int)~PHYSICS_MARK_LIMITED;
+        // the marks of a point fit a byte
+        ragdoll->marks[at] = (unsigned char)(others | (limits ? PHYSICS_MARK_LIMITED : 0u));
     }
-    ragdoll->limited = limited;
 }
 
 void physics_ragdoll_spanned(const PhysicsCfg *args)
@@ -147,7 +146,8 @@ void physics_ragdoll_spanned(const PhysicsCfg *args)
     {
         const unsigned int parent = ragdoll->parent[at];
         const unsigned int base = ragdoll->base[at];
-        const int limits = (parent < at) && (base < PHYSICS_POINTS) && (((ragdoll->limited >> at) & 1u) != 0u);
+        const int limits =
+            (parent < at) && (base < PHYSICS_POINTS) && ragdoll_marked(ragdoll, at, PHYSICS_MARK_LIMITED);
         embed_i32 *const span = &args->spans_out[4u * at];
         span[0] = ragdoll->x[at];
         span[1] = ragdoll->y[at];

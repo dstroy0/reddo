@@ -99,8 +99,7 @@ The bake keeps the joints of each frame and paints no pixels. Each frame of the 
 draws each stroke as a line with round ends. The joints of the line are between two frames and between two steps of the game.
 
 An `ik` of 1 or 2 bones of a skeleton that plays live is also a reach of its ragdoll. The first bone and the end of
-the last bone must have points. The second bone of 2 must have a point of its own at its origin. A skeleton keeps
-8 reaches at most. The reach keeps the `softness` and `bendPositive` of the `ik`. Its target bone is the name that a
+the last bone must have points. The second bone of 2 must have a point of its own at its origin. The reach keeps the `softness` and `bendPositive` of the `ik`. Its target bone is the name that a
 game gives to `skeleton_bone_state_set`.
 
 A `physics` constraint with a `rotate` above 0 makes its bone loose in the ragdoll, as a scarf or a braid is. The strength of the

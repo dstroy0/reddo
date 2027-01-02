@@ -56,51 +56,55 @@
 // `wide` is all ones where the limits span more than half a turn, and `limit` all ones where the joint has a limit.
 // Then come the shares of the contact on each axis, after the mix with the surface of its tile. `grip` is the static
 // friction, `rub` the dynamic friction and `back` the restitution. Last come those shares of the ragdoll itself, and
-// the least speed into a contact that comes back on each axis
+// the least speed into a contact that comes back on each axis.
+//
+// The tables lie one after the other in the room of the step, each at the count of the ragdoll. Thus the tables of a
+// small ragdoll stay near each other
+#define RAGDOLL_STEP_TABLES 42u
 typedef struct
 {
-    embed_i32 weight[PHYSICS_POINTS];
-    embed_i32 led[PHYSICS_POINTS];
-    embed_i32 based[PHYSICS_POINTS];
-    embed_i32 turns_parent[PHYSICS_POINTS];
-    embed_i32 turns_base[PHYSICS_POINTS];
-    embed_i32 leads[PHYSICS_POINTS];
-    embed_i32 given[PHYSICS_POINTS];
-    embed_i32 spring[PHYSICS_POINTS];
-    embed_i32 damper[PHYSICS_POINTS];
-    embed_i32 rooted[PHYSICS_POINTS];
-    embed_i32 gravity_x[PHYSICS_POINTS];
-    embed_i32 gravity_y[PHYSICS_POINTS];
-    embed_i32 radius[PHYSICS_POINTS];
-    embed_i32 speed_x[PHYSICS_POINTS];
-    embed_i32 speed_y[PHYSICS_POINTS];
-    embed_i32 before_x[PHYSICS_POINTS];
-    embed_i32 before_y[PHYSICS_POINTS];
-    embed_i32 start_x[PHYSICS_POINTS];
-    embed_i32 start_y[PHYSICS_POINTS];
-    embed_i32 move_x[PHYSICS_POINTS];
-    embed_i32 move_y[PHYSICS_POINTS];
-    embed_i32 block_x[PHYSICS_POINTS];
-    embed_i32 block_y[PHYSICS_POINTS];
-    embed_i32 side_x[PHYSICS_POINTS];
-    embed_i32 side_y[PHYSICS_POINTS];
-    embed_i32 press_x[PHYSICS_POINTS];
-    embed_i32 press_y[PHYSICS_POINTS];
-    embed_i32 held[PHYSICS_POINTS];
-    embed_i32 contact_x[PHYSICS_POINTS];
-    embed_i32 contact_y[PHYSICS_POINTS];
-    embed_i32 low_cosine[PHYSICS_POINTS];
-    embed_i32 low_sine[PHYSICS_POINTS];
-    embed_i32 high_cosine[PHYSICS_POINTS];
-    embed_i32 high_sine[PHYSICS_POINTS];
-    embed_i32 wide[PHYSICS_POINTS];
-    embed_i32 limit[PHYSICS_POINTS];
-    embed_i32 grip_x[PHYSICS_POINTS];
-    embed_i32 grip_y[PHYSICS_POINTS];
-    embed_i32 rub_x[PHYSICS_POINTS];
-    embed_i32 rub_y[PHYSICS_POINTS];
-    embed_i32 back_x[PHYSICS_POINTS];
-    embed_i32 back_y[PHYSICS_POINTS];
+    embed_i32 *weight;
+    embed_i32 *led;
+    embed_i32 *based;
+    embed_i32 *turns_parent;
+    embed_i32 *turns_base;
+    embed_i32 *leads;
+    embed_i32 *given;
+    embed_i32 *spring;
+    embed_i32 *damper;
+    embed_i32 *rooted;
+    embed_i32 *gravity_x;
+    embed_i32 *gravity_y;
+    embed_i32 *radius;
+    embed_i32 *speed_x;
+    embed_i32 *speed_y;
+    embed_i32 *before_x;
+    embed_i32 *before_y;
+    embed_i32 *start_x;
+    embed_i32 *start_y;
+    embed_i32 *move_x;
+    embed_i32 *move_y;
+    embed_i32 *block_x;
+    embed_i32 *block_y;
+    embed_i32 *side_x;
+    embed_i32 *side_y;
+    embed_i32 *press_x;
+    embed_i32 *press_y;
+    embed_i32 *held;
+    embed_i32 *contact_x;
+    embed_i32 *contact_y;
+    embed_i32 *low_cosine;
+    embed_i32 *low_sine;
+    embed_i32 *high_cosine;
+    embed_i32 *high_sine;
+    embed_i32 *wide;
+    embed_i32 *limit;
+    embed_i32 *grip_x;
+    embed_i32 *grip_y;
+    embed_i32 *rub_x;
+    embed_i32 *rub_y;
+    embed_i32 *back_x;
+    embed_i32 *back_y;
     embed_i32 static_friction;
     embed_i32 dynamic_friction;
     embed_i32 restitution;
@@ -108,17 +112,45 @@ typedef struct
     embed_i32 rebound_y;
 } RagdollStep;
 
-// The batches of the reaches of one call. `below` holds the points under each point as bits. `order` holds the
-// reaches in the order of the batches, with one more place that the fill writes past the last reach. `batch_end` holds
-// the end of each batch in `order`. A reach goes in the first
-// batch after each batch that it meets, and so two reaches that meet keep the order of the call
+// The words of 32 bits of a set of `count` points, one bit for each point, and the most words of a set
+#define RAGDOLL_SET_WORDS(count_) (((count_) + 31u) / 32u)
+#define RAGDOLL_SET_MOST RAGDOLL_SET_WORDS(PHYSICS_POINTS)
+
+// The batches of the reaches of one call. `below` holds the points under the end of each reach as a set of `words`
+// words. `order` holds the reaches in the order of the batches, with one more place that the fill writes past the last
+// reach. `batch_end` holds the end of each batch in `order`. A reach goes in the first batch after each batch that it
+// meets, and so two reaches that meet keep the order of the call
 typedef struct
 {
-    embed_u32 below[PHYSICS_POINTS];
+    embed_u32 below[PHYSICS_REACHES * RAGDOLL_SET_MOST];
+    unsigned int words;
     unsigned char order[PHYSICS_REACHES + 1u];
     unsigned char batch_end[PHYSICS_REACHES];
     unsigned int batches;
 } RagdollReaches;
+
+// whether the point `at` of `ragdoll` has the mark `mark`, a PHYSICS_MARK_* bit
+static inline int ragdoll_marked(const PhysicsRagdoll *ragdoll, unsigned int at, unsigned int mark)
+{
+    return (ragdoll->marks[at] & mark) != 0u;
+}
+
+// the point `at` put into the set `set`
+static inline void ragdoll_set_put(embed_u32 *set, unsigned int at)
+{
+    set[at / 32u] |= (embed_u32)1u << (at % 32u);
+}
+
+// whether the two sets `one` and `other` of `words` words share a point
+static inline int ragdoll_set_meets(const embed_u32 *one, const embed_u32 *other, unsigned int words)
+{
+    embed_u32 shared = 0u;
+    for (unsigned int word = 0u; word < words; word += 1u)
+    {
+        shared |= one[word] & other[word];
+    }
+    return shared != 0u;
+}
 
 // The mass of each of the `count` points of `ragdoll` into `masses`, all 0 before. Each end of a bone takes half of its
 // mass, and a root takes the whole lump
@@ -129,7 +161,7 @@ static inline void ragdoll_masses(const PhysicsRagdoll *ragdoll, unsigned int co
         const unsigned int parent = ragdoll->parent[at];
         const int jointed = parent < at;
         const embed_i64 mass = ragdoll->mass[at];
-        // a mass below 2^25 and its half sum below 2^30 for 32 points
+        // a mass below 2^25 and the sum of PHYSICS_POINTS of them below 2^35
         masses[at] += jointed ? (mass / 2) : mass;
         masses[jointed ? parent : at] += jointed ? (mass - (mass / 2)) : 0;
     }

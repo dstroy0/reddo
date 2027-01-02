@@ -8,32 +8,26 @@
 // Two reaches meet where one writes a point that the other reads or writes. A reach reads its root, its joint and its
 // end, and it writes its joint, its end and each point under its end. The reaches that do not meet go in one batch,
 // as the joints of the step do
+#include "memoria_operor/memoria_operor.h"
 #include "physics_ragdoll_internal.h"
 
-_Static_assert(PHYSICS_POINTS <= 32u, "the points of a ragdoll fit the bits of one word");
-_Static_assert(PHYSICS_REACHES <= PHYSICS_LANES, "the reaches of one call fit one vector of lanes");
+_Static_assert(PHYSICS_REACHES < 256u, "the place of a reach fits a byte");
 
-// the bit of the point `at` in a set of points
-static embed_u32 reach_bit(unsigned int at)
+// The points under the point `end` of `ragdoll` into the set `below` of `words` words. A parent comes before its child.
+// Thus one walk finds each point whose parent is the end or a point under it
+static void reach_below(const PhysicsRagdoll *ragdoll, unsigned int end, embed_u32 *below, unsigned int words)
 {
-    return (embed_u32)1u << at;
-}
-
-// The points under each point of `ragdoll` into `below`, the children first. A parent comes before its child. Thus
-// a walk from the last point gives each child its points before its parent takes them
-static void reach_below(const PhysicsRagdoll *ragdoll, embed_u32 *below)
-{
-    for (unsigned int at = 0u; at < PHYSICS_POINTS; at += 1u)
+    for (unsigned int word = 0u; word < words; word += 1u)
     {
-        below[at] = 0u;
+        below[word] = 0u;
     }
-    for (unsigned int at = ragdoll->count; at > 1u; at -= 1u)
+    for (unsigned int point = end + 1u; point < ragdoll->count; point += 1u)
     {
-        const unsigned int point = at - 1u;
         const unsigned int parent = ragdoll->parent[point];
-        // a parent past its point is a root, and its bits go to no point
-        const unsigned int into = (parent < point) ? parent : point;
-        below[into] |= (parent < point) ? (below[point] | reach_bit(point)) : 0u;
+        // a parent past its point is a root, and a root is under no point
+        const unsigned int from = (parent < point) ? parent : 0u;
+        const embed_u32 under = ((below[from / 32u] >> (from % 32u)) & 1u) | ((parent == end) ? 1u : 0u);
+        below[point / 32u] |= ((parent < point) ? under : 0u) << (point % 32u);
     }
 }
 
@@ -42,28 +36,50 @@ static void reach_below(const PhysicsRagdoll *ragdoll, embed_u32 *below)
 static int reach_batched(const PhysicsRagdoll *ragdoll, const PhysicsReach *reaches, unsigned int count,
                          RagdollReaches *batched)
 {
-    reach_below(ragdoll, batched->below);
-    embed_u32 writes[PHYSICS_REACHES] = {0u};
-    embed_u32 reads[PHYSICS_REACHES] = {0u};
-    unsigned int sizes[PHYSICS_REACHES] = {0u};
-    unsigned char batch_of[PHYSICS_REACHES] = {0u};
-    unsigned int batches = 0u;
-    int named = 1;
     for (unsigned int at = 0u; at < count; at += 1u)
     {
         const PhysicsReach *const reach = &reaches[at];
         const int two = reach->joint != PHYSICS_NO_PARENT;
-        named = named && (reach->root < ragdoll->count) && (reach->end < ragdoll->count) &&
-                (!two || (reach->joint < ragdoll->count));
-        const unsigned int joint = (two && (reach->joint < PHYSICS_POINTS)) ? reach->joint : reach->root;
-        const unsigned int end = (reach->end < PHYSICS_POINTS) ? reach->end : 0u;
-        const embed_u32 written = reach_bit(joint % PHYSICS_POINTS) | reach_bit(end) | batched->below[end];
-        const embed_u32 read =
-            reach_bit(reach->root % PHYSICS_POINTS) | reach_bit(joint % PHYSICS_POINTS) | reach_bit(end);
+        if ((reach->root >= ragdoll->count) || (reach->end >= ragdoll->count) ||
+            (two && (reach->joint >= ragdoll->count)))
+        {
+            return 0;
+        }
+    }
+    const unsigned int words = RAGDOLL_SET_WORDS(ragdoll->count);
+    embed_u32 writes[PHYSICS_REACHES * RAGDOLL_SET_MOST];
+    embed_u32 reads[PHYSICS_REACHES * RAGDOLL_SET_MOST];
+    unsigned int sizes[PHYSICS_REACHES] = {0u};
+    unsigned char batch_of[PHYSICS_REACHES] = {0u};
+    unsigned int batches = 0u;
+    // a batch has one reach at least, and thus the batches are no more than the reaches
+    const embed_word bytes = (embed_word)count * words * EMBED_SIZEOF(embed_u32);
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = writes, .val = 0u, .bytes = bytes);
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = reads, .val = 0u, .bytes = bytes);
+    batched->words = words;
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        const PhysicsReach *const reach = &reaches[at];
+        const unsigned int joint = (reach->joint != PHYSICS_NO_PARENT) ? reach->joint : reach->root;
+        embed_u32 *const below = &batched->below[at * words];
+        reach_below(ragdoll, reach->end, below, words);
+        embed_u32 written[RAGDOLL_SET_MOST] = {0u};
+        embed_u32 read[RAGDOLL_SET_MOST] = {0u};
+        for (unsigned int word = 0u; word < words; word += 1u)
+        {
+            written[word] = below[word];
+        }
+        ragdoll_set_put(written, joint);
+        ragdoll_set_put(written, reach->end);
+        ragdoll_set_put(read, reach->root);
+        ragdoll_set_put(read, joint);
+        ragdoll_set_put(read, reach->end);
         unsigned int batch = 0u;
         for (unsigned int other = 0u; other < batches; other += 1u)
         {
-            const int meets = ((written & (writes[other] | reads[other])) != 0u) || ((read & writes[other]) != 0u);
+            const int meets = ragdoll_set_meets(written, &writes[other * words], words) ||
+                              ragdoll_set_meets(written, &reads[other * words], words) ||
+                              ragdoll_set_meets(read, &writes[other * words], words);
             batch = meets ? (other + 1u) : batch;
         }
         // each step of this search passes one full batch
@@ -72,8 +88,11 @@ static int reach_batched(const PhysicsRagdoll *ragdoll, const PhysicsReach *reac
             batch += 1u;
         }
         batches += (batch == batches) ? 1u : 0u;
-        writes[batch] |= written;
-        reads[batch] |= read;
+        for (unsigned int word = 0u; word < words; word += 1u)
+        {
+            writes[(batch * words) + word] |= written[word];
+            reads[(batch * words) + word] |= read[word];
+        }
         sizes[batch] += 1u;
         // a batch is below PHYSICS_REACHES, which fits a byte
         batch_of[at] = (unsigned char)batch;
@@ -91,11 +110,11 @@ static int reach_batched(const PhysicsRagdoll *ragdoll, const PhysicsReach *reac
         batched->batch_end[batch] = (unsigned char)filled;
     }
     batched->batches = batches;
-    return named;
+    return 1;
 }
 
-// The reach `reach` on the targets of `ragdoll`, with `below` the points under its end
-static void reach_solved(PhysicsRagdoll *ragdoll, const PhysicsReach *reach, embed_u32 below)
+// The reach `reach` on the targets of `ragdoll`, with `below` the set of the points under its end
+static void reach_solved(PhysicsRagdoll *ragdoll, const PhysicsReach *reach, const embed_u32 *below)
 {
     const unsigned int joint = (reach->joint != PHYSICS_NO_PARENT) ? reach->joint : reach->root;
     const embed_i64 root_x = ragdoll->target_x[reach->root];
@@ -151,7 +170,7 @@ static void reach_solved(PhysicsRagdoll *ragdoll, const PhysicsReach *reach, emb
     ragdoll->target_y[reach->end] += move_y;
     for (unsigned int at = 0u; at < ragdoll->count; at += 1u)
     {
-        const embed_i32 under = -(embed_i32)((below >> at) & 1u);
+        const embed_i32 under = -(embed_i32)((below[at / 32u] >> (at % 32u)) & 1u);
         ragdoll->target_x[at] += move_x & under;
         ragdoll->target_y[at] += move_y & under;
     }
@@ -162,7 +181,8 @@ static void reach_solved(PhysicsRagdoll *ragdoll, const PhysicsReach *reach, emb
 static void reach_all(const PhysicsCfg *args, int lanes)
 {
     PhysicsRagdoll *const ragdoll = args->ragdoll;
-    RagdollReaches batched = {0};
+    // reach_batched fills each part that the solve reads
+    RagdollReaches batched;
     const unsigned int count = args->count;
     if ((count == 0u) || (count > PHYSICS_REACHES) || (ragdoll->count > PHYSICS_POINTS) ||
         !reach_batched(ragdoll, args->reaches, count, &batched))
@@ -185,9 +205,8 @@ static void reach_all(const PhysicsCfg *args, int lanes)
 #endif
         for (unsigned int at = first; at < end; at += 1u)
         {
-            const PhysicsReach *const reach = &args->reaches[batched.order[at]];
-            // reach_batched refuses an end past the points, and thus the bound changes no end
-            reach_solved(ragdoll, reach, batched.below[reach->end % PHYSICS_POINTS]);
+            const unsigned int reach = batched.order[at];
+            reach_solved(ragdoll, &args->reaches[reach], &batched.below[reach * batched.words]);
         }
         first = end;
     }

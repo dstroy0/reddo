@@ -31,8 +31,8 @@
 #define BODY_INERTIA_DIVISOR 256
 
 _Static_assert(PHYSICS_INVERSE_SHIFT == (BODY_LOW_BITS + 8), "a turn takes an inverse as 16 low bits and 8 more");
-_Static_assert(((embed_i64)PHYSICS_POINTS * (embed_i64)PHYSICS_BONE_MASS_MOST) <= PHYSICS_WORD_MOST,
-               "the whole mass of a ragdoll must fit 32 bits");
+_Static_assert(((embed_i64)PHYSICS_POINTS * (embed_i64)PHYSICS_BONE_MASS_MOST) <= (1LL << 34),
+               "the moments of a ragdoll must fit 64 bits");
 
 // `one` plus `other` with a wrap: the sum of the lanes without a sign, back in the lanes with a sign
 static embed_i32 body_sum(embed_i32 one, embed_i32 other)
@@ -154,7 +154,7 @@ void physics_body_massed(const PhysicsCfg *args)
         middle_x[at] = (((embed_i64)xs[at] + (embed_i64)xs[end]) / 2) - origin_x;
         middle_y[at] = (((embed_i64)ys[at] + (embed_i64)ys[end]) / 2) - origin_y;
         mass += bone;
-        // a mass below 2^26 times a place below 2^26 fits 52 bits, and 32 of them fit 57
+        // a mass of at most 2^25 times a place below 2^26 fits 51 bits, and PHYSICS_POINTS of them fit 60
         moment_x += bone * middle_x[at];
         moment_y += bone * middle_y[at];
     }
@@ -172,12 +172,13 @@ void physics_body_massed(const PhysicsCfg *args)
         const embed_i64 length_y = ((embed_i64)ys[at] - (embed_i64)ys[end]) / BODY_COARSE;
         const embed_i64 squares =
             (apart_x * apart_x) + (apart_y * apart_y) + (((length_x * length_x) + (length_y * length_y)) / 12);
-        // the squares fit 30 bits, and a mass below 2^26 times them fits 56 bits. 32 of them fit 61
+        // the sum about the center is at most the sum about the first point. There the squares of the places fit 27
+        // bits, and the twelfth of those of a bone 25. With the whole mass of at most 2^34, the sum fits 62 bits
         inertia += (embed_i64)ragdoll->mass[at] * squares;
     }
     PhysicsMass *const out = args->mass_out;
-    // the whole mass fits 32 bits by the bound of a bone
-    out->mass = (embed_i32)mass;
+    // the mass is kept inside 32 bits
+    out->mass = (embed_i32)((mass < PHYSICS_WORD_MOST) ? mass : PHYSICS_WORD_MOST);
     out->inverse_mass = physics_inverse(mass);
     // the center is inside 512 pixels of the first point, and the first point fits 32 bits
     out->x = (embed_i32)(origin_x + center_x);

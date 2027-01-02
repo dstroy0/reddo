@@ -42,7 +42,7 @@ unsigned int game_body_ragdoll(const Reddo2dWorld *world, unsigned int row, embe
     const PhysicsRagdoll *const ragdoll = &world->ragdolls[world->ragdoll[row]];
     const unsigned int placement = world->placement[row];
     unsigned int kept = 0u;
-    const unsigned int count = (ragdoll->count < PHYSICS_POINTS) ? ragdoll->count : PHYSICS_POINTS;
+    const unsigned int count = ragdoll->count;
     for (unsigned int point = 0u; point < count; point += 1u)
     {
         const unsigned int parent = ragdoll->parent[point];
@@ -56,7 +56,7 @@ unsigned int game_body_ragdoll(const Reddo2dWorld *world, unsigned int row, embe
         const embed_i32 end_y = game_body_between(ragdoll->y_previous[point], ragdoll->y[point], share);
         bones_out[kept] = (GameBody){joint_x, joint_y, end_x, end_y, REDDO_GAME_EDITOR_BONE, placement};
         kept += 1u;
-        if (((ragdoll->limited >> point) & 1u) != 0u)
+        if ((ragdoll->marks[point] & PHYSICS_MARK_LIMITED) != 0u)
         {
             // the limits go with their joint, whose way in one step fits 32 bits
             const embed_i32 *const span = &spans[4u * point];

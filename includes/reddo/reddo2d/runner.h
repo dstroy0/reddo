@@ -134,10 +134,12 @@ typedef struct
     embed_i32 put[3];
 } Reddo2dLook;
 
-// A runner. It holds the play, the world and the pads. It holds the compositor of the view with its block, and the
-// raster of the view at the scale that it draws at. Then come the picture, with no pixels where the view is the
-// picture, and `shown`, the one of the two that a window shows. Then come the fit of both, and the pixels that their
-// one cell holds. `scale` is the whole scale of the view in the window.
+// A runner. It holds the play, the world with the cell of its ragdolls, and the pads. It holds the compositor of
+// the view with its block. It holds the raster of the view at the scale that it draws at. Then come the
+// picture, with no pixels where the view is the picture, and `shown`, the one of the two that a window shows.
+//
+// Then come the fit of both, and the pixels that their one cell holds. `scale` is the whole scale of the view in the
+// window.
 //
 // `view_width`, `view_height` is the size of the view of the world in the last draw, in 16.16, 0 before the first one.
 // `texts_open` is 1 where the texts wait for a cell of the pool, and the next draw bakes them. `look` is the look of
@@ -158,6 +160,7 @@ typedef struct
     Reddo2dPads pads;
     Compositor compositor;
     void *compositor_block;
+    void *ragdoll_cell;
     Raster view;
     Raster picture;
     const Raster *shown;

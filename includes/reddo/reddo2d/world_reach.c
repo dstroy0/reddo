@@ -21,7 +21,8 @@ static embed_i32 ragdoll_gripped(embed_i32 value)
 // with the side `facing` that the row faces
 static PhysicsReach ragdoll_reach(const Reddo2dLiveReach *reach, const embed_i32 *place, embed_i32 facing)
 {
-    const unsigned char joint = (reach->joint == REDDO2D_LIVE_NO_POINT) ? PHYSICS_NO_PARENT : reach->joint;
+    // a point is below PHYSICS_POINTS or PHYSICS_NO_PARENT, which 16 bits hold
+    const embed_u16 joint = (embed_u16)((reach->joint == REDDO2D_LIVE_NO_POINT) ? PHYSICS_NO_PARENT : reach->joint);
     return (PhysicsReach){.root = reach->root,
                           .joint = joint,
                           .end = reach->end,
@@ -48,30 +49,29 @@ void world_ragdoll_reached(Reddo2dWorld *world, unsigned int row, unsigned int a
     const embed_i32 facing = ((world->image_xscale[row] < 0) ? -1 : 1) * ((world->image_yscale[row] < 0) ? -1 : 1);
     PhysicsReach reaches[REDDO2D_LIVE_REACHES];
     unsigned int count = 0u;
-    embed_u32 planted = 0u;
     for (unsigned int reach = 0u; reach < rig->reaches; reach += 1u)
     {
         const Reddo2dLiveReach *const read = &rig->reach[reach];
-        const embed_u32 bit = 1u << reach;
-        embed_i32 *const plant = world->plant_place[at][reach];
+        embed_i32 *const plant = world_plant(world, at, reach);
         const embed_i32 foot_x = ragdoll->target_x[read->end];
         const embed_i32 foot_y = ragdoll->target_y[read->end];
         const embed_i32 lift = box.bottom - foot_y;
         const int floored = standing && (lift <= RAGDOLL_PLANT_NEAR);
         // a planted foot stays inside the grip of the pose, and past it the plant slides with the pose
-        const int held = floored && ((world->reaches_planted[at] & bit) != 0u);
+        const int held = floored && world_reach_marked(world, at, reach, REDDO2D_REACH_PLANTED);
         plant[0] = held ? (foot_x - ragdoll_gripped(foot_x - plant[0])) : foot_x;
         plant[1] = floored ? box.bottom : foot_y;
-        planted |= floored ? bit : 0u;
-        const int set = (world->reaches_set[at] & bit) != 0u;
+        const int set = world_reach_marked(world, at, reach, REDDO2D_REACH_SET);
+        world_reach_mark_put(world, at, reach, REDDO2D_REACH_PLANTED, floored);
+        world_reach_mark_put(world, at, reach, REDDO2D_REACH_SET, 0);
         if (set || held)
         {
-            reaches[count] = ragdoll_reach(read, set ? world->reach_place[at][reach] : plant, facing);
+            reaches[count] = ragdoll_reach(
+                read, set ? &world->reach_place[(((embed_word)at * world->ragdoll_reaches) + reach) * 2u] : plant,
+                facing);
             count += 1u;
         }
     }
-    world->reaches_planted[at] = planted;
-    world->reaches_set[at] = 0u;
     EMBED_CALL(physics_ragdoll.reached, PhysicsCfg, .ragdoll = ragdoll, .reaches = reaches, .count = count);
 }
 
@@ -87,9 +87,13 @@ void world_ragdoll_reach_set(Reddo2dWorld *world, unsigned int row, const char *
     {
         const int named = EMBED_CALL(memor.cmp, MemoriaCfg, .src = live->rig->reach[reach].bone, .other = bone,
                                      .bytes = REDDO2D_CHAIN_BYTES) == 0;
-        world->reach_place[at][reach][0] = named ? x : world->reach_place[at][reach][0];
-        world->reach_place[at][reach][1] = named ? y : world->reach_place[at][reach][1];
-        world->reaches_set[at] |= named ? (1u << reach) : 0u;
+        if (named)
+        {
+            embed_i32 *const place = &world->reach_place[(((embed_word)at * world->ragdoll_reaches) + reach) * 2u];
+            place[0] = x;
+            place[1] = y;
+            world_reach_mark_put(world, at, reach, REDDO2D_REACH_SET, 1);
+        }
     }
 }
 

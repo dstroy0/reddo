@@ -128,9 +128,18 @@ static unsigned int row_of(const char *object)
 // the world of the demo begun again at its intro, in the house: the answer
 static unsigned int house_begun(void)
 {
+    // the ragdolls last as long as the check, across each begin: the persistent tier
+    static void *ragdolls = EMBED_NULL;
+    ragdolls =
+        (ragdolls != EMBED_NULL)
+            ? ragdolls
+            : g_platform_guard->persistent_buf_alloc(
+                  (embed_word)EMBED_CALL(reddo2d_world.ragdoll_bytes, Reddo2dWorldCfg, .game = &s_play.game,
+                                         .sprites = s_play.scene.sprites, .sprites_count = s_play.scene.sprites_count),
+                  g_view_owner);
     return EMBED_CALL(reddo2d_world.begun, Reddo2dWorldCfg, .world = &s_world, .game = &s_play.game,
                       .sprites = s_play.scene.sprites, .sprites_count = s_play.scene.sprites_count,
-                      .maps = (s_play.game.count.maps != 0u) ? s_play.map_list : EMBED_NULL);
+                      .ragdoll_cell = ragdolls, .maps = (s_play.game.count.maps != 0u) ? s_play.map_list : EMBED_NULL);
 }
 
 // the world of the demo begun again at the fight, with the things of its yard: the answer. Enter skips the intro
@@ -233,7 +242,7 @@ static embed_i32 past_wall_of(unsigned int row)
     for (unsigned int point = 0u; (past == 0) && (point < points); point += 1u)
     {
         const embed_i32 x = s_world.ragdolls[at].x[point];
-        const embed_i32 spare = (((s_world.ragdolls[at].pinned >> point) & 1u) != 0u) ? DEMO_HAIR_PAST : 0;
+        const embed_i32 spare = ((s_world.ragdolls[at].marks[point] & PHYSICS_MARK_PINNED) != 0u) ? DEMO_HAIR_PAST : 0;
         past = ((x < (DEMO_WALL - spare)) || (x > (high + spare))) ? x : 0;
     }
     return past;
@@ -757,8 +766,8 @@ static embed_i32 scarf_depth(const PhysicsRagdoll *ragdoll)
     for (unsigned int at = 1u; at < ragdoll->count; at += 1u)
     {
         const unsigned int parent = ragdoll->parent[at];
-        const int swings = ((ragdoll->loose >> at) & 1u) != 0u;
-        neck = (swings && (((ragdoll->loose >> parent) & 1u) == 0u)) ? ragdoll->y[parent] : neck;
+        const int swings = (ragdoll->marks[at] & PHYSICS_MARK_LOOSE) != 0u;
+        neck = (swings && ((ragdoll->marks[parent] & PHYSICS_MARK_LOOSE) == 0u)) ? ragdoll->y[parent] : neck;
         const embed_i32 depth = ragdoll->y[at] - neck;
         most = (swings && (depth > most)) ? depth : most;
     }
@@ -1154,7 +1163,7 @@ typedef struct
     unsigned int sprite;
     embed_i32 place[2][2];
 } DemoFeet;
-static DemoFeet s_feet[REDDO2D_RAGDOLLS];
+static DemoFeet s_feet[REDDO2D_INSTANCES];
 
 // The steps of a foot on the floor, and the way in 16.16 that the feet go across in them. Then come the steps of a body
 // on the floor, and its way. Last are the steps of a body that goes across in the animation idle
@@ -1299,7 +1308,7 @@ static void intro_checked(void)
     }
     check_that(stood(&gait), "the feet of a fighter that runs stand on the floor");
     check_that(gait.idle == 0u, "no fighter of the intro goes across in the animation idle");
-    check_that((most > 6u) && (most <= REDDO2D_RAGDOLLS), "the lives of the intro have a ragdoll each");
+    check_that((most > 6u) && (most <= REDDO2D_INSTANCES), "the lives of the intro have a ragdoll each");
     check_that(fallen > 6u, "the fighters of the intro fall");
     check_that((fight != REDDO2D_NONE) && (row_of("stunt") == REDDO2D_NONE), "the intro ends in the fight");
 }

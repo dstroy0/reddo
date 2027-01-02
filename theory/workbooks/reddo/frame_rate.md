@@ -95,6 +95,20 @@ The six fighters have 18 images of hair, each on four chains. The intro takes 16
 second. The most memory that the check of the digests holds goes from 119 to 146 million bytes. The longer command of the
 compositor takes 6 of them. The tables of the hair take 6 more, and the other 15 have no measure yet.
 
+## The room of the ragdolls
+
+The tables of a ragdoll lie in one cell at the count of the points of its skeleton. A game with a ragdoll has room for one
+on each of its 4096 instances, and the runner takes that cell once at its start. Thus a skeleton can have a point at each
+end of each of its 256 bones, and a reach for each of its constraints.
+
+| The room | The places in the demo, the intro and the lights | The physics, 95 % of the steps | The intro |
+|---|---|---|---|
+| 32 points, 8 reaches and 16 ragdolls in fixed tables | | 2.14 | 143.5 frames in a second |
+| At the count of the skeleton | the same to the bit | 1.90 and 2.02 | 143.9 frames in a second, and 143 and 138 in the slowest second |
+
+The peak of the memory in the check of the digests is 166.7 million bytes before and after. The frames of a fighter hold
+31 places in place of 32.
+
 ## The start of a game
 
 The time is from the start of the player to the end of a play of two steps, in seconds.

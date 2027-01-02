@@ -169,10 +169,10 @@ typedef struct
     float velocity;
 } PhysicsSpring;
 
-// The most points of one ragdoll, the parent of a point with no link, and the substeps of one step. Each substep
-// moves the points and solves each constraint once
-#define PHYSICS_POINTS 32u
-#define PHYSICS_NO_PARENT 255u
+// The most points of one ragdoll: one at each end of each bone of the largest skeleton. Then the parent of a point with
+// no link, and the substeps of one step. Each substep moves the points and solves each constraint once
+#define PHYSICS_POINTS 512u
+#define PHYSICS_NO_PARENT 65535u
 #define PHYSICS_SUBSTEPS 4u
 // The lanes of one vector of the ragdoll step, and the most joints of one batch
 #define PHYSICS_LANES 8u
@@ -208,52 +208,59 @@ typedef struct
 // the parent of the parent. A joint on a root takes the first upright child of the root, other than itself. A joint
 // with no such point has PHYSICS_NO_PARENT, and its drive aims the bone of its pose in the space of the world.
 //
-// `loose` holds a bit for each point that the strength of the body does not drive, such as the end of a scarf. The
-// point swings from the body as a point of a limp body does, and a body with a strength takes no pull from it. `swing`
-// is the stiffness of its own drive. `drag` is the share of its speed that the air takes in one step. Thus it
-// trails. Each is in 16.16, and only a loose point reads them.
+// `marks` holds the PHYSICS_MARK_* bits of each point. A loose point is one that the strength of the body does not
+// drive, such as the end of a scarf. The point swings from the body as a point of a limp body does, and a body with a
+// strength takes no pull from it.
+//
+// `swing` is the stiffness of the own drive of a loose point. `drag` is the share of its speed that the air takes in
+// one step. Thus it trails. Each is in 16.16, and only a loose point reads them.
 //
 // The joint between two loose points bends at most PHYSICS_LOOSE_BEND from its first pose. Thus a chain of them makes a
-// curve and no fold. The joint of a loose point on the body has no limit, but for a point with its bit in `held`. Such
-// a point bends as one between two loose points does.
+// curve and no fold. The joint of a loose point on the body has no limit. With the mark PHYSICS_MARK_HELD,
+// it bends as one between two loose points does.
 //
-// `pinned` holds a bit for each point that rides on a bone of the body, such as the root of hair on a head. The bone
+// A pinned point rides on a bone of the body, such as the root of hair on a head. The bone
 // goes from the parent of the point to the point `pin_tip`. Each substep puts the point at its place on that bone, as
 // the targets have it. No joint solves such a point, and it pulls on nothing.
 //
 // Last are the limits of the joints. `low` and `high` are the least and the most angle of the bone of a point from
 // its reference bone, in radians in 16.16. A positive angle turns from x toward y. The angles go from low up to high,
-// less than a whole turn. `limited` holds a bit for each joint with a limit, and a joint with no base has none
+// less than a whole turn. A limited point has a joint with a limit, and a joint with no base has none.
+//
+// Each table has room for the `room` points that physics_ragdoll_laid got, and `count` of them are in use. The tables
+// lie in one cell of the caller, and a copy of this record names the same tables
+#define PHYSICS_MARK_LOOSE 1u
+#define PHYSICS_MARK_HELD 2u
+#define PHYSICS_MARK_PINNED 4u
+#define PHYSICS_MARK_LIMITED 8u
 typedef struct
 {
-    embed_i32 x[PHYSICS_POINTS];
-    embed_i32 y[PHYSICS_POINTS];
-    embed_i32 x_previous[PHYSICS_POINTS];
-    embed_i32 y_previous[PHYSICS_POINTS];
-    embed_i32 target_x[PHYSICS_POINTS];
-    embed_i32 target_y[PHYSICS_POINTS];
-    embed_i32 target_x_previous[PHYSICS_POINTS];
-    embed_i32 target_y_previous[PHYSICS_POINTS];
-    embed_i32 rest[PHYSICS_POINTS];
-    embed_i32 mass[PHYSICS_POINTS];
-    embed_i32 radius[PHYSICS_POINTS];
-    unsigned char parent[PHYSICS_POINTS];
-    unsigned char upright[PHYSICS_POINTS];
-    embed_u32 loose;
-    embed_u32 held;
-    embed_u32 pinned;
-    unsigned char pin_tip[PHYSICS_POINTS];
-    embed_i32 swing[PHYSICS_POINTS];
-    embed_i32 drag[PHYSICS_POINTS];
+    embed_i32 *x;
+    embed_i32 *y;
+    embed_i32 *x_previous;
+    embed_i32 *y_previous;
+    embed_i32 *target_x;
+    embed_i32 *target_y;
+    embed_i32 *target_x_previous;
+    embed_i32 *target_y_previous;
+    embed_i32 *rest;
+    embed_i32 *mass;
+    embed_i32 *radius;
+    embed_i32 *swing;
+    embed_i32 *drag;
+    embed_i32 *parent_share;
+    embed_i32 *low;
+    embed_i32 *high;
+    embed_u16 *parent;
+    embed_u16 *pin_tip;
+    embed_u16 *order;
+    embed_u16 *batch_end;
+    embed_u16 *base;
+    unsigned char *upright;
+    unsigned char *marks;
+    unsigned int room;
     unsigned int count;
-    unsigned char order[PHYSICS_POINTS];
-    unsigned char batch_end[PHYSICS_POINTS];
     unsigned int batches;
-    embed_i32 parent_share[PHYSICS_POINTS];
-    unsigned char base[PHYSICS_POINTS];
-    embed_i32 low[PHYSICS_POINTS];
-    embed_i32 high[PHYSICS_POINTS];
-    embed_u32 limited;
 } PhysicsRagdoll;
 
 // The range of the angle of a joint over a set of poses, in radians in 16.16, with no margin. `counted` is 1 where a
@@ -265,8 +272,8 @@ typedef struct
     embed_i32 counted;
 } PhysicsRange;
 
-// The most reaches of one ragdoll in one step
-#define PHYSICS_REACHES 8u
+// The most reaches of one ragdoll in one step: one for each constraint of the largest skeleton
+#define PHYSICS_REACHES 64u
 
 // A reach of a limb of a ragdoll toward a place, as the ik constraint of Spine reaches. `root` is the point at the
 // start of the limb, and `joint` the point at its bend, PHYSICS_NO_PARENT for a limb of one bone. `end` is the point at
@@ -277,9 +284,9 @@ typedef struct
 // `bend` is 1 or -1, the side of the joint, as the bend direction of Spine gives it
 typedef struct
 {
-    unsigned char root;
-    unsigned char joint;
-    unsigned char end;
+    embed_u16 root;
+    embed_u16 joint;
+    embed_u16 end;
     embed_i32 target_x;
     embed_i32 target_y;
     embed_i32 mix;
@@ -371,6 +378,14 @@ void physics_body_boxed(const PhysicsCfg *args);
 // sum of its two sizes goes. Thus a box where a wall meets a floor goes up and across, and not through the wall
 unsigned int physics_tiles_moved(const PhysicsCfg *args);
 
+// The bytes of the tables of a ragdoll of `count` points, a multiple of 8. The room goes up to whole blocks of
+// PHYSICS_LANES points
+unsigned long long physics_ragdoll_bytes(const PhysicsCfg *args);
+// The tables of `ragdoll` laid in `cell`, which has physics_ragdoll_bytes for `count` points and starts at a multiple
+// of
+// 8. The call writes the record alone, with a count of 0 points. The caller clears the cell where it starts a ragdoll
+void physics_ragdoll_laid(const PhysicsCfg *args);
+
 // One step of `ragdoll`, as an active ragdoll moves, in PHYSICS_SUBSTEPS substeps. The speed of a point is its move
 // from its place one step before. Each substep moves each point by its speed and by the gravity `pull_x`, `pull_y`.
 // Then it solves the drives, the limits, the links and the contacts once, as extended position based dynamics solves
@@ -447,16 +462,16 @@ void physics_ragdoll_reached_scalar(const PhysicsCfg *args);
 // solves no joint and no link
 void physics_ragdoll_batched(const PhysicsCfg *args);
 // The limits of the joints of `ragdoll` from the `count` poses at `poses`, after its batches. Each pose holds
-// PHYSICS_POINTS places, x then y in 16.16. The limits of a joint are the range of its angle over the poses, with
-// `margin` radians in 16.16 on each side. A pose whose bone or reference bone has no length does not count. A joint
-// with no base, no pose, or a range and margins of a whole turn or more has no limit. A place must stay inside 16384
-// pixels of each other place of its pose.
+// `count` places of the ragdoll, x then y in 16.16. The limits of a joint are the range of its angle over the poses,
+// with `margin` radians in 16.16 on each side. A pose whose bone or reference bone has no length does not count. A
+// joint with no base, no pose, or a range and margins of a whole turn or more has no limit. A place must stay inside
+// 16384 pixels of each other place of its pose.
 //
 // Where the caller gives `ranges`, the limits come from them, and the call
 // reads no pose
 void physics_ragdoll_limited(const PhysicsCfg *args);
-// The ranges of the joints of `ragdoll` over the `count` poses at `poses`, after its batches, into the PHYSICS_POINTS
-// of `ranges_out`. Each ragdoll with the same parents, upright points and poses has the same ranges
+// The ranges of the joints of `ragdoll` over the `count` poses at `poses`, after its batches, into the rows
+// of `ranges_out`, one for each point. Each ragdoll with the same parents, upright points and poses has the same ranges
 void physics_ragdoll_ranged(const PhysicsCfg *args);
 // The ends of the bone of each joint of `ragdoll` at its limits, into `spans_out`. Each point gives 4 values in 16.16.
 // First come the end at the low angle across and down, then the end at the high angle. Each end turns about the parent
@@ -494,6 +509,7 @@ struct PhysicsCfg
     embed_i32 dy;
     embed_i32 *went_out;
     PhysicsRagdoll *ragdoll;
+    void *cell;
     embed_i32 stiffness;
     embed_i32 falloff;
     embed_i32 damping_ratio;
@@ -600,6 +616,8 @@ EMBED_TABLE_STORAGE PhysicsTilesNs physics_tiles EMBED_UNUSED = {
 
 typedef struct
 {
+    unsigned long long (*bytes)(const PhysicsCfg *args);
+    void (*laid)(const PhysicsCfg *args);
     void (*stepped)(const PhysicsCfg *args);
     void (*stepped_scalar)(const PhysicsCfg *args);
     void (*batched)(const PhysicsCfg *args);
@@ -610,9 +628,11 @@ typedef struct
     void (*spanned)(const PhysicsCfg *args);
     embed_i32 (*leaned)(const PhysicsCfg *args);
 } PhysicsRagdollNs;
-EMBED_TABLE_LAYOUT(PhysicsRagdollNs, stepped, stepped_scalar, batched, reached, reached_scalar, limited, ranged,
-                   spanned, leaned);
+EMBED_TABLE_LAYOUT(PhysicsRagdollNs, bytes, laid, stepped, stepped_scalar, batched, reached, reached_scalar, limited,
+                   ranged, spanned, leaned);
 EMBED_TABLE_STORAGE PhysicsRagdollNs physics_ragdoll EMBED_UNUSED = {
+    .bytes = physics_ragdoll_bytes,
+    .laid = physics_ragdoll_laid,
     .stepped = physics_ragdoll_stepped,
     .stepped_scalar = physics_ragdoll_stepped_scalar,
     .batched = physics_ragdoll_batched,

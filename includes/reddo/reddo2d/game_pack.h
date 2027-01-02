@@ -31,7 +31,7 @@ typedef struct Reddo2dGamePackCfg Reddo2dGamePackCfg;
 // the picture that a bake gives, or of a record here, takes a new version
 #define REDDO2D_PACK_MARK "reddopak"
 #define REDDO2D_PACK_MARK_BYTES 8u
-#define REDDO2D_PACK_VERSION 2u
+#define REDDO2D_PACK_VERSION 3u
 // the root of the paths of an open pack, which no disk has
 #define REDDO2D_PACK_ROOT "pack:/"
 #define REDDO2D_PACK_ROOT_BYTES 6u

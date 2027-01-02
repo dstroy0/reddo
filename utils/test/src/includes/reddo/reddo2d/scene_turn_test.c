@@ -19,6 +19,7 @@
 #include "../../../../../../includes/reddo/reddo2d/scene.h"
 #include "../../../check/check.h"
 #include "platform/platform.h"
+#include "ragdoll_check.h"
 
 // the side of the view, and the regions of an atlas of the check
 #define CHECK_WIDTH 32u
@@ -576,7 +577,7 @@ static void ragdoll_checked(void)
     check_that(limbs_shown(CHECK_LIT(CHECK_TORCH, "")), "the live limbs of the ragdoll show");
     const unsigned int hero = row_of("hero");
     const unsigned int sprite = s_world.sprite[hero];
-    PhysicsRagdoll *const ragdoll = &s_world.ragdolls[0];
+    PhysicsRagdoll *const ragdoll = hand_ragdoll(&s_world);
     ragdoll->count = 2u;
     for (unsigned int point = 0u; point < 2u; point += 1u)
     {

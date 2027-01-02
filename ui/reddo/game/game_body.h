@@ -27,9 +27,6 @@ struct GameBodyCfg
     ReddoGameEditorShown *shown_out;
 };
 
-// the most bodies: a box for each instance, then a bone and two limits for each point of each ragdoll
-#define GAME_BODY_MOST (REDDO2D_INSTANCES + (REDDO2D_RAGDOLLS * PHYSICS_POINTS * 3u))
-
 // the most bodies of one ragdoll: a bone and two limits for each point
 #define GAME_BODY_RAGDOLL_MOST (PHYSICS_POINTS * 3u)
 

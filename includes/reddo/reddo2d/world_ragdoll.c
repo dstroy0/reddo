@@ -13,9 +13,9 @@
 // inertia of its bones in its pose. Its pose turns by the angle of the row about the center of its mass.
 //
 // The ragdolls of a step go over the workers of a job ring. A ragdoll reads and writes its own row, and no worker reads
-// the row of another. The words with a bit for each ragdoll change after the last of them, on the thread of the caller
+// the row of another. The marks of each ragdoll change after the last of them, on the thread of the caller
 #include "base/job_ring/job_workers.h"
-#include "embed_lane.h"
+#include "memoria_operor/memoria_operor.h"
 #include "platform/platform.h"
 #include "world_internal.h"
 
@@ -32,22 +32,171 @@ static embed_i32 ragdoll_between(embed_i32 before, embed_i32 after, embed_i32 sh
     return before + (embed_i32)((((embed_i64)after - (embed_i64)before) * share) / RAGDOLL_WHOLE);
 }
 
+// The room of the ragdolls of a world: their count, and the most points and reaches of a sprite
+typedef struct
+{
+    unsigned int ragdolls;
+    unsigned int points;
+    unsigned int reaches;
+} RagdollRoom;
+
+// The room of the ragdolls of `game` with its `count` sprites `sprites`. The count is that of the instances that a
+// world can have, or 0 where no object has a ragdoll. Thus each instance can have its own, and no game comes to an end
+// of them
+static RagdollRoom ragdoll_room_counted(const Reddo2dGame *game, const Reddo2dSprite *sprites, unsigned int count)
+{
+    RagdollRoom room = {0u, 0u, 0u};
+    for (unsigned int object = 0u; object < game->count.objects; object += 1u)
+    {
+        room.ragdolls = (game->objects[object].value[REDDO2D_OBJECT_RAGDOLL] != 0) ? REDDO2D_INSTANCES : room.ragdolls;
+    }
+    for (unsigned int sprite = 0u; sprite < count; sprite += 1u)
+    {
+        const Reddo2dLiveRig *const rig = (sprites[sprite].live != EMBED_NULL) ? sprites[sprite].live->rig : EMBED_NULL;
+        const unsigned int points = (rig != EMBED_NULL) ? rig->points : 0u;
+        const unsigned int reaches = (rig != EMBED_NULL) ? rig->reaches : 0u;
+        room.points = (points > room.points) ? points : room.points;
+        room.reaches = (reaches > room.reaches) ? reaches : room.reaches;
+    }
+    return room;
+}
+
+// the parts of the cell of the ragdolls
+#define RAGDOLL_PARTS 10u
+
+// The bytes of each part of the cell of the ragdolls into `parts`, in the order of the cell. First are the records, the
+// live limbs, the inertias and the rows of a step. Then come the tables of the points, and the places of the reaches
+// and of the plants. Last are the marks of the reaches, the ragdolls in use and their marks. Each part has a multiple
+// of 8 bytes. The answer is the sum
+static unsigned long long ragdoll_parts_counted(const RagdollRoom *room, unsigned long long *parts)
+{
+    const unsigned long long ragdolls = room->ragdolls;
+    const unsigned long long reaches = ragdolls * room->reaches;
+    parts[0] = ragdolls * EMBED_SIZEOF(PhysicsRagdoll);
+    parts[1] = ragdolls * EMBED_SIZEOF(const Reddo2dLive *);
+    parts[2] = ragdolls * EMBED_SIZEOF(embed_i64);
+    parts[3] = ragdolls * EMBED_SIZEOF(Reddo2dRagdollRow);
+    parts[4] = ragdolls * EMBED_CALL(physics_ragdoll.bytes, PhysicsCfg, .count = room->points);
+    parts[5] = reaches * 2ULL * EMBED_SIZEOF(embed_i32);
+    parts[6] = reaches * 2ULL * EMBED_SIZEOF(embed_i32);
+    parts[7] = reaches;
+    parts[8] = ragdolls;
+    parts[9] = ragdolls;
+    unsigned long long bytes = 0ULL;
+    for (unsigned int at = 0u; at < RAGDOLL_PARTS; at += 1u)
+    {
+        parts[at] = ((parts[at] + 7ULL) / 8ULL) * 8ULL;
+        bytes += parts[at];
+    }
+    return bytes;
+}
+
+unsigned long long reddo2d_world_ragdoll_bytes(const Reddo2dWorldCfg *args)
+{
+    const RagdollRoom room = ragdoll_room_counted(args->game, args->sprites, args->sprites_count);
+    unsigned long long parts[RAGDOLL_PARTS];
+    return ragdoll_parts_counted(&room, parts);
+}
+
+int world_ragdolls_laid(Reddo2dWorld *world, void *cell)
+{
+    const RagdollRoom room = ragdoll_room_counted(world->game, world->sprites, world->sprites_count);
+    unsigned long long parts[RAGDOLL_PARTS];
+    (void)ragdoll_parts_counted(&room, parts);
+    world->ragdolls_count = 0u;
+    if (room.ragdolls == 0u)
+    {
+        return 1;
+    }
+    if (cell == EMBED_NULL)
+    {
+        return 0;
+    }
+    unsigned char *place[RAGDOLL_PARTS];
+    unsigned char *next = (unsigned char *)cell;
+    for (unsigned int at = 0u; at < RAGDOLL_PARTS; at += 1u)
+    {
+        place[at] = next;
+        next += parts[at];
+    }
+    world->ragdolls_count = room.ragdolls;
+    world->ragdoll_points = room.points;
+    world->ragdoll_reaches = room.reaches;
+    // each part starts at a multiple of 8 bytes, which each of its records can start at
+    world->ragdolls = (PhysicsRagdoll *)(void *)place[0];
+    world->ragdoll_live = (const Reddo2dLive **)(void *)place[1];
+    world->ragdoll_inertia = (embed_i64 *)(void *)place[2];
+    world->ragdoll_rows = (Reddo2dRagdollRow *)(void *)place[3];
+    world->reach_place = (embed_i32 *)(void *)place[5];
+    world->plant_place = (embed_i32 *)(void *)place[6];
+    world->reach_marks = place[7];
+    world->ragdoll_used = place[8];
+    world->ragdoll_marks = place[9];
+    const unsigned long long width = parts[4] / room.ragdolls;
+    for (unsigned int at = 0u; at < room.ragdolls; at += 1u)
+    {
+        EMBED_CALL(physics_ragdoll.laid, PhysicsCfg, .ragdoll = &world->ragdolls[at], .cell = &place[4][at * width],
+                   .count = room.points);
+    }
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = world->ragdoll_used, .val = 0u, .bytes = (embed_word)parts[8]);
+    return 1;
+}
+
+void world_ragdolls_digest(const Reddo2dWorld *world, Blake3 *hash)
+{
+    const unsigned long long bytes = (world->ragdolls_count != 0u)
+                                         ? EMBED_CALL(physics_ragdoll.bytes, PhysicsCfg, .count = world->ragdoll_points)
+                                         : 0ULL;
+    const unsigned long long reaches = world->ragdoll_reaches;
+    for (unsigned int row = 0u; row < world->count; row += 1u)
+    {
+        const unsigned int at = world->ragdoll[row];
+        if (at == REDDO2D_NONE)
+        {
+            continue;
+        }
+        const PhysicsRagdoll *const ragdoll = &world->ragdolls[at];
+        blake3_taken(hash, &ragdoll->count, EMBED_SIZEOF(ragdoll->count));
+        blake3_taken(hash, &ragdoll->batches, EMBED_SIZEOF(ragdoll->batches));
+        // the tables of a ragdoll lie in one run, the places across first
+        blake3_taken(hash, ragdoll->x, bytes);
+        blake3_taken(hash, &world->ragdoll_marks[at], 1ULL);
+        blake3_taken(hash, &world->plant_place[at * reaches * 2u], reaches * 2ULL * EMBED_SIZEOF(embed_i32));
+        blake3_taken(hash, &world->reach_marks[at * reaches], reaches);
+    }
+}
+
 unsigned int world_ragdoll_taken(Reddo2dWorld *world, unsigned int object)
 {
-    const embed_u32 free = ~world->ragdolls_used & (embed_u32)((1ULL << REDDO2D_RAGDOLLS) - 1ULL);
-    if ((world->game->objects[object].value[REDDO2D_OBJECT_RAGDOLL] == 0) || (free == 0u))
+    if ((world->game->objects[object].value[REDDO2D_OBJECT_RAGDOLL] == 0) || (world->ragdolls_count == 0u))
     {
         return REDDO2D_NONE;
     }
-    const embed_u32 at = EMBED_CALL(embed_lane_mask_first, EmbedLaneMaskFirstCfg, .mask = free);
-    world->ragdolls_used |= 1u << at;
-    world->ragdolls_limp &= ~(1u << at);
-    world->ragdolls_across &= ~(1u << at);
-    world->ragdolls_down &= ~(1u << at);
+    // each instance has one ragdoll at most, and thus a new instance finds one that is free
+    const unsigned char *const free = (const unsigned char *)EMBED_CALL(
+        memor.chr, MemoriaCfg, .src = world->ragdoll_used, .val = 0u, .bytes = world->ragdolls_count);
+    if (free == EMBED_NULL)
+    {
+        return REDDO2D_NONE;
+    }
+    // a place among the ragdolls is below REDDO2D_INSTANCES
+    const unsigned int at = (unsigned int)(free - world->ragdoll_used);
+    const embed_word reaches = world->ragdoll_reaches;
+    PhysicsRagdoll *const ragdoll = &world->ragdolls[at];
+    // the digest has each value of a ragdoll in use, and thus none of an instance before it stays
+    const embed_word bytes = (embed_word)EMBED_CALL(physics_ragdoll.bytes, PhysicsCfg, .count = world->ragdoll_points);
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = ragdoll->x, .val = 0u, .bytes = bytes);
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = &world->reach_place[at * reaches * 2u], .val = 0u,
+               .bytes = reaches * 2u * EMBED_SIZEOF(embed_i32));
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = &world->plant_place[at * reaches * 2u], .val = 0u,
+               .bytes = reaches * 2u * EMBED_SIZEOF(embed_i32));
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = &world->reach_marks[at * reaches], .val = 0u, .bytes = reaches);
+    ragdoll->count = 0u;
+    ragdoll->batches = 0u;
+    world->ragdoll_used[at] = 1u;
+    world->ragdoll_marks[at] = 0u;
     world->ragdoll_live[at] = EMBED_NULL;
     world->ragdoll_inertia[at] = 0;
-    world->reaches_set[at] = 0u;
-    world->reaches_planted[at] = 0u;
     return at;
 }
 
@@ -56,9 +205,17 @@ void world_ragdolls_given(Reddo2dWorld *world)
     for (unsigned int row = 0u; row < world->count; row += 1u)
     {
         const unsigned int ragdoll = world->ragdoll[row];
-        const int gone = ((world->flags[row] & REDDO2D_ALIVE) == 0u) && (ragdoll != REDDO2D_NONE);
-        world->ragdolls_used &= gone ? ~(1u << ragdoll) : ~0u;
+        if (((world->flags[row] & REDDO2D_ALIVE) == 0u) && (ragdoll != REDDO2D_NONE))
+        {
+            world->ragdoll_used[ragdoll] = 0u;
+        }
     }
+}
+
+// whether the ragdoll `at` had the mark `mark`, a REDDO2D_RAGDOLL_* bit, at the last step
+static int ragdoll_had(const Reddo2dWorld *world, unsigned int at, unsigned int mark)
+{
+    return (world->ragdoll_marks[at] & mark) != 0u;
 }
 
 // A pose of a sprite. It has its frame and the next frame, each in the frames of its live limbs. Then comes the share
@@ -112,7 +269,7 @@ static void ragdoll_posed(const Reddo2dWorld *world, unsigned int row, const Red
     // a blend has at most REDDO2D_BLEND_TICKS steps left
     const embed_i32 mixed =
         blends ? (((REDDO2D_BLEND_TICKS - left) * RAGDOLL_WHOLE) / REDDO2D_BLEND_TICKS) : RAGDOLL_WHOLE;
-    const embed_word width = (embed_word)REDDO2D_LIVE_POINTS * 2u;
+    const embed_word width = (embed_word)live->rig->points * 2u;
     const embed_i32 across = (world->image_xscale[row] < 0) ? -1 : 1;
     const embed_i32 down = (world->image_yscale[row] < 0) ? -1 : 1;
     for (unsigned int at = 0u; at < live->rig->points; at += 1u)
@@ -126,8 +283,8 @@ static void ragdoll_posed(const Reddo2dWorld *world, unsigned int row, const Red
         ragdoll->target_y_previous[at] = ragdoll->target_y[at];
         ragdoll->target_x[at] = world->x[row] + (across * x);
         ragdoll->target_y[at] = world->y[row] + (down * y);
-        ragdoll->rest[at] = ragdoll_between(ragdoll_value(live->rests, REDDO2D_LIVE_POINTS, &before, at),
-                                            ragdoll_value(live->rests, REDDO2D_LIVE_POINTS, &after, at), mixed);
+        ragdoll->rest[at] = ragdoll_between(ragdoll_value(live->rests, live->rig->points, &before, at),
+                                            ragdoll_value(live->rests, live->rig->points, &after, at), mixed);
     }
 }
 
@@ -139,17 +296,15 @@ static void ragdoll_started(PhysicsRagdoll *ragdoll, const Reddo2dLive *live, co
     const embed_i32 density = object->value[REDDO2D_OBJECT_DENSITY];
     const unsigned int points = live->rig->points;
     ragdoll->count = points;
-    ragdoll->loose = live->rig->loose;
-    ragdoll->held = live->rig->held;
-    ragdoll->pinned = live->rig->pinned;
     for (unsigned int at = 0u; at < points; at += 1u)
     {
         // a density inside REDDO2D_DENSITY_MOST times a length inside 32768 pixels fits 51 bits
         const embed_i64 whole = ((embed_i64)density * (embed_i64)ragdoll->rest[at]) / REDDO2D_FIXED(1);
         // a loose bone is a cloth with no mass, and thus the body swings it and takes nothing back
-        const int swings = ((live->rig->loose >> at) & 1u) != 0u;
+        const int swings = (live->rig->marks[at] & PHYSICS_MARK_LOOSE) != 0u;
         // a pinned point is the root of such a cloth on a bone that has its own mass
-        const int pinned = ((live->rig->pinned >> at) & 1u) != 0u;
+        const int pinned = (live->rig->marks[at] & PHYSICS_MARK_PINNED) != 0u;
+        ragdoll->marks[at] = live->rig->marks[at];
         ragdoll->pin_tip[at] = live->rig->pin_tip[at];
         const embed_i64 mass = (swings || pinned) ? 0 : whole;
         // the mass stays inside PHYSICS_BONE_MASS_MOST, which fits 32 bits
@@ -250,7 +405,9 @@ static void ragdoll_thrown(const Reddo2dWorld *world, unsigned int row, PhysicsR
     const embed_i64 across = moved_x / divisor;
     const embed_i64 down = moved_y / divisor;
     // The moment of the momentum over the moment of inertia is the spin. A place is in 1/64 of a pixel, inside 2^15,
-    // and a mass loses 8 bits. Thus each moment fits 57 bits, and the sum of 32 of them 62
+    // and a mass loses 8 bits. Thus each moment fits 57 bits, and the sum of 32 of them 62. A mass loses more bits with
+    // each 32 points more, and the spin is the same share of two sums
+    const embed_i64 part = 256 * (1 + ((embed_i64)ragdoll->count / 33));
     embed_i64 moment = 0;
     embed_i64 inertia = 0;
     for (unsigned int point = 0u; point < ragdoll->count; point += 1u)
@@ -259,8 +416,8 @@ static void ragdoll_thrown(const Reddo2dWorld *world, unsigned int row, PhysicsR
         const embed_i64 apart_y = ((embed_i64)ragdoll->y[point] - center.y) / 1024;
         const embed_i64 speed_x = ((embed_i64)ragdoll->x[point] - ragdoll->x_previous[point]) - across;
         const embed_i64 speed_y = ((embed_i64)ragdoll->y[point] - ragdoll->y_previous[point]) - down;
-        moment += (mass[point] / 256) * ((apart_x * speed_y) - (apart_y * speed_x));
-        inertia += (mass[point] / 256) * ((apart_x * apart_x) + (apart_y * apart_y));
+        moment += (mass[point] / part) * ((apart_x * speed_y) - (apart_y * speed_x));
+        inertia += (mass[point] / part) * ((apart_x * apart_x) + (apart_y * apart_y));
     }
     const embed_i64 span = inertia / 64;
     const embed_i64 spin = world->phy_angular_velocity[row] - ((span != 0) ? (moment / span) : 0);
@@ -328,12 +485,11 @@ static embed_i32 ragdoll_mirrored(embed_i32 place, embed_i32 axis)
 // `kept` is 1, the ragdoll keeps its live limbs, and it is not limp
 static void ragdoll_turned(Reddo2dWorld *world, unsigned int row, unsigned int at, PhysicsRagdoll *ragdoll, int kept)
 {
-    const embed_u32 bit = 1u << at;
     const int across = world->image_xscale[row] < 0;
     const int down = world->image_yscale[row] < 0;
     const int turns = kept && (world->strength[row] != 0);
-    const int turned_across = turns && (across != ((world->ragdolls_across & bit) != 0u));
-    const int turned_down = turns && (down != ((world->ragdolls_down & bit) != 0u));
+    const int turned_across = turns && (across != ragdoll_had(world, at, REDDO2D_RAGDOLL_ACROSS));
+    const int turned_down = turns && (down != ragdoll_had(world, at, REDDO2D_RAGDOLL_DOWN));
     const embed_i32 axis_x = world->xprevious[row];
     const embed_i32 axis_y = world->yprevious[row];
     for (unsigned int point = 0u; (turned_across || turned_down) && (point < ragdoll->count); point += 1u)
@@ -349,10 +505,10 @@ static void ragdoll_turned(Reddo2dWorld *world, unsigned int row, unsigned int a
         ragdoll->target_y[point] =
             turned_down ? ragdoll_mirrored(ragdoll->target_y[point], axis_y) : ragdoll->target_y[point];
     }
-    for (unsigned int reach = 0u; reach < REDDO2D_LIVE_REACHES; reach += 1u)
+    for (unsigned int reach = 0u; reach < world->ragdoll_reaches; reach += 1u)
     {
-        const int planted = (world->reaches_planted[at] & (1u << reach)) != 0u;
-        embed_i32 *const plant = world->plant_place[at][reach];
+        const int planted = world_reach_marked(world, at, reach, REDDO2D_REACH_PLANTED);
+        embed_i32 *const plant = world_plant(world, at, reach);
         plant[0] = (planted && turned_across) ? ragdoll_mirrored(plant[0], axis_x) : plant[0];
         plant[1] = (planted && turned_down) ? ragdoll_mirrored(plant[1], axis_y) : plant[1];
     }
@@ -362,18 +518,26 @@ static void ragdoll_turned(Reddo2dWorld *world, unsigned int row, unsigned int a
     world->phy_angular_velocity[row] = flipped ? -world->phy_angular_velocity[row] : world->phy_angular_velocity[row];
 }
 
-// the ways that the row `row` faces kept in the bits of its ragdoll `at`, for the next step
+// the ways that the row `row` faces kept in the marks of its ragdoll `at`, for the next step
 static void ragdoll_way_kept(Reddo2dWorld *world, unsigned int row, unsigned int at)
 {
-    const embed_u32 bit = 1u << at;
-    world->ragdolls_across =
-        (world->image_xscale[row] < 0) ? (world->ragdolls_across | bit) : (world->ragdolls_across & ~bit);
-    world->ragdolls_down =
-        (world->image_yscale[row] < 0) ? (world->ragdolls_down | bit) : (world->ragdolls_down & ~bit);
+    const unsigned int across = (world->image_xscale[row] < 0) ? REDDO2D_RAGDOLL_ACROSS : 0u;
+    const unsigned int down = (world->image_yscale[row] < 0) ? REDDO2D_RAGDOLL_DOWN : 0u;
+    // the marks of a ragdoll fit a byte
+    world->ragdoll_marks[at] = (unsigned char)((world->ragdoll_marks[at] & REDDO2D_RAGDOLL_LIMP) | across | down);
+}
+
+// the plants of each foot of the ragdoll `at` given up, as the ragdoll starts again
+static void ragdoll_unplanted(Reddo2dWorld *world, unsigned int at)
+{
+    for (unsigned int reach = 0u; reach < world->ragdoll_reaches; reach += 1u)
+    {
+        world_reach_mark_put(world, at, reach, REDDO2D_REACH_PLANTED, 0);
+    }
 }
 
 // The step of the ragdoll `at` of the row `row`, whose sprite plays `live`. It writes the row and the ragdoll alone,
-// and it reads the words with a bit for each ragdoll as they were before the step
+// and it reads the marks of the ragdolls as they were before the step
 static void ragdoll_row_stepped(Reddo2dWorld *world, unsigned int row, unsigned int at, const Reddo2dLive *live)
 {
     PhysicsRagdoll *const ragdoll = &world->ragdolls[at];
@@ -387,13 +551,13 @@ static void ragdoll_row_stepped(Reddo2dWorld *world, unsigned int row, unsigned 
     if ((world->ragdoll_live[at] != live) || jumped)
     {
         ragdoll_started(ragdoll, live, &world->game->objects[world->object[row]]);
-        world->reaches_planted[at] = 0u;
+        ragdoll_unplanted(world, at);
         world->ragdoll_live[at] = live;
     }
-    const embed_u32 bit = 1u << at;
     const int limp = world->strength[row] == 0;
-    const int fell = limp && ((world->ragdolls_limp & bit) == 0u);
-    ragdoll_risen(world, row, ragdoll, !limp && ((world->ragdolls_limp & bit) != 0u));
+    const int lay = ragdoll_had(world, at, REDDO2D_RAGDOLL_LIMP);
+    const int fell = limp && !lay;
+    ragdoll_risen(world, row, ragdoll, !limp && lay);
     const int standing = !limp && ((world->flags[row] & REDDO2D_LANDED) != 0u);
     ragdoll_weighed(world, row, at, ragdoll, standing, fell);
     ragdoll_thrown(world, row, ragdoll, fell);
@@ -416,21 +580,13 @@ static void ragdoll_row_stepped(Reddo2dWorld *world, unsigned int row, unsigned 
 // the ragdolls that are worth the wake of a worker
 #define RAGDOLL_WORKER_ROWS 2u
 
-// A ragdoll of a step: its row, its place among the ragdolls, and the live limbs of its sprite
-typedef struct
-{
-    unsigned int row;
-    unsigned int at;
-    const Reddo2dLive *live;
-} RagdollRow;
-
 // what the workers of one step share: the counter of the next ragdoll, and the ragdolls of the step with their count
 typedef struct
 {
     embed_atomic_u32 next;
     Reddo2dWorld *world;
     unsigned int count;
-    RagdollRow rows[REDDO2D_RAGDOLLS];
+    const Reddo2dRagdollRow *rows;
 } RagdollShare;
 
 // One worker of a step: the next ragdoll from the counter, until the ragdolls run out. The answer is always 1, and the
@@ -446,7 +602,7 @@ static int ragdoll_worker_ran(void *supplied)
         {
             return 1;
         }
-        const RagdollRow *const row = &share->rows[at];
+        const Reddo2dRagdollRow *const row = &share->rows[at];
         ragdoll_row_stepped(share->world, row->row, row->at, row->live);
     }
 }
@@ -479,7 +635,7 @@ static void ragdoll_rows_stepped(RagdollShare *share)
 
 void world_ragdolls_stepped(Reddo2dWorld *world, unsigned int count)
 {
-    RagdollShare share = {.next = EMBED_ATOMIC_INIT(0u), .world = world};
+    RagdollShare share = {.next = EMBED_ATOMIC_INIT(0u), .world = world, .rows = world->ragdoll_rows};
     for (unsigned int row = 0u; row < count; row += 1u)
     {
         const unsigned int at = world->ragdoll[row];
@@ -496,17 +652,18 @@ void world_ragdolls_stepped(Reddo2dWorld *world, unsigned int count)
             continue;
         }
         // each ragdoll has one row, and thus the rows fit the ragdolls
-        share.rows[share.count] = (RagdollRow){row, at, live};
+        world->ragdoll_rows[share.count] = (Reddo2dRagdollRow){row, at, live};
         share.count += 1u;
     }
     ragdoll_rows_stepped(&share);
     for (unsigned int at = 0u; at < share.count; at += 1u)
     {
-        const RagdollRow *const row = &share.rows[at];
-        const embed_u32 bit = 1u << row->at;
+        const Reddo2dRagdollRow *const row = &share.rows[at];
         ragdoll_way_kept(world, row->row, row->at);
-        world->ragdolls_limp =
-            (world->strength[row->row] == 0) ? (world->ragdolls_limp | bit) : (world->ragdolls_limp & ~bit);
+        const unsigned int others = world->ragdoll_marks[row->at] & (unsigned int)~REDDO2D_RAGDOLL_LIMP;
+        // the marks of a ragdoll fit a byte
+        world->ragdoll_marks[row->at] =
+            (unsigned char)(others | ((world->strength[row->row] == 0) ? REDDO2D_RAGDOLL_LIMP : 0u));
     }
 }
 
@@ -527,7 +684,7 @@ void world_ragdolls_posed(Reddo2dWorld *world)
         ragdoll_way_kept(world, row, at);
         ragdoll_posed(world, row, live, ragdoll);
         ragdoll_started(ragdoll, live, &world->game->objects[world->object[row]]);
-        world->reaches_planted[at] = 0u;
+        ragdoll_unplanted(world, at);
         world->ragdoll_live[at] = live;
     }
 }
@@ -614,10 +771,10 @@ void world_ragdoll_carried(Reddo2dWorld *world, unsigned int row, embed_i64 x, e
         ragdoll->target_x_previous[point] = (embed_i32)(ragdoll->target_x_previous[point] + x);
         ragdoll->target_y_previous[point] = (embed_i32)(ragdoll->target_y_previous[point] + y);
     }
-    for (unsigned int reach = 0u; reach < REDDO2D_LIVE_REACHES; reach += 1u)
+    for (unsigned int reach = 0u; reach < world->ragdoll_reaches; reach += 1u)
     {
-        const int planted = (world->reaches_planted[at] & (1u << reach)) != 0u;
-        embed_i32 *const plant = world->plant_place[at][reach];
+        const int planted = world_reach_marked(world, at, reach, REDDO2D_REACH_PLANTED);
+        embed_i32 *const plant = world_plant(world, at, reach);
         plant[0] = planted ? (embed_i32)(plant[0] + x) : plant[0];
         plant[1] = planted ? (embed_i32)(plant[1] + y) : plant[1];
     }

@@ -13,6 +13,7 @@
 #include "../../../../../../includes/reddo/reddo2d/scene.h"
 #include "../../../check/check.h"
 #include "platform/platform.h"
+#include "ragdoll_check.h"
 
 // the side of the view, and the regions of an atlas of the check
 #define CHECK_WIDTH 32u
@@ -577,8 +578,7 @@ static void skins_checked(unsigned int hero)
     check_that((surface->edges == 14u) && edge_is(0u, 11.0f, 8.0f, 11.0f, 12.0f),
                "a collider of live limbs with no ragdoll casts the box of its mask");
     const unsigned int held = s_world.ragdoll[hero];
-    const Reddo2dLive *const kept = s_world.ragdoll_live[0];
-    PhysicsRagdoll *const ragdoll = &s_world.ragdolls[0];
+    PhysicsRagdoll *const ragdoll = hand_ragdoll(&s_world);
     ragdoll->count = 2u;
     ragdoll->x[0] = REDDO2D_FIXED(10);
     ragdoll->y[0] = REDDO2D_FIXED(10);
@@ -602,8 +602,7 @@ static void skins_checked(unsigned int hero)
                    edge_is(2u, 12.0f, 14.0f, 12.0f, 10.0f),
                "a sprite skin of a ragdoll casts the box of the points of the ragdoll and of the pose");
     s_world.ragdoll[hero] = held;
-    s_world.ragdoll_live[0] = kept;
-    *ragdoll = (PhysicsRagdoll){0};
+    s_world.ragdoll_live[0] = EMBED_NULL;
     s_scene.live[sprite] = EMBED_NULL;
     s_scene.live_frame[first] = frames[0];
     s_scene.live_frame[first + 1u] = frames[1];

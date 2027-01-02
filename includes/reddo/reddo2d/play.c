@@ -415,22 +415,24 @@ static int play_skeleton_same(const Reddo2dPlay *play, unsigned int one, unsigne
     const Reddo2dLive *const live = &play->lives[one];
     const Reddo2dLive *const kept = &play->lives[other];
     if ((play->live_cells[other] == EMBED_NULL) || (live->frames != kept->frames) ||
-        (live->rig->points != kept->rig->points) || (live->rig->loose != kept->rig->loose) ||
-        (live->rig->held != kept->rig->held) || (live->rig->pinned != kept->rig->pinned))
+        (live->rig->points != kept->rig->points))
     {
         return 0;
     }
     return (EMBED_CALL(memor.cmp, MemoriaCfg, .src = live->rig->parent, .other = kept->rig->parent,
                        .bytes = EMBED_SIZEOF(live->rig->parent)) == 0) &&
+           (EMBED_CALL(memor.cmp, MemoriaCfg, .src = live->rig->marks, .other = kept->rig->marks,
+                       .bytes = EMBED_SIZEOF(live->rig->marks)) == 0) &&
            (EMBED_CALL(memor.cmp, MemoriaCfg, .src = live->rig->upright, .other = kept->rig->upright,
                        .bytes = EMBED_SIZEOF(live->rig->upright)) == 0) &&
            (EMBED_CALL(memor.cmp, MemoriaCfg, .src = live->targets, .other = kept->targets,
-                       .bytes = (embed_word)live->frames * REDDO2D_LIVE_POINTS * 2u * EMBED_SIZEOF(embed_i32)) == 0);
+                       .bytes = (embed_word)live->frames * live->rig->points * 2u * EMBED_SIZEOF(embed_i32)) == 0);
 }
 
 // The ranges of the joints of the atlas `file` of `play`. An atlas before it with the same skeleton has them already,
-// and the two then share one table. Else the call works them out from the frames once, and no fighter does at its start
-static void play_ranges_made(Reddo2dPlay *play, unsigned int file)
+// and the two then share one table. Else the call works them out from the frames once, and no fighter does at its
+// start. The answer is REDDO2D_READ or REDDO2D_NO_CELL
+static unsigned int play_ranges_made(Reddo2dPlay *play, unsigned int file, const CellOwner *owner)
 {
     Reddo2dLive *const live = &play->lives[file];
     for (unsigned int other = 0u; other < file; other += 1u)
@@ -438,17 +440,30 @@ static void play_ranges_made(Reddo2dPlay *play, unsigned int file)
         if (play_skeleton_same(play, file, other))
         {
             live->ranges = play->lives[other].ranges;
-            return;
+            return REDDO2D_READ;
         }
     }
     const Reddo2dLiveRig *const rig = live->rig;
-    PhysicsRagdoll ragdoll = {.count = rig->points, .loose = rig->loose, .held = rig->held, .pinned = rig->pinned};
-    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = ragdoll.parent, .src = rig->parent, .bytes = EMBED_SIZEOF(rig->parent));
-    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = ragdoll.upright, .src = rig->upright, .bytes = EMBED_SIZEOF(rig->upright));
+    PhysicsRagdoll ragdoll = {0};
+    const embed_word bytes = (embed_word)EMBED_CALL(physics_ragdoll.bytes, PhysicsCfg, .count = rig->points);
+    void *const cell = g_platform_guard->temporary_buf_alloc(bytes + 8u, owner);
+    if (cell == EMBED_NULL)
+    {
+        return REDDO2D_NO_CELL;
+    }
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = cell, .val = 0u, .bytes = bytes);
+    EMBED_CALL(physics_ragdoll.laid, PhysicsCfg, .ragdoll = &ragdoll, .cell = cell, .count = rig->points);
+    ragdoll.count = rig->points;
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = ragdoll.parent, .src = rig->parent,
+               .bytes = (embed_word)rig->points * EMBED_SIZEOF(rig->parent[0]));
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = ragdoll.upright, .src = rig->upright, .bytes = rig->points);
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = ragdoll.marks, .src = rig->marks, .bytes = rig->points);
     EMBED_CALL(physics_ragdoll.batched, PhysicsCfg, .ragdoll = &ragdoll);
     EMBED_CALL(physics_ragdoll.ranged, PhysicsCfg, .ragdoll = &ragdoll, .poses = live->targets, .count = live->frames,
                .ranges_out = play->live_ranges[file]);
     live->ranges = play->live_ranges[file];
+    g_platform_guard->buf_release(cell, owner);
+    return REDDO2D_READ;
 }
 
 // The live limbs of the sheet copied into a cell of the play, where the skeleton plays live. The answer is
@@ -471,8 +486,7 @@ static unsigned int play_live_kept(Reddo2dPlay *play, unsigned int file, const C
     EMBED_CALL(memor.cpy, MemoriaCfg, .dst = play->live_cells[file], .src = live->capsules, .bytes = (embed_word)bytes);
     EMBED_CALL(reddo2d_live.laid, Reddo2dLiveCfg, .counts_read = &live->counts, .live = &play->lives[file],
                .cell = play->live_cells[file]);
-    play_ranges_made(play, file);
-    return REDDO2D_READ;
+    return play_ranges_made(play, file, owner);
 }
 
 // whether the path `path` ends in `end` of `end_bytes` bytes, its 0 among them

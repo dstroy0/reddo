@@ -12,6 +12,7 @@
 #include "../../../../../../includes/reddo/reddo2d/world.h"
 #include "../../../check/check.h"
 #include "platform/platform.h"
+#include "ragdoll_check.h"
 
 // the cell of the tables of the game of the check, at the alignment of a double
 #define CHECK_CELL_DOUBLES (1u << 16u)
@@ -341,7 +342,7 @@ static void puts_checked(void)
     check_that(begun(s_turns, EMBED_NULL), "the world of the writes begins");
     const unsigned int body = row_of("body");
     const unsigned int arm = row_of("arm");
-    PhysicsRagdoll *const ragdoll = &s_world.ragdolls[0];
+    PhysicsRagdoll *const ragdoll = hand_ragdoll(&s_world);
     ragdoll->count = 1u;
     ragdoll->x[0] = REDDO2D_FIXED(111);
     ragdoll->y[0] = REDDO2D_FIXED(100);

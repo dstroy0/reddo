@@ -7,18 +7,19 @@
 #include "physics_ragdoll_lanes.h"
 
 #if RAGDOLL_VECTOR
-_Static_assert((PHYSICS_POINTS % PHYSICS_LANES) == 0u, "the points of a ragdoll fill whole blocks of lanes");
+_Static_assert((32u % PHYSICS_LANES) == 0u, "a block of lanes lies in one word of a set");
 
 // the place of each lane in a block of points
 static const RagdollWords s_lane_places = {0, 1, 2, 3, 4, 5, 6, 7};
 
-// A reach of one lane before its solve: its points, and its place, softness, mix and bend. A lane past the end of
-// the batch takes the first reach, and it writes nothing back
+// A reach of one lane before its solve: its points, the set under its end, and its place, softness, mix and bend. A
+// lane past the end of the batch takes the first reach, and it writes nothing back
 typedef struct
 {
-    unsigned char roots[PHYSICS_LANES];
-    unsigned char joints[PHYSICS_LANES];
-    unsigned char ends[PHYSICS_LANES];
+    embed_u16 roots[PHYSICS_LANES];
+    embed_u16 joints[PHYSICS_LANES];
+    embed_u16 ends[PHYSICS_LANES];
+    const embed_u32 *below[PHYSICS_LANES];
     RagdollWords target_x;
     RagdollWords target_y;
     RagdollWords softness;
@@ -37,6 +38,7 @@ static void reach_lanes_read(const PhysicsReach *reaches, const RagdollReaches *
         lanes->roots[lane] = reach->root;
         lanes->joints[lane] = (reach->joint != PHYSICS_NO_PARENT) ? reach->joint : reach->root;
         lanes->ends[lane] = reach->end;
+        lanes->below[lane] = &batched->below[batched->order[at] * batched->words];
         lanes->target_x[lane] = reach->target_x;
         lanes->target_y[lane] = reach->target_y;
         lanes->softness[lane] = reach->softness;
@@ -47,8 +49,8 @@ static void reach_lanes_read(const PhysicsReach *reaches, const RagdollReaches *
 
 // The move `move_x`, `move_y` of each lane before `count` added to the targets of `ragdoll` at the points under its
 // end, in blocks of PHYSICS_LANES points. A point under no end of the batch adds 0
-static void reach_lanes_carried(PhysicsRagdoll *ragdoll, const RagdollReaches *batched, const ReachLanes *lanes,
-                                unsigned int count, RagdollWords move_x, RagdollWords move_y)
+static void reach_lanes_carried(PhysicsRagdoll *ragdoll, const ReachLanes *lanes, unsigned int count,
+                                RagdollWords move_x, RagdollWords move_y)
 {
     for (unsigned int block = 0u; block < ragdoll->count; block += PHYSICS_LANES)
     {
@@ -57,8 +59,8 @@ static void reach_lanes_carried(PhysicsRagdoll *ragdoll, const RagdollReaches *b
         for (unsigned int lane = 0u; lane < count; lane += 1u)
         {
             // the bits of a set of points keep their place as a word with a sign, and a shift keeps its low bits
-            const RagdollWords bits = (RagdollWords){0} + (embed_i32)batched->below[lanes->ends[lane]];
-            const RagdollWords under = -((bits >> (s_lane_places + (embed_i32)block)) & 1);
+            const RagdollWords bits = (RagdollWords){0} + (embed_i32)lanes->below[lane][block / 32u];
+            const RagdollWords under = -((bits >> (s_lane_places + (embed_i32)(block % 32u))) & 1);
             x += move_x[lane] & under;
             y += move_y[lane] & under;
         }
@@ -133,6 +135,6 @@ void physics_ragdoll_reached_lanes(PhysicsRagdoll *ragdoll, const PhysicsReach *
         ragdoll->target_x[lanes.ends[lane]] = end_to_x[lane];
         ragdoll->target_y[lanes.ends[lane]] = end_to_y[lane];
     }
-    reach_lanes_carried(ragdoll, batched, &lanes, count, move_x, move_y);
+    reach_lanes_carried(ragdoll, &lanes, count, move_x, move_y);
 }
 #endif

@@ -9,6 +9,7 @@
 #include "../../../../../../includes/reddo/reddo2d/world.h"
 #include "../../../check/check.h"
 #include "platform/platform.h"
+#include "ragdoll_check.h"
 
 // the cell of the tables of the game of the check, at the alignment of a double
 #define CHECK_CELL_DOUBLES (1u << 16u)
@@ -257,7 +258,7 @@ static void jumps_checked(void)
     pressed("M");
     check_that(stands_at("body", 156, 100) && stands_at("arm", 176, 105) && stood_at("arm", 176, 105),
                "a row that jumps takes the rows below it along, with no way between");
-    PhysicsRagdoll *const ragdoll = &s_world.ragdolls[0];
+    PhysicsRagdoll *const ragdoll = hand_ragdoll(&s_world);
     ragdoll->count = 1u;
     ragdoll->x[0] = REDDO2D_FIXED(177);
     ragdoll->y[0] = REDDO2D_FIXED(105);

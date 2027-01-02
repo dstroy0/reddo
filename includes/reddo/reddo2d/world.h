@@ -46,13 +46,27 @@ _Static_assert(REDDO2D_WORLD_DRAW_GUI == (REDDO2D_WORLD_KINDS - 1u), "the draw o
 // the last sprite to the pose of the new sprite in these steps, 50 ms at 60 steps a second
 #define REDDO2D_BLEND_TICKS 6
 
-// The ragdolls that the instances of a world hold at once. Then the reach of an impulse from the place of `other`, in
+// The reach of an impulse from the place of `other`, in
 // which a point takes the whole impulse. A point past it takes half
-#define REDDO2D_RAGDOLLS 16u
 #define REDDO2D_IMPULSE_REACH REDDO2D_FIXED(12)
-_Static_assert(REDDO2D_LIVE_POINTS == PHYSICS_POINTS, "a ragdoll of the world must hold each point of a rig");
-_Static_assert(REDDO2D_RAGDOLLS <= 32u, "the ragdolls in use must fit the bits of a word");
-_Static_assert(REDDO2D_LIVE_REACHES == PHYSICS_REACHES, "a ragdoll of the world must take each reach of a rig");
+_Static_assert(REDDO2D_LIVE_POINTS <= PHYSICS_POINTS, "a ragdoll of the world must hold each point of a rig");
+_Static_assert(REDDO2D_LIVE_REACHES <= PHYSICS_REACHES, "a ragdoll of the world must take each reach of a rig");
+
+// The bits of a ragdoll at the last step: a strength of 0, a face back across, and a body upside down. Then those of a
+// reach: an action set its place for the next step, and its foot stays at its plant
+#define REDDO2D_RAGDOLL_LIMP 1u
+#define REDDO2D_RAGDOLL_ACROSS 2u
+#define REDDO2D_RAGDOLL_DOWN 4u
+#define REDDO2D_REACH_SET 1u
+#define REDDO2D_REACH_PLANTED 2u
+
+// A ragdoll of a step: its row, its place among the ragdolls, and the live limbs of its sprite
+typedef struct
+{
+    unsigned int row;
+    unsigned int at;
+    const Reddo2dLive *live;
+} Reddo2dRagdollRow;
 
 // The bits of the flags of an instance: it is in the world, it draws, and the solid tiles stop it
 #define REDDO2D_ALIVE 1u
@@ -283,11 +297,16 @@ typedef struct
 // angle and its spin, and its inverse mass and inverse inertia, as includes/reddo/physics gives them. Last is the place
 // of its ragdoll, REDDO2D_NONE for none.
 //
-// The ragdolls follow, a bit for each ragdoll in use, and a bit for each ragdoll with a strength of 0. Then come a bit
-// for each ragdoll that faces back across at the last step, and a bit for each that is upside down. Then come the live
-// limbs that each one has its points from, and the inertia of its pose at the last step. A ragdoll whose sprite
-// has other live limbs starts again at the pose of its sprite. Each ragdoll then keeps the place of each reach that an
-// action sets for the next step, with a bit for each. Then come the place of each planted foot and a bit for each.
+// The ragdolls follow, in one cell of the caller that reddo2d_world_begun lays. `ragdolls_count` is their count, one
+// for each instance that the world can have, or 0 for a game with none. Each has room for `ragdoll_points` points and
+// `ragdoll_reaches` reaches, the most of the sprites. `ragdoll_used` is 1 for a ragdoll in use, and `ragdoll_marks`
+// holds its REDDO2D_RAGDOLL_* bits at the last step. Then come the live limbs that each one has its points from, and
+// the inertia of its pose at the last step. A ragdoll whose sprite has other live limbs starts again at the pose of its
+// sprite.
+//
+// Each ragdoll then keeps the place of each reach that an action sets for the next step, and the place of each planted
+// foot. Each is a place across and a place down. `reach_marks` holds the REDDO2D_REACH_* bits of each reach. Last are
+// the rows of the ragdolls of a step.
 //
 // Then the view, with its place and its size before the step, the room and the step. The sounds that the step plays
 // come next, in their order, REDDO2D_SOUNDS_PLAYED at most. Last are the keys, and what the world works out once from
@@ -357,17 +376,18 @@ typedef struct
     embed_i32 inverse_mass[REDDO2D_INSTANCES];
     embed_i32 inverse_inertia[REDDO2D_INSTANCES];
     unsigned int ragdoll[REDDO2D_INSTANCES];
-    PhysicsRagdoll ragdolls[REDDO2D_RAGDOLLS];
-    embed_u32 ragdolls_used;
-    embed_u32 ragdolls_limp;
-    embed_u32 ragdolls_across;
-    embed_u32 ragdolls_down;
-    const Reddo2dLive *ragdoll_live[REDDO2D_RAGDOLLS];
-    embed_i64 ragdoll_inertia[REDDO2D_RAGDOLLS];
-    embed_i32 reach_place[REDDO2D_RAGDOLLS][REDDO2D_LIVE_REACHES][2];
-    embed_u32 reaches_set[REDDO2D_RAGDOLLS];
-    embed_i32 plant_place[REDDO2D_RAGDOLLS][REDDO2D_LIVE_REACHES][2];
-    embed_u32 reaches_planted[REDDO2D_RAGDOLLS];
+    unsigned int ragdolls_count;
+    unsigned int ragdoll_points;
+    unsigned int ragdoll_reaches;
+    PhysicsRagdoll *ragdolls;
+    unsigned char *ragdoll_used;
+    unsigned char *ragdoll_marks;
+    const Reddo2dLive **ragdoll_live;
+    embed_i64 *ragdoll_inertia;
+    embed_i32 *reach_place;
+    embed_i32 *plant_place;
+    unsigned char *reach_marks;
+    Reddo2dRagdollRow *ragdoll_rows;
     embed_i32 alarm[REDDO2D_ALARMS][REDDO2D_INSTANCES];
     embed_i32 variable[REDDO2D_VARIABLES][REDDO2D_INSTANCES];
     Reddo2dNumber global[REDDO2D_GLOBALS];
@@ -453,10 +473,14 @@ typedef struct
 // create event of the game runs. The answer is REDDO2D_READ, or one of these refusals:
 // - REDDO2D_TABLE_FULL for more keys than REDDO2D_KEYS.
 // - REDDO2D_NAME_UNKNOWN for an object of a map whose type names no object.
+// - REDDO2D_NO_CELL for a game with a ragdoll and no `ragdoll_cell` of reddo2d_world_ragdoll_bytes.
 // - REDDO2D_RANGE for a map past 32767 pixels across or down, or an object of an isometric map that stands past 16.16.
 //
 // The line of the object of a refusal in its map goes into `line_out`, where it is not EMBED_NULL
 unsigned int reddo2d_world_begun(const Reddo2dWorldCfg *args);
+// The bytes of the cell of the ragdolls of a world of `game` with its `sprites_count` sprites `sprites`, or 0 for a
+// game where no object has a ragdoll. The cell starts at a multiple of 8 and lasts as long as the world
+unsigned long long reddo2d_world_ragdoll_bytes(const Reddo2dWorldCfg *args);
 // The key `name` down where `down` is 1, else up. The next step sees the press or the release
 void reddo2d_world_keyed(const Reddo2dWorldCfg *args);
 // One step of `world`, with the pads `pads`, EMBED_NULL where none. The answer is 1 where the game ended, else 0
@@ -497,6 +521,7 @@ struct Reddo2dWorldCfg
     const Reddo2dGame *game;
     const Reddo2dSprite *sprites;
     unsigned int sprites_count;
+    void *ragdoll_cell;
     const Reddo2dMap *const *maps;
     const PhysicsTiles *tiles;
     unsigned int room_width;
@@ -526,6 +551,7 @@ struct Reddo2dWorldCfg
 typedef struct
 {
     unsigned int (*begun)(const Reddo2dWorldCfg *args);
+    unsigned long long (*ragdoll_bytes)(const Reddo2dWorldCfg *args);
     void (*keyed)(const Reddo2dWorldCfg *args);
     unsigned int (*stepped)(const Reddo2dWorldCfg *args);
     unsigned int (*created)(const Reddo2dWorldCfg *args);
@@ -538,10 +564,11 @@ typedef struct
     void (*posed)(const Reddo2dWorldCfg *args);
     void (*put)(const Reddo2dWorldCfg *args);
 } Reddo2dWorldNs;
-EMBED_TABLE_LAYOUT(Reddo2dWorldNs, begun, keyed, stepped, created, digest, held, value, sourced, referenced, boxed,
-                   posed, put);
+EMBED_TABLE_LAYOUT(Reddo2dWorldNs, begun, ragdoll_bytes, keyed, stepped, created, digest, held, value, sourced,
+                   referenced, boxed, posed, put);
 EMBED_TABLE_STORAGE Reddo2dWorldNs reddo2d_world EMBED_UNUSED = {
     .begun = reddo2d_world_begun,
+    .ragdoll_bytes = reddo2d_world_ragdoll_bytes,
     .keyed = reddo2d_world_keyed,
     .stepped = reddo2d_world_stepped,
     .created = reddo2d_world_created,

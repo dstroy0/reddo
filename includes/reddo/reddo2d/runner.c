@@ -367,6 +367,11 @@ void reddo2d_runner_ended(const Reddo2dRunnerCfg *args)
     Reddo2dRunner *const runner = args->runner;
     EMBED_CALL(audio_device.closed, AudioDeviceCfg, .device = &runner->device);
     runner_view_given(runner);
+    if (runner->ragdoll_cell != EMBED_NULL)
+    {
+        g_platform_guard->buf_release(runner->ragdoll_cell, runner->owner);
+    }
+    runner->ragdoll_cell = EMBED_NULL;
     EMBED_CALL(reddo2d_play.ended, Reddo2dPlayCfg, .play = &runner->play, .owner = runner->owner);
 }
 
@@ -382,6 +387,7 @@ unsigned int reddo2d_runner_begun(const Reddo2dRunnerCfg *args)
     runner->shown = &runner->view;
     runner->cell_pixels = 0ULL;
     runner->compositor_block = EMBED_NULL;
+    runner->ragdoll_cell = EMBED_NULL;
     runner->view_width = 0;
     runner->view_height = 0;
     runner->texts_open = 0u;
@@ -395,8 +401,17 @@ unsigned int reddo2d_runner_begun(const Reddo2dRunnerCfg *args)
         return answer;
     }
     *args->path_out = play->game_path;
+    const unsigned long long ragdoll_bytes =
+        EMBED_CALL(reddo2d_world.ragdoll_bytes, Reddo2dWorldCfg, .game = &play->game, .sprites = play->scene.sprites,
+                   .sprites_count = play->scene.sprites_count);
+    // The ragdolls last as long as the runner, through each step: the persistent tier. A cell that does not come is a
+    // refusal of the world
+    runner->ragdoll_cell = (ragdoll_bytes != 0ULL)
+                               ? g_platform_guard->persistent_buf_alloc((embed_word)ragdoll_bytes, args->owner)
+                               : EMBED_NULL;
     answer = EMBED_CALL(reddo2d_world.begun, Reddo2dWorldCfg, .world = &runner->world, .game = &play->game,
                         .sprites = play->scene.sprites, .sprites_count = play->scene.sprites_count,
+                        .ragdoll_cell = runner->ragdoll_cell,
                         .maps = (play->game.count.maps != 0u) ? play->map_list : EMBED_NULL, .line_out = args->line_out,
                         .chance = args->chance);
     runner->chance = args->chance;
@@ -472,6 +487,7 @@ void reddo2d_runner_rewound(const Reddo2dRunnerCfg *args)
     // the begin of the runner took the same game, and thus this one has no refusal
     (void)EMBED_CALL(reddo2d_world.begun, Reddo2dWorldCfg, .world = &runner->world, .game = &play->game,
                      .sprites = play->scene.sprites, .sprites_count = play->scene.sprites_count,
+                     .ragdoll_cell = runner->ragdoll_cell,
                      .maps = (play->game.count.maps != 0u) ? play->map_list : EMBED_NULL, .chance = runner->chance);
     runner_sounds_stopped(runner);
     runner->pads = (Reddo2dPads){0};

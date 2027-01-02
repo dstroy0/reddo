@@ -24,6 +24,14 @@
 static embed_i32 s_values[2][CHECK_TABLES][CHECK_BODIES];
 static embed_i32 s_impulses[CHECK_IMPULSE_TABLES][CHECK_BODIES];
 static PhysicsRagdoll s_ragdoll;
+static embed_u64 s_cell[512];
+
+// the ragdoll of the check with no points, each value of its tables 0
+static void ragdoll_cleared(void)
+{
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = s_cell, .val = 0u, .bytes = EMBED_SIZEOF(s_cell));
+    EMBED_CALL(physics_ragdoll.laid, PhysicsCfg, .ragdoll = &s_ragdoll, .cell = s_cell, .count = 8u);
+}
 static embed_u32 s_seed = 54321u;
 
 // the next number of a fixed sequence, the same on each run
@@ -131,13 +139,13 @@ static void point_put(unsigned int at, embed_i32 x, embed_i32 y, unsigned int pa
     s_ragdoll.y[at] = CHECK_PIXELS(y);
     s_ragdoll.target_x[at] = CHECK_PIXELS(x);
     s_ragdoll.target_y[at] = CHECK_PIXELS(y);
-    s_ragdoll.parent[at] = (unsigned char)parent;
+    s_ragdoll.parent[at] = (embed_u16)parent;
     s_ragdoll.mass[at] = CHECK_PIXELS(mass);
 }
 
 static void mass_checked(void)
 {
-    EMBED_CALL(memor.set, MemoriaCfg, .dst = &s_ragdoll, .val = 0u, .bytes = EMBED_SIZEOF(s_ragdoll));
+    ragdoll_cleared();
     // a rod of mass 2 from 0 to 10 pixels: its center is at 5, and its inertia 2 * 100 / 12 = 16.67
     point_put(0u, 0, 0, PHYSICS_NO_PARENT, 0);
     point_put(1u, 10, 0, 0u, 2);
@@ -207,7 +215,7 @@ static void turn_checked(void)
 
 static void share_checked(void)
 {
-    EMBED_CALL(memor.set, MemoriaCfg, .dst = &s_ragdoll, .val = 0u, .bytes = EMBED_SIZEOF(s_ragdoll));
+    ragdoll_cleared();
     point_put(0u, 0, 0, PHYSICS_NO_PARENT, 0);
     point_put(1u, 0, 10, 0u, 2);
     point_put(2u, 0, 20, 1u, 2);

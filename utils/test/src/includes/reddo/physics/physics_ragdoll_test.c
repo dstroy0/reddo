@@ -29,6 +29,60 @@
 // the ragdoll of each check, made again by each check
 static PhysicsRagdoll s_ragdoll;
 
+// the room of each ragdoll of the check, and the cells of the one above and of the copies of it
+#define CHECK_ROOM 128u
+#define CHECK_CELL_WORDS 2048u
+static embed_u64 s_cell[CHECK_CELL_WORDS];
+static embed_u64 s_copies[2][CHECK_CELL_WORDS];
+
+// the ragdoll of the check with `count` points, each value of them 0
+static void ragdoll_cleared(unsigned int count)
+{
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = s_cell, .val = 0u, .bytes = EMBED_SIZEOF(s_cell));
+    EMBED_CALL(physics_ragdoll.laid, PhysicsCfg, .ragdoll = &s_ragdoll, .cell = s_cell, .count = CHECK_ROOM);
+    s_ragdoll.count = count;
+}
+
+// a copy of the ragdoll of the check in the cell `place` of the copies
+static PhysicsRagdoll ragdoll_copied(unsigned int place)
+{
+    PhysicsRagdoll copy = {0};
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = s_copies[place], .src = s_cell, .bytes = EMBED_SIZEOF(s_cell));
+    EMBED_CALL(physics_ragdoll.laid, PhysicsCfg, .ragdoll = &copy, .cell = s_copies[place], .count = CHECK_ROOM);
+    copy.count = s_ragdoll.count;
+    copy.batches = s_ragdoll.batches;
+    return copy;
+}
+
+// whether the ragdoll of the check and its copy in the cell `place` have the same bytes in each table
+static int ragdoll_kept(unsigned int place)
+{
+    return EMBED_CALL(memor.cmp, MemoriaCfg, .src = s_cell, .other = s_copies[place], .bytes = EMBED_SIZEOF(s_cell)) ==
+           0;
+}
+
+// the mark `mark` on each of the first 32 points of `ragdoll` whose bit is in `points`, and off each other one
+static void marks_put(PhysicsRagdoll *ragdoll, unsigned int mark, embed_u32 points)
+{
+    for (unsigned int at = 0u; at < 32u; at += 1u)
+    {
+        const unsigned int others = ragdoll->marks[at] & ~mark;
+        // the marks of a point fit a byte
+        ragdoll->marks[at] = (unsigned char)(others | ((((points >> at) & 1u) != 0u) ? mark : 0u));
+    }
+}
+
+// the first 32 points of `ragdoll` that have the mark `mark`, as bits
+static embed_u32 marks_of(const PhysicsRagdoll *ragdoll, unsigned int mark)
+{
+    embed_u32 points = 0u;
+    for (unsigned int at = 0u; at < 32u; at += 1u)
+    {
+        points |= ((ragdoll->marks[at] & mark) != 0u) ? (1u << at) : 0u;
+    }
+    return points;
+}
+
 // a grid of 8 by 8 tiles of 16 pixels, with a floor along row 7
 static unsigned char s_grid[64];
 static unsigned char s_grid_down[64];
@@ -47,8 +101,8 @@ static void point_put(unsigned int at, embed_i32 x, embed_i32 y, unsigned int pa
     s_ragdoll.target_y[at] = CHECK_PIXELS(y);
     s_ragdoll.target_x_previous[at] = CHECK_PIXELS(x);
     s_ragdoll.target_y_previous[at] = CHECK_PIXELS(y);
-    // the parent of a point is below PHYSICS_POINTS, or PHYSICS_NO_PARENT, which a byte holds
-    s_ragdoll.parent[at] = (unsigned char)parent;
+    // the parent of a point is below PHYSICS_POINTS, or PHYSICS_NO_PARENT, which 16 bits hold
+    s_ragdoll.parent[at] = (embed_u16)parent;
 }
 
 // whether `value` lies within `reach` of `expected`
@@ -73,7 +127,7 @@ static double bend_of(unsigned int base, unsigned int parent, unsigned int at)
 // answer is the most place across that the point reaches in 60 steps, and `last_out` takes its place after them
 static embed_i32 drive_most(embed_i32 stiffness, embed_i32 ratio, embed_i32 *last_out)
 {
-    s_ragdoll = (PhysicsRagdoll){.count = 1u};
+    ragdoll_cleared(1u);
     point_put(0u, 0, 0, PHYSICS_NO_PARENT);
     s_ragdoll.target_x[0] = CHECK_PIXELS(10);
     s_ragdoll.target_x_previous[0] = CHECK_PIXELS(10);
@@ -91,7 +145,7 @@ static embed_i32 drive_most(embed_i32 stiffness, embed_i32 ratio, embed_i32 *las
 
 static void point_checked(void)
 {
-    s_ragdoll = (PhysicsRagdoll){.count = 1u};
+    ragdoll_cleared(1u);
     point_put(0u, 7, 9, PHYSICS_NO_PARENT);
     EMBED_CALL(physics_ragdoll.batched, PhysicsCfg, .ragdoll = &s_ragdoll);
     EMBED_CALL(physics_ragdoll.stepped, PhysicsCfg, .ragdoll = &s_ragdoll, .stiffness = PHYSICS_ONE / 4,
@@ -107,7 +161,7 @@ static void point_checked(void)
     const embed_i32 loose = drive_most(PHYSICS_ONE / 2, PHYSICS_ONE / 10, &last);
     check_that(loose > (CHECK_PIXELS(10) + PHYSICS_ONE), "a drive with a tenth of the critical damping overshoots");
     const embed_i32 rigid = drive_most(PHYSICS_ONE, PHYSICS_ONE / 10, &last);
-    s_ragdoll = (PhysicsRagdoll){.count = 1u};
+    ragdoll_cleared(1u);
     point_put(0u, 0, 0, PHYSICS_NO_PARENT);
     s_ragdoll.target_x[0] = CHECK_PIXELS(10);
     s_ragdoll.target_x_previous[0] = CHECK_PIXELS(10);
@@ -116,7 +170,7 @@ static void point_checked(void)
                .damping_ratio = PHYSICS_ONE / 10);
     check_that((s_ragdoll.x[0] == CHECK_PIXELS(10)) && (rigid == CHECK_PIXELS(10)) && (last == CHECK_PIXELS(10)),
                "a drive with the whole stiffness is rigid: it comes to its target in one step and stays");
-    s_ragdoll = (PhysicsRagdoll){.count = 1u};
+    ragdoll_cleared(1u);
     point_put(0u, 0, 0, PHYSICS_NO_PARENT);
     EMBED_CALL(physics_ragdoll.batched, PhysicsCfg, .ragdoll = &s_ragdoll);
     for (unsigned int step = 0u; step < 60u; step += 1u)
@@ -132,7 +186,7 @@ static void point_checked(void)
 
 static void link_checked(void)
 {
-    s_ragdoll = (PhysicsRagdoll){.count = 2u};
+    ragdoll_cleared(2u);
     point_put(0u, 0, 0, PHYSICS_NO_PARENT);
     point_put(1u, 10, 0, 0u);
     s_ragdoll.rest[1] = CHECK_PIXELS(10);
@@ -145,7 +199,7 @@ static void link_checked(void)
 
 static void floor_checked(void)
 {
-    s_ragdoll = (PhysicsRagdoll){.count = 1u};
+    ragdoll_cleared(1u);
     point_put(0u, 0, 0, PHYSICS_NO_PARENT);
     EMBED_CALL(physics_ragdoll.batched, PhysicsCfg, .ragdoll = &s_ragdoll);
     for (unsigned int step = 0u; step < 3u; step += 1u)
@@ -179,7 +233,7 @@ static void floor_checked(void)
 
 static void friction_checked(void)
 {
-    s_ragdoll = (PhysicsRagdoll){.count = 1u};
+    ragdoll_cleared(1u);
     point_put(0u, 20, 50, PHYSICS_NO_PARENT);
     s_ragdoll.x_previous[0] = CHECK_PIXELS(20) - (PHYSICS_ONE / 10);
     EMBED_CALL(physics_ragdoll.batched, PhysicsCfg, .ragdoll = &s_ragdoll);
@@ -199,7 +253,7 @@ static void friction_checked(void)
 // limits `low` and `high` where `limited` is 1. The answer is the bend of the tip after one step
 static double limit_bend(embed_i32 low, embed_i32 high, int limited, int mirrored)
 {
-    s_ragdoll = (PhysicsRagdoll){.count = 3u};
+    ragdoll_cleared(3u);
     point_put(0u, 0, 0, PHYSICS_NO_PARENT);
     point_put(1u, 10, 0, 0u);
     point_put(2u, 10, 10, 1u);
@@ -212,7 +266,7 @@ static double limit_bend(embed_i32 low, embed_i32 high, int limited, int mirrore
     EMBED_CALL(physics_ragdoll.batched, PhysicsCfg, .ragdoll = &s_ragdoll);
     s_ragdoll.low[2] = low;
     s_ragdoll.high[2] = high;
-    s_ragdoll.limited = limited ? (1u << 2u) : 0u;
+    marks_put(&s_ragdoll, PHYSICS_MARK_LIMITED, limited ? (1u << 2u) : 0u);
     EMBED_CALL(physics_ragdoll.stepped, PhysicsCfg, .ragdoll = &s_ragdoll, .mirrored = mirrored);
     return bend_of(0u, 1u, 2u);
 }
@@ -235,16 +289,16 @@ static void limit_checked(void)
 // 0.05 radians. Then a margin of 4 radians passes a whole turn, and the joint takes no limit
 static void limited_checked(void)
 {
-    static embed_i32 poses[3u * PHYSICS_POINTS * 2u];
+    static embed_i32 poses[3u * 3u * 2u];
     const double bends[3] = {0.0, 0.2, -0.1};
     for (unsigned int pose = 0u; pose < 3u; pose += 1u)
     {
-        embed_i32 *const place = &poses[pose * PHYSICS_POINTS * 2u];
+        embed_i32 *const place = &poses[pose * 3u * 2u];
         place[2] = CHECK_PIXELS(10);
         place[4] = CHECK_PIXELS(10) + (embed_i32)arith_round_whole(arith_cos(bends[pose]) * 655360.0);
         place[5] = (embed_i32)arith_round_whole(arith_sin(bends[pose]) * 655360.0);
     }
-    s_ragdoll = (PhysicsRagdoll){.count = 3u};
+    ragdoll_cleared(3u);
     point_put(0u, 0, 0, PHYSICS_NO_PARENT);
     point_put(1u, 10, 0, 0u);
     point_put(2u, 20, 0, 1u);
@@ -253,12 +307,13 @@ static void limited_checked(void)
                .margin = PHYSICS_ONE / 20);
     const embed_i32 low = (embed_i32)arith_round_whole(-0.15 * 65536.0);
     const embed_i32 high = (embed_i32)arith_round_whole(0.25 * 65536.0);
-    check_that((s_ragdoll.limited == (1u << 2u)) && near_to(s_ragdoll.low[2], low, 32) &&
+    check_that((marks_of(&s_ragdoll, PHYSICS_MARK_LIMITED) == (1u << 2u)) && near_to(s_ragdoll.low[2], low, 32) &&
                    near_to(s_ragdoll.high[2], high, 32),
                "the limits of a tip that bends from -0.1 to 0.2 radians, with a margin of 0.05, are -0.15 and 0.25");
     EMBED_CALL(physics_ragdoll.limited, PhysicsCfg, .ragdoll = &s_ragdoll, .poses = poses, .count = 3u,
                .margin = PHYSICS_ONE * 4);
-    check_that(s_ragdoll.limited == 0u, "a range and a margin past a whole turn give no limit");
+    check_that(marks_of(&s_ragdoll, PHYSICS_MARK_LIMITED) == 0u,
+               "a range and a margin past a whole turn give no limit");
     PhysicsRange ranges[PHYSICS_POINTS];
     EMBED_CALL(physics_ragdoll.ranged, PhysicsCfg, .ragdoll = &s_ragdoll, .poses = poses, .count = 3u,
                .ranges_out = ranges);
@@ -267,14 +322,14 @@ static void limited_checked(void)
     const embed_i32 shared[2] = {s_ragdoll.low[2], s_ragdoll.high[2]};
     EMBED_CALL(physics_ragdoll.limited, PhysicsCfg, .ragdoll = &s_ragdoll, .poses = poses, .count = 3u,
                .margin = PHYSICS_ONE / 20);
-    check_that((s_ragdoll.limited == (1u << 2u)) && (shared[0] == s_ragdoll.low[2]) &&
+    check_that((marks_of(&s_ragdoll, PHYSICS_MARK_LIMITED) == (1u << 2u)) && (shared[0] == s_ragdoll.low[2]) &&
                    (shared[1] == s_ragdoll.high[2]) && (ranges[1].counted == 0) && (ranges[3].counted == 0),
                "the limits from the ranges of the joints are those from the poses");
 }
 
 static void ragdoll_checked(void)
 {
-    s_ragdoll = (PhysicsRagdoll){.count = 2u};
+    ragdoll_cleared(2u);
     point_put(0u, 50, 20, PHYSICS_NO_PARENT);
     point_put(1u, 50, 30, 0u);
     s_ragdoll.rest[1] = CHECK_PIXELS(10);
@@ -302,7 +357,7 @@ static void ragdoll_checked(void)
 
 static void bent_checked(void)
 {
-    s_ragdoll = (PhysicsRagdoll){.count = 3u};
+    ragdoll_cleared(3u);
     point_put(0u, 0, 0, PHYSICS_NO_PARENT);
     point_put(1u, 10, 0, 0u);
     point_put(2u, 20, 0, 1u);
@@ -330,7 +385,7 @@ static void bent_checked(void)
 // of the spine. No two joints of a batch meet, and the batches hold each joint once
 static void batch_checked(void)
 {
-    s_ragdoll = (PhysicsRagdoll){.count = 20u};
+    ragdoll_cleared(20u);
     for (unsigned int at = 0u; at < 20u; at += 1u)
     {
         const unsigned int limb = (at < 4u) ? 0u : ((at - 4u) / 4u);
@@ -381,8 +436,8 @@ static void lanes_checked(void)
         s_ragdoll.high[at] = (PHYSICS_ONE * (embed_i32)(1u + (at % 2u))) / 3;
     }
     EMBED_CALL(physics_ragdoll.batched, PhysicsCfg, .ragdoll = &s_ragdoll);
-    s_ragdoll.limited = 0x000aa5a0u;
-    PhysicsRagdoll scalar = s_ragdoll;
+    marks_put(&s_ragdoll, PHYSICS_MARK_LIMITED, 0x000aa5a0u);
+    PhysicsRagdoll scalar = ragdoll_copied(0u);
     // each second tile of the floor has a surface, and the two forms read it alike
     const PhysicsTileSurface wax = {PHYSICS_ONE / 5, PHYSICS_ONE / 9, PHYSICS_ONE / 3};
     static unsigned char waxed[64];
@@ -415,8 +470,7 @@ static void lanes_checked(void)
                    .dynamic_friction = PHYSICS_ONE / 2, .restitution = PHYSICS_ONE / 5, .tiles = &tiles,
                    .floor = CHECK_PIXELS(90), .mirrored = mirrored);
     }
-    const int same =
-        EMBED_CALL(memor.cmp, MemoriaCfg, .src = &s_ragdoll, .other = &scalar, .bytes = EMBED_SIZEOF(scalar)) == 0;
+    const int same = ragdoll_kept(0u);
     check_that(same, "the lanes and the scalar form give the same places over 60 steps, stiff and then limp");
 }
 
@@ -568,7 +622,7 @@ static embed_i32 slide_of(unsigned char held, const PhysicsTileSurface *surfaces
                                 .height = CHECK_PIXELS(16),
                                 .surfaces = surfaces,
                                 .surfaces_count = count};
-    s_ragdoll = (PhysicsRagdoll){.count = 1u};
+    ragdoll_cleared(1u);
     point_put(0u, 10, 111, PHYSICS_NO_PARENT);
     s_ragdoll.y[0] = CHECK_PIXELS(112) - 1;
     s_ragdoll.y_previous[0] = s_ragdoll.y[0];
@@ -607,7 +661,7 @@ static void surface_checked(void)
                                 .edges = PHYSICS_EDGES_OPEN,
                                 .surfaces = &rubber,
                                 .surfaces_count = 1u};
-    s_ragdoll = (PhysicsRagdoll){.count = 1u};
+    ragdoll_cleared(1u);
     point_put(0u, 8, -4, PHYSICS_NO_PARENT);
     s_ragdoll.y_previous[0] = CHECK_PIXELS(-12);
     EMBED_CALL(physics_ragdoll.batched, PhysicsCfg, .ragdoll = &s_ragdoll);
@@ -645,7 +699,7 @@ static embed_i32 firm_apart(embed_i32 stiffness)
     static const signed char after[9][2] = {{0, -24}, {3, -31},  {9, -38}, {13, -44}, {17, -32},
                                             {9, -14}, {-1, -11}, {13, 0},  {-3, 0}};
     static const unsigned char parents[9] = {PHYSICS_NO_PARENT, 0u, 1u, 2u, 2u, 0u, 0u, 5u, 6u};
-    s_ragdoll = (PhysicsRagdoll){.count = 9u};
+    ragdoll_cleared(9u);
     for (unsigned int at = 0u; at < 9u; at += 1u)
     {
         point_put(at, 60 + before[at][0], 100 + before[at][1], parents[at]);
@@ -734,7 +788,7 @@ static void round_fallen(embed_i32 start, embed_i32 *first_out, embed_i32 *last_
                                 .rows = 8u,
                                 .width = CHECK_PIXELS(16),
                                 .height = CHECK_PIXELS(16)};
-    s_ragdoll = (PhysicsRagdoll){.count = 2u};
+    ragdoll_cleared(2u);
     point_put(0u, 40, 90, PHYSICS_NO_PARENT);
     point_put(1u, 60, start, 0u);
     s_ragdoll.mass[1] = CHECK_PIXELS(10);
@@ -768,7 +822,7 @@ static void round_checked(void)
 
 static void leaned_checked(void)
 {
-    s_ragdoll = (PhysicsRagdoll){.count = 2u};
+    ragdoll_cleared(2u);
     point_put(0u, 50, 50, PHYSICS_NO_PARENT);
     point_put(1u, 50, 30, 0u);
     s_ragdoll.upright[1] = 1u;
@@ -785,7 +839,7 @@ static void leaned_checked(void)
 
 static void reach_checked(void)
 {
-    s_ragdoll = (PhysicsRagdoll){.count = 4u};
+    ragdoll_cleared(4u);
     point_put(0u, 100, 100, PHYSICS_NO_PARENT);
     point_put(1u, 100, 120, 0u);
     point_put(2u, 100, 140, 1u);
@@ -808,10 +862,9 @@ static void reach_checked(void)
                    (s_ragdoll.target_x[1] == CHECK_PIXELS(120)) && (s_ragdoll.target_y[1] == CHECK_PIXELS(100)),
                "a reach past the length of the leg points the leg straight at its place");
     reach.target_x = CHECK_PIXELS(100);
-    const PhysicsRagdoll before = s_ragdoll;
+    (void)ragdoll_copied(0u);
     EMBED_CALL(physics_ragdoll.reached, PhysicsCfg, .ragdoll = &s_ragdoll, .reaches = &reach, .count = 1u);
-    const int still =
-        EMBED_CALL(memor.cmp, MemoriaCfg, .src = &s_ragdoll, .other = &before, .bytes = EMBED_SIZEOF(before)) == 0;
+    const int still = ragdoll_kept(0u);
     check_that(still, "a reach whose place is on its root moves nothing");
 }
 
@@ -821,7 +874,7 @@ static void reach_checked(void)
 static void reach_lanes_checked(void)
 {
     batch_checked();
-    PhysicsRagdoll scalar = s_ragdoll;
+    PhysicsRagdoll scalar = ragdoll_copied(0u);
     PhysicsReach reaches[5] = {
         {.root = 4u, .joint = 5u, .end = 6u, .mix = PHYSICS_ONE, .bend = 1},
         {.root = 2u, .joint = PHYSICS_NO_PARENT, .end = 3u, .mix = PHYSICS_ONE / 2, .bend = 1},
@@ -841,8 +894,7 @@ static void reach_lanes_checked(void)
         EMBED_CALL(physics_ragdoll.reached, PhysicsCfg, .ragdoll = &s_ragdoll, .reaches = reaches, .count = 5u);
         EMBED_CALL(physics_ragdoll.reached_scalar, PhysicsCfg, .ragdoll = &scalar, .reaches = reaches, .count = 5u);
     }
-    const int same =
-        EMBED_CALL(memor.cmp, MemoriaCfg, .src = &s_ragdoll, .other = &scalar, .bytes = EMBED_SIZEOF(scalar)) == 0;
+    const int same = ragdoll_kept(0u);
     const int moved = s_ragdoll.target_x[19] != (CHECK_PIXELS(100 + 57));
     check_that(same && moved, "the lanes and the scalar form give the same targets over 40 calls of five reaches");
 }
@@ -875,20 +927,20 @@ static void cloth_stepped(PhysicsRagdoll *ragdoll, embed_i32 stiffness, int scal
 static void cloth_checked(void)
 {
     limp_put(3.0, 0.1);
-    s_ragdoll.loose = 0x000f0000u;
+    marks_put(&s_ragdoll, PHYSICS_MARK_LOOSE, 0x000f0000u);
     for (unsigned int at = CLOTH_FIRST; at < CLOTH_COUNT; at += 1u)
     {
         s_ragdoll.mass[at] = 0;
         s_ragdoll.swing[at] = PHYSICS_ONE / 40;
         s_ragdoll.drag[at] = PHYSICS_ONE / 8;
     }
-    PhysicsRagdoll bare = s_ragdoll;
+    PhysicsRagdoll bare = ragdoll_copied(1u);
     bare.count = CLOTH_FIRST;
-    bare.loose = 0u;
-    bare.limited &= 0x0000ffffu;
+    marks_put(&bare, PHYSICS_MARK_LOOSE, 0u);
+    marks_put(&bare, PHYSICS_MARK_LIMITED, marks_of(&bare, PHYSICS_MARK_LIMITED) & 0x0000ffffu);
     EMBED_CALL(physics_ragdoll.batched, PhysicsCfg, .ragdoll = &s_ragdoll);
     EMBED_CALL(physics_ragdoll.batched, PhysicsCfg, .ragdoll = &bare);
-    PhysicsRagdoll scalar = s_ragdoll;
+    PhysicsRagdoll scalar = ragdoll_copied(0u);
     int apart = 0;
     double swung = 0.0;
     double longest = 0.0;
@@ -914,9 +966,7 @@ static void cloth_checked(void)
     check_that(apart == 0, "a cloth does not move the body that it hangs on, strong or limp");
     check_that(swung > 3.0, "a cloth falls off its pose while its body holds its own");
     check_that(longest < 1.1, "a cloth keeps its length");
-    check_that(EMBED_CALL(memor.cmp, MemoriaCfg, .src = &s_ragdoll, .other = &scalar, .bytes = EMBED_SIZEOF(scalar)) ==
-                   0,
-               "the lanes and the scalar form swing a cloth alike");
+    check_that(ragdoll_kept(0u), "the lanes and the scalar form swing a cloth alike");
 }
 
 // The cloth of the check before this one with its first point pinned to a bone of the body, as hair is to a head. The
@@ -925,26 +975,26 @@ static void cloth_checked(void)
 static void pinned_checked(void)
 {
     limp_put(3.0, 0.1);
-    s_ragdoll.loose = 0x000e0000u;
-    s_ragdoll.pinned = 0x00010000u;
+    marks_put(&s_ragdoll, PHYSICS_MARK_LOOSE, 0x000e0000u);
+    marks_put(&s_ragdoll, PHYSICS_MARK_PINNED, 0x00010000u);
     const unsigned int root = s_ragdoll.parent[CLOTH_FIRST];
     const unsigned int tip = s_ragdoll.parent[root];
-    // a point is below PHYSICS_POINTS, which a byte holds
-    s_ragdoll.pin_tip[CLOTH_FIRST] = (unsigned char)tip;
+    // a point is below PHYSICS_POINTS, which 16 bits hold
+    s_ragdoll.pin_tip[CLOTH_FIRST] = (embed_u16)tip;
     for (unsigned int at = CLOTH_FIRST; at < CLOTH_COUNT; at += 1u)
     {
         s_ragdoll.mass[at] = 0;
         s_ragdoll.swing[at] = PHYSICS_ONE / 40;
         s_ragdoll.drag[at] = PHYSICS_ONE / 8;
     }
-    PhysicsRagdoll bare = s_ragdoll;
+    PhysicsRagdoll bare = ragdoll_copied(1u);
     bare.count = CLOTH_FIRST;
-    bare.loose = 0u;
-    bare.pinned = 0u;
-    bare.limited &= 0x0000ffffu;
+    marks_put(&bare, PHYSICS_MARK_LOOSE, 0u);
+    marks_put(&bare, PHYSICS_MARK_PINNED, 0u);
+    marks_put(&bare, PHYSICS_MARK_LIMITED, marks_of(&bare, PHYSICS_MARK_LIMITED) & 0x0000ffffu);
     EMBED_CALL(physics_ragdoll.batched, PhysicsCfg, .ragdoll = &s_ragdoll);
     EMBED_CALL(physics_ragdoll.batched, PhysicsCfg, .ragdoll = &bare);
-    PhysicsRagdoll scalar = s_ragdoll;
+    PhysicsRagdoll scalar = ragdoll_copied(0u);
     int apart = 0;
     double farthest = 0.0;
     for (unsigned int step = 0u; step < 120u; step += 1u)
@@ -973,9 +1023,7 @@ static void pinned_checked(void)
     }
     check_that(farthest < 0.01, "a pinned point keeps its place on its bone, strong or limp");
     check_that(apart == 0, "a pinned point does not move the body that it rides on");
-    check_that(EMBED_CALL(memor.cmp, MemoriaCfg, .src = &s_ragdoll, .other = &scalar, .bytes = EMBED_SIZEOF(scalar)) ==
-                   0,
-               "the lanes and the scalar form move a pinned point alike");
+    check_that(ragdoll_kept(0u), "the lanes and the scalar form move a pinned point alike");
     embed_i32 pose[PHYSICS_POINTS * 2u] = {0};
     for (unsigned int at = 0u; at < CLOTH_COUNT; at += 1u)
     {
@@ -983,11 +1031,118 @@ static void pinned_checked(void)
         pose[(2u * at) + 1u] = s_ragdoll.target_y[at];
     }
     EMBED_CALL(physics_ragdoll.limited, PhysicsCfg, .ragdoll = &s_ragdoll, .poses = pose, .count = 1u, .margin = 0);
-    const embed_u32 free = s_ragdoll.limited;
-    s_ragdoll.held = 0x00020000u;
+    const embed_u32 free = marks_of(&s_ragdoll, PHYSICS_MARK_LIMITED);
+    marks_put(&s_ragdoll, PHYSICS_MARK_HELD, 0x00020000u);
     EMBED_CALL(physics_ragdoll.limited, PhysicsCfg, .ragdoll = &s_ragdoll, .poses = pose, .count = 1u, .margin = 0);
-    check_that(((free & 0x00020000u) == 0u) && ((s_ragdoll.limited & 0x00020000u) != 0u),
+    check_that(((free & 0x00020000u) == 0u) && ((marks_of(&s_ragdoll, PHYSICS_MARK_LIMITED) & 0x00020000u) != 0u),
                "a loose point on the body has a range where the body holds it");
+}
+
+// the points of the large body, its reaches, and the points of each of its limbs
+#define LARGE_COUNT 100u
+#define LARGE_REACHES 12u
+#define LARGE_LIMB 8u
+
+// A body past 32 points: a spine of 4 points and twelve limbs of 8 points, and its last limb is a cloth. Each joint is
+// one time in the batches, and no batch has two joints that share a point. A reach on each limb and the steps give the
+// same places in lanes and one at a time. The last limb of the body holds its pose, and the cloth falls off its own
+static void large_checked(void)
+{
+    ragdoll_cleared(LARGE_COUNT);
+    for (unsigned int at = 0u; at < 4u; at += 1u)
+    {
+        point_put(at, 200, 200 - (6 * (int)at), (at == 0u) ? PHYSICS_NO_PARENT : (at - 1u));
+        s_ragdoll.upright[at] = 1u;
+    }
+    for (unsigned int at = 4u; at < LARGE_COUNT; at += 1u)
+    {
+        const unsigned int limb = (at - 4u) / LARGE_LIMB;
+        const unsigned int place = (at - 4u) % LARGE_LIMB;
+        const int side = ((limb % 2u) == 0u) ? 1 : -1;
+        const embed_i32 start_y = 200 - (6 * (int)(limb % 4u));
+        point_put(at, 200 + (side * 5 * (int)(place + 1u)), start_y + (int)limb,
+                  (place == 0u) ? (limb % 4u) : (at - 1u));
+    }
+    for (unsigned int at = 0u; at < LARGE_COUNT; at += 1u)
+    {
+        const unsigned int parent = (s_ragdoll.parent[at] < at) ? s_ragdoll.parent[at] : at;
+        const double across = (double)(s_ragdoll.x[at] - s_ragdoll.x[parent]);
+        const double down = (double)(s_ragdoll.y[at] - s_ragdoll.y[parent]);
+        // a link of a few pixels in 16.16 fits 32 bits
+        s_ragdoll.rest[at] = (embed_i32)arith_root((across * across) + (down * down));
+        const int cloth = at >= (LARGE_COUNT - LARGE_LIMB);
+        s_ragdoll.mass[at] = cloth ? 0 : s_ragdoll.rest[at];
+        s_ragdoll.swing[at] = PHYSICS_ONE / 40;
+        s_ragdoll.drag[at] = PHYSICS_ONE / 8;
+        s_ragdoll.marks[at] = cloth ? PHYSICS_MARK_LOOSE : 0u;
+    }
+    EMBED_CALL(physics_ragdoll.batched, PhysicsCfg, .ragdoll = &s_ragdoll);
+    unsigned char seen[LARGE_COUNT] = {0u};
+    int apart = 1;
+    unsigned int first = 0u;
+    for (unsigned int batch = 0u; batch < s_ragdoll.batches; batch += 1u)
+    {
+        unsigned char taken[LARGE_COUNT] = {0u};
+        for (unsigned int joint = first; joint < s_ragdoll.batch_end[batch]; joint += 1u)
+        {
+            const unsigned int at = s_ragdoll.order[joint];
+            const unsigned int parent = s_ragdoll.parent[at];
+            const unsigned int base = (s_ragdoll.base[at] < LARGE_COUNT) ? s_ragdoll.base[at] : parent;
+            apart = apart && (taken[at] == 0u) && (taken[parent] == 0u) && (taken[base] == 0u);
+            taken[at] = 1u;
+            taken[parent] = 1u;
+            taken[base] = 1u;
+            seen[at] += 1u;
+        }
+        first = s_ragdoll.batch_end[batch];
+    }
+    unsigned int once = 0u;
+    for (unsigned int at = 1u; at < LARGE_COUNT; at += 1u)
+    {
+        once += (seen[at] == 1u) ? 1u : 0u;
+    }
+    check_that(apart && (once == (LARGE_COUNT - 1u)) && (seen[0] == 0u),
+               "each joint of a body of 100 points is in one batch, apart from each joint that it meets");
+    PhysicsRagdoll scalar = ragdoll_copied(0u);
+    PhysicsReach reaches[LARGE_REACHES];
+    for (unsigned int at = 0u; at < LARGE_REACHES; at += 1u)
+    {
+        // a point is below PHYSICS_POINTS, which 16 bits hold
+        const unsigned int root = 4u + (at * LARGE_LIMB);
+        reaches[at] =
+            (PhysicsReach){.root = (embed_u16)root,
+                           .joint = (embed_u16)(root + 2u),
+                           .end = (embed_u16)(root + 5u),
+                           // a pixel toward the root, as a straight limb reaches no place past its end
+                           .target_x = s_ragdoll.x[root + 5u] - (((at % 2u) == 0u) ? PHYSICS_ONE : -PHYSICS_ONE),
+                           .target_y = s_ragdoll.y[root + 5u] + CHECK_PIXELS(3),
+                           .mix = PHYSICS_ONE,
+                           .bend = 1};
+    }
+    EMBED_CALL(physics_ragdoll.reached, PhysicsCfg, .ragdoll = &s_ragdoll, .reaches = reaches, .count = LARGE_REACHES);
+    EMBED_CALL(physics_ragdoll.reached_scalar, PhysicsCfg, .ragdoll = &scalar, .reaches = reaches,
+               .count = LARGE_REACHES);
+    const unsigned int last = LARGE_COUNT - LARGE_LIMB - 1u;
+    check_that(ragdoll_kept(0u) && near_to(s_ragdoll.target_y[last - 2u], reaches[10].target_y, PHYSICS_ONE / 64) &&
+                   near_to(s_ragdoll.target_y[last] - s_ragdoll.y[last], CHECK_PIXELS(3), PHYSICS_ONE / 64),
+               "twelve reaches move their limbs and the points under their ends, in lanes as one at a time");
+    for (unsigned int step = 0u; step < 60u; step += 1u)
+    {
+        PhysicsCfg args = {.ragdoll = &s_ragdoll,
+                           .stiffness = PHYSICS_ONE,
+                           .falloff = PHYSICS_ONE,
+                           .damping_ratio = PHYSICS_ONE,
+                           .pull_y = PHYSICS_ONE / 4};
+        physics_ragdoll_stepped(&args);
+        args.ragdoll = &scalar;
+        physics_ragdoll_stepped_scalar(&args);
+    }
+    check_that(ragdoll_kept(0u), "the lanes and the scalar form move a body of 100 points alike");
+    check_that(near_to(s_ragdoll.y[last], s_ragdoll.target_y[last], PHYSICS_ONE) &&
+                   near_to(s_ragdoll.x[last], s_ragdoll.target_x[last], PHYSICS_ONE),
+               "a limb past 32 points holds its pose");
+    check_that((s_ragdoll.y[LARGE_COUNT - 1u] - s_ragdoll.target_y[LARGE_COUNT - 1u]) > CHECK_PIXELS(3),
+               "a loose limb past 32 points falls off its pose");
 }
 
 int program_main(int word_count, char **words)
@@ -1016,5 +1171,6 @@ int program_main(int word_count, char **words)
     reach_lanes_checked();
     cloth_checked();
     pinned_checked();
+    large_checked();
     return check_ended();
 }

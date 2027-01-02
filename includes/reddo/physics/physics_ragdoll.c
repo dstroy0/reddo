@@ -34,6 +34,80 @@
 
 _Static_assert((PHYSICS_SUBSTEPS & (PHYSICS_SUBSTEPS - 1u)) == 0u, "a drive takes the root of a step for each half");
 
+// the points of `count` in whole blocks of PHYSICS_LANES
+static unsigned int ragdoll_blocks(unsigned int count)
+{
+    return ((count + PHYSICS_LANES - 1u) / PHYSICS_LANES) * PHYSICS_LANES;
+}
+
+// the tables of a ragdoll by the bytes of a value
+#define RAGDOLL_WORD_TABLES 16u
+#define RAGDOLL_INDEX_TABLES 5u
+#define RAGDOLL_BYTE_TABLES 2u
+
+unsigned long long physics_ragdoll_bytes(const PhysicsCfg *args)
+{
+    const unsigned long long room = ragdoll_blocks(args->count);
+    return room * ((RAGDOLL_WORD_TABLES * EMBED_SIZEOF(embed_i32)) + (RAGDOLL_INDEX_TABLES * EMBED_SIZEOF(embed_u16)) +
+                   RAGDOLL_BYTE_TABLES);
+}
+
+void physics_ragdoll_laid(const PhysicsCfg *args)
+{
+    PhysicsRagdoll *const ragdoll = args->ragdoll;
+    const embed_word room = ragdoll_blocks(args->count);
+    // the values of 32 bits come first, then those of 16, then the bytes. Thus each table starts at its own size
+    embed_i32 *const word = (embed_i32 *)args->cell;
+    embed_u16 *const index = (embed_u16 *)(void *)&word[RAGDOLL_WORD_TABLES * room];
+    unsigned char *const byte = (unsigned char *)&index[RAGDOLL_INDEX_TABLES * room];
+    *ragdoll = (PhysicsRagdoll){.x = word,
+                                .y = &word[room],
+                                .x_previous = &word[2u * room],
+                                .y_previous = &word[3u * room],
+                                .target_x = &word[4u * room],
+                                .target_y = &word[5u * room],
+                                .target_x_previous = &word[6u * room],
+                                .target_y_previous = &word[7u * room],
+                                .rest = &word[8u * room],
+                                .mass = &word[9u * room],
+                                .radius = &word[10u * room],
+                                .swing = &word[11u * room],
+                                .drag = &word[12u * room],
+                                .parent_share = &word[13u * room],
+                                .low = &word[14u * room],
+                                .high = &word[15u * room],
+                                .parent = index,
+                                .pin_tip = &index[room],
+                                .order = &index[2u * room],
+                                .batch_end = &index[3u * room],
+                                .base = &index[4u * room],
+                                .upright = byte,
+                                .marks = &byte[room],
+                                // a room of whole blocks of points fits 32 bits
+                                .room = (unsigned int)room};
+}
+
+// the tables of `step` laid one after the other in `room`, each at whole blocks of `count` points
+static void ragdoll_step_laid(RagdollStep *step, embed_i32 *room, unsigned int count)
+{
+    embed_i32 **const table[RAGDOLL_STEP_TABLES] = {
+        &step->weight,     &step->led,       &step->based,       &step->turns_parent, &step->turns_base,
+        &step->leads,      &step->given,     &step->spring,      &step->damper,       &step->rooted,
+        &step->gravity_x,  &step->gravity_y, &step->radius,      &step->speed_x,      &step->speed_y,
+        &step->before_x,   &step->before_y,  &step->start_x,     &step->start_y,      &step->move_x,
+        &step->move_y,     &step->block_x,   &step->block_y,     &step->side_x,       &step->side_y,
+        &step->press_x,    &step->press_y,   &step->held,        &step->contact_x,    &step->contact_y,
+        &step->low_cosine, &step->low_sine,  &step->high_cosine, &step->high_sine,    &step->wide,
+        &step->limit,      &step->grip_x,    &step->grip_y,      &step->rub_x,        &step->rub_y,
+        &step->back_x,     &step->back_y,
+    };
+    const embed_word width = ragdoll_blocks(count);
+    for (unsigned int at = 0u; at < RAGDOLL_STEP_TABLES; at += 1u)
+    {
+        *table[at] = &room[at * width];
+    }
+}
+
 // The weight of each of the `count` points of `ragdoll` into `weight`, its inverse mass as a share of the most
 // in 16.16. A point with no mass has the most
 static void ragdoll_weighted(const PhysicsRagdoll *ragdoll, unsigned int count, embed_i32 *weight)
@@ -77,7 +151,7 @@ static void ragdoll_tabled(const PhysicsRagdoll *ragdoll, unsigned int count, Ra
         const int above = jointed && (ragdoll->parent[parent] < parent);
         const int whole = !above || (ragdoll->upright[at] != 0u);
         const int based = jointed && (ragdoll->base[at] < PHYSICS_POINTS);
-        const int swings = jointed && (((ragdoll->loose >> at) & 1u) != 0u);
+        const int swings = jointed && ragdoll_marked(ragdoll, at, PHYSICS_MARK_LOOSE);
         stiff[at] = swings ? 0 : args->stiffness;
         const embed_i32 driven =
             whole ? args->stiffness : ragdoll_share(strength[jointed ? parent : at], args->falloff);
@@ -89,9 +163,9 @@ static void ragdoll_tabled(const PhysicsRagdoll *ragdoll, unsigned int count, Ra
         step->weight[at] = jointed ? weight[at] : ragdoll_share(weight[at], PHYSICS_ONE - args->stiffness);
         step->led[at] = ragdoll_share(weight[at], PHYSICS_ONE - stiff[at]);
         step->based[at] = based ? -1 : 0;
-        const int base_swings = based && (((ragdoll->loose >> ragdoll->base[at]) & 1u) != 0u);
+        const int base_swings = based && ragdoll_marked(ragdoll, ragdoll->base[at], PHYSICS_MARK_LOOSE);
         step->turns_base[at] = (based && (!swings || base_swings)) ? -1 : 0;
-        const int parent_loose = jointed && (((ragdoll->loose >> parent) & 1u) != 0u);
+        const int parent_loose = jointed && ragdoll_marked(ragdoll, parent, PHYSICS_MARK_LOOSE);
         step->leads[at] = (!swings || parent_loose) ? -1 : 0;
         step->turns_parent[at] = based ? step->leads[at] : 0;
         step->given[at] = ragdoll_share(PHYSICS_ONE - stiff[jointed ? parent : at], share);
@@ -140,7 +214,7 @@ static void ragdoll_tabled(const PhysicsRagdoll *ragdoll, unsigned int count, Ra
         step->high_cosine[at] = (embed_i32)(physics_cosine(high) / (1LL << (PHYSICS_FINE_SHIFT - 16)));
         step->high_sine[at] = (embed_i32)(physics_sine(high) / (1LL << (PHYSICS_FINE_SHIFT - 16)));
         step->wide[at] = (((embed_i64)high - (embed_i64)low) > PHYSICS_PI) ? -1 : 0;
-        step->limit[at] = (based && (((ragdoll->limited >> at) & 1u) != 0u)) ? -1 : 0;
+        step->limit[at] = (based && ragdoll_marked(ragdoll, at, PHYSICS_MARK_LIMITED)) ? -1 : 0;
     }
     step->static_friction = grip;
     step->dynamic_friction = rub;
@@ -577,11 +651,11 @@ static void ragdoll_pass(PhysicsRagdoll *ragdoll, const RagdollStep *step, unsig
 // as shares of the length of the bone. A bone with no length in the pose keeps the way of the pose
 static void ragdoll_pinned(PhysicsRagdoll *ragdoll, unsigned int count)
 {
-    for (unsigned int at = 0u; (ragdoll->pinned != 0u) && (at < count); at += 1u)
+    for (unsigned int at = 0u; at < count; at += 1u)
     {
         const unsigned int root = ragdoll->parent[at];
         const unsigned int tip = ragdoll->pin_tip[at];
-        if ((((ragdoll->pinned >> at) & 1u) == 0u) || (root >= count) || (tip >= count))
+        if (!ragdoll_marked(ragdoll, at, PHYSICS_MARK_PINNED) || (root >= count) || (tip >= count))
         {
             continue;
         }
@@ -678,7 +752,10 @@ static void ragdoll_step(const PhysicsCfg *args, int lanes)
     const unsigned int count = (ragdoll->count < PHYSICS_POINTS) ? ragdoll->count : PHYSICS_POINTS;
     const unsigned int batches = (ragdoll->batches < PHYSICS_POINTS) ? ragdoll->batches : PHYSICS_POINTS;
     const int vector = RAGDOLL_VECTOR && lanes;
-    RagdollStep step;
+    // a step fills each table before it reads it
+    embed_i32 room[RAGDOLL_STEP_TABLES * PHYSICS_POINTS];
+    RagdollStep step = {0};
+    ragdoll_step_laid(&step, room, count);
     ragdoll_tabled(ragdoll, count, &step, args);
     for (unsigned int substep = 1u; substep <= PHYSICS_SUBSTEPS; substep += 1u)
     {

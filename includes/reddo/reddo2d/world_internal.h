@@ -214,9 +214,13 @@ unsigned int world_rooms_checked(const Reddo2dGame *game, const Reddo2dMap *cons
 // events. Then the end of each instance of the room before it, with no destroy event (world_room.c)
 void world_room_entered(Reddo2dWorld *world, unsigned int room);
 void world_room_left(Reddo2dWorld *world);
+// The ragdolls of `world` laid in `cell`, none of them in use. The world has its game and its sprites. The answer is 1,
+// or 0 for a game with a ragdoll and no cell. Then the ragdolls in use into the digest `hash` (world_ragdoll.c)
+int world_ragdolls_laid(Reddo2dWorld *world, void *cell);
+void world_ragdolls_digest(const Reddo2dWorld *world, Blake3 *hash);
 // A ragdoll for a new instance of `object`, where the object has one. The answer is its place, or REDDO2D_NONE where
-// the object has none or each ragdoll is in use. The ragdoll of each row that went goes back. Each ragdoll moves one
-// step toward the pose of its row (world_ragdoll.c)
+// the object has none. The world has a ragdoll for each instance. The ragdoll of each row that went goes back. Each
+// ragdoll moves one step toward the pose of its row (world_ragdoll.c)
 unsigned int world_ragdoll_taken(Reddo2dWorld *world, unsigned int object);
 void world_ragdolls_given(Reddo2dWorld *world);
 void world_ragdolls_stepped(Reddo2dWorld *world, unsigned int count);
@@ -225,6 +229,24 @@ void world_ragdolls_posed(Reddo2dWorld *world);
 // The ragdoll of the row `row`, its targets and its planted feet moved by `x`, `y` in 16.16. Each point keeps its speed
 // (world_ragdoll.c)
 void world_ragdoll_carried(Reddo2dWorld *world, unsigned int row, embed_i64 x, embed_i64 y);
+// The place across and down of the plant of the reach `reach` of the ragdoll `at`
+static inline embed_i32 *world_plant(Reddo2dWorld *world, unsigned int at, unsigned int reach)
+{
+    return &world->plant_place[(((embed_word)at * world->ragdoll_reaches) + reach) * 2u];
+}
+// whether the reach `reach` of the ragdoll `at` has the mark `mark`, a REDDO2D_REACH_* bit
+static inline int world_reach_marked(const Reddo2dWorld *world, unsigned int at, unsigned int reach, unsigned int mark)
+{
+    return (world->reach_marks[((embed_word)at * world->ragdoll_reaches) + reach] & mark) != 0u;
+}
+// the mark `mark` of the reach `reach` of the ragdoll `at` put where `on` is 1, else taken off
+static inline void world_reach_mark_put(Reddo2dWorld *world, unsigned int at, unsigned int reach, unsigned int mark,
+                                        int on)
+{
+    unsigned char *const marks = &world->reach_marks[((embed_word)at * world->ragdoll_reaches) + reach];
+    // the marks of a reach fit a byte
+    *marks = (unsigned char)((*marks & ~mark) | (on ? mark : 0u));
+}
 // The reaches of the rig of `live` on the targets of `ragdoll`, the ragdoll `at` of the row `row`, for one step. A
 // limp row plants no foot (world_reach.c)
 void world_ragdoll_reached(Reddo2dWorld *world, unsigned int row, unsigned int at, const Reddo2dLive *live,

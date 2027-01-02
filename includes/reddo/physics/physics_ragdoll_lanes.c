@@ -16,22 +16,22 @@ static RagdollWides lanes_coarse(RagdollWords value)
 
 // The points of the joints in `order` from `first` to `end` into `points`, their parents into `parents`, and their
 // bases into `bases`. A lane past the end takes the first joint, and the batch does not write it back
-static void lanes_points(const PhysicsRagdoll *ragdoll, unsigned int first, unsigned int end, unsigned char *points,
-                         unsigned char *parents, unsigned char *bases)
+static void lanes_points(const PhysicsRagdoll *ragdoll, unsigned int first, unsigned int end, embed_u16 *points,
+                         embed_u16 *parents, embed_u16 *bases)
 {
     for (unsigned int lane = 0u; lane < PHYSICS_LANES; lane += 1u)
     {
         const unsigned int joint = ((first + lane) < end) ? (first + lane) : first;
         points[lane] = ragdoll->order[joint];
         parents[lane] = ragdoll->parent[points[lane]];
-        // a base is below PHYSICS_POINTS, which fits a byte
-        bases[lane] = (unsigned char)ragdoll_base(ragdoll, points[lane]);
+        // a base is below PHYSICS_POINTS, which fits 16 bits
+        bases[lane] = (embed_u16)ragdoll_base(ragdoll, points[lane]);
     }
 }
 
 // The places `x` and `y` of the joints of the lanes before `count` put back in the table of `ragdoll` at `points`.
 // Each lane writes its own point, and that write is the step of the scatter itself
-static void lanes_scattered(PhysicsRagdoll *ragdoll, const unsigned char *points, unsigned int count, RagdollWords x,
+static void lanes_scattered(PhysicsRagdoll *ragdoll, const embed_u16 *points, unsigned int count, RagdollWords x,
                             RagdollWords y)
 {
     for (unsigned int lane = 0u; lane < count; lane += 1u)
@@ -105,9 +105,9 @@ static RagdollWords lanes_swung(RagdollWides angle, RagdollWides part, RagdollWi
 // The places of the joints of the lanes: each point, its parent and its base, with the numbers of the three
 typedef struct
 {
-    unsigned char points[PHYSICS_LANES];
-    unsigned char parents[PHYSICS_LANES];
-    unsigned char bases[PHYSICS_LANES];
+    embed_u16 points[PHYSICS_LANES];
+    embed_u16 parents[PHYSICS_LANES];
+    embed_u16 bases[PHYSICS_LANES];
     RagdollWords x;
     RagdollWords y;
     RagdollWords parent_x;
@@ -238,9 +238,9 @@ void physics_ragdoll_limited_lanes(PhysicsRagdoll *ragdoll, const RagdollStep *s
 void physics_ragdoll_linked_lanes(PhysicsRagdoll *ragdoll, const RagdollStep *step, unsigned int first,
                                   unsigned int end, embed_i32 after)
 {
-    unsigned char points[PHYSICS_LANES];
-    unsigned char parents[PHYSICS_LANES];
-    unsigned char bases[PHYSICS_LANES];
+    embed_u16 points[PHYSICS_LANES];
+    embed_u16 parents[PHYSICS_LANES];
+    embed_u16 bases[PHYSICS_LANES];
     lanes_points(ragdoll, first, end, points, parents, bases);
     const RagdollWords x = lanes_gathered(ragdoll->x, points);
     const RagdollWords y = lanes_gathered(ragdoll->y, points);

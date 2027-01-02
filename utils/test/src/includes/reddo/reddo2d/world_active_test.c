@@ -92,6 +92,9 @@ static unsigned int length_of(const char *text)
     return (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = text, .cap = 16384u);
 }
 
+// the cell of the ragdolls of a world whose sprites have no live limbs: no points and no reaches
+static embed_u64 s_ragdolls[REDDO2D_INSTANCES * 32u];
+
 // whether the text reads into the game of the check, and the world begins from it
 static int begun(const char *text)
 {
@@ -107,7 +110,8 @@ static int begun(const char *text)
     return (EMBED_CALL(reddo2d_game.read, Reddo2dGameCfg, .text = text, .length = length_of(text), .game = &s_game,
                        .owner = g_view_owner, .line_out = &line) == REDDO2D_READ) &&
            (EMBED_CALL(reddo2d_world.begun, Reddo2dWorldCfg, .world = &s_world, .game = &s_game, .sprites = s_sprites,
-                       .sprites_count = 1u, .room_width = 256u, .room_height = 256u) == REDDO2D_READ);
+                       .sprites_count = 1u, .ragdoll_cell = s_ragdolls, .room_width = 256u,
+                       .room_height = 256u) == REDDO2D_READ);
 }
 
 // one step of the world
@@ -324,11 +328,45 @@ static void others_checked(void)
     sprite = s_sprites[0];
     sprite.live = &live;
     check_that(begun(s_dolls) && (s_world.ragdoll[0] == 0u), "the world of the ragdoll begins");
+    check_that(
+        (EMBED_CALL(reddo2d_world.ragdoll_bytes, Reddo2dWorldCfg, .game = &s_game, .sprites = s_sprites,
+                    .sprites_count = 1u) <= EMBED_SIZEOF(s_ragdolls)) &&
+            (EMBED_CALL(reddo2d_world.begun, Reddo2dWorldCfg, .world = &s_world, .game = &s_game, .sprites = s_sprites,
+                        .sprites_count = 1u, .room_width = 256u, .room_height = 256u) == REDDO2D_NO_CELL) &&
+            begun(s_dolls),
+        "a world with a ragdoll and no cell for it does not begin");
     s_world.sprites = &sprite;
     s_world.ragdoll_live[0] = &live;
     stepped();
     check_that(s_world.ragdoll_live[0] == EMBED_NULL,
                "the ragdoll of an instance that is not active starts again after it");
+}
+
+// Twenty instances with a ragdoll each have their own. One that goes gives its own back, and the next new one takes it
+static void dolls_checked(void)
+{
+    static char text[2048];
+    VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
+    mmgr_line_put(&line, "game dolls\natlas a a.atlas\nobject doll sprite_index a.box ragdoll true\n");
+    for (unsigned int doll = 0u; doll < 20u; doll += 1u)
+    {
+        mmgr_line_put(&line, "instance doll 40 100\n");
+    }
+    (void)mmgr_line_finish(&line);
+    check_that(begun(text) && (s_world.count == 20u), "the world of twenty dolls begins");
+    embed_u32 held = 0u;
+    for (unsigned int row = 0u; row < s_world.count; row += 1u)
+    {
+        held |= (s_world.ragdoll[row] < 32u) ? (1u << s_world.ragdoll[row]) : 0u;
+    }
+    check_that(held == 0xfffffu, "each of twenty instances has a ragdoll of its own");
+    const unsigned int given = s_world.ragdoll[3];
+    s_world.flags[3] &= ~REDDO2D_ALIVE;
+    stepped();
+    const unsigned int made = EMBED_CALL(reddo2d_world.created, Reddo2dWorldCfg, .world = &s_world,
+                                         .object = s_world.object[0], .x = REDDO2D_FIXED(40), .y = REDDO2D_FIXED(90));
+    check_that((s_world.count == 20u) && (made != REDDO2D_NONE) && (s_world.ragdoll[made] == given),
+               "a new instance takes the ragdoll that another gave back");
 }
 
 int program_main(int word_count, char **words)
@@ -342,5 +380,6 @@ int program_main(int word_count, char **words)
     objects_checked();
     events_checked();
     others_checked();
+    dolls_checked();
     return check_ended();
 }

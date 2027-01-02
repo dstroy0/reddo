@@ -167,18 +167,19 @@ static unsigned int live_body_capsules(const Bake *bake, unsigned int at, Reddo2
     return 1u;
 }
 
-// A rig as its make builds it: the rig, and whether a point did not fit. Then the drawn bones under each bone, the
-// point at the origin of each bone, and the point at the end of each drawn bone. Last come the far end of the capsules
-// of each bone and its reach. The reach is how far that capsule goes with its radius, 0 for a bone that draws nothing.
-// `carried` is 1 for a bone that goes with the body of its parent. `hung` is 1 for a bone that swings and moves a part
-// of a mesh, such as hair
+// A rig as its make builds it. The first three parts are the rig, the drawn bones under each bone, and the
+// point at the origin of each bone. Then comes the point at the end of each drawn bone. Last come the far end of the
+// capsules of each bone and its reach. The reach is how far that capsule goes with its radius, 0 for a bone that draws
+// nothing.
+//
+// `carried` is 1 for a bone that goes with the body of its parent. `hung` is 1 for a bone that swings and
+// moves a part of a mesh, such as hair
 typedef struct
 {
     Reddo2dLiveRig *rig;
-    unsigned int full;
     unsigned int below[REDDO2D_BONES];
-    unsigned char origin[REDDO2D_BONES];
-    unsigned char tip[REDDO2D_BONES];
+    embed_u16 origin[REDDO2D_BONES];
+    embed_u16 tip[REDDO2D_BONES];
     embed_i32 far[REDDO2D_BONES][2];
     embed_i64 reach[REDDO2D_BONES];
     unsigned char carried[REDDO2D_BONES];
@@ -228,20 +229,15 @@ static void live_carried_marked(LiveRig *made, const Reddo2dSkeleton *skeleton)
     }
 }
 
-// A point of the rig on `bone` at `x`, `y` of the bone, linked to `parent`. The answer is its place, or
-// REDDO2D_LIVE_NO_POINT where the rig is full, which `full` keeps
+// A point of the rig on `bone` at `x`, `y` of the bone, linked to `parent`. The answer is its place.
+// A bone gives a point at its origin and one at its end at most, and thus the rig has room for each
 static unsigned int live_point_put(LiveRig *made, unsigned int bone, embed_i32 x, embed_i32 y, unsigned int parent)
 {
     Reddo2dLiveRig *const rig = made->rig;
     const unsigned int at = rig->points;
-    if (at == REDDO2D_LIVE_POINTS)
-    {
-        made->full = 1u;
-        return REDDO2D_LIVE_NO_POINT;
-    }
-    // a bone and a point are below 256, which a byte holds
+    // a bone is below 256, which a byte holds, and a point is below 65536
     rig->bone[at] = (unsigned char)bone;
-    rig->parent[at] = (unsigned char)parent;
+    rig->parent[at] = (embed_u16)parent;
     rig->local[at][0] = x;
     rig->local[at][1] = y;
     rig->points = at + 1u;
@@ -334,7 +330,7 @@ static void live_far_kept(LiveRig *made, const Bake *bake, unsigned int at)
 // has no direction that holds
 static void live_origins_put(LiveRig *made, const Reddo2dSkeleton *skeleton, unsigned int top)
 {
-    made->origin[top] = (unsigned char)live_point_put(made, top, 0, 0, REDDO2D_LIVE_NO_POINT);
+    made->origin[top] = (embed_u16)live_point_put(made, top, 0, 0, REDDO2D_LIVE_NO_POINT);
     for (unsigned int bone = top + 1u; bone < skeleton->count.bones; bone += 1u)
     {
         const Reddo2dBone *const read = &skeleton->bones[bone];
@@ -348,7 +344,7 @@ static void live_origins_put(LiveRig *made, const Reddo2dSkeleton *skeleton, uns
         const int shared = ((across * across) + (down * down)) < (LIVE_NEAR * LIVE_NEAR);
         // a point is below 256, which a byte holds
         made->origin[bone] =
-            shared ? made->origin[parent] : (unsigned char)live_point_put(made, bone, 0, 0, made->origin[parent]);
+            shared ? made->origin[parent] : (embed_u16)live_point_put(made, bone, 0, 0, made->origin[parent]);
     }
 }
 
@@ -390,7 +386,7 @@ static void live_tips_put(LiveRig *made, const Reddo2dSkeleton *skeleton)
                   ? live_point_put(made, bone, made->far[bone][0], made->far[bone][1], origin)
                   : tip;
         // a point is below 256, which a byte holds
-        made->tip[bone] = (unsigned char)tip;
+        made->tip[bone] = (embed_u16)tip;
     }
 }
 
@@ -444,8 +440,7 @@ static void live_reaches_put(LiveRig *made, const Reddo2dSkeleton *skeleton)
     {
         const Reddo2dConstraint *const constraint = &skeleton->constraints[at];
         const unsigned int bones = constraint->links;
-        if ((constraint->kind != REDDO2D_CONSTRAINT_IK) || (bones == 0u) || (bones > 2u) ||
-            (rig->reaches == REDDO2D_LIVE_REACHES))
+        if ((constraint->kind != REDDO2D_CONSTRAINT_IK) || (bones == 0u) || (bones > 2u))
         {
             continue;
         }
@@ -463,10 +458,10 @@ static void live_reaches_put(LiveRig *made, const Reddo2dSkeleton *skeleton)
         Reddo2dLiveReach *const reach = &rig->reach[rig->reaches];
         EMBED_CALL(memor.cpy, MemoriaCfg, .dst = reach->bone, .src = constraint->target_name,
                    .bytes = REDDO2D_CHAIN_BYTES);
-        // a point is below REDDO2D_LIVE_POINTS or REDDO2D_LIVE_NO_POINT, which a byte holds
-        reach->root = (unsigned char)root;
-        reach->joint = (unsigned char)joint;
-        reach->end = (unsigned char)end;
+        // a point is below REDDO2D_LIVE_POINTS or REDDO2D_LIVE_NO_POINT, which 16 bits hold
+        reach->root = (embed_u16)root;
+        reach->joint = (embed_u16)joint;
+        reach->end = (embed_u16)end;
         // a softness of a skeleton is far inside the 16 bits of a whole part of 16.16
         reach->softness = live_fixed((float)constraint->value[REDDO2D_IK_SOFTNESS]);
         reach->bend = (constraint->value[REDDO2D_IK_BEND_POSITIVE] != 0.0) ? 1 : -1;
@@ -497,23 +492,24 @@ static void live_loose_put(LiveRig *made, const Reddo2dSkeleton *skeleton)
         const double mass = constraint->value[REDDO2D_PHYSICS_MASS];
         const double strength = constraint->value[REDDO2D_PHYSICS_STRENGTH];
         const double share = (mass > 0.0) ? (strength / (mass * LIVE_STEPS_SQUARE)) : 1.0;
-        made->rig->loose |= 1u << tip;
+        made->rig->marks[tip] |= PHYSICS_MARK_LOOSE;
         made->rig->swing[tip] = live_fixed((float)arith_clamp(share, 0.0, 1.0));
         made->rig->drag[tip] =
             live_fixed((float)(1.0 - arith_clamp(constraint->value[REDDO2D_PHYSICS_DAMPING], 0.0, 1.0)));
     }
 }
 
-// The point at the origin of `bone` pinned to the body. The end of the bone has its bit in `held`, and that point
-// swings on no other. The bone of the body is the first one above it whose own end is a point and whose origin is the
-// parent
+// The point at the origin of `bone` pinned to the body. The end of the bone has the mark PHYSICS_MARK_HELD, and the
+// point at its origin swings on no other. The bone of the body is the first one above it whose own end is a point and
+// whose origin is the parent
 static void live_pin_put(LiveRig *made, const Reddo2dSkeleton *skeleton, unsigned int bone)
 {
     Reddo2dLiveRig *const rig = made->rig;
     const unsigned int tip = made->tip[bone];
     const unsigned int root = made->origin[bone];
-    if ((tip >= REDDO2D_LIVE_POINTS) || (root >= REDDO2D_LIVE_POINTS) || (((rig->held >> tip) & 1u) == 0u) ||
-        (((rig->loose >> root) & 1u) != 0u) || (rig->bone[root] != bone))
+    if ((tip >= REDDO2D_LIVE_POINTS) || (root >= REDDO2D_LIVE_POINTS) ||
+        ((rig->marks[tip] & PHYSICS_MARK_HELD) == 0u) || ((rig->marks[root] & PHYSICS_MARK_LOOSE) != 0u) ||
+        (rig->bone[root] != bone))
     {
         return;
     }
@@ -525,7 +521,7 @@ static void live_pin_put(LiveRig *made, const Reddo2dSkeleton *skeleton, unsigne
     }
     if (above != REDDO2D_NONE)
     {
-        rig->pinned |= 1u << root;
+        rig->marks[root] |= PHYSICS_MARK_PINNED;
         rig->pin_tip[root] = made->tip[above];
     }
 }
@@ -543,17 +539,18 @@ static Reddo2dLiveBody live_body_of(const LiveRig *made, const Reddo2dSkeleton *
 }
 
 // The rig of the ragdoll of the skeleton, and the body of each `slot`. The root of the drawn bones is the last bone in
-// the order of the bones that holds each drawn bone below it. A rig past REDDO2D_LIVE_POINTS points, or a parent after
-// its child, gives a rig of 0 points
+// the order of the bones that holds each drawn bone below it. A parent after its child gives a rig of 0 points.
+//
+// The cell of the tables has room for the most points of the skeleton. The call then lays it again at the points of the
+// rig, before a frame puts its places
 static void live_rig_made(const Bake *bake)
 {
     const Reddo2dSkeleton *const skeleton = bake->skeleton;
     Reddo2dLive *const live = bake->args->live;
     LiveRig made = {.rig = live->rig};
     *live->rig = (Reddo2dLiveRig){0};
-    EMBED_CALL(memor.set, MemoriaCfg, .dst = made.origin, .val = REDDO2D_LIVE_NO_POINT,
-               .bytes = EMBED_SIZEOF(made.origin));
-    EMBED_CALL(memor.set, MemoriaCfg, .dst = made.tip, .val = REDDO2D_LIVE_NO_POINT, .bytes = EMBED_SIZEOF(made.tip));
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = made.origin, .val = 0xffu, .bytes = EMBED_SIZEOF(made.origin));
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = made.tip, .val = 0xffu, .bytes = EMBED_SIZEOF(made.tip));
     for (unsigned int at = 0u; at < skeleton->count.attachments; at += 1u)
     {
         if (live_bodied(skeleton, at))
@@ -601,24 +598,25 @@ static void live_rig_made(const Bake *bake)
         for (unsigned int at = 0u; at < live->counts.bones; at += 1u)
         {
             const unsigned int tip = made.tip[live->bones[at].bone];
-            live->rig->held |= (tip < REDDO2D_LIVE_POINTS) ? (live->rig->loose & (1u << tip)) : 0u;
+            const int swings = (tip < REDDO2D_LIVE_POINTS) && ((live->rig->marks[tip] & PHYSICS_MARK_LOOSE) != 0u);
+            live->rig->marks[swings ? tip : 0u] |= swings ? PHYSICS_MARK_HELD : 0u;
         }
         for (unsigned int at = 0u; at < live->counts.bones; at += 1u)
         {
             live_pin_put(&made, skeleton, live->bones[at].bone);
         }
     }
-    const int whole = rigged && (made.full == 0u);
-    live->rig->points = whole ? live->rig->points : 0u;
-    live->rig->reaches = whole ? live->rig->reaches : 0u;
     for (unsigned int slot = 0u; slot < skeleton->count.slots; slot += 1u)
     {
-        live->bodies[slot] = live_body_of(&made, skeleton, skeleton->slots[slot].bone, whole);
+        live->bodies[slot] = live_body_of(&made, skeleton, skeleton->slots[slot].bone, rigged);
     }
     for (unsigned int at = 0u; at < live->counts.bones; at += 1u)
     {
-        live->bones[at].body = live_body_of(&made, skeleton, live->bones[at].bone, whole);
+        live->bones[at].body = live_body_of(&made, skeleton, live->bones[at].bone, rigged);
     }
+    Reddo2dLiveCounts counts = live->counts;
+    counts.points = live->rig->points;
+    EMBED_CALL(reddo2d_live.laid, Reddo2dLiveCfg, .counts_read = &counts, .live = live, .cell = live->capsules);
 }
 
 // The warp of the mesh of the record `at` of `bake`, with no tables and no counts
@@ -769,8 +767,8 @@ static void live_points_posed(const Bake *bake, unsigned int frame)
 {
     const Reddo2dLive *const live = bake->args->live;
     Reddo2dLiveRig *const rig = live->rig;
-    embed_i32 *const targets = &live->targets[(embed_word)frame * REDDO2D_LIVE_POINTS * 2u];
-    embed_i32 *const rests = &live->rests[(embed_word)frame * REDDO2D_LIVE_POINTS];
+    embed_i32 *const targets = &live->targets[(embed_word)frame * rig->points * 2u];
+    embed_i32 *const rests = &live->rests[(embed_word)frame * rig->points];
     float place[REDDO2D_LIVE_POINTS][2];
     for (unsigned int at = 0u; at < rig->points; at += 1u)
     {
@@ -790,7 +788,7 @@ static void live_points_posed(const Bake *bake, unsigned int frame)
             // the lane of the first frame alone writes the upright points
             const int jointed = parent != at;
             const int above = jointed && ((rig->parent[parent] >= parent) || (rig->upright[parent] != 0u));
-            const int swings = ((rig->loose >> at) & 1u) != 0u;
+            const int swings = (rig->marks[at] & PHYSICS_MARK_LOOSE) != 0u;
             const int up = (down < 0.0f) && (-down > arith_abs_f32(across)) && !swings;
             rig->upright[at] = (unsigned char)(above && up);
         }

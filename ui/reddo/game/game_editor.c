@@ -12,7 +12,7 @@
 
 static GameEditor s_editor = {.made_kind = REDDO_GAME_EDITOR_NONE};
 static GameBatches s_batches = {.selected = REDDO_GAME_EDITOR_NONE, .lens = {.scale = 1u, .shrink = 1u}};
-static GameBodies s_bodies = {.count = 0u};
+static GameBodies s_bodies = {.cell = EMBED_NULL};
 static GameCamera s_camera = {.nearest = GAME_ZOOM_NEAREST, .farthest = GAME_ZOOM_FARTHEST};
 // a mark for each instance that a command of the camera takes
 static unsigned char s_camera_marks[REDDO2D_INSTANCES];

@@ -61,12 +61,13 @@ typedef struct
     embed_u32 light;
 } Reddo2dLiveJoint;
 
-// The most points of the ragdoll of a skeleton, and the place of no point
-#define REDDO2D_LIVE_POINTS 32u
-#define REDDO2D_LIVE_NO_POINT 255u
+// The most points of the ragdoll of a skeleton: one at the origin and one at the end of each of its bones. Then the
+// place of no point
+#define REDDO2D_LIVE_POINTS (2u * REDDO2D_BONES)
+#define REDDO2D_LIVE_NO_POINT 65535u
 
-// The most reaches of the ragdoll of a skeleton
-#define REDDO2D_LIVE_REACHES 8u
+// The most reaches of the ragdoll of a skeleton: one for each of its constraints
+#define REDDO2D_LIVE_REACHES REDDO2D_CONSTRAINTS
 
 // A reach of a rig: an `ik` constraint of the skeleton on the points of its bones. `bone` is the chain of its target
 // bone. `root` is the point at the origin of its first bone. `joint` is the point at the origin of its second bone,
@@ -75,9 +76,9 @@ typedef struct
 typedef struct
 {
     char bone[REDDO2D_CHAIN_BYTES];
-    unsigned char root;
-    unsigned char joint;
-    unsigned char end;
+    embed_u16 root;
+    embed_u16 joint;
+    embed_u16 end;
     embed_i32 softness;
     embed_i32 bend;
 } Reddo2dLiveReach;
@@ -96,31 +97,30 @@ typedef struct
 // A point is upright, 1, where its parent is the root or an upright point. Its bone in the first frame also goes up
 // more than it goes across. The upright points are the line of the body from the root to the head.
 //
-// `loose` holds a bit for the point at the end of each bone that a `physics` constraint turns. The strength of the body
+// `marks` holds the PHYSICS_MARK_* bits of each point (physics.h). The point at the end of each bone that a `physics`
+// constraint turns is loose. The strength of the body
 // does not hold such a point, and it swings from the body. `swing` is the stiffness of its drive, from the `strength`
 // and the `mass` of the constraint. `drag` is the share of its speed that a step takes, from the `damping`. Each is in
 // 16.16.
 //
-// `held` holds a bit for each loose point whose bone moves a part of a mesh. The mesh joins it to the body, as it joins
-// hair to a head. Thus its joint has a range, and the joint of a scarf has none.
+// A loose point whose bone moves a part of a mesh has the mark PHYSICS_MARK_HELD. The mesh joins it to the body, as it
+// joins hair to a head. Thus its joint has a range, and the joint of a scarf has none.
 //
-// `pinned` holds a bit for the point at the root of such a chain on the body. It rides on the bone of the body from its
-// parent to the point `pin_tip` (physics.h).
+// The point at the root of such a chain on the body has the mark PHYSICS_MARK_PINNED. It rides on the bone of the body
+// from its parent to the point `pin_tip` (physics.h).
 //
-// Then come its reaches, one for each `ik` constraint of 1 or 2 bones whose bones have their own points. A rig keeps
-// REDDO2D_LIVE_REACHES at most, the first in the order of the constraints
+// Then come its reaches, one for each `ik` constraint of 1 or 2 bones whose bones have their own points, in the order
+// of the constraints
 typedef struct
 {
     unsigned int points;
-    unsigned char parent[REDDO2D_LIVE_POINTS];
+    embed_u16 parent[REDDO2D_LIVE_POINTS];
     unsigned char bone[REDDO2D_LIVE_POINTS];
     unsigned char upright[REDDO2D_LIVE_POINTS];
     embed_i32 local[REDDO2D_LIVE_POINTS][2];
     embed_i32 radius[REDDO2D_LIVE_POINTS];
-    embed_u32 loose;
-    embed_u32 held;
-    embed_u32 pinned;
-    unsigned char pin_tip[REDDO2D_LIVE_POINTS];
+    unsigned char marks[REDDO2D_LIVE_POINTS];
+    embed_u16 pin_tip[REDDO2D_LIVE_POINTS];
     embed_i32 swing[REDDO2D_LIVE_POINTS];
     embed_i32 drag[REDDO2D_LIVE_POINTS];
     unsigned int reaches;
@@ -132,8 +132,8 @@ typedef struct
 // the capsules of the slot
 typedef struct
 {
-    unsigned char origin;
-    unsigned char tip;
+    embed_u16 origin;
+    embed_u16 tip;
 } Reddo2dLiveBody;
 
 // A weight of a vertex. `bone` is the place of its bone among the bones of the meshes. Then come its place on that bone
@@ -158,10 +158,10 @@ typedef struct
 {
     embed_u32 bone;
     Reddo2dLiveBody body;
-    embed_u16 spare;
 } Reddo2dLiveBone;
 
-// The counts of the records of each table
+// The counts of the records of each table. `points` is the count of the points of the rig, or the most that the
+// skeleton can have before the bake makes the rig
 typedef struct
 {
     embed_u32 capsules;
@@ -170,6 +170,8 @@ typedef struct
     embed_u32 vertices;
     embed_u32 weights;
     embed_u32 bones;
+    embed_u32 points;
+    embed_u32 spare;
 } Reddo2dLiveCounts;
 
 // The live limbs of a skeleton: its capsules, and the joints and the draw order of each frame, `slots` of each. A
@@ -177,7 +179,7 @@ typedef struct
 //
 // Then come the rig of its ragdoll and the body of each `slot`. Each frame then holds the place of each point from
 // the root of the frame, across and down. It also holds the length of the link of each point to its parent. Each frame
-// holds REDDO2D_LIVE_POINTS of each, in 16.16.
+// holds the points of the rig, in 16.16.
 //
 // `ranges` has the range of each joint of the ragdoll over the frames, which each play of the same skeleton shares. It
 // is EMBED_NULL where nobody worked them out, and a ragdoll then reads the frames.

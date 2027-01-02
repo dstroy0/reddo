@@ -33,7 +33,7 @@ static inline void lanes_stored(embed_i32 *table, unsigned int at, RagdollWords 
 
 // The lanes of the table `table` at the points `points`. Each lane reads its own point, and that read is the step of
 // the gather itself
-static inline RagdollWords lanes_gathered(const embed_i32 *table, const unsigned char *points)
+static inline RagdollWords lanes_gathered(const embed_i32 *table, const embed_u16 *points)
 {
     RagdollWords lanes = {0};
     for (unsigned int lane = 0u; lane < PHYSICS_LANES; lane += 1u)

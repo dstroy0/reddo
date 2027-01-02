@@ -88,8 +88,8 @@ body lands, and the body then crumples.
 While the body is limp, the instance moves across under the root. At the step its strength
 comes back, the instance moves across to the root, and the pose rises from there.
 
-The live limbs draw from the points of the ragdoll, each bone turned from the pose to its bone in the ragdoll. A game
-has 16 ragdolls at most, and an instance past them draws its pose.
+The live limbs draw from the points of the ragdoll, each bone turned from the pose to its bone in the ragdoll. Each
+instance of an object with `ragdoll` has its own ragdoll, whatever their count is.
 
 ## Mass and impulses
 

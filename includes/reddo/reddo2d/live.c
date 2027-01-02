@@ -153,7 +153,7 @@ unsigned int reddo2d_live_counted(const Reddo2dLiveCfg *args)
     const Reddo2dSkeleton *const skeleton = args->skeleton_read;
     unsigned char uneven[REDDO2D_BONES] = {0u};
     live_uneven_marked(skeleton, uneven);
-    Reddo2dLiveCounts counts = {.slots = skeleton->count.slots};
+    Reddo2dLiveCounts counts = {.slots = skeleton->count.slots, .points = 2u * skeleton->count.bones};
     unsigned char weighed[REDDO2D_BONES] = {0u};
     unsigned int images = 0u;
     unsigned int strokes = 0u;
@@ -218,24 +218,25 @@ unsigned int reddo2d_live_counted(const Reddo2dLiveCfg *args)
 #define LIVE_PARTS 11u
 
 // The bytes of each part of the tables, in the order of the cell. The parts are the capsules, the joints, the draw
-// orders, the rig, the bodies, the places of the points and the lengths of the links. Then come the
-// vertices, the weights, the bones and their matrices. The answer is the sum
+// orders, the rig and the bodies. Then come the vertices, the weights, the bones and their matrices. Last are the
+// places of the points and the lengths of the links. Thus the bake can lay the cell again at the points of its rig, and
+// no part with records in it moves. The answer is the sum
 static unsigned long long live_parts_counted(const Reddo2dLiveCounts *counts, unsigned long long *parts)
 {
     const unsigned long long cells = (unsigned long long)counts->frames * counts->slots;
-    const unsigned long long points = (unsigned long long)counts->frames * REDDO2D_LIVE_POINTS;
+    const unsigned long long points = (unsigned long long)counts->frames * counts->points;
     const unsigned long long matrices = (unsigned long long)counts->frames * counts->bones * 6ULL;
     parts[0] = live_part_bytes(counts->capsules, EMBED_SIZEOF(Reddo2dLiveCapsule));
     parts[1] = live_part_bytes(cells, EMBED_SIZEOF(Reddo2dLiveJoint));
     parts[2] = live_part_bytes(cells, 1ULL);
     parts[3] = live_part_bytes(1ULL, EMBED_SIZEOF(Reddo2dLiveRig));
     parts[4] = live_part_bytes(counts->slots, EMBED_SIZEOF(Reddo2dLiveBody));
-    parts[5] = live_part_bytes(points * 2ULL, EMBED_SIZEOF(embed_i32));
-    parts[6] = live_part_bytes(points, EMBED_SIZEOF(embed_i32));
-    parts[7] = live_part_bytes(counts->vertices, EMBED_SIZEOF(Reddo2dLiveVertex));
-    parts[8] = live_part_bytes(counts->weights, EMBED_SIZEOF(Reddo2dLiveWeight));
-    parts[9] = live_part_bytes(counts->bones, EMBED_SIZEOF(Reddo2dLiveBone));
-    parts[10] = live_part_bytes(matrices, EMBED_SIZEOF(embed_i32));
+    parts[5] = live_part_bytes(counts->vertices, EMBED_SIZEOF(Reddo2dLiveVertex));
+    parts[6] = live_part_bytes(counts->weights, EMBED_SIZEOF(Reddo2dLiveWeight));
+    parts[7] = live_part_bytes(counts->bones, EMBED_SIZEOF(Reddo2dLiveBone));
+    parts[8] = live_part_bytes(matrices, EMBED_SIZEOF(embed_i32));
+    parts[9] = live_part_bytes(points * 2ULL, EMBED_SIZEOF(embed_i32));
+    parts[10] = live_part_bytes(points, EMBED_SIZEOF(embed_i32));
     unsigned long long bytes = 0ULL;
     for (unsigned int at = 0u; at < LIVE_PARTS; at += 1u)
     {
@@ -269,10 +270,10 @@ void reddo2d_live_laid(const Reddo2dLiveCfg *args)
                                 .frames = args->counts_read->frames,
                                 .rig = (Reddo2dLiveRig *)(void *)place[3],
                                 .bodies = (Reddo2dLiveBody *)(void *)place[4],
-                                .targets = (embed_i32 *)(void *)place[5],
-                                .rests = (embed_i32 *)(void *)place[6],
-                                .vertices = (Reddo2dLiveVertex *)(void *)place[7],
-                                .weights = (Reddo2dLiveWeight *)(void *)place[8],
-                                .bones = (Reddo2dLiveBone *)(void *)place[9],
-                                .matrices = (embed_i32 *)(void *)place[10]};
+                                .targets = (embed_i32 *)(void *)place[9],
+                                .rests = (embed_i32 *)(void *)place[10],
+                                .vertices = (Reddo2dLiveVertex *)(void *)place[5],
+                                .weights = (Reddo2dLiveWeight *)(void *)place[6],
+                                .bones = (Reddo2dLiveBone *)(void *)place[7],
+                                .matrices = (embed_i32 *)(void *)place[8]};
 }

@@ -511,15 +511,10 @@ unsigned int reddo2d_world_begun(const Reddo2dWorldCfg *args)
     world->key_down = 0u;
     world->key_pressed = 0u;
     world->key_released = 0u;
-    // the digest has each ragdoll, and thus none of a game that ran before stays in it
-    EMBED_CALL(memor.set, MemoriaCfg, .dst = world->ragdolls, .val = 0, .bytes = EMBED_SIZEOF(world->ragdolls));
-    EMBED_CALL(memor.set, MemoriaCfg, .dst = world->plant_place, .val = 0, .bytes = EMBED_SIZEOF(world->plant_place));
-    EMBED_CALL(memor.set, MemoriaCfg, .dst = world->reaches_planted, .val = 0,
-               .bytes = EMBED_SIZEOF(world->reaches_planted));
-    world->ragdolls_used = 0u;
-    world->ragdolls_limp = 0u;
-    world->ragdolls_across = 0u;
-    world->ragdolls_down = 0u;
+    if (!world_ragdolls_laid(world, args->ragdoll_cell))
+    {
+        return REDDO2D_NO_CELL;
+    }
     world_objects_worked(world);
     world->turns = 0u;
     world->deep = 0u;
@@ -659,12 +654,7 @@ void reddo2d_world_digest(const Reddo2dWorldCfg *args)
     blake3_taken(&hash, world->layer_x, EMBED_SIZEOF(world->layer_x));
     blake3_taken(&hash, world->layer_y, EMBED_SIZEOF(world->layer_y));
     blake3_taken(&hash, &world->room, EMBED_SIZEOF(world->room));
-    blake3_taken(&hash, world->ragdolls, EMBED_SIZEOF(world->ragdolls));
-    blake3_taken(&hash, &world->ragdolls_limp, EMBED_SIZEOF(world->ragdolls_limp));
-    blake3_taken(&hash, &world->ragdolls_across, EMBED_SIZEOF(world->ragdolls_across));
-    blake3_taken(&hash, &world->ragdolls_down, EMBED_SIZEOF(world->ragdolls_down));
-    blake3_taken(&hash, world->plant_place, EMBED_SIZEOF(world->plant_place));
-    blake3_taken(&hash, world->reaches_planted, EMBED_SIZEOF(world->reaches_planted));
+    world_ragdolls_digest(world, &hash);
     for (unsigned int at = 0u; at < world->sounds_played; at += 1u)
     {
         // a sound that plays once as its file has it gives its place alone, and another one gives each of its values

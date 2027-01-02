@@ -15,7 +15,7 @@
 
 // the cell of the tables of the skeleton, and of the live limbs, at the alignment of a double
 #define CHECK_CELL_DOUBLES (1u << 16u)
-#define CHECK_LIVE_DOUBLES 1024u
+#define CHECK_LIVE_DOUBLES 8192u
 // the regions of the atlas of the check
 #define CHECK_REGIONS 8u
 // the pages of the atlas of the check at most
@@ -100,7 +100,7 @@ static const Reddo2dPngPart s_parts[4] = {{.name = "eye1", .index = -1, .file = 
 // the length of a terminated text of the check, a few hundred bytes at most
 static unsigned int length_of(const char *text)
 {
-    return (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = text, .cap = 4096u);
+    return (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = text, .cap = 16384u);
 }
 
 // the text read into the skeleton of the check. The answer is the answer of the read
@@ -333,10 +333,11 @@ static void hair_checked(void)
     const Reddo2dLiveRig *const rig = s_live.rig;
     const unsigned int root = s_live.bones[weight[1].bone].body.origin;
     const unsigned int tip = s_live.bones[weight[1].bone].body.tip;
-    check_that((tip < rig->points) && (((rig->loose >> tip) & 1u) != 0u) && (((rig->held >> tip) & 1u) != 0u),
+    check_that((tip < rig->points) && ((rig->marks[tip] & PHYSICS_MARK_LOOSE) != 0u) &&
+                   ((rig->marks[tip] & PHYSICS_MARK_HELD) != 0u),
                "the end of a bone of hair swings, and its joint has a range");
-    check_that((root < rig->points) && (((rig->pinned >> root) & 1u) != 0u) && (rig->pin_tip[root] != root) &&
-                   (rig->pin_tip[root] == s_live.bodies[1].tip),
+    check_that((root < rig->points) && ((rig->marks[root] & PHYSICS_MARK_PINNED) != 0u) &&
+                   (rig->pin_tip[root] != root) && (rig->pin_tip[root] == s_live.bodies[1].tip),
                "the root of hair rides on the head, from its origin to its own end");
     mmgr_line_put(&line, "");
     line = mmgr_line_over(text, EMBED_SIZEOF(text));
@@ -348,6 +349,73 @@ static void hair_checked(void)
             (EMBED_CALL(reddo2d_live.counted, Reddo2dLiveCfg, .skeleton_read = &s_skeleton, .parts_read = s_parts,
                         .parts_count = 4u, .rasters = s_rasters, .counts_out = &s_counts) == 0u),
         "a mesh whose vertices have a key does not play live");
+}
+
+// the limbs of the skeleton past 32 points, and the points of it: its root, and three on each limb of two bones
+#define CHECK_LIMBS 20u
+#define CHECK_LIMB_POINTS (1u + (3u * CHECK_LIMBS))
+
+// The line `before`, the name of the limb `limb`, and `after` on `line`. The bone of a limb is root.a to root.t
+static void limb_line(VerbaLinea *line, const char *before, unsigned int limb, const char *after)
+{
+    mmgr_line_put(line, before);
+    mmgr_line_put(line, "root.");
+    // a limb is below 26
+    mmgr_line_ch(line, (char)('a' + (char)limb));
+    mmgr_line_put(line, after);
+}
+
+// A skeleton of 20 limbs of two bones, each with an ik constraint, has 61 points and 20 reaches. It keeps its whole
+// ragdoll, and the places of a frame have the count of the points
+static void limbs_checked(void)
+{
+    static char text[16384];
+    VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
+    mmgr_line_put(&line, "skeleton limbs\nx -16\ny -16\nsize 48 200\nfps 2\nbone root\nbone root.goal x 30\n");
+    for (unsigned int limb = 0u; limb < CHECK_LIMBS; limb += 1u)
+    {
+        limb_line(&line, "bone ", limb, " x 8 y ");
+        mmgr_line_decimal(&line, limb * 6u, 1u);
+        limb_line(&line, "\nbone ", limb, ".low x 9\n");
+    }
+    for (unsigned int limb = 0u; limb < CHECK_LIMBS; limb += 1u)
+    {
+        limb_line(&line, "slot ", limb, ".art attachment line\n");
+        limb_line(&line, "slot ", limb, ".low.art attachment line\n");
+    }
+    for (unsigned int limb = 0u; limb < CHECK_LIMBS; limb += 1u)
+    {
+        limb_line(&line, "ik ", limb, ".ik bones ");
+        limb_line(&line, "", limb, " ");
+        limb_line(&line, "", limb, ".low target root.goal mix 0\n");
+    }
+    mmgr_line_put(&line, "skin default\n");
+    for (unsigned int limb = 0u; limb < CHECK_LIMBS; limb += 1u)
+    {
+        limb_line(&line, "attachment ", limb, ".art.line region\nline 0 0 9 0 color ff0000ff stroke 2\nend\n");
+        limb_line(&line, "attachment ", limb, ".low.art.line region\nline 0 0 7 0 color ff0000ff stroke 2\nend\n");
+    }
+    mmgr_line_put(&line, "end\nanimation still\ntime 0\nend\n");
+    check_that((mmgr_line_finish(&line) != 0u) && (read_of(text) == REDDO2D_READ), "the skeleton of 20 limbs reads");
+    check_that((EMBED_CALL(reddo2d_live.counted, Reddo2dLiveCfg, .skeleton_read = &s_skeleton, .parts_read = s_parts,
+                           .parts_count = 4u, .rasters = s_rasters, .counts_out = &s_counts) == 1u) &&
+                   (s_counts.points >= CHECK_LIMB_POINTS),
+               "the skeleton of 20 limbs plays live, and its cell has room for each point");
+    image_baked();
+    const Reddo2dLiveRig *const rig = s_live.rig;
+    check_that((rig->points == CHECK_LIMB_POINTS) && (s_live.counts.points == CHECK_LIMB_POINTS) &&
+                   (rig->reaches == CHECK_LIMBS),
+               "a skeleton past 32 points and 8 reaches keeps its whole ragdoll");
+    const Reddo2dLiveReach *const reach = &rig->reach[CHECK_LIMBS - 1u];
+    const Reddo2dLiveBody low = s_live.bodies[(2u * CHECK_LIMBS) - 1u];
+    const int whole = (low.origin < rig->points) && (low.tip < rig->points) && (reach->end == low.tip) &&
+                      (reach->joint == low.origin) && (reach->root == rig->parent[low.origin]);
+    check_that(whole, "the last reach goes from the start of the last limb to its end");
+    const int last = (int)((CHECK_LIMBS - 1u) * 6u);
+    check_that(whole && near(s_live.targets[2u * low.tip], 24 << 16) &&
+                   near(s_live.targets[(2u * low.tip) + 1u], last << 16) && near(s_live.rests[low.tip], 7 << 16) &&
+                   near(s_live.rests[low.origin], 9 << 16),
+               "the frame has the place and the link of each point past the first 32");
 }
 
 static void baked_checked(void)
@@ -411,13 +479,14 @@ static void rig_checked(void)
     check_that((s_live.bodies[0].origin == 0u) && (s_live.bodies[0].tip == 2u) && (s_live.bodies[1].origin == 0u) &&
                    (s_live.bodies[1].tip == 1u),
                "the body of each slot goes from the root to the end of its bone");
-    const embed_i32 *const second = &s_live.targets[REDDO2D_LIVE_POINTS * 2u];
+    const embed_i32 *const second = &s_live.targets[rig->points * 2u];
     check_that((s_live.targets[4] == (11 << 16)) && (s_live.targets[5] == 0) && near(s_live.rests[2], 11 << 16) &&
                    near(second[4], 509750) && near(second[4], (second[5] < 0) ? -second[5] : second[5]) &&
-                   near(s_live.rests[REDDO2D_LIVE_POINTS + 2u], 11 << 16),
+                   near(s_live.rests[rig->points + 2u], 11 << 16),
                "the end of the arm turns an eighth in the second frame, and its link keeps 11 units");
-    check_that((rig->loose == 4u) && near(rig->swing[2], 65536 / 200) && near(rig->drag[2], 65536 / 4) &&
-                   (rig->swing[1] == 0) && (rig->drag[1] == 0),
+    check_that((rig->marks[0] == 0u) && (rig->marks[1] == 0u) && (rig->marks[2] == PHYSICS_MARK_LOOSE) &&
+                   near(rig->swing[2], 65536 / 200) && near(rig->drag[2], 65536 / 4) && (rig->swing[1] == 0) &&
+                   (rig->drag[1] == 0),
                "a spring that turns the arm makes its end loose, with its strength over its mass and its damping");
     const Reddo2dLiveReach *const reach = &rig->reach[0];
     const int named = EMBED_CALL(memor.cmp, MemoriaCfg, .src = reach->bone, .other = "root.target", .bytes = 12u) == 0;
@@ -475,5 +544,6 @@ int program_main(int word_count, char **words)
     image_baked_checked();
     carried_checked();
     hair_checked();
+    limbs_checked();
     return check_ended();
 }

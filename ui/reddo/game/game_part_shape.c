@@ -36,7 +36,7 @@ static int batch_lamp_reached(const GamePart *part, unsigned int batch, unsigned
 static void batch_layers_read(const GamePart *part, const CompositorSurface *surface);
 // the row `row` kept, where the table has room
 static void batch_row_kept(const GamePart *part, const GameBatchRow *row);
-// the body `body` kept, where the table has room
+// the body `body` kept, where the cell has room
 static void body_kept(const GamePart *part, const GameBody *body);
 // The bones and the limits of the ragdoll of the row `row` of `world`, at the share `share` of its step, kept. A
 // ragdoll that has no pose gives none
@@ -190,11 +190,39 @@ void game_batch_shown(const GamePart *part, const GameBatchCfg *args)
 
 static void body_kept(const GamePart *part, const GameBody *body)
 {
-    if (part->owns->bodies->count < GAME_BODY_MOST)
+    GameBodies *const bodies = part->owns->bodies;
+    if (bodies->count < bodies->room)
     {
-        part->owns->bodies->body[part->owns->bodies->count] = *body;
-        part->owns->bodies->count += 1u;
+        (void)EMBED_CALL(g_platform_guard->movable_buf_write, CarcerMovableCfg, .cell = bodies->cell,
+                         .offset = (embed_word)bodies->count * EMBED_SIZEOF(*body), .src = body,
+                         .bytes = EMBED_SIZEOF(*body));
+        bodies->count += 1u;
     }
+}
+
+// The cell of `bodies` with room for the bodies of `world`. That is a box for each instance, and a bone with two limits
+// for each point of each ragdoll. With no cell the room is 0, and the next read tries again
+static void bodies_roomed(GameBodies *bodies, const Reddo2dWorld *world)
+{
+    unsigned int count = world->count;
+    for (unsigned int row = 0u; row < world->count; row += 1u)
+    {
+        const unsigned int at = world->ragdoll[row];
+        const int posed = (at != REDDO2D_NONE) && (world->ragdoll_live[at] != EMBED_NULL);
+        count += posed ? (world->ragdolls[at].count * 3u) : 0u;
+    }
+    if (count <= bodies->room)
+    {
+        return;
+    }
+    if (bodies->cell != EMBED_NULL)
+    {
+        (void)g_platform_guard->movable_buf_release(bodies->cell, g_game_editor_owner);
+    }
+    // the bodies grow with the world from read to read, and thus they take the movable tier
+    bodies->cell =
+        g_platform_guard->movable_buf_alloc((unsigned long long)count * EMBED_SIZEOF(GameBody), g_game_editor_owner);
+    bodies->room = (bodies->cell != EMBED_NULL) ? count : 0u;
 }
 
 static void body_ragdoll_kept(const GamePart *part, Reddo2dWorld *world, unsigned int row, embed_i32 share)
@@ -222,7 +250,12 @@ static void body_ragdoll_kept(const GamePart *part, Reddo2dWorld *world, unsigne
 void game_body_cleared(const GamePart *part, const GameBodyCfg *args)
 {
     (void)args;
-    part->owns->bodies->count = 0u;
+    GameBodies *const bodies = part->owns->bodies;
+    if (bodies->cell != EMBED_NULL)
+    {
+        (void)g_platform_guard->movable_buf_release(bodies->cell, g_game_editor_owner);
+    }
+    *bodies = (GameBodies){.cell = EMBED_NULL};
 }
 
 void game_body_read(const GamePart *part, const GameBodyCfg *args)
@@ -234,6 +267,7 @@ void game_body_read(const GamePart *part, const GameBodyCfg *args)
     {
         EMBED_CALL(reddo2d_world.posed, Reddo2dWorldCfg, .world = world);
     }
+    bodies_roomed(part->owns->bodies, world);
     for (unsigned int row = 0u; row < world->count; row += 1u)
     {
         if (!REDDO2D_ACTIVE(world->flags[row]))
@@ -261,7 +295,14 @@ int game_body_body(const GamePart *part, const GameBodyCfg *args)
     {
         return 0;
     }
-    const GameBody *const body = &part->owns->bodies->body[args->index];
+    GameBody held;
+    if (EMBED_CALL(g_platform_guard->movable_buf_read, CarcerMovableCfg, .cell = part->owns->bodies->cell,
+                   .offset = (embed_word)args->index * EMBED_SIZEOF(held), .dst = &held,
+                   .bytes = EMBED_SIZEOF(held)) == 0)
+    {
+        return 0;
+    }
+    const GameBody *const body = &held;
     *args->body_out = (ReddoGameEditorBody){
         .x0 = game_lens_across(&args->lens, body->x0),
         .y0 = game_lens_down(&args->lens, body->y0),

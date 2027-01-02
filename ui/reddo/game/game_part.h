@@ -149,10 +149,12 @@ typedef struct
     Reddo2dRunner *runner;
 } GameBatches;
 
-// the bodies of the last read and their count
+// The bodies of the last read in one movable cell, the bodies that it has room for and their count. Each read counts
+// the bodies first, and it takes a new cell where the last one is too small
 typedef struct
 {
-    GameBody body[GAME_BODY_MOST];
+    const CarcerMovableEntry *cell;
+    unsigned int room;
     unsigned int count;
 } GameBodies;
 
