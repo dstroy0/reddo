@@ -935,7 +935,13 @@ static int turn_deep_part(const Turn *turn, unsigned int slot)
         const unsigned int next = first ? chain->bone[1] : turn_hand(skeleton, from);
         const float start = turn_before(turn, chain, from);
         const float end = turn_before(turn, chain, next);
-        const float middle = (start + end) * 0.5f;
+        // a hand that holds its pose before the chest stays there, as its sway and the turn of the shoulders are small
+        const float *const upper = room->firm[at][0];
+        const float *const lower = room->firm[at][1];
+        const int firm = second && turn->holds && (room->firms[at] != 0u) && ((upper[2] + lower[2]) > 0.0f);
+        const float shows = turn->view.yaw[0];
+        const int plane = firm && (arith_abs_f32(shows) > TURN_LEVEL);
+        const float middle = plane ? shows * TURN_BESIDE : ((start + end) * 0.5f);
         const int before = (middle > TURN_DEPTH) && ((second && faces) || (rests > TURN_DEPTH));
         const int after = middle < -TURN_DEPTH;
         // the sheet tells whether a hand goes over its thing, as on a haft, or under it, as on a shield
