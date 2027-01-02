@@ -66,6 +66,8 @@
     "reddo2d.note.blanks-own": "this file has blanks of its own, and the text has a line for each",
     "reddo2d.note.blend": "this blend mode has no match, and the slot has the normal one",
     "reddo2d.note.bone-alone": "a bone that does not move with its parent has no match, and it moves with it",
+    "reddo2d.note.after-end": "the words after an `end` are no part of the map: {name}",
+    "reddo2d.note.after-root": "a line after the `end` of the map is no part of it: {name}",
     "reddo2d.note.bytes-differ": "an export of this text does not give each byte of the file again",
     "reddo2d.note.chunk-bytes": "a chunk that stays as its bytes: {name}",
     "reddo2d.note.deform": "a deform with no mesh of its own stays out",

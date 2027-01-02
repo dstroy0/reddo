@@ -106,6 +106,23 @@ unsigned int statement_sorted(void *records, unsigned int count, unsigned long l
 // The words of the `length` bytes at `text` into `words`, which holds REDDO2D_WORDS, and their count into `count`. The
 // answer is REDDO2D_READ, REDDO2D_WORD_COUNT past REDDO2D_WORDS, or REDDO2D_UNKNOWN for a quote that does not close
 unsigned int statement_words_split(const char *text, unsigned int length, StatementWord *words, unsigned int *count);
+// The same words with their whole count, of which the first `room` go into `words`. The answer is REDDO2D_READ, or
+// REDDO2D_UNKNOWN for a quote that does not close
+unsigned int statement_words_put(const char *text, unsigned int length, StatementWord *words, unsigned int room,
+                                 unsigned int *count);
+// A cell for the words of one statement at a time. It grows to the longest statement of a read, and `owner` has it.
+// A room of no words begins with EMBED_NULL and 0
+typedef struct
+{
+    StatementWord *words;
+    unsigned int room;
+    const CellOwner *owner;
+} StatementRoom;
+// The words of the `length` bytes at `text` into the words of `room`, and their count into `count`. The answer is
+// REDDO2D_READ, REDDO2D_UNKNOWN for a quote that does not close, or REDDO2D_NO_CELL
+unsigned int statement_room_split(StatementRoom *room, const char *text, unsigned int length, unsigned int *count);
+// the cell of `room` back to its tier
+void statement_room_ended(StatementRoom *room);
 // whether the word is the terminated `other`
 int statement_word_is(StatementWord word, const char *other);
 // the first word of the line `line`, the terminated `text` as a word, and the word of the truth `truth`

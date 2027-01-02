@@ -47,10 +47,6 @@ typedef struct
     unsigned int setup;
 } Reddo2dSequence;
 
-// The nodes of an XML file at most, its elements and its runs of text together, and its attributes at most
-#define REDDO2D_XML_NODES 65536u
-#define REDDO2D_XML_ATTRIBUTES 262144u
-
 // The regions of an atlas at most. The pages at most are those that a bake packs, and those of an atlas that a scene
 // takes. The read of an atlas takes each page of its text
 #define REDDO2D_PAGES 512u

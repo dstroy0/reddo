@@ -1,0 +1,449 @@
+// reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
+// map_text_kept.c: the bytes of a map text that its file has no place for (map_text.h). Those are a comment, an empty
+// line, other blanks, the words after an `end` and the lines after the root. The export puts them in one comment of XML
+// at the end of the file:
+//
+//     <!--reddo.text
+//     indent "\t"
+//     add 3 "; made by hand\n"
+//     change 9 5 1 " of the ground"
+//     drop 12
+//     -->
+//
+// A number names a line of the text that the import makes of the file, from 0 on. `add` has a line before it. `change`
+// has the bytes that the line keeps at its start and at its end, and the bytes between them. `drop` is a line that the
+// text does not have. `indent` has the blanks for each depth, before the lines get their numbers.
+//
+// The import takes the lines in again where its export then gives each byte of the file. After a change of the file it
+// does not, and the comment is then one like any other
+#include "map_text_internal.h"
+#include "map_words.h"
+#include "memoria_operor/memoria_operor.h"
+
+// the two ends of the comment
+#define KEPT_OPENS "<!--reddo.text\n"
+#define KEPT_CLOSES "-->\n"
+#define KEPT_OPENS_LENGTH ((unsigned int)(EMBED_SIZEOF(KEPT_OPENS) - 1u))
+#define KEPT_CLOSES_LENGTH ((unsigned int)(EMBED_SIZEOF(KEPT_CLOSES) - 1u))
+// the blanks for each depth of a text of the import, and the words of a statement of the comment at most
+#define KEPT_INDENT "  "
+#define KEPT_WORDS 5u
+
+// A walk over the lines of a text, each with its line end. `line` is the next one, with no bytes after the last.
+// `place` counts the lines before it. `depth` and `past` tell whether the root has its end before the line
+typedef struct
+{
+    StatementWord text;
+    StatementWord line;
+    unsigned int place;
+    unsigned int depth;
+    int past;
+} KeptWalk;
+
+// the line from the byte `at` of `text` on, with its line end
+static StatementWord kept_line(StatementWord text, unsigned int at)
+{
+    const StatementLine line = statement_line(text.text, text.length, at);
+    // the last line can have no line end
+    const unsigned int next = (line.next < text.length) ? line.next : text.length;
+    return (StatementWord){text.text + at, (at < text.length) ? (next - at) : 0u};
+}
+
+static KeptWalk kept_walk(StatementWord text)
+{
+    return (KeptWalk){.text = text, .line = kept_line(text, 0u)};
+}
+
+static void kept_next(KeptWalk *walk)
+{
+    const StatementLine line = statement_line(walk->line.text, walk->line.length, 0u);
+    const int ends = (walk->depth != 0u) && statement_begins(line, map_word_at(MAP_WORD_END));
+    walk->depth += map_text_opens(line) ? 1u : 0u;
+    walk->depth -= ends ? 1u : 0u;
+    walk->past = walk->past || (ends && (walk->depth == 0u));
+    // the line lies inside the text
+    walk->line = kept_line(walk->text, (unsigned int)((walk->line.text + walk->line.length) - walk->text.text));
+    walk->place += 1u;
+}
+
+// whether the line `line` is a row of tiles
+static int kept_row(StatementWord line)
+{
+    const StatementLine own = statement_line(line.text, line.length, 0u);
+    return (own.length != 0u) && (EMBED_CALL(cellul.digit, CatenaFinitaCfg, .src = own.text, .at = 0u) != EMBED_FALSE);
+}
+
+// whether the file has no place for the line of `walk`: an empty one, a comment, or one after the root
+static int kept_extra(const KeptWalk *walk)
+{
+    const StatementLine own = statement_line(walk->line.text, walk->line.length, 0u);
+    return (walk->line.length != 0u) &&
+           ((own.length == 0u) || (own.text[0] == ';') || (walk->past && !map_past_root(own)));
+}
+
+static int kept_same(StatementWord one, StatementWord other)
+{
+    return (one.length == other.length) &&
+           (EMBED_CALL(memor.cmp, MemoriaCfg, .src = one.text, .other = other.text, .bytes = one.length) == 0);
+}
+
+// The bytes `bytes` in the letters of a statement, in double quotes. A comment of XML cannot have two hyphens, and thus
+// the first of two is a letter
+static void kept_quoted_put(VerbaLinea *out, StatementWord bytes)
+{
+    unsigned int at = 0u;
+    mmgr_line_ch(out, '"');
+    while (at < bytes.length)
+    {
+        const char *const two = EMBED_CALL(cellul.find, CatenaFinitaCfg, .src = bytes.text + at,
+                                           .cap = bytes.length - at, .other = "--", .other_len = 2u, .other_cap = 2u);
+        // the hyphens lie inside the bytes
+        const unsigned int plain = (two != EMBED_NULL) ? (unsigned int)(two - (bytes.text + at)) : (bytes.length - at);
+        map_letters_put(out, (StatementWord){bytes.text + at, plain});
+        mmgr_line_put(out, (two != EMBED_NULL) ? "\\m" : "");
+        at += plain + ((two != EMBED_NULL) ? 1u : 0u);
+    }
+    mmgr_line_ch(out, '"');
+}
+
+// The blanks for each depth of the text `text`, by its first statement inside the root. The import gives `made` for the
+// same file
+static StatementWord kept_indent(StatementWord text, StatementWord made)
+{
+    KeptWalk own = kept_walk(text);
+    KeptWalk other = kept_walk(made);
+    while ((other.line.length != 0u) && (other.depth == 0u))
+    {
+        kept_next(&other);
+    }
+    while ((own.line.length != 0u) && ((own.depth == 0u) || kept_extra(&own)))
+    {
+        kept_next(&own);
+    }
+    const StatementLine line = statement_line(own.line.text, own.line.length, 0u);
+    const StatementLine same = statement_line(other.line.text, other.line.length, 0u);
+    const int is = (line.length != 0u) && (own.depth == 1u) && !own.past && !other.past &&
+                   kept_same(statement_line_word(line), statement_line_word(same));
+    // the line lies inside the text
+    return is ? (StatementWord){own.line.text, (unsigned int)(line.text - own.line.text)}
+              : (StatementWord){KEPT_INDENT, 2u};
+}
+
+// the text `made` of an import onto `out`, with the blanks `indent` for each depth
+static void kept_indented_put(VerbaLinea *out, StatementWord made, StatementWord indent)
+{
+    KeptWalk walk = kept_walk(made);
+    while (walk.line.length != 0u)
+    {
+        // the blanks lie inside the line
+        const unsigned int blanks = (unsigned int)EMBED_CALL(cellul.span, CatenaFinitaCfg, .src = walk.line.text,
+                                                             .cap = walk.line.length, .other = " ");
+        for (unsigned int at = 0u; at < (blanks / 2u); at += 1u)
+        {
+            (void)mmgr_line_put_n(out, indent.text, indent.length);
+        }
+        (void)mmgr_line_put_n(out, walk.line.text + blanks, walk.line.length - blanks);
+        kept_next(&walk);
+    }
+}
+
+// The bytes at the ends of `own` and `other` that are the same, `most` at most
+static unsigned int kept_back(StatementWord own, StatementWord other, unsigned int most)
+{
+    unsigned int back = 0u;
+    unsigned int step = most;
+    while (step != 0u)
+    {
+        // a step that holds goes on from there, and one that does not is half as long the next time
+        const unsigned int next = ((most - back) < step) ? (most - back) : step;
+        const int same = EMBED_CALL(memor.cmp, MemoriaCfg, .src = own.text + own.length - back - next,
+                                    .other = other.text + other.length - back - next, .bytes = next) == 0;
+        back += same ? next : 0u;
+        step = (same && (back == most)) ? 0u : (same ? step : (next / 2u));
+    }
+    return back;
+}
+
+static void kept_word_put(VerbaLinea *out, unsigned int word, unsigned int place)
+{
+    mmgr_line_put(out, map_word_at(word));
+    mmgr_line_ch(out, ' ');
+    mmgr_line_decimal(out, place, 1u);
+}
+
+// the statements that make the text `text` of the text `made` onto `out`
+static void kept_found(StatementWord text, StatementWord made, VerbaLinea *out)
+{
+    KeptWalk own = kept_walk(text);
+    KeptWalk other = kept_walk(made);
+    while ((own.line.length != 0u) || (other.line.length != 0u))
+    {
+        const int both = (own.line.length != 0u) && (other.line.length != 0u);
+        const int same = both && kept_same(own.line, other.line);
+        const int adds = !same && ((other.line.length == 0u) || kept_extra(&own) ||
+                                   (both && kept_row(own.line) && !kept_row(other.line)));
+        const int drops = !same && !adds && ((own.line.length == 0u) || (kept_row(other.line) && !kept_row(own.line)));
+        if (adds)
+        {
+            kept_word_put(out, MAP_WORD_ADD, other.place);
+            mmgr_line_ch(out, ' ');
+            kept_quoted_put(out, own.line);
+        }
+        else if (drops)
+        {
+            kept_word_put(out, MAP_WORD_DROP, other.place);
+        }
+        else if (!same)
+        {
+            const unsigned int most = (own.line.length < other.line.length) ? own.line.length : other.line.length;
+            // the offset lies inside the two lines
+            const unsigned int first = (unsigned int)EMBED_CALL(cellul.diff, CatenaFinitaCfg, .src = own.line.text,
+                                                                .other = other.line.text, .cap = most);
+            const unsigned int front = (first < most) ? first : most;
+            const unsigned int back = kept_back(own.line, other.line, most - front);
+            kept_word_put(out, MAP_WORD_CHANGE, other.place);
+            mmgr_line_ch(out, ' ');
+            mmgr_line_decimal(out, front, 1u);
+            mmgr_line_ch(out, ' ');
+            mmgr_line_decimal(out, back, 1u);
+            mmgr_line_ch(out, ' ');
+            kept_quoted_put(out, (StatementWord){own.line.text + front, own.line.length - front - back});
+        }
+        mmgr_line_put(out, same ? "" : "\n");
+        if (!drops)
+        {
+            kept_next(&own);
+        }
+        if (!adds)
+        {
+            kept_next(&other);
+        }
+    }
+}
+
+// The next statement from the byte `next` of `statements` on into `words`, which holds KEPT_WORDS, with the place of
+// its line into `place`. The answer is its count of words, 0 at the end and for a statement that does not read
+static unsigned int kept_statement(StatementWord statements, unsigned int *next, StatementWord *words, double *place)
+{
+    unsigned int count = 0u;
+    if (*next >= statements.length)
+    {
+        return 0u;
+    }
+    const StatementLine line = statement_line(statements.text, statements.length, *next);
+    *next = line.next;
+    const int read = (statement_words_put(line.text, line.length, words, KEPT_WORDS, &count) == REDDO2D_READ) &&
+                     (count > 1u) && (count <= KEPT_WORDS) && (statement_number(words[1], place) == REDDO2D_READ);
+    return read ? count : 0u;
+}
+
+// The line `line` with the change `words` onto `out`. The answer is 0 for a change that does not fit the line
+static int kept_change_put(VerbaLinea *out, StatementWord line, const StatementWord *words)
+{
+    unsigned int front = 0u;
+    unsigned int back = 0u;
+    const int fits = (map_whole(words[2], MAP_SIDE_MOST, &front) == REDDO2D_READ) &&
+                     (map_whole(words[3], MAP_SIDE_MOST, &back) == REDDO2D_READ) &&
+                     (((unsigned long long)front + back) <= line.length);
+    if (fits)
+    {
+        (void)mmgr_line_put_n(out, line.text, front);
+        map_unquoted_put(out, words[4]);
+        (void)mmgr_line_put_n(out, line.text + line.length - back, back);
+    }
+    return fits;
+}
+
+// The text that the statements `statements` make of the text `made`, onto `out`. The answer is 0 for statements that
+// are not for that text
+static int kept_taken(StatementWord statements, StatementWord made, VerbaLinea *out)
+{
+    KeptWalk walk = kept_walk(made);
+    StatementWord words[KEPT_WORDS] = {{"", 0u}};
+    double place = 0.0;
+    unsigned int next = 0u;
+    unsigned int count = kept_statement(statements, &next, words, &place);
+    int fits = 1;
+    while (fits && ((walk.line.length != 0u) || (count != 0u)))
+    {
+        const int here = (count != 0u) && (place == (double)walk.place);
+        if (!here)
+        {
+            // a statement after the last line has no place
+            fits = walk.line.length != 0u;
+            (void)mmgr_line_put_n(out, walk.line.text, walk.line.length);
+            kept_next(&walk);
+            continue;
+        }
+        const int adds = (count == 3u) && statement_word_is(words[0], map_word_at(MAP_WORD_ADD));
+        const int drops = (count == 2u) && statement_word_is(words[0], map_word_at(MAP_WORD_DROP));
+        const int changes = (count == KEPT_WORDS) && statement_word_is(words[0], map_word_at(MAP_WORD_CHANGE));
+        if (adds)
+        {
+            map_unquoted_put(out, words[2]);
+        }
+        fits = adds || ((walk.line.length != 0u) && (drops || (changes && kept_change_put(out, walk.line, words))));
+        if (!adds)
+        {
+            kept_next(&walk);
+        }
+        count = kept_statement(statements, &next, words, &place);
+    }
+    return fits && (next >= statements.length);
+}
+
+// The blanks of the statement `indent` at the start of `statements`, which then begin after it
+static void kept_indent_taken(StatementWord *statements, VerbaLinea *indent)
+{
+    StatementWord words[2] = {{"", 0u}};
+    unsigned int count = 0u;
+    const StatementLine line = statement_line(statements->text, statements->length, 0u);
+    const int is = (statement_words_put(line.text, line.length, words, 2u, &count) == REDDO2D_READ) && (count == 2u) &&
+                   statement_word_is(words[0], map_word_at(MAP_WORD_INDENT));
+    map_unquoted_put(indent, is ? words[1] : (StatementWord){KEPT_INDENT, 2u});
+    // the statement can be the last one, with no line after it
+    const unsigned int next = (line.next < statements->length) ? line.next : statements->length;
+    *statements = is ? (StatementWord){statements->text + next, statements->length - next} : *statements;
+}
+
+// the whole text `text` as a word, empty with no cell
+static StatementWord kept_bytes(PlatformText *text)
+{
+    const char *const bytes = platform_text_bytes(text);
+    // the text is below REDDO2D_FILE_BYTES, its bound
+    return (StatementWord){(bytes != EMBED_NULL) ? bytes : "",
+                           (bytes != EMBED_NULL) ? (unsigned int)platform_text_size(text) : 0u};
+}
+
+static void kept_text_begun(PlatformText *text, const CellOwner *owner)
+{
+    platform_text_begun(text, REDDO2D_FILE_BYTES, platform_owner_place(owner), PLATFORM_TIER_MOVABLE);
+}
+
+unsigned int map_kept_put(const Reddo2dMapTextCfg *args, unsigned long long from)
+{
+    PlatformText file;
+    PlatformText made;
+    PlatformText laid;
+    unsigned int line = 0u;
+    const StatementWord text = {args->text, args->length};
+    kept_text_begun(&file, args->owner);
+    kept_text_begun(&made, args->owner);
+    kept_text_begun(&laid, args->owner);
+    const char *const bytes = platform_text_bytes(args->text_out);
+    const unsigned long long size = platform_text_size(args->text_out) - from;
+    (void)mmgr_line_put_n(&file.line, (bytes != EMBED_NULL) ? (bytes + from) : "",
+                          (bytes != EMBED_NULL) ? (embed_word)size : 0u);
+    const StatementWord own = kept_bytes(&file);
+    Reddo2dMapTextCfg back = {.text = own.text,
+                              .length = own.length,
+                              .program = args->program,
+                              .text_out = &made,
+                              .owner = args->owner,
+                              .line_out = &line};
+    unsigned int answer = (own.length == size) ? map_text_import(&back) : REDDO2D_NO_CELL;
+    const StatementWord again = (answer == REDDO2D_READ) ? kept_bytes(&made) : (StatementWord){"", 0u};
+    if ((answer == REDDO2D_READ) && !kept_same(text, again))
+    {
+        const StatementWord indent = kept_indent(text, again);
+        VerbaLinea *const out = &args->text_out->line;
+        kept_indented_put(&laid.line, again, indent);
+        mmgr_line_put(out, KEPT_OPENS);
+        if (!statement_word_is(indent, KEPT_INDENT))
+        {
+            mmgr_line_put(out, map_word_at(MAP_WORD_INDENT));
+            mmgr_line_ch(out, ' ');
+            kept_quoted_put(out, indent);
+            mmgr_line_ch(out, '\n');
+        }
+        kept_found(text, kept_bytes(&laid), out);
+        mmgr_line_put(out, KEPT_CLOSES);
+    }
+    platform_text_ended(&laid);
+    platform_text_ended(&made);
+    platform_text_ended(&file);
+    return answer;
+}
+
+unsigned int map_kept_at(const char *file, unsigned int length)
+{
+    const unsigned int least = KEPT_OPENS_LENGTH + KEPT_CLOSES_LENGTH;
+    const int closes =
+        (length >= least) && (EMBED_CALL(memor.cmp, MemoriaCfg, .src = file + length - KEPT_CLOSES_LENGTH,
+                                         .other = KEPT_CLOSES, .bytes = KEPT_CLOSES_LENGTH) == 0);
+    unsigned int end = closes ? length : 0u;
+    while (end >= KEPT_OPENS_LENGTH)
+    {
+        // the comment has no `<` of its own, or it is a later one than the comment of the text
+        const char *const mark = EMBED_CALL(cellul.chr_last, CatenaFinitaCfg, .src = file, .cap = end, .byte = '<');
+        // the mark lies inside the file
+        end = (mark != EMBED_NULL) ? (unsigned int)(mark - file) : 0u;
+        if ((mark != EMBED_NULL) && ((length - end) >= least) &&
+            (EMBED_CALL(memor.cmp, MemoriaCfg, .src = mark, .other = KEPT_OPENS, .bytes = KEPT_OPENS_LENGTH) == 0))
+        {
+            return end;
+        }
+    }
+    return REDDO2D_NONE;
+}
+
+unsigned int map_kept_import(const Reddo2dMapTextCfg *args, unsigned int at, int *taken)
+{
+    PlatformText made;
+    PlatformText notes;
+    PlatformText laid;
+    PlatformText whole;
+    PlatformText again;
+    PlatformText unit;
+    unsigned int line = 0u;
+    *taken = 0;
+    kept_text_begun(&made, args->owner);
+    kept_text_begun(&notes, args->owner);
+    kept_text_begun(&laid, args->owner);
+    kept_text_begun(&whole, args->owner);
+    kept_text_begun(&again, args->owner);
+    kept_text_begun(&unit, args->owner);
+    Reddo2dMapTextCfg own = *args;
+    own.length = at;
+    own.text_out = &made;
+    own.notes_out = &notes;
+    own.line_out = &line;
+    unsigned int answer = map_text_import(&own);
+    if (answer == REDDO2D_READ)
+    {
+        // map_kept_at found the two ends of the comment
+        StatementWord statements = {args->text + at + KEPT_OPENS_LENGTH,
+                                    args->length - at - KEPT_OPENS_LENGTH - KEPT_CLOSES_LENGTH};
+        kept_indent_taken(&statements, &unit.line);
+        kept_indented_put(&laid.line, kept_bytes(&made), kept_bytes(&unit));
+        const int fits = kept_taken(statements, kept_bytes(&laid), &whole.line);
+        const StatementWord text = kept_bytes(&whole);
+        const Reddo2dMapTextCfg back = {.text = text.text,
+                                        .length = text.length,
+                                        .program = args->program,
+                                        .keeps = 1,
+                                        .text_out = &again,
+                                        .owner = args->owner,
+                                        .line_out = &line};
+        *taken = fits && (map_text_export(&back) == REDDO2D_READ) &&
+                 kept_same(kept_bytes(&again), (StatementWord){args->text, args->length});
+        if (*taken)
+        {
+            const StatementWord told = kept_bytes(&notes);
+            (void)mmgr_line_put_n(&args->text_out->line, text.text, text.length);
+            if (args->notes_out != EMBED_NULL)
+            {
+                (void)mmgr_line_put_n(&args->notes_out->line, told.text, told.length);
+            }
+            answer = mmgr_line_ok(&args->text_out->line) ? REDDO2D_READ : REDDO2D_TOO_LARGE;
+        }
+    }
+    platform_text_ended(&unit);
+    platform_text_ended(&again);
+    platform_text_ended(&whole);
+    platform_text_ended(&laid);
+    platform_text_ended(&notes);
+    platform_text_ended(&made);
+    return answer;
+}

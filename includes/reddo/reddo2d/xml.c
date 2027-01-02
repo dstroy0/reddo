@@ -32,7 +32,7 @@ typedef struct
     unsigned int parent;
     unsigned int depth;
     unsigned int refused_at;
-    unsigned int blanks_at;
+    unsigned int text_at;
 } XmlCtx;
 
 // the bytes of `byte` in the `length` bytes at `text`, each found by a jump to it
@@ -64,11 +64,12 @@ unsigned int reddo2d_xml_counted(const Reddo2dXmlCfg *args)
     // each `<` puts an element at most, and a run of text before it. One run of text can come after the last
     const unsigned long long nodes = (2ULL * xml_bytes_counted(args->text, args->length, '<')) + 1ULL;
     const unsigned int attributes = xml_bytes_counted(args->text, args->length, '=');
-    if ((nodes > REDDO2D_XML_NODES) || (attributes > REDDO2D_XML_ATTRIBUTES))
+    // a place of a node is below REDDO2D_NONE
+    if (nodes >= REDDO2D_NONE)
     {
         return REDDO2D_TOO_LARGE;
     }
-    // the count is below REDDO2D_XML_NODES
+    // the count is below REDDO2D_NONE
     *args->nodes_out = (unsigned int)nodes;
     *args->attributes_out = attributes;
     return REDDO2D_READ;
@@ -123,6 +124,7 @@ static unsigned int xml_node_put(XmlCtx *read, unsigned int kind, unsigned int a
     node->parent = read->parent;
     node->depth = read->depth;
     node->at = at;
+    node->text_at = read->text_at;
     node->first_attribute = xml->attributes_count;
     xml->nodes_count += 1u;
     node->end = xml->nodes_count;
@@ -136,7 +138,6 @@ static unsigned int xml_text_put(XmlCtx *read, unsigned int from, unsigned int t
     if ((to <= from) || (EMBED_CALL(cellul.span, CatenaFinitaCfg, .src = read->text + from, .cap = to - from,
                                     .other = s_blanks) == (embed_word)(to - from)))
     {
-        read->blanks_at = from;
         return REDDO2D_READ;
     }
     const unsigned int place = xml_node_put(read, REDDO2D_XML_TEXT, from);
@@ -146,7 +147,6 @@ static unsigned int xml_text_put(XmlCtx *read, unsigned int from, unsigned int t
     }
     read->xml->nodes[place].text = (Reddo2dXmlPiece){.at = from, .length = to - from};
     read->xml->nodes[place].end_at = to;
-    read->blanks_at = to;
     return REDDO2D_READ;
 }
 
@@ -175,7 +175,6 @@ static unsigned int xml_other_read(XmlCtx *read)
         }
         read->xml->nodes[place].text = (Reddo2dXmlPiece){.at = at + 9u, .length = close - (at + 9u)};
         read->xml->nodes[place].cdata = 1u;
-        read->xml->nodes[place].blanks_at = read->blanks_at;
         read->xml->nodes[place].end_at = close + 3u;
         read->at = close + 3u;
         return REDDO2D_READ;
@@ -220,6 +219,7 @@ static unsigned int xml_end_read(XmlCtx *read)
     read->parent = open->parent;
     read->depth -= 1u;
     read->at = close + 1u;
+    read->text_at = read->at;
     return REDDO2D_READ;
 }
 
@@ -287,12 +287,14 @@ static unsigned int xml_start_read(XmlCtx *read)
         if (xml_begins(read, read->at, "/>", 2u))
         {
             read->at += 2u;
+            read->text_at = read->at;
             read->xml->nodes[place].end_at = read->at;
             return REDDO2D_READ;
         }
         if (read->text[read->at] == '>')
         {
             read->at += 1u;
+            read->text_at = read->at;
             read->parent = place;
             read->depth += 1u;
             return REDDO2D_READ;

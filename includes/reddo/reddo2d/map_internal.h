@@ -86,6 +86,8 @@ unsigned int map_line(const MapSource *source, unsigned int node);
 // field. The word is a piece of the file, and the byte past it is no byte of a number. The answer is REDDO2D_READ,
 // REDDO2D_NUMBER, or REDDO2D_RANGE
 unsigned int map_whole(StatementWord word, double high, unsigned int *value);
+// the tiles of a side at most, which are the numbers of an unsigned int
+#define MAP_SIDE_MOST 4294967295.0
 // The field read as a number into `value`, as above. The answer is REDDO2D_RANGE for a number past those of a double
 unsigned int map_number(StatementWord word, double *value);
 

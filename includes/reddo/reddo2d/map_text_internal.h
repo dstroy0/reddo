@@ -55,14 +55,33 @@ unsigned int map_text_rooted(const Reddo2dRules *rules, StatementWord word, int 
 int map_blanks_found(StatementWord file, StatementWord made, VerbaLinea *out);
 // the export `made` onto `out`, with the bytes that the statements `statements` give between its words
 void map_blanks_put(StatementWord statements, StatementWord made, VerbaLinea *out);
+// Whether the line `line` ends with the mark of a body. Then the bodies that the text has inside each other at most
+int map_text_opens(StatementLine line);
+unsigned int map_text_bodies(const char *text, unsigned int length);
 // whether the line `line` is the first of the statements after the root of a text
 int map_past_root(StatementLine line);
-// the bytes `bytes` in the letters of a statement, in double quotes
+// the bytes `bytes` in the letters of a statement, and then the same in double quotes
+void map_letters_put(VerbaLinea *out, StatementWord bytes);
 void map_quoted_put(VerbaLinea *out, StatementWord bytes);
+// A note for each line of the text of `args` with words past an `end`, and for each line after the root. Those are no
+// part of the map
+void map_past_noted(const Reddo2dMapTextCfg *args);
+// the value `value` of a key after its blank, in double quotes where it needs them
+void map_value_put(VerbaLinea *out, StatementWord value);
 // the bytes `bytes` of a file as a value of a text, with each double quote as its entity
 void map_bare_put(VerbaLinea *out, StatementWord bytes);
 // the letters `bytes` of a statement as the bytes of a file
 void map_unquoted_put(VerbaLinea *out, StatementWord bytes);
+
+// The comment of the bytes that the text of `args` has and its file does not, after the file that `text_out` has from
+// the byte `from` on (map_text_kept.c). A text that the import of the file gives has none. The answer is REDDO2D_READ,
+// or a refusal
+unsigned int map_kept_put(const Reddo2dMapTextCfg *args, unsigned long long from);
+// the place of that comment at the end of the `length` bytes of the file `file`, REDDO2D_NONE for a file with none
+unsigned int map_kept_at(const char *file, unsigned int length);
+// The import of a file with that comment at `at`. 1 goes into `taken` where the text has the bytes of the comment, and
+// nothing goes out with 0. The answer is that of the import
+unsigned int map_kept_import(const Reddo2dMapTextCfg *args, unsigned int at, int *taken);
 
 // the level of zlib that the map names by the word `value`, and `level` for a number that is no level
 unsigned int map_text_level(StatementWord value, unsigned int level);

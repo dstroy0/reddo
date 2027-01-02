@@ -45,12 +45,6 @@
 // the bytes that a read does not take as they are
 #define READ_ODD " \t\r\n&<]-,\\\""
 
-// The bytes between two words at most. Each of them has two bytes in a statement at most, and thus the statement fits
-#define BLANK_MOST 32000u
-_Static_assert(((2u * BLANK_MOST) + 64u) < REDDO2D_STATEMENT, "each statement must fit its line");
-// the bytes of the blanks of one depth at most
-#define BLANK_INDENT 64u
-
 // where a walk is: between two tags, inside a tag, or after the `=` of a value
 #define WALK_CONTENT 0u
 #define WALK_TAG 1u
@@ -317,7 +311,12 @@ void map_bare_put(VerbaLinea *out, StatementWord bytes)
 // the byte of a file that the letter `letter` stands for after a backslash
 static char blank_byte(char letter)
 {
-    return (letter == 't') ? '\t' : (letter == 'n') ? '\n' : (letter == 'r') ? '\r' : (letter == 'q') ? '"' : '\\';
+    return (letter == 't')   ? '\t'
+           : (letter == 'n') ? '\n'
+           : (letter == 'r') ? '\r'
+           : (letter == 'q') ? '"'
+           : (letter == 'm') ? '-'
+                             : '\\';
 }
 
 // whether the terminated `mark` is the next of `read`, and the read then goes past it
@@ -477,10 +476,9 @@ static int blank_quote_in(StatementWord word)
     return found;
 }
 
-void map_quoted_put(VerbaLinea *out, StatementWord bytes)
+void map_letters_put(VerbaLinea *out, StatementWord bytes)
 {
     unsigned int at = 0u;
-    mmgr_line_ch(out, '"');
     while (at < bytes.length)
     {
         // the span lies inside the bytes
@@ -499,6 +497,12 @@ void map_quoted_put(VerbaLinea *out, StatementWord bytes)
             at += 1u;
         }
     }
+}
+
+void map_quoted_put(VerbaLinea *out, StatementWord bytes)
+{
+    mmgr_line_ch(out, '"');
+    map_letters_put(out, bytes);
     mmgr_line_ch(out, '"');
 }
 
@@ -579,8 +583,7 @@ static StatementWord blank_between_found(StatementWord file, StatementWord made)
                                                            .cap = own.word.length, .other = BLANK_TILES);
         const unsigned int gap = (unsigned int)EMBED_CALL(cellul.span, CatenaFinitaCfg, .src = own.word.text + tile,
                                                           .cap = own.word.length - tile, .other = ", \t");
-        const int two =
-            line && (tile != 0u) && (gap != 0u) && ((tile + gap) < own.word.length) && (gap <= BLANK_INDENT);
+        const int two = line && (tile != 0u) && (gap != 0u) && ((tile + gap) < own.word.length);
         between = two ? (StatementWord){own.word.text + tile, gap} : between;
         more = !two && !own.ended && !other.ended;
     }
@@ -599,8 +602,7 @@ static StatementWord blank_indent_found(StatementWord file, StatementWord made)
     {
         walk_next(&own, 0);
         walk_next(&other, own.joined);
-        const int line = (walk_depth(&other) == 1u) && (own.before.length != 0u) &&
-                         (own.before.length <= BLANK_INDENT) && (own.before.text[0] == '\n') &&
+        const int line = (walk_depth(&other) == 1u) && (own.before.length != 0u) && (own.before.text[0] == '\n') &&
                          (EMBED_CALL(cellul.span, CatenaFinitaCfg, .src = own.before.text + 1u,
                                      .cap = own.before.length - 1u, .other = " \t") == (own.before.length - 1u));
         indent = line ? (StatementWord){own.before.text + 1u, own.before.length - 1u} : indent;
@@ -637,9 +639,8 @@ int map_blanks_found(StatementWord file, StatementWord made, VerbaLinea *out)
         walk_next(&own, 0);
         walk_next(&other, own.joined);
         const int bare = !blank_word_same(&other, own.word, between);
-        const unsigned long long bytes = (unsigned long long)own.before.length + (bare ? own.word.length : 0u);
         same = (!bare || blank_reads_same(own.word, other.word, walk_mode(&other), 0)) && (own.where == other.where) &&
-               (own.ended == other.ended) && (bytes <= BLANK_MOST);
+               (own.ended == other.ended);
         more = !own.ended;
         if (same && (bare || !blank_indented(&other, own.before, indent)))
         {
@@ -666,11 +667,11 @@ static BlankStatement blank_statement_next(StatementWord statements, unsigned in
     BlankStatement statement = {.is = 0};
     while (!statement.is && (*next < statements.length))
     {
-        StatementWord words[REDDO2D_WORDS];
+        StatementWord words[4] = {{"", 0u}};
         unsigned int count = 0u;
         const StatementLine line = statement_line(statements.text, statements.length, *next);
         *next = line.next;
-        statement.is = (statement_words_split(line.text, line.length, words, &count) == REDDO2D_READ) &&
+        statement.is = (statement_words_put(line.text, line.length, words, 4u, &count) == REDDO2D_READ) &&
                        ((count == 3u) || (count == 4u)) && statement_word_is(words[0], map_word_at(MAP_WORD_BLANKS)) &&
                        (statement_number(words[1], &statement.place) == REDDO2D_READ);
         statement.bytes = statement.is ? words[2] : statement.bytes;
@@ -686,11 +687,11 @@ static StatementWord blank_bytes_read(StatementWord statements, unsigned int wor
     unsigned int next = 0u;
     while (next < statements.length)
     {
-        StatementWord words[REDDO2D_WORDS];
+        StatementWord words[2] = {{"", 0u}};
         unsigned int count = 0u;
         const StatementLine line = statement_line(statements.text, statements.length, next);
         next = line.next;
-        const int is = (statement_words_split(line.text, line.length, words, &count) == REDDO2D_READ) &&
+        const int is = (statement_words_put(line.text, line.length, words, 2u, &count) == REDDO2D_READ) &&
                        (count == 2u) && statement_word_is(words[0], map_word_at(word));
         bytes = is ? words[1] : bytes;
     }

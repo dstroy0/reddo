@@ -5,15 +5,13 @@
 //
 //     packed "<bytes>"
 //
-// A long text has more such lines, and each one goes on from the one before it. The bytes go out again while the rows
-// are the tiles that are in them. After a change of the rows the export packs them
+// An older text can have more such lines, and each one goes on from the one before it. The bytes go out again while the
+// rows are the tiles that are in them. After a change of the rows the export packs them
 #include "map_text_internal.h"
 #include "memoria_operor/memoria_operor.h"
 
-// the blanks round a text of packed tiles, and the bytes of it in one line at most
+// the blanks round a text of packed tiles
 #define PACKED_BLANKS " \t\r\n"
-#define PACKED_LINE 32000u
-_Static_assert(((2u * PACKED_LINE) + 64u) < REDDO2D_STATEMENT, "each statement must fit its line");
 
 // the text `data` with no blank at an end
 static StatementWord packed_bare(StatementWord data)
@@ -56,13 +54,12 @@ unsigned int map_packed_lines_put(const MapPacked *packed, StatementWord data, c
     own = packed_bare(own);
     const int same = (answer == REDDO2D_READ) && (length == own.length) &&
                      (EMBED_CALL(memor.cmp, MemoriaCfg, .src = cell, .other = own.text, .bytes = own.length) == 0);
-    for (unsigned int at = 0u; (answer == REDDO2D_READ) && !same && (at < own.length); at += PACKED_LINE)
+    if ((answer == REDDO2D_READ) && !same && (own.length != 0u))
     {
-        const unsigned int left = own.length - at;
         mmgr_line_put_columns(out, "", blanks);
         mmgr_line_put(out, word);
         mmgr_line_ch(out, ' ');
-        map_quoted_put(out, (StatementWord){own.text + at, (left < PACKED_LINE) ? left : PACKED_LINE});
+        map_quoted_put(out, own);
         mmgr_line_ch(out, '\n');
     }
     g_platform_guard->buf_release(cell, packed->owner);
@@ -75,10 +72,11 @@ static void packed_lines_read(StatementWord lines, VerbaLinea *out)
     unsigned int at = 0u;
     while (at < lines.length)
     {
-        StatementWord words[REDDO2D_WORDS];
+        StatementWord words[2] = {{"", 0u}};
         unsigned int count = 0u;
         const StatementLine line = statement_line(lines.text, lines.length, at);
-        const int is = (statement_words_split(line.text, line.length, words, &count) == REDDO2D_READ) && (count == 2u);
+        const int is =
+            (statement_words_put(line.text, line.length, words, 2u, &count) == REDDO2D_READ) && (count == 2u);
         map_unquoted_put(out, is ? words[1] : (StatementWord){"", 0u});
         at = line.next;
     }

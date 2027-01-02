@@ -230,7 +230,7 @@ place of the hand as its `pivot`. The unpacker makes an image of each one:
 reddo unpack void_sword.atlas images/void_sword
 ```
 
-**A weapon is a skeleton too.** `void_sword.skeleton` has one bone, the place of the hand, and its motions play with no body: `sword_roll` shows each long
+**A weapon is a skeleton too.** `void_sword.skeleton` has one bone, the place of the hand, and its motions play with no body. `sword_roll` shows each long
 side, `sword_slash` is a cut, and `sword_spin` goes all the way round. An animation there turns the bone and picks the side that shows:
 
 ```text

@@ -50,12 +50,15 @@ typedef struct Reddo2dMapTextCfg Reddo2dMapTextCfg;
 unsigned int reddo2d_map_text_imported(const Reddo2dMapTextCfg *args);
 // The `length` bytes at `text`, such a text, as the file of `program` onto `text_out`, with its root into `root_out`.
 // The answer is REDDO2D_READ, or one of these refusals, whose line goes into `line_out`:
-// - REDDO2D_NO_HEAD for a text with no root, or with a second one
+// - REDDO2D_NO_HEAD for a text with no root
 // - REDDO2D_WORD_COUNT for a key with no value, or a line of `line` with no text
 // - REDDO2D_UNKNOWN for a row of tiles or a `line` outside of a body, or an `end` with no body
 // - REDDO2D_MARKUP for a body with no `end`
-// - REDDO2D_TABLE_FULL for bodies inside each other past their bound
 // - a refusal of the tiles, as above
+//
+// The words after an `end` and the lines after the root are no part of the map, and each gives a note onto `notes_out`.
+// With `keeps` at 1 the file ends in a comment with the bytes of the text that it has no place for (map_text_kept.c).
+// The import then gives the same text again
 //
 // `version` is the version of the program that the file is for, as `1.8`. Then the ruleset of that version gives each
 // word, and `notes_out` takes a note for each thing that the version does not have. EMBED_NULL gives the words of the
@@ -72,6 +75,7 @@ struct Reddo2dMapTextCfg
     unsigned int length;
     unsigned int program;
     const char *version;
+    int keeps;
     const char *name;
     VerbaLinea *words_out;
     PlatformText *text_out;

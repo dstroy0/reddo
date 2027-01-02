@@ -69,22 +69,22 @@ static int import_quoted(StatementWord value)
 }
 
 // The value `value` of an attribute onto the line. A line end in it is a blank for each reader of XML (XML 1.0, 3.3.3)
-static void import_value_put(const MapTextImport *import, StatementWord value)
+void map_value_put(VerbaLinea *out, StatementWord value)
 {
     const int quoted = import_quoted(value);
     unsigned int at = 0u;
-    mmgr_line_put(import->out, quoted ? " \"" : " ");
+    mmgr_line_put(out, quoted ? " \"" : " ");
     while (at < value.length)
     {
         // the span lies inside the value
         const unsigned int plain = (unsigned int)EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = value.text + at,
                                                             .cap = value.length - at, .other = "\r\n");
-        map_bare_put(import->out, (StatementWord){value.text + at, plain});
+        map_bare_put(out, (StatementWord){value.text + at, plain});
         at += plain;
-        mmgr_line_put(import->out, (at < value.length) ? " " : "");
+        mmgr_line_put(out, (at < value.length) ? " " : "");
         at += import_line_end((StatementWord){value.text + at, value.length - at});
     }
-    mmgr_line_put(import->out, quoted ? "\"" : "");
+    mmgr_line_put(out, quoted ? "\"" : "");
 }
 
 // the depth `depth` of a statement as blanks onto the line
@@ -151,7 +151,7 @@ static unsigned int import_packed_put(const MapTextImport *import, StatementWord
                                       unsigned int columns, unsigned int rows, unsigned int depth)
 {
     const unsigned long long places = (unsigned long long)columns * rows;
-    if ((places == 0ULL) || (places > REDDO2D_MAP_PLACES))
+    if ((places == 0ULL) || (places >= REDDO2D_NONE))
     {
         return REDDO2D_RANGE;
     }
@@ -170,7 +170,7 @@ static unsigned int import_packed_put(const MapTextImport *import, StatementWord
         for (unsigned int column = 0u; column < columns; column += 1u)
         {
             mmgr_line_put(import->out, (column != 0u) ? " " : "");
-            mmgr_line_decimal(import->out, gids[(row * columns) + column], 1u);
+            mmgr_line_decimal(import->out, gids[((embed_word)row * columns) + column], 1u);
         }
         mmgr_line_ch(import->out, '\n');
     }
@@ -200,10 +200,12 @@ static unsigned int import_tiles_put(const MapTextImport *import, unsigned int n
     const StatementWord text = import_word(import, import->xml->nodes[node].text);
     unsigned int answer = map_data_coded(map_word(import->source, data, MAP_WORD_ENCODING),
                                          map_word(import->source, data, MAP_WORD_COMPRESSION), &encoding, &compression);
-    answer = (answer == REDDO2D_READ) ? map_whole(map_word(import->source, sized, MAP_WORD_WIDTH), 65535.0, &columns)
-                                      : answer;
-    answer =
-        (answer == REDDO2D_READ) ? map_whole(map_word(import->source, sized, MAP_WORD_HEIGHT), 65535.0, &rows) : answer;
+    answer = (answer == REDDO2D_READ)
+                 ? map_whole(map_word(import->source, sized, MAP_WORD_WIDTH), MAP_SIDE_MOST, &columns)
+                 : answer;
+    answer = (answer == REDDO2D_READ)
+                 ? map_whole(map_word(import->source, sized, MAP_WORD_HEIGHT), MAP_SIDE_MOST, &rows)
+                 : answer;
     if ((answer != REDDO2D_READ) || (encoding == REDDO2D_MAP_CSV))
     {
         if (answer == REDDO2D_READ)
@@ -223,47 +225,86 @@ static int import_text_follows(const MapTextImport *import, unsigned int node)
            (nodes[node - 1u].kind == REDDO2D_XML_TEXT) && (nodes[node - 1u].parent == nodes[node].parent);
 }
 
-// The blanks right after the CDATA `node`. They are part of the text, and the nodes do not have them. The next CDATA
-// has those between the two
-static StatementWord import_blanks_after(const MapTextImport *import, unsigned int node)
+// The next part of a text from the byte `at` of the file on, into `part`, with `at` past it. A comment is no part.
+// CDATA is a part of its own, with 1 into `cdata`. The answer is 0 at a tag
+static int import_part_next(const MapTextImport *import, unsigned int *at, StatementWord *part, int *cdata)
 {
-    const Reddo2dXmlNode *const own = &import->xml->nodes[node];
-    const StatementWord none = {import->xml->text, 0u};
-    const unsigned int next = node + 1u;
-    const int taken = import_text_follows(import, next) && (own[1].cdata != 0u) && (own[1].blanks_at == own->end_at);
-    if ((own->cdata == 0u) || taken)
+    static const struct
     {
-        return none;
+        const char *opens;
+        const char *closes;
+    } s_marks[] = {{"<![CDATA[", "]]>"}, {"<!--", "-->"}, {"<?", "?>"}};
+    const char *const text = import->xml->text;
+    while (*at < import->xml->length)
+    {
+        const char *const from = text + *at;
+        const embed_word left = import->xml->length - *at;
+        if (from[0] != '<')
+        {
+            // the part lies inside the file
+            const unsigned int length =
+                (unsigned int)EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = from, .cap = left, .other = "<");
+            *part = (StatementWord){from, length};
+            *cdata = 0;
+            *at += length;
+            return 1;
+        }
+        unsigned int mark = 0u;
+        embed_word front = 0u;
+        for (; mark < (EMBED_SIZEOF(s_marks) / EMBED_SIZEOF(s_marks[0])); mark += 1u)
+        {
+            front = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = s_marks[mark].opens, .cap = REDDO2D_RULE_BYTES);
+            if ((front <= left) &&
+                (EMBED_CALL(memor.cmp, MemoriaCfg, .src = from, .other = s_marks[mark].opens, .bytes = front) == 0))
+            {
+                break;
+            }
+        }
+        if (mark == (EMBED_SIZEOF(s_marks) / EMBED_SIZEOF(s_marks[0])))
+        {
+            return 0;
+        }
+        const embed_word back =
+            EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = s_marks[mark].closes, .cap = REDDO2D_RULE_BYTES);
+        const char *const close = EMBED_CALL(cellul.find, CatenaFinitaCfg, .src = from + front, .cap = left - front,
+                                             .other = s_marks[mark].closes, .other_len = back, .other_cap = back);
+        if (close == EMBED_NULL)
+        {
+            return 0;
+        }
+        // each place lies inside the file, whose length is an unsigned int
+        *at = (unsigned int)((close + back) - text);
+        if (mark == 0u)
+        {
+            *part = (StatementWord){from + front, (unsigned int)(close - (from + front))};
+            *cdata = 1;
+            return 1;
+        }
     }
-    const char *const from = import->xml->text + own->end_at;
-    const embed_word left = import->xml->length - own->end_at;
-    const embed_word blanks = EMBED_CALL(cellul.span, CatenaFinitaCfg, .src = from, .cap = left, .other = " \t\r\n");
-    // a text that begins with blanks has them as its own, and the blanks lie inside the file
-    return ((blanks < left) && (from[blanks] == '<')) ? (StatementWord){from, (unsigned int)blanks} : none;
+    return 0;
 }
 
-// The text of the node `node` and of those that follow it, as lines of `line`, a statement for each line of the text.
-// The bytes of CDATA are the text itself, and each mark of XML in them becomes an entity
+// The text that has the node `node`, as lines of `line`, a statement for each line of the text. The bytes of CDATA are
+// the text itself, and each mark of XML in them becomes an entity
 static void import_lines_put(const MapTextImport *import, unsigned int node, unsigned int depth)
 {
-    const Reddo2dXmlNode *const nodes = import->xml->nodes;
-    const int more = (nodes[node].cdata != 0u) || import_text_follows(import, node + 1u);
-    unsigned int each = node;
-    unsigned int part = 0u;
+    unsigned int from = import->xml->nodes[node].text_at;
+    StatementWord text = {"", 0u};
+    unsigned int parts = 0u;
+    int cdata = 0;
+    int marked = 0;
     int begun = 0;
     int quoted = 0;
-    while ((each == node) || import_text_follows(import, each))
+    while (import_part_next(import, &from, &text, &cdata))
     {
-        // the blanks before CDATA, its text, and the blanks after it
-        const int cdata = nodes[each].cdata != 0u;
-        const StatementWord before = {import->xml->text + nodes[each].blanks_at,
-                                      cdata ? (nodes[each].at - nodes[each].blanks_at) : 0u};
-        const StatementWord text = (part == 0u)   ? before
-                                   : (part == 1u) ? import_word(import, nodes[each].text)
-                                                  : import_blanks_after(import, each);
+        parts += 1u;
+        marked = marked || cdata;
+    }
+    from = import->xml->nodes[node].text_at;
+    while (import_part_next(import, &from, &text, &cdata))
+    {
         unsigned int at = 0u;
-        // a part with no bytes has no line, but for the text itself
-        int ends = (part == 1u) || (text.length != 0u);
+        int ends = 1;
         while (ends)
         {
             const embed_word length = EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = text.text + at,
@@ -272,7 +313,7 @@ static void import_lines_put(const MapTextImport *import, unsigned int node, uns
             const StatementWord line = {text.text + at, (unsigned int)length};
             if (!begun)
             {
-                quoted = more || import_quoted(line);
+                quoted = (parts > 1u) || marked || import_quoted(line);
                 import_depth_put(import, depth);
                 mmgr_line_put(import->out, map_word_at(MAP_WORD_LINE));
                 mmgr_line_put(import->out, quoted ? " \"" : " ");
@@ -292,8 +333,6 @@ static void import_lines_put(const MapTextImport *import, unsigned int node, uns
             begun = !ends;
             at += end;
         }
-        each += (part == 2u) ? 1u : 0u;
-        part = (part + 1u) % 3u;
     }
     mmgr_line_put(import->out, quoted ? "\"\n" : "\n");
 }
@@ -333,7 +372,7 @@ static void import_element_put(const MapTextImport *import, unsigned int node, u
         {
             mmgr_line_put(import->out, row->key);
         }
-        import_value_put(import, import_word(import, attribute->value));
+        map_value_put(import->out, import_word(import, attribute->value));
     }
 }
 
@@ -496,6 +535,17 @@ static unsigned int import_trip_kept(const Reddo2dMapTextCfg *args, unsigned lon
 unsigned int map_text_import(const Reddo2dMapTextCfg *args)
 {
     const unsigned long long from = platform_text_size(args->text_out);
+    const unsigned int kept = map_words_ready() ? map_kept_at(args->text, args->length) : REDDO2D_NONE;
+    if (kept != REDDO2D_NONE)
+    {
+        int taken = 0;
+        const unsigned int own = map_kept_import(args, kept, &taken);
+        if (taken)
+        {
+            *args->line_out = 0u;
+            return own;
+        }
+    }
     MapParse parse;
     Reddo2dRules rules;
     void *cell = EMBED_NULL;

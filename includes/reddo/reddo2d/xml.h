@@ -33,7 +33,8 @@ typedef struct
 // An element holds its name, and its first attribute and how many. A run of text holds its text, and whether it is
 // CDATA, which keeps its entities as they are.
 //
-// The blanks right before CDATA begin at `blanks_at`, and they are part of the text too
+// `text_at` is the place past the last tag before the node. The text of an element goes from there up to the next tag,
+// with each part that is blanks alone. Those are no nodes
 typedef struct
 {
     unsigned int kind;
@@ -47,7 +48,7 @@ typedef struct
     unsigned int attributes;
     Reddo2dXmlPiece text;
     unsigned int cdata;
-    unsigned int blanks_at;
+    unsigned int text_at;
 } Reddo2dXmlNode;
 
 // an attribute of an element: its name and its value, the value without its quotes

@@ -59,27 +59,70 @@ unsigned int statement_sorted(void *records, unsigned int count, unsigned long l
 
 unsigned int statement_words_split(const char *text, unsigned int length, StatementWord *words, unsigned int *count)
 {
+    const unsigned int answer = statement_words_put(text, length, words, REDDO2D_WORDS, count);
+    return (*count > REDDO2D_WORDS) ? REDDO2D_WORD_COUNT : answer;
+}
+
+unsigned int statement_room_split(StatementRoom *room, const char *text, unsigned int length, unsigned int *count)
+{
+    unsigned int answer = statement_words_put(text, length, room->words, room->room, count);
+    if ((answer != REDDO2D_READ) || (*count <= room->room))
+    {
+        return answer;
+    }
+    // twice the words of the longest statement, and thus a few cells serve a file whose statements grow line by line
+    const unsigned long long words = 2ULL * *count;
+    statement_room_ended(room);
+    room->words =
+        (StatementWord *)g_platform_guard->temporary_buf_alloc(words * EMBED_SIZEOF(StatementWord), room->owner);
+    if (room->words == EMBED_NULL)
+    {
+        return REDDO2D_NO_CELL;
+    }
+    // a word takes 2 bytes of the text at least, but for the last one and for a quoted word next to another
+    room->room = (words < REDDO2D_NONE) ? (unsigned int)words : REDDO2D_NONE;
+    return statement_words_put(text, length, room->words, room->room, count);
+}
+
+void statement_room_ended(StatementRoom *room)
+{
+    if (room->words != EMBED_NULL)
+    {
+        g_platform_guard->buf_release(room->words, room->owner);
+    }
+    room->words = EMBED_NULL;
+    room->room = 0u;
+}
+
+// the word `word` at the place `count` of `words`, where `room` has that place
+static void statement_word_put(StatementWord *words, unsigned int room, unsigned int *count, StatementWord word)
+{
+    if (*count < room)
+    {
+        words[*count] = word;
+    }
+    *count += 1u;
+}
+
+unsigned int statement_words_put(const char *text, unsigned int length, StatementWord *words, unsigned int room,
+                                 unsigned int *count)
+{
     *count = 0u;
     unsigned int at = 0u;
     for (;;)
     {
-        // a span is no longer than the line, which is below REDDO2D_STATEMENT bytes
+        // a span is no longer than the line
         at += (unsigned int)EMBED_CALL(cellul.span, CatenaFinitaCfg, .src = text + at, .cap = length - at,
                                        .other = s_blanks);
         if (at >= length)
         {
             return REDDO2D_READ;
         }
-        // a comment is one word to the end of the line, and thus it has no bound of words
+        // a comment is one word to the end of the line
         if ((*count == 0u) && (text[at] == ';'))
         {
-            words[0] = (StatementWord){.text = text + at, .length = length - at};
-            *count = 1u;
+            statement_word_put(words, room, count, (StatementWord){.text = text + at, .length = length - at});
             return REDDO2D_READ;
-        }
-        if (*count == REDDO2D_WORDS)
-        {
-            return REDDO2D_WORD_COUNT;
         }
         if (text[at] == '"')
         {
@@ -91,16 +134,14 @@ unsigned int statement_words_split(const char *text, unsigned int length, Statem
             }
             // the quote lies inside the line
             const unsigned int end = (unsigned int)(close - text);
-            words[*count] = (StatementWord){.text = text + at + 1u, .length = end - at - 1u};
-            *count += 1u;
+            statement_word_put(words, room, count, (StatementWord){.text = text + at + 1u, .length = end - at - 1u});
             at = end + 1u;
             continue;
         }
-        // a word is no longer than the line, which is below REDDO2D_STATEMENT bytes
+        // a word is no longer than the line
         const unsigned int word = (unsigned int)EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = text + at,
                                                            .cap = length - at, .other = s_blanks);
-        words[*count] = (StatementWord){.text = text + at, .length = word};
-        *count += 1u;
+        statement_word_put(words, room, count, (StatementWord){.text = text + at, .length = word});
         at += word;
     }
 }

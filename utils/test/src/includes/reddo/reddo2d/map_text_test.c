@@ -12,7 +12,7 @@
 #include "platform/platform.h"
 
 // the bytes of a text of the check at most
-#define CHECK_TEXT 16384u
+#define CHECK_TEXT 65536u
 static char s_text[CHECK_TEXT];
 static char s_back[CHECK_TEXT];
 static char s_notes[CHECK_TEXT];
@@ -21,6 +21,8 @@ static unsigned int s_line;
 static unsigned int s_program;
 // the version of the next export, EMBED_NULL for none
 static const char *s_version;
+// whether the next export keeps the bytes of its text that the file has no place for
+static int s_keeps;
 static unsigned int s_root;
 
 #define CHECK_HEAD "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
@@ -126,7 +128,7 @@ static unsigned int exported(const char *from)
     platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
     const unsigned int answer =
         EMBED_CALL(reddo2d_map_text.exported, Reddo2dMapTextCfg, .text = from, .length = length_of(from),
-                   .program = s_program, .version = s_version, .text_out = &text, .notes_out = &notes,
+                   .program = s_program, .version = s_version, .keeps = s_keeps, .text_out = &text, .notes_out = &notes,
                    .owner = g_view_owner, .root_out = &s_root, .line_out = &s_line);
     text_kept(&notes, s_notes);
     text_kept(&text, s_back);
@@ -247,6 +249,12 @@ static void version_templates_checked(void)
                     "<map version=\"1.5\">\n <properties>\n  <property name=\"loot.0\" type=\"int\" value=\"3\"/>\n"
                     "  <property name=\"loot.1.rate\" type=\"float\" value=\"0.5\"/>\n </properties>\n</map>\n",
                     "before it a class goes out as properties with both names");
+    version_checked("1.7",
+                    "map version 1.11 :\n  properties :\n    property name a type class :\n      properties :\n"
+                    "        property name b value \"\"\n      end\n    end\n  end\nend\n",
+                    CHECK_HEAD "<map version=\"1.5\">\n <properties>\n  <property name=\"a.b\" value=\"\"/>\n"
+                               " </properties>\n</map>\n",
+                    "and a value with no bytes goes with them");
 }
 
 // the colors of a wang set, which have two records before version 1.5
@@ -344,10 +352,54 @@ static void files_checked(void)
     trip_checked("<map><properties><property name=\"a\"> <![CDATA[x]]> </property></properties></map>",
                  "the blanks next to CDATA come back");
     check_that(text_has("line \" x \"\n"), "and they are in the text");
+    trip_checked("<map><properties><property name=\"a\"><![CDATA[x]]><!-- b --> </property></properties></map>",
+                 "the blanks past a comment after CDATA come back");
+    check_that(text_has("line \"x \"\n"), "and they are in the text too");
+    trip_checked("<map><properties><property name=\"a\"> <!-- b --><![CDATA[]]>x</property></properties></map>",
+                 "and so do the blanks before a comment");
+    check_that(text_has("line \" x\"\n"), "with all the parts in one line");
     trip_checked("<map><properties><property name=\"a\">one<!-- b -->two</property></properties></map>",
                  "a text with a comment inside a word comes back");
     trip_checked("<map><group name=\"a\r\nb\nc\"/></map>", "a value with a line end comes back");
     check_that(text_has("group name \"a b c\"\n"), "and it has a blank for each line end");
+}
+
+// the bodies inside each other of a file of the check, and the attributes of one element of it
+#define CHECK_DEEP 80u
+#define CHECK_KEYS 300u
+
+// a file with CHECK_DEEP bodies inside each other, and one element with CHECK_KEYS attributes, into `out`
+static void file_deep(char *out)
+{
+    VerbaLinea line = mmgr_line_over(out, CHECK_TEXT);
+    mmgr_line_put(&line, CHECK_HEAD "<map version=\"1.4\">\n");
+    for (unsigned int at = 1u; at <= CHECK_DEEP; at += 1u)
+    {
+        mmgr_line_put_right(&line, "<group>\n", at + 8u);
+    }
+    mmgr_line_put_right(&line, "<group/>\n", CHECK_DEEP + 10u);
+    for (unsigned int at = CHECK_DEEP; at != 0u; at -= 1u)
+    {
+        mmgr_line_put_right(&line, "</group>\n", at + 9u);
+    }
+    mmgr_line_put(&line, " <group");
+    for (unsigned int at = 0u; at < CHECK_KEYS; at += 1u)
+    {
+        mmgr_line_put(&line, " a");
+        mmgr_line_decimal(&line, at, 1u);
+        mmgr_line_put(&line, "=\"1\"");
+    }
+    mmgr_line_put(&line, "/>\n</map>\n");
+    (void)mmgr_line_finish(&line);
+}
+
+// The depth and the words of a file have no bound of their own
+static void sizes_checked(void)
+{
+    static char s_deep[CHECK_TEXT];
+    file_deep(s_deep);
+    trip_checked(s_deep, "a file with many bodies inside each other and many attributes comes back");
+    version_checked("1.4", s_text, s_deep, "and it goes out as a version too");
 }
 
 // the bytes between the words of a file, which the statements after the root have
@@ -435,14 +487,55 @@ static void refusal_checked(const char *text, unsigned int answer, unsigned int 
     check_that((given == answer) && (s_line == line), what);
 }
 
+// the text `text` as a file, and that file as a text again
+static void kept_checked(const char *text, const char *what)
+{
+    s_keeps = 1;
+    check_that((exported(text) == REDDO2D_READ) && (imported(s_back) == REDDO2D_READ) && same(s_text, text), what);
+    s_keeps = 0;
+}
+
+// A map text that a person wrote comes back, with each thing that Tiled has no place for
+static void texts_checked(void)
+{
+    static const char s_layer[] = "map version 1.10 infinite 0 :\n  layer id 1 width 2 height 1 :\n"
+                                  "    data encoding csv :\n      1 2\n    end\n  end\nend\n";
+    kept_checked(s_layer, "a text of the import comes back");
+    check_that(EMBED_CALL(cellul.has, CatenaFinitaCfg, .src = s_back, .cap = CHECK_TEXT, .other = "reddo.text",
+                          .other_cap = CHECK_TEXT) == EMBED_FALSE,
+               "and its file has no comment for it");
+    kept_checked("map version 1.10\nmap version 1.10\n", "a second root comes back");
+    kept_checked("map version 1.10\nend\n", "an end with no body after the root comes back");
+    kept_checked("; by hand -- with two hyphens\nmap version 1.10 : ; the map\n\n  layer id 1 ; \"ground\"\n"
+                 "end the map\ngroup id 4 :\n  layer id 5\nend\n",
+                 "comments, an empty line, the words after an end and the lines after the root come back");
+    kept_checked("map version 1.10 :\n\tgroup id 1 :\n\t\tlayer id 2\n\tend of the group\nend",
+                 "tabs and a last line with no line end come back");
+    kept_checked("; of Windows\r\nmap version 1.10 :\r\n  group id 1\r\nend of it\r\n",
+                 "the line ends of Windows come back with the rest");
+    kept_checked("map version 1.10 :\n  layer id 1 width 2 height 2 :\n    data encoding csv :\n      1 2 3\n"
+                 "      4\n    end of the rows\n  end\nend\n",
+                 "rows of another length come back");
+    kept_checked(
+        "map version 1.10 :\n  ; a note :\n  group id 1 :\n    layer id 2\n  end of it :\n  layer id 3\nend :\n",
+        "a comment and an end with the mark of a body come back");
+    s_version = "1.4";
+    kept_checked("; by hand\nmap version 1.4 :\n  ; a note :\n  group id 1 :\n    layer id 2\n  end of it :\n"
+                 "  layer id 3\nend\ngroup id 4\n",
+                 "and so does the text of a version");
+    s_version = EMBED_NULL;
+    (void)exported("map version 1.10 :\n  group id 1 :\n  end far away\nend\ngroup id 2\n");
+    check_that(same(s_notes, "3: the words after an `end` are no part of the map: end far away\n"
+                             "5: a line after the `end` of the map is no part of it: group id 2\n"),
+               "and each has a note with its line");
+}
+
 static void refusals_checked(void)
 {
     refusal_checked("", REDDO2D_NO_HEAD, 1u, "a text with no statement has no root");
     refusal_checked("; only a comment\nlayer id 1\n", REDDO2D_NO_HEAD, 2u, "a layer is no root");
-    refusal_checked("map version 1.10\nmap version 1.10\n", REDDO2D_NO_HEAD, 2u, "a text has one root");
     refusal_checked("map version\n", REDDO2D_WORD_COUNT, 1u, "a key has a value");
     refusal_checked("map version 1.10 :\n", REDDO2D_MARKUP, 2u, "a body has its end");
-    refusal_checked("map version 1.10\nend\n", REDDO2D_NO_HEAD, 2u, "an end has its body");
     refusal_checked("map version 1.10 :\nline one two\nend\n", REDDO2D_WORD_COUNT, 2u, "a line has one text");
     refusal_checked("map :\nlayer width 2 height 2 :\ndata encoding base64 compression zlib :\n1 2 3\nend\nend\nend\n",
                     REDDO2D_RANGE, 4u, "packed tiles have the count of their layer");
@@ -466,6 +559,8 @@ int program_main(int word_count, char **words)
     notes_checked();
     blanks_checked();
     files_checked();
+    sizes_checked();
+    texts_checked();
     atlases_checked();
     game_checked();
     refusals_checked();

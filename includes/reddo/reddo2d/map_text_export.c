@@ -8,13 +8,11 @@
 #include "map_text_internal.h"
 #include "map_words.h"
 #include "memoria_operor/memoria_operor.h"
-
-// the bodies inside each other at most
-#define MAP_TEXT_DEPTH 64u
+#include "text/messages/messages.h"
 
 // An export. It holds the ruleset and the text. `open` has the element of each open body, as a word of the ruleset or
-// of the text, with their count in `depth`. `text` is 1 where the last thing of the open body is a text, whose end tag
-// then follows with no line end.
+// of the text, with their count in `depth`. Its cell has the `bodies` that the text has inside each other. `text` is 1
+// where the last thing of the open body is a text, whose end tag then follows with no line end.
 //
 // Then come the size of the last layer or chunk, and the form of the last data with the system of its gzip. `level` is
 // the level of the packed tiles. `blanks` is the place of the statements after the root, 0 for none
@@ -23,7 +21,8 @@ typedef struct
     const Reddo2dRules *rules;
     VerbaLinea *out;
     const CellOwner *owner;
-    StatementWord open[MAP_TEXT_DEPTH];
+    StatementWord *open;
+    unsigned int bodies;
     unsigned int depth;
     int text;
     unsigned int columns;
@@ -118,12 +117,33 @@ unsigned int map_text_rooted(const Reddo2dRules *rules, StatementWord word, int 
     return root;
 }
 
+int map_text_opens(StatementLine line)
+{
+    return (line.length > 1u) && (line.text[0] != ';') && !statement_begins(line, map_word_at(MAP_WORD_END)) &&
+           statement_word_is((StatementWord){line.text + line.length - 1u, 1u}, MAP_TEXT_BODY) &&
+           ((line.text[line.length - 2u] == ' ') || (line.text[line.length - 2u] == '\t'));
+}
+
+unsigned int map_text_bodies(const char *text, unsigned int length)
+{
+    unsigned int open = 0u;
+    unsigned int most = 0u;
+    unsigned int at = 0u;
+    while (at < length)
+    {
+        const StatementLine line = statement_line(text, length, at);
+        open += map_text_opens(line) ? 1u : 0u;
+        most = (open > most) ? open : most;
+        open -= ((open != 0u) && statement_begins(line, map_word_at(MAP_WORD_END))) ? 1u : 0u;
+        at = line.next;
+    }
+    return most;
+}
+
 // the blanks of the depth `depth` onto the file
 static void export_depth_put(const MapTextExport *export, unsigned int depth)
 {
-    static const char s_blank[] = "                                                                ";
-    _Static_assert(EMBED_SIZEOF(s_blank) > MAP_TEXT_DEPTH, "each depth must have its blanks");
-    (void)mmgr_line_put_n(export->out, s_blank, depth);
+    mmgr_line_put_columns(export->out, "", depth);
 }
 
 unsigned int map_text_level(StatementWord value, unsigned int level)
@@ -149,11 +169,11 @@ static unsigned int export_sized(MapTextExport *export, const StatementWord *wor
         const StatementWord value = words[at + 1u];
         if (sized && statement_word_is(words[at], map_word_at(MAP_WORD_WIDTH)))
         {
-            answer = map_whole(value, 65535.0, &export->columns);
+            answer = map_whole(value, MAP_SIDE_MOST, &export->columns);
         }
         else if (sized && statement_word_is(words[at], map_word_at(MAP_WORD_HEIGHT)))
         {
-            answer = map_whole(value, 65535.0, &export->rows);
+            answer = map_whole(value, MAP_SIDE_MOST, &export->rows);
         }
         else if (data && statement_word_is(words[at], map_word_at(MAP_WORD_SYSTEM)))
         {
@@ -190,7 +210,7 @@ static unsigned int export_element_put(MapTextExport *export, const StatementWor
     {
         return REDDO2D_WORD_COUNT;
     }
-    if (export->depth == MAP_TEXT_DEPTH)
+    if (body && (export->depth == export->bodies))
     {
         return REDDO2D_TABLE_FULL;
     }
@@ -273,7 +293,7 @@ static void export_csv_put(const MapTextExport *export, StatementWord rows)
 static unsigned int export_packed_put(const MapTextExport *export, StatementWord rows, StatementWord lines)
 {
     const unsigned long long places = (unsigned long long)export->columns * export->rows;
-    if ((places == 0ULL) || (places > REDDO2D_MAP_PLACES))
+    if ((places == 0ULL) || (places >= REDDO2D_NONE))
     {
         return REDDO2D_RANGE;
     }
@@ -344,6 +364,52 @@ static unsigned int export_tiles_put(MapTextExport *export, const Reddo2dMapText
     return export_packed_put(export, rows, (StatementWord){args->text + past, at - past});
 }
 
+// The note `id` on the line `line` of the text of `args`, which has words that are no part of the map
+static void past_noted(const Reddo2dMapTextCfg *args, const char *id, StatementLine line)
+{
+    VerbaLinea *const notes = &args->notes_out->line;
+    const Reddo2dXml text = {.text = args->text, .length = args->length};
+    mmgr_line_decimal(notes, EMBED_CALL(reddo2d_xml.line, Reddo2dXmlCfg, .xml_read = &text, .at = line.at), 1u);
+    mmgr_line_put(notes, ": ");
+    command_line_message_put(&(MessageCfg){.id = id,
+                                           .out = notes,
+                                           .names = (const char *const[]){"name"},
+                                           .values = (const char *const[]){line.text},
+                                           .sizes = (const unsigned long long[]){line.length},
+                                           .count = 1u});
+    mmgr_line_ch(notes, '\n');
+}
+
+void map_past_noted(const Reddo2dMapTextCfg *args)
+{
+    const char *const end = map_word_at(MAP_WORD_END);
+    unsigned int depth = 0u;
+    unsigned int at = 0u;
+    int rooted = 0;
+    while ((args->notes_out != EMBED_NULL) && (at < args->length))
+    {
+        const StatementLine line = statement_line(args->text, args->length, at);
+        const int said = (line.length != 0u) && (line.text[0] != ';');
+        const int ends = (depth != 0u) && statement_begins(line, end);
+        const unsigned int word = statement_line_word(line).length;
+        // the blanks after the word lie inside the line
+        const unsigned int more = word + (unsigned int)EMBED_CALL(cellul.span, CatenaFinitaCfg, .src = line.text + word,
+                                                                  .cap = line.length - word, .other = " \t\r");
+        if (ends && (more < line.length) && (line.text[more] != ';'))
+        {
+            past_noted(args, "reddo2d.note.after-end", line);
+        }
+        if (rooted && said && (depth == 0u) && !map_past_root(line))
+        {
+            past_noted(args, "reddo2d.note.after-root", line);
+        }
+        depth += map_text_opens(line) ? 1u : 0u;
+        depth -= ends ? 1u : 0u;
+        rooted = rooted || (said && !statement_begins(line, map_word_at(MAP_WORD_DOCTYPE)));
+        at = line.next;
+    }
+}
+
 // The statement of the line `line`, whose words are `words`, `count` of them. The answer is REDDO2D_READ, or a refusal
 static unsigned int export_statement_put(MapTextExport *export, const StatementWord *words, unsigned int count,
                                          unsigned int *lines)
@@ -378,9 +444,9 @@ static unsigned int export_statement_put(MapTextExport *export, const StatementW
 }
 
 // The text of `args` from its root on, statement by statement. The answer is REDDO2D_READ, or a refusal
-static unsigned int export_text_put(MapTextExport *export, const Reddo2dMapTextCfg *args, unsigned int *refused_at)
+static unsigned int export_text_put(MapTextExport *export, const Reddo2dMapTextCfg *args, StatementRoom *room,
+                                    unsigned int *refused_at)
 {
-    StatementWord words[REDDO2D_WORDS];
     unsigned int answer = REDDO2D_READ;
     unsigned int root = REDDO2D_NONE;
     unsigned int lines = 0u;
@@ -390,6 +456,16 @@ static unsigned int export_text_put(MapTextExport *export, const Reddo2dMapTextC
         const StatementLine line = statement_line(args->text, args->length, at);
         *refused_at = line.at;
         at = line.next;
+        if ((export->depth == 0u) && (root != REDDO2D_NONE) && map_past_root(line))
+        {
+            // the statements from here on give the bytes between the words of the file
+            export->blanks = (export->blanks != 0u) ? export->blanks : line.at;
+            continue;
+        }
+        if ((export->depth == 0u) && (root != REDDO2D_NONE))
+        {
+            continue;
+        }
         const int number = (line.length != 0u) &&
                            (EMBED_CALL(cellul.digit, CatenaFinitaCfg, .src = line.text, .at = 0u) != EMBED_FALSE);
         if (number)
@@ -397,15 +473,9 @@ static unsigned int export_text_put(MapTextExport *export, const Reddo2dMapTextC
             answer = (export->depth != 0u) ? export_tiles_put(export, args, line, &at) : REDDO2D_UNKNOWN;
             continue;
         }
-        if ((export->depth == 0u) && (root != REDDO2D_NONE) && map_past_root(line))
-        {
-            // the statements from here on give the bytes between the words of the file
-            export->blanks = line.at;
-            at = args->length;
-            continue;
-        }
         unsigned int count = 0u;
-        answer = statement_words_split(line.text, line.length, words, &count);
+        answer = statement_room_split(room, line.text, line.length, &count);
+        const StatementWord *const words = room->words;
         if ((answer != REDDO2D_READ) || (count == 0u) || (words[0].text[0] == ';'))
         {
             continue;
@@ -419,9 +489,9 @@ static unsigned int export_text_put(MapTextExport *export, const Reddo2dMapTextC
         }
         if (export->depth == 0u)
         {
-            // a text has one root, and it is the first statement
+            // the first statement is the root, and what comes after its end is no part of the map
             const unsigned int found = map_text_rooted(export->rules, words[0], 0);
-            answer = ((root != REDDO2D_NONE) || (found == REDDO2D_NONE)) ? REDDO2D_NO_HEAD : REDDO2D_READ;
+            answer = (found == REDDO2D_NONE) ? REDDO2D_NO_HEAD : REDDO2D_READ;
             root = found;
         }
         lines = statement_word_is(words[0], map_word_at(MAP_WORD_LINE)) ? lines : 0u;
@@ -482,10 +552,21 @@ unsigned int map_text_export(const Reddo2dMapTextCfg *args)
         export.out = &args->text_out->line;
         export.owner = args->owner;
         export.level = MAP_PACKED_LEVEL;
+        StatementRoom room = {.words = EMBED_NULL, .room = 0u, .owner = args->owner};
+        export.bodies = map_text_bodies(args->text, args->length);
+        // a cell has one body at least, and thus EMBED_NULL is a refusal alone
+        export.open = (StatementWord *)g_platform_guard->temporary_buf_alloc(
+            ((unsigned long long)export.bodies + 1ULL) * EMBED_SIZEOF(StatementWord), args->owner);
         mmgr_line_put(export.out, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
-        answer = export_text_put(&export, args, &refused_at);
+        answer = (export.open != EMBED_NULL) ? export_text_put(&export, args, &room, &refused_at) : REDDO2D_NO_CELL;
+        statement_room_ended(&room);
+        if (export.open != EMBED_NULL)
+        {
+            g_platform_guard->buf_release(export.open, args->owner);
+        }
         answer =
             ((answer == REDDO2D_READ) && (export.blanks != 0u)) ? export_blanks_put(args, from, export.blanks) : answer;
+        answer = ((answer == REDDO2D_READ) && args->keeps) ? map_kept_put(args, from) : answer;
         answer = ((answer == REDDO2D_READ) && !mmgr_line_ok(export.out)) ? REDDO2D_TOO_LARGE : answer;
     }
     if (answer != REDDO2D_READ)

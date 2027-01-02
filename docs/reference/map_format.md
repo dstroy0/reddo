@@ -184,3 +184,29 @@ map. [The text of an XML atlas](atlas_format.md#the-text-of-an-xml-atlas) tells 
 A file with the line ends of Windows gives a text with them, and it comes back with them.
 
 A word that reddo does not know stays in the text, and the import gives a note with its line.
+
+## What only the text has
+
+Tiled has no place for some things that a person writes into a map text. Those are your comments, empty lines, other
+blanks, the words after an `end`, and the lines after the `end` of the map. The map has no part of them, and the export
+gives a note for the words and the lines. It puts them all into one comment at the end of the file:
+
+```xml
+<!--reddo.text
+add 3 "; the walls come later\n"
+change 9 5 1 " of the ground"
+-->
+```
+
+The import takes them out of it again, and you get the text that you wrote, bit for bit. A number names a line of the
+text that the import makes, from 0 on.
+
+- `add` has a line that comes before it.
+- `change` has the count of the bytes that the line keeps at its start and at its end. Then come the bytes between them.
+- `drop` is for a line that your text does not have.
+- `indent` has the blanks for each depth, where you have others than two.
+
+After a change in Tiled the numbers can be wrong. The import then leaves the comment as it is, and it makes a new text
+from the map. A text that the import made has no such comment.
+
+This is for the `.tmx` and `.tsx` files, and for the other files with XML of Tiled.

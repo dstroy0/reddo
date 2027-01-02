@@ -97,7 +97,7 @@ static unsigned int asset_map_imported(AssetTrip *trip)
 static unsigned int asset_map_exported(AssetTrip *trip)
 {
     return EMBED_CALL(reddo2d_map_text.exported, Reddo2dMapTextCfg, .text = trip->bytes, .length = trip->length,
-                      .version = trip->version, .text_out = trip->text, .notes_out = trip->notes,
+                      .keeps = 1, .version = trip->version, .text_out = trip->text, .notes_out = trip->notes,
                       .owner = g_reddo_owner, .root_out = &trip->root, .line_out = &trip->line);
 }
 
@@ -220,7 +220,7 @@ static unsigned int asset_starling_exported(AssetTrip *trip)
 {
     trip->root = REDDO2D_JSON_ATLAS;
     return EMBED_CALL(reddo2d_map_text.exported, Reddo2dMapTextCfg, .text = trip->bytes, .length = trip->length,
-                      .program = REDDO2D_MAP_TEXT_STARLING, .text_out = trip->text, .owner = g_reddo_owner,
+                      .keeps = 1, .program = REDDO2D_MAP_TEXT_STARLING, .text_out = trip->text, .owner = g_reddo_owner,
                       .line_out = &trip->line);
 }
 

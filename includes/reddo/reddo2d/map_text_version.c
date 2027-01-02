@@ -15,9 +15,11 @@
 #include "memoria_operor/memoria_operor.h"
 #include "text/messages/messages.h"
 
-// the statements inside each other at most, and the pairs of a line of a template
-#define VERSION_DEPTH 64u
+// the pairs of a line of a template, and the words of that line
 #define VERSION_PAIRS 4u
+#define VERSION_LINE_WORDS (1u + (2u * VERSION_PAIRS))
+// the digits of a number of a thing at most, with a 0 after them
+#define VERSION_NUMBER 11u
 // The places of a wang id, and the colors of one kind that it can name. The even places are the edges. An early id has
 // four bits for each place
 #define VERSION_WANG_PLACES 8u
@@ -34,13 +36,14 @@
 #define VERSION_EDGE 10u
 #define VERSION_MIXED 11u
 
-// What a line of a template gives the statement that it takes: a word of its own, and the values of keys
+// What a line of a template gives the statement that it takes: a word of its own, and the values of keys. `cell` has
+// the bytes of the values, EMBED_NULL for none
 typedef struct
 {
     StatementWord name;
     StatementWord keys[VERSION_PAIRS];
     StatementWord values[VERSION_PAIRS];
-    char bytes[VERSION_PAIRS][REDDO2D_CHAIN_BYTES];
+    char *cell;
     unsigned int count;
 } VersionGiven;
 
@@ -56,8 +59,56 @@ typedef struct
     unsigned int index[2][VERSION_WANG_COLORS];
 } VersionWang;
 
+// A statement of the text: its line, its words, its place inside the others, and the place of its `end`. `next` is the
+// place after it all. `record` is its record in the ruleset of the program. `less` counts the blanks at its start that
+// stay out, as a template puts a thing of a body beside that body
+typedef struct
+{
+    StatementLine line;
+    StatementWord *words;
+    unsigned int count;
+    unsigned int depth;
+    unsigned int less;
+    int body;
+    unsigned int end;
+    unsigned int next;
+    const Reddo2dRuleRecord *record;
+} VersionStatement;
+
+// What a frame puts. A range has the statements of a body. A template has the things in a body by its own lines. The last
+// one has the colors of a wang set
+#define VERSION_RANGE 0u
+#define VERSION_TEMPLATE 1u
+#define VERSION_COLORS 2u
+// An open body. It holds `outer`, the statement of the body, and the statements from `at` up to `end`, which are at the
+// depth `depth`. `first` is the place of the first one, and `used` counts the words of the statements outside of it.
+//
+// A range has the record `to` of the version for the body, EMBED_NULL for the whole text. `from`, `head` and `opened`
+// are the sizes of the text before its element, after it, and after the mark of its body.
+//
+// A template has the rule of its line in `rule`, and the count of the things of that line in `number`. `given` is what
+// the line gives the last one. The colors have their pass in `rule`
+typedef struct
+{
+    unsigned int kind;
+    VersionStatement outer;
+    unsigned int first;
+    unsigned int at;
+    unsigned int end;
+    unsigned int depth;
+    unsigned int used;
+    const Reddo2dRuleRecord *to;
+    unsigned long long from;
+    unsigned long long head;
+    unsigned long long opened;
+    unsigned int rule;
+    unsigned int number;
+    VersionGiven given;
+} VersionFrame;
+
 // A text on its way to a version. `from` is the ruleset of the program and `to` that of the version. `words` has room
-// for the words of a statement at each depth
+// for the words of a statement at each depth, and the first `used` of them are those of open statements. `frames` has
+// the `open` bodies. The two cells have the sizes `words_room` and `frames_room`, which the text gives
 typedef struct
 {
     const Reddo2dMapTextCfg *args;
@@ -65,23 +116,14 @@ typedef struct
     const Reddo2dRules *to;
     PlatformText *out;
     StatementWord *words;
+    unsigned long long words_room;
+    unsigned int used;
+    VersionFrame *frames;
+    unsigned long long frames_room;
+    unsigned int open;
     VersionWang wang;
     unsigned int refused_at;
 } MapTextVersion;
-
-// A statement of the text: its line, its words, its place inside the others, and the place of its `end`. `next` is the
-// place after it all. `record` is its record in the ruleset of the program
-typedef struct
-{
-    StatementLine line;
-    StatementWord *words;
-    unsigned int count;
-    unsigned int depth;
-    int body;
-    unsigned int end;
-    unsigned int next;
-    const Reddo2dRuleRecord *record;
-} VersionStatement;
 
 unsigned int map_text_version_name(const char *name, const char *version, char *out)
 {
@@ -142,13 +184,6 @@ static const StatementWords *version_types(const MapTextVersion *version)
     return &version->from->words[row->table];
 }
 
-// whether the line `line` ends with the mark of a body
-static int version_opens(StatementLine line)
-{
-    return (line.length > 1u) && statement_word_is((StatementWord){line.text + line.length - 1u, 1u}, MAP_TEXT_BODY) &&
-           ((line.text[line.length - 2u] == ' ') || (line.text[line.length - 2u] == '\t'));
-}
-
 // The place of the line of the `end` of the body that begins at `at`, and the length of the text for none
 static unsigned int version_body_end(const Reddo2dMapTextCfg *args, unsigned int at)
 {
@@ -156,7 +191,7 @@ static unsigned int version_body_end(const Reddo2dMapTextCfg *args, unsigned int
     while (at < args->length)
     {
         const StatementLine line = statement_line(args->text, args->length, at);
-        depth += version_opens(line) ? 1u : 0u;
+        depth += map_text_opens(line) ? 1u : 0u;
         depth -= statement_begins(line, map_word_at(MAP_WORD_END)) ? 1u : 0u;
         if (depth == 0u)
         {
@@ -167,23 +202,42 @@ static unsigned int version_body_end(const Reddo2dMapTextCfg *args, unsigned int
     return args->length;
 }
 
+// the count of the blanks before the statement of `line`
+static unsigned int version_blanks(const MapTextVersion *version, StatementLine line)
+{
+    // the line lies inside the text
+    return (unsigned int)(line.text - (version->args->text + line.at));
+}
+
+// The line `line` of the text as it is, with `less` fewer blanks at its start
+static void version_line_put(const MapTextVersion *version, StatementLine line, unsigned int less)
+{
+    const unsigned int blanks = version_blanks(version, line);
+    const unsigned int from = line.at + ((less < blanks) ? less : blanks);
+    const unsigned int next = (line.next < version->args->length) ? line.next : version->args->length;
+    (void)mmgr_line_put_n(&version->out->line, version->args->text + from, next - from);
+}
+
 // The statement of the line `line` at the depth `depth` into `out`. The answer is REDDO2D_READ, or a refusal
 static unsigned int version_statement_read(MapTextVersion *version, StatementLine line, unsigned int depth,
                                            VersionStatement *out)
 {
     version->refused_at = line.at;
-    if (depth >= VERSION_DEPTH)
+    *out = (VersionStatement){.line = line, .words = version->words + version->used, .depth = depth, .next = line.next};
+    const unsigned int answer = statement_words_put(line.text, line.length, EMBED_NULL, 0u, &out->count);
+    // a line of a template can give the statement a few more words
+    const unsigned long long room = (unsigned long long)version->used + out->count + (2ULL * VERSION_PAIRS);
+    if (room > version->words_room)
     {
         return REDDO2D_TABLE_FULL;
     }
-    *out = (VersionStatement){
-        .line = line, .words = version->words + ((embed_word)depth * REDDO2D_WORDS), .depth = depth, .next = line.next};
-    const unsigned int answer = statement_words_split(line.text, line.length, out->words, &out->count);
+    (void)statement_words_put(line.text, line.length, out->words, out->count, &out->count);
+    version->used = (unsigned int)room;
     if ((answer != REDDO2D_READ) || (out->count == 0u))
     {
         return answer;
     }
-    out->body = version_opens(line);
+    out->body = map_text_opens(line);
     out->count -= out->body ? 1u : 0u;
     if (out->body)
     {
@@ -260,9 +314,7 @@ static void version_pair_put(const MapTextVersion *version, const char *key, Sta
     VerbaLinea *const out = &version->out->line;
     mmgr_line_ch(out, ' ');
     mmgr_line_put(out, key);
-    mmgr_line_put(out, " \"");
-    (void)mmgr_line_put_n(out, value.text, value.length);
-    mmgr_line_ch(out, '"');
+    map_value_put(out, value);
 }
 
 // The places of the wang id `value` into `places`: numbers with commas, or an early id with four bits for each. An id
@@ -364,9 +416,7 @@ static unsigned int version_key_put(const MapTextVersion *version, const Version
         // no version has this word, and the map keeps it
         mmgr_line_ch(&version->out->line, ' ');
         (void)mmgr_line_put_n(&version->out->line, key.text, key.length);
-        mmgr_line_put(&version->out->line, " \"");
-        (void)mmgr_line_put_n(&version->out->line, value.text, value.length);
-        mmgr_line_ch(&version->out->line, '"');
+        map_value_put(&version->out->line, value);
         return REDDO2D_READ;
     }
     int twice = 0;
@@ -432,58 +482,6 @@ static void version_holes_put(const MapTextVersion *version, const VersionStatem
     }
 }
 
-static unsigned int version_statement_put(MapTextVersion *version, VersionStatement *statement,
-                                          const VersionGiven *given);
-
-// The things between `at` and `end` as the line `line` of a template of `outer` gives them. A thing with no keys of its
-// own only holds others. `number` counts them. The answer is REDDO2D_READ, or a refusal
-static unsigned int version_inside_put(MapTextVersion *version, const VersionStatement *outer, StatementWord line,
-                                       unsigned int at, unsigned int end, unsigned int *number)
-{
-    StatementWord words[1u + (2u * VERSION_PAIRS) + 1u];
-    StatementWord *const room = version->words + ((embed_word)(outer->depth + 1u) * REDDO2D_WORDS);
-    unsigned int count = 0u;
-    unsigned int answer = ((outer->depth + 1u) < VERSION_DEPTH)
-                              ? statement_words_split(line.text, line.length, room, &count)
-                              : REDDO2D_TABLE_FULL;
-    if ((answer != REDDO2D_READ) || ((count % 2u) == 0u) || (count > (1u + (2u * VERSION_PAIRS))))
-    {
-        return (answer != REDDO2D_READ) ? answer : REDDO2D_WORD_COUNT;
-    }
-    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = words, .src = room, .bytes = count * EMBED_SIZEOF(StatementWord));
-    while ((answer == REDDO2D_READ) && (at < end))
-    {
-        VersionStatement inner;
-        answer = version_statement_read(version, statement_line(version->args->text, version->args->length, at),
-                                        outer->depth + 1u, &inner);
-        at = (answer == REDDO2D_READ) ? inner.next : end;
-        if ((answer != REDDO2D_READ) || (inner.count == 0u) || (inner.record == EMBED_NULL))
-        {
-            continue;
-        }
-        if (inner.record->rules == 0u)
-        {
-            answer = inner.body ? version_inside_put(version, outer, line, inner.line.next, inner.end, number)
-                                : REDDO2D_READ;
-            continue;
-        }
-        VersionGiven given;
-        given.name = words[0];
-        given.count = count / 2u;
-        for (unsigned int each = 0u; each < given.count; each += 1u)
-        {
-            VerbaLinea value = mmgr_line_over(given.bytes[each], REDDO2D_CHAIN_BYTES);
-            version_holes_put(version, outer, &inner, *number, words[(2u * each) + 2u], &value);
-            answer = (mmgr_line_finish(&value) != 0u) ? answer : REDDO2D_TEXT_LONG;
-            given.keys[each] = words[(2u * each) + 1u];
-            given.values[each] = statement_word_of(given.bytes[each]);
-        }
-        *number += 1u;
-        answer = (answer == REDDO2D_READ) ? version_statement_put(version, &inner, &given) : answer;
-    }
-    return answer;
-}
-
 // The template of the record `to` for the statement: a `begin` whose keys have its values. The answer is 1 with the
 // place of that rule into `place`, or 0 for none
 static int version_template(const MapTextVersion *version, const VersionStatement *statement,
@@ -509,23 +507,55 @@ static int version_template(const MapTextVersion *version, const VersionStatemen
     return 0;
 }
 
+// A new frame of the kind `kind` for the body of `outer`, or EMBED_NULL with no room. The text gave the room, with two
+// frames for each body at most
+static VersionFrame *version_frame_opened(MapTextVersion *version, unsigned int kind, const VersionStatement *outer)
+{
+    if (version->open >= version->frames_room)
+    {
+        return EMBED_NULL;
+    }
+    VersionFrame *const frame = &version->frames[version->open];
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = frame, .val = 0, .bytes = EMBED_SIZEOF(*frame));
+    frame->kind = kind;
+    frame->outer = *outer;
+    frame->first = outer->line.next;
+    frame->at = frame->first;
+    frame->end = outer->end;
+    frame->depth = outer->depth + 1u;
+    frame->used = version->used;
+    version->open += 1u;
+    return frame;
+}
+
+// the values that a line of a template gave go back to their tier
+static void version_given_ended(const MapTextVersion *version, VersionGiven *given)
+{
+    if (given->cell != EMBED_NULL)
+    {
+        g_platform_guard->buf_release(given->cell, version->args->owner);
+        given->cell = EMBED_NULL;
+    }
+}
+
 // The statement by the template at the rule `place` of the version. The answer is REDDO2D_READ, or a refusal
 static unsigned int version_template_put(MapTextVersion *version, const VersionStatement *statement, unsigned int place)
 {
-    unsigned int answer = REDDO2D_READ;
     version_noted(version, statement->line.at, "reddo2d.note.version-template",
                   version_value(version, statement,
                                 statement_line_word((StatementLine){.text = version->to->rules[place].body.text,
                                                                     .length = version->to->rules[place].body.length})));
-    for (unsigned int at = place + 1u;
-         (answer == REDDO2D_READ) && (version->to->rules[at].statement == REDDO2D_RULE_LINE) && statement->body;
-         at += 1u)
+    if (!statement->body)
     {
-        unsigned int number = 0u;
-        answer = version_inside_put(version, statement, version->to->rules[at].body, statement->line.next,
-                                    statement->end, &number);
+        return REDDO2D_READ;
     }
-    return answer;
+    VersionFrame *const frame = version_frame_opened(version, VERSION_TEMPLATE, statement);
+    if (frame == EMBED_NULL)
+    {
+        return REDDO2D_TABLE_FULL;
+    }
+    frame->rule = place + 1u;
+    return REDDO2D_READ;
 }
 
 // The colors of the wang set `set`: their counts, and the place of each among them all
@@ -539,10 +569,10 @@ static void version_wang_counted(MapTextVersion *version, const VersionStatement
     {
         const StatementLine line = statement_line(version->args->text, version->args->length, at);
         const Reddo2dRuleRecord *const record = map_text_record(version->from, statement_line_word(line), 0);
-        at = version_opens(line) ? statement_line(version->args->text, version->args->length,
-                                                  version_body_end(version->args, line.next))
-                                       .next
-                                 : line.next;
+        at = map_text_opens(line) ? statement_line(version->args->text, version->args->length,
+                                                   version_body_end(version->args, line.next))
+                                        .next
+                                  : line.next;
         if ((record == EMBED_NULL) || !statement_word_is(version_word(version, VERSION_WANGCOLOR), record->type))
         {
             continue;
@@ -573,8 +603,9 @@ static unsigned int version_element_put(const MapTextVersion *version, const Ver
 {
     const StatementWord name = version_shared(statement);
     unsigned int answer = REDDO2D_READ;
-    (void)mmgr_line_put_n(&version->out->line, version->args->text + statement->line.at,
-                          (embed_word)(statement->line.text - (version->args->text + statement->line.at)));
+    const unsigned int blanks = version_blanks(version, statement->line);
+    const unsigned int less = (statement->less < blanks) ? statement->less : blanks;
+    (void)mmgr_line_put_n(&version->out->line, version->args->text + statement->line.at, blanks - less);
     mmgr_line_put(&version->out->line, to->at);
     for (unsigned int at = to->first_rule; (statement->depth == 0u) && (at < (to->first_rule + to->rules)); at += 1u)
     {
@@ -600,32 +631,46 @@ static unsigned int version_element_put(const MapTextVersion *version, const Ver
     return answer;
 }
 
-static unsigned int version_range_put(MapTextVersion *version, unsigned int at, unsigned int end, unsigned int depth);
-
-// The statement by the record `to` of the version, with its body. A thing that has no keys goes out again where all the
-// things in it stay out. The answer is REDDO2D_READ, or a refusal
+// The statement by the record `to` of the version, up to its body. The body gets a frame of its own. The answer is
+// REDDO2D_READ, or a refusal
 static unsigned int version_record_put(MapTextVersion *version, const VersionStatement *statement,
                                        const Reddo2dRuleRecord *to)
 {
     const unsigned long long from = platform_text_size(version->out);
-    unsigned int answer = version_element_put(version, statement, to);
+    const unsigned int answer = version_element_put(version, statement, to);
     if ((answer != REDDO2D_READ) || !statement->body)
     {
         mmgr_line_ch(&version->out->line, '\n');
         return answer;
     }
-    const unsigned long long head = platform_text_size(version->out);
-    mmgr_line_put(&version->out->line, " " MAP_TEXT_BODY "\n");
-    const unsigned long long opened = platform_text_size(version->out);
-    answer = version_range_put(version, statement->line.next, statement->end, statement->depth + 1u);
-    if ((platform_text_size(version->out) == opened) && (statement->end > statement->line.next))
+    VersionFrame *const frame = version_frame_opened(version, VERSION_RANGE, statement);
+    if (frame == EMBED_NULL)
     {
-        platform_text_cut(version->out, (to->rules == 0u) ? from : head);
-        mmgr_line_put(&version->out->line, (to->rules == 0u) ? "" : "\n");
-        return answer;
+        return REDDO2D_TABLE_FULL;
     }
-    (void)mmgr_line_put_n(&version->out->line, version->args->text + statement->end, statement->next - statement->end);
-    return answer;
+    frame->to = to;
+    frame->from = from;
+    frame->head = platform_text_size(version->out);
+    mmgr_line_put(&version->out->line, " " MAP_TEXT_BODY "\n");
+    frame->opened = platform_text_size(version->out);
+    return REDDO2D_READ;
+}
+
+// The end of the body of the range `frame`. A thing that has no keys goes out again where all the things in it stay out
+static void version_record_ended(const MapTextVersion *version, const VersionFrame *frame)
+{
+    if (frame->to == EMBED_NULL)
+    {
+        return;
+    }
+    if ((platform_text_size(version->out) == frame->opened) && (frame->end > frame->first))
+    {
+        platform_text_cut(version->out, (frame->to->rules == 0u) ? frame->from : frame->head);
+        mmgr_line_put(&version->out->line, (frame->to->rules == 0u) ? "" : "\n");
+        return;
+    }
+    version_line_put(version, statement_line(version->args->text, version->args->length, frame->outer.end),
+                     frame->outer.less);
 }
 
 // what a line of a template gives the statement `statement`
@@ -640,7 +685,7 @@ static void version_given(const MapTextVersion *version, VersionStatement *state
         {
             at += 2u;
         }
-        if ((at >= statement->count) && ((statement->count + 2u) <= REDDO2D_WORDS))
+        if (at >= statement->count)
         {
             // a key that the statement does not have goes before the others, as the name of a property does in Tiled
             EMBED_CALL(memor.move_up, MemoriaCfg, .dst = statement->words + 3u, .src = statement->words + 1u,
@@ -649,10 +694,7 @@ static void version_given(const MapTextVersion *version, VersionStatement *state
             at = 1u;
             statement->count += 2u;
         }
-        if (at < statement->count)
-        {
-            statement->words[at + 1u] = given->values[each];
-        }
+        statement->words[at + 1u] = given->values[each];
     }
 }
 
@@ -693,37 +735,119 @@ static unsigned int version_statement_put(MapTextVersion *version, VersionStatem
     return version_record_put(version, statement, to);
 }
 
-// The colors of a wang set between `at` and `end`. A version with two records has all the edges, and then all the
-// corners. A set of both kinds has each color in the two. The answer is REDDO2D_READ, or a refusal
-static unsigned int version_colors_put(MapTextVersion *version, unsigned int from, unsigned int end, unsigned int depth)
+// The bytes of the longest value of the statement `statement`
+static unsigned int version_longest(const VersionStatement *statement)
 {
-    static const unsigned int s_codes[] = {VERSION_EDGE, VERSION_CORNER};
-    const StatementWord name = version_word(version, VERSION_WANGCOLOR);
-    const int joined = version_record(version, name, "") != EMBED_NULL;
-    const StatementWords *const types = version_types(version);
-    unsigned int answer = REDDO2D_READ;
-    for (unsigned int pass = 0u; pass < (joined ? 1u : 2u); pass += 1u)
+    unsigned int longest = 0u;
+    for (unsigned int at = 0u; at < statement->count; at += 1u)
     {
-        const char *const part = types->words[s_codes[pass]];
-        const Reddo2dRuleRecord *const to = version_record(version, name, joined ? "" : part);
-        unsigned int at = from;
-        while ((answer == REDDO2D_READ) && (to != EMBED_NULL) && (at < end))
-        {
-            VersionStatement color;
-            answer = version_statement_read(version, statement_line(version->args->text, version->args->length, at),
-                                            depth, &color);
-            at = (answer == REDDO2D_READ) ? color.next : end;
-            if ((answer != REDDO2D_READ) || (color.record == EMBED_NULL) || !version_same(version_shared(&color), name))
-            {
-                continue;
-            }
-            const int own = version->wang.split
-                                ? statement_word_is(statement_word_of(color.record->other), part)
-                                : ((version->wang.type == VERSION_MIXED) || (version->wang.type == s_codes[pass]));
-            answer = (joined || own) ? version_record_put(version, &color, to) : answer;
-        }
+        longest = (statement->words[at].length > longest) ? statement->words[at].length : longest;
+    }
+    return longest;
+}
+
+// What the line `line` of the template of `frame` gives the thing `inner`, into the frame. Each value is the text of
+// the line with its holes filled. The answer is REDDO2D_READ, or a refusal
+static unsigned int version_line_given(const MapTextVersion *version, VersionFrame *frame,
+                                       const VersionStatement *inner, StatementWord line)
+{
+    StatementWord words[VERSION_LINE_WORDS];
+    VersionGiven *const given = &frame->given;
+    unsigned int count = 0u;
+    unsigned int answer = statement_words_put(line.text, line.length, words, VERSION_LINE_WORDS, &count);
+    if ((answer != REDDO2D_READ) || ((count % 2u) == 0u) || (count > VERSION_LINE_WORDS))
+    {
+        return (answer != REDDO2D_READ) ? answer : REDDO2D_WORD_COUNT;
+    }
+    // A hole takes 2 bytes of its text at least, and it gets a value of one of the two statements or a number. Thus
+    // each byte of a text gives no more than the longest of them
+    const unsigned int outer = version_longest(&frame->outer);
+    const unsigned int own = version_longest(inner);
+    const unsigned long long each_most = (unsigned long long)((outer > own) ? outer : own) + VERSION_NUMBER;
+    const unsigned long long room = ((unsigned long long)line.length * each_most) + VERSION_PAIRS;
+    version_given_ended(version, given);
+    given->name = words[0];
+    given->count = count / 2u;
+    given->cell = (char *)g_platform_guard->temporary_buf_alloc(room, version->args->owner);
+    if (given->cell == EMBED_NULL)
+    {
+        return REDDO2D_NO_CELL;
+    }
+    unsigned long long used = 0ULL;
+    for (unsigned int each = 0u; each < given->count; each += 1u)
+    {
+        char *const bytes = given->cell + used;
+        VerbaLinea value = mmgr_line_over(bytes, (embed_word)(room - used));
+        version_holes_put(version, &frame->outer, inner, frame->number, words[(2u * each) + 2u], &value);
+        const embed_word length = mmgr_line_finish(&value);
+        answer = mmgr_line_ok(&value) ? answer : REDDO2D_TEXT_LONG;
+        given->keys[each] = words[(2u * each) + 1u];
+        given->values[each] = (StatementWord){bytes, (unsigned int)length};
+        used += length + 1ULL;
     }
     return answer;
+}
+
+// The next thing in the body of `frame` as the line of its template gives it. A thing with no keys of its own only has
+// others in it. The answer is REDDO2D_READ, or a refusal
+static unsigned int version_template_next(MapTextVersion *version, VersionFrame *frame)
+{
+    const Reddo2dRule *const rule = &version->to->rules[frame->rule];
+    if (frame->at >= frame->end)
+    {
+        frame->rule += 1u;
+        frame->at = frame->first;
+        frame->number = 0u;
+        return REDDO2D_READ;
+    }
+    VersionStatement inner;
+    unsigned int answer = version_statement_read(
+        version, statement_line(version->args->text, version->args->length, frame->at), frame->depth, &inner);
+    frame->at = inner.next;
+    if ((answer != REDDO2D_READ) || (inner.count == 0u) || (inner.record == EMBED_NULL))
+    {
+        return answer;
+    }
+    if (inner.record->rules == 0u)
+    {
+        frame->at = inner.line.next;
+        return REDDO2D_READ;
+    }
+    const unsigned int blanks = version_blanks(version, inner.line) + frame->outer.less;
+    const unsigned int beside = version_blanks(version, frame->outer.line);
+    inner.less = (blanks > beside) ? (blanks - beside) : 0u;
+    answer = version_line_given(version, frame, &inner, rule->body);
+    frame->number += 1u;
+    return (answer == REDDO2D_READ) ? version_statement_put(version, &inner, &frame->given) : answer;
+}
+
+// The next color of the wang set of `frame`. A version with two records has all the edges, and then all the corners. A
+// set of both kinds has each color in the two. The answer is REDDO2D_READ, or a refusal
+static unsigned int version_color_next(MapTextVersion *version, VersionFrame *frame)
+{
+    const StatementWord name = version_word(version, VERSION_WANGCOLOR);
+    const int joined = version_record(version, name, "") != EMBED_NULL;
+    const unsigned int code = (frame->rule == 0u) ? VERSION_EDGE : VERSION_CORNER;
+    const char *const part = version_types(version)->words[code];
+    const Reddo2dRuleRecord *const to = version_record(version, name, joined ? "" : part);
+    if ((to == EMBED_NULL) || (frame->at >= frame->end))
+    {
+        frame->rule += joined ? 2u : 1u;
+        frame->at = frame->first;
+        return REDDO2D_READ;
+    }
+    VersionStatement color;
+    const unsigned int answer = version_statement_read(
+        version, statement_line(version->args->text, version->args->length, frame->at), frame->depth, &color);
+    color.less = frame->outer.less;
+    frame->at = color.next;
+    if ((answer != REDDO2D_READ) || (color.record == EMBED_NULL) || !version_same(version_shared(&color), name))
+    {
+        return answer;
+    }
+    const int own = version->wang.split ? statement_word_is(statement_word_of(color.record->other), part)
+                                        : ((version->wang.type == VERSION_MIXED) || (version->wang.type == code));
+    return (joined || own) ? version_record_put(version, &color, to) : REDDO2D_READ;
 }
 
 // whether the line `line` is no statement: a blank one, a comment, a row of tiles, a text, or a line of packed tiles
@@ -736,41 +860,119 @@ static int version_plain(const MapTextVersion *version, StatementLine line)
            statement_begins(line, version->from->words[0].words[MAP_TEXT_PACKED]);
 }
 
-// The statements between `at` and `end` in the words of the version. The bytes between the words of the file, after the
-// root, are those of the other version, and they stay out. The answer is REDDO2D_READ, or a refusal
-static unsigned int version_range_put(MapTextVersion *version, unsigned int at, unsigned int end, unsigned int depth)
+// The next statement of the range `frame` in the words of the version. The bytes between the words of the file, after
+// the root, are those of the other version, and they stay out. The answer is REDDO2D_READ, or a refusal
+static unsigned int version_range_next(MapTextVersion *version, VersionFrame *frame)
+{
+    const StatementLine line = statement_line(version->args->text, version->args->length, frame->at);
+    if (version_plain(version, line))
+    {
+        version_line_put(version, line, frame->outer.less);
+        frame->at = line.next;
+        return REDDO2D_READ;
+    }
+    if ((frame->depth == 0u) && map_past_root(line))
+    {
+        frame->at = line.next;
+        return REDDO2D_READ;
+    }
+    VersionStatement statement;
+    const unsigned int answer = version_statement_read(version, line, frame->depth, &statement);
+    statement.less = frame->outer.less;
+    frame->at = statement.next;
+    if (answer != REDDO2D_READ)
+    {
+        return answer;
+    }
+    if ((statement.record == EMBED_NULL) ||
+        !version_same(version_shared(&statement), version_word(version, VERSION_WANGCOLOR)))
+    {
+        return version_statement_put(version, &statement, EMBED_NULL);
+    }
+    if (version->wang.put)
+    {
+        return REDDO2D_READ;
+    }
+    // the first color has all of them go out
+    version->wang.put = 1;
+    version->used = frame->used;
+    VersionFrame *const colors = version_frame_opened(version, VERSION_COLORS, &frame->outer);
+    if (colors == EMBED_NULL)
+    {
+        return REDDO2D_TABLE_FULL;
+    }
+    colors->first = line.at;
+    colors->at = line.at;
+    colors->end = frame->end;
+    colors->depth = frame->depth;
+    return REDDO2D_READ;
+}
+
+// whether the frame `frame` has no more to put
+static int version_frame_done(const MapTextVersion *version, const VersionFrame *frame)
+{
+    if (frame->kind == VERSION_TEMPLATE)
+    {
+        return (frame->rule >= version->to->rules_count) ||
+               (version->to->rules[frame->rule].statement != REDDO2D_RULE_LINE);
+    }
+    return (frame->kind == VERSION_COLORS) ? (frame->rule > 1u) : (frame->at >= frame->end);
+}
+
+// The frames from the first one on, until each body has its end. The answer is REDDO2D_READ, or a refusal
+static unsigned int version_frames_put(MapTextVersion *version)
 {
     unsigned int answer = REDDO2D_READ;
-    while ((answer == REDDO2D_READ) && (at < end))
+    while ((answer == REDDO2D_READ) && (version->open != 0u))
     {
-        const StatementLine line = statement_line(version->args->text, version->args->length, at);
-        if (version_plain(version, line))
+        VersionFrame *const frame = &version->frames[version->open - 1u];
+        version->used = frame->used;
+        if (version_frame_done(version, frame))
         {
-            (void)mmgr_line_put_n(&version->out->line, version->args->text + line.at, line.next - line.at);
-            at = line.next;
+            if (frame->kind == VERSION_RANGE)
+            {
+                version_record_ended(version, frame);
+            }
+            version_given_ended(version, &frame->given);
+            version->open -= 1u;
             continue;
         }
-        if ((depth == 0u) && map_past_root(line))
-        {
-            return REDDO2D_READ;
-        }
-        VersionStatement statement;
-        answer = version_statement_read(version, line, depth, &statement);
-        at = statement.next;
-        if (answer != REDDO2D_READ)
-        {
-            return answer;
-        }
-        if ((statement.record != EMBED_NULL) &&
-            version_same(version_shared(&statement), version_word(version, VERSION_WANGCOLOR)))
-        {
-            answer = version->wang.put ? REDDO2D_READ : version_colors_put(version, line.at, end, depth);
-            version->wang.put = 1;
-            continue;
-        }
-        answer = version_statement_put(version, &statement, EMBED_NULL);
+        answer = (frame->kind == VERSION_RANGE)      ? version_range_next(version, frame)
+                 : (frame->kind == VERSION_TEMPLATE) ? version_template_next(version, frame)
+                                                     : version_color_next(version, frame);
+    }
+    for (; version->open != 0u; version->open -= 1u)
+    {
+        version_given_ended(version, &version->frames[version->open - 1u].given);
     }
     return answer;
+}
+
+// The rooms of the words and of the frames, from the text. The open statements have one line each. Thus the
+// whole text has room for their words, and so does the longest statement at each depth
+static void version_measured(MapTextVersion *version)
+{
+    const Reddo2dMapTextCfg *const args = version->args;
+    const unsigned long long bodies = map_text_bodies(args->text, args->length) + 1ULL;
+    unsigned long long whole = 0ULL;
+    unsigned long long longest = 0ULL;
+    unsigned int at = 0u;
+    while (at < args->length)
+    {
+        const StatementLine line = statement_line(args->text, args->length, at);
+        unsigned int count = 0u;
+        if (!version_plain(version, line))
+        {
+            (void)statement_words_put(line.text, line.length, EMBED_NULL, 0u, &count);
+        }
+        const unsigned long long room = count + (2ULL * VERSION_PAIRS);
+        whole += room;
+        longest = (room > longest) ? room : longest;
+        at = line.next;
+    }
+    const unsigned long long deep = (bodies + 1ULL) * longest;
+    version->words_room = (whole < deep) ? whole : deep;
+    version->frames_room = 2ULL * (bodies + 1ULL);
 }
 
 // The text of `args` by the rulesets `from` and `to` onto `out`. The answer is REDDO2D_READ, or a refusal, whose line
@@ -784,14 +986,28 @@ static unsigned int version_put(const Reddo2dMapTextCfg *args, const Reddo2dRule
     version.from = from;
     version.to = to;
     version.out = out;
+    version_measured(&version);
+    version.frames = (VersionFrame *)g_platform_guard->temporary_buf_alloc(
+        version.frames_room * EMBED_SIZEOF(VersionFrame), args->owner);
     version.words = (StatementWord *)g_platform_guard->temporary_buf_alloc(
-        (embed_word)VERSION_DEPTH * REDDO2D_WORDS * EMBED_SIZEOF(StatementWord), args->owner);
-    if (version.words == EMBED_NULL)
+        (version.words_room + 1ULL) * EMBED_SIZEOF(StatementWord), args->owner);
+    unsigned int answer = REDDO2D_NO_CELL;
+    if ((version.frames != EMBED_NULL) && (version.words != EMBED_NULL))
     {
-        return REDDO2D_NO_CELL;
+        // the whole text is the first range, and it has no statement round it
+        const VersionStatement none = {.end = args->length};
+        VersionFrame *const whole = version_frame_opened(&version, VERSION_RANGE, &none);
+        whole->depth = 0u;
+        answer = version_frames_put(&version);
     }
-    const unsigned int answer = version_range_put(&version, 0u, args->length, 0u);
-    g_platform_guard->buf_release(version.words, args->owner);
+    if (version.words != EMBED_NULL)
+    {
+        g_platform_guard->buf_release(version.words, args->owner);
+    }
+    if (version.frames != EMBED_NULL)
+    {
+        g_platform_guard->buf_release(version.frames, args->owner);
+    }
     if (answer != REDDO2D_READ)
     {
         const Reddo2dXml text = {.text = args->text, .length = args->length};
