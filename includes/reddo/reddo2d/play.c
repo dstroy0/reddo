@@ -89,7 +89,7 @@ unsigned int play_file_read(const char *path, unsigned int unheard, const CellOw
     }
     text[size] = '\0';
     *text_out = text;
-    // a file of the play is 64 MiB at most, which an unsigned int holds
+    // a file of the play is REDDO2D_FILE_BYTES at most, which an unsigned int holds
     *length_out = (unsigned int)size;
     return REDDO2D_READ;
 }
@@ -120,7 +120,7 @@ static void play_text_copied(const EachTextLengthCfg *args)
     // the text is at most PLAY_FILE_BYTES, as checked
     EMBED_CALL(memor.cpy, MemoriaCfg, .dst = copy->text, .src = args->text, .bytes = (embed_word)args->length);
     copy->text[args->length] = '\0';
-    // a file of the play is 64 MiB at most, which an unsigned int holds
+    // a file of the play is REDDO2D_FILE_BYTES at most, which an unsigned int holds
     copy->length = (unsigned int)args->length;
 }
 

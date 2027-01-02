@@ -54,39 +54,90 @@ unsigned int skeleton_front(const Reddo2dSkeleton *skeleton, const char *name, u
     return REDDO2D_NONE;
 }
 
-// The links from `first`, `count` of them, each a place of a word in the text, found as the places of the things that
-// they name. A thing must be of a kind of the bits of `kinds`. A link of a skin has the row of its key in its top bits.
-// The first list has the bones, and each list after it has a kind of constraint. The answer is REDDO2D_READ,
-// REDDO2D_TEXT_LONG, or REDDO2D_NAME_UNKNOWN
+// the word at the place `place` of the text, which a link names
+static StatementWord skeleton_link_word(const char *text, unsigned int place)
+{
+    const char *const word = text + place;
+    // A word of a list is never the first of the text. One in quotes starts after its quote and ends at the next
+    const char *const ends = (word[-1] == '"') ? "\"" : s_blanks;
+    // a word lies in its line, which is below REDDO2D_STATEMENT bytes
+    return (StatementWord){.text = word,
+                           .length = (unsigned int)EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = word,
+                                                              .cap = REDDO2D_STATEMENT, .other = ends)};
+}
+
+// The link `at`, the place of the word `word` in the text, found as the place of the thing that it names. A thing must
+// be of a kind of the bits of `kinds`. The list `list` of a skin with that word is SKELETON_SKIN_BONES for the bones,
+// and each list after it has a kind of constraint. The answer is REDDO2D_READ, REDDO2D_TEXT_LONG, or
+// REDDO2D_NAME_UNKNOWN
+static unsigned int skeleton_link_found(Reddo2dSkeleton *skeleton, StatementWord word, unsigned int at,
+                                        unsigned int kinds, unsigned int list)
+{
+    const unsigned int scope =
+        (list == SKELETON_SKIN_BONES) ? REDDO2D_SCOPE_CHAIN : REDDO2D_SCOPE_CONSTRAINT(list - 1u);
+    char name[REDDO2D_CHAIN_BYTES];
+    if (statement_name_set(name, word) != REDDO2D_READ)
+    {
+        return REDDO2D_TEXT_LONG;
+    }
+    const unsigned int place = skeleton_place(skeleton, name, REDDO2D_SCOPE_BIT(scope));
+    if ((place == REDDO2D_NONE) || ((kinds & (1u << REDDO2D_SKELETON_KIND(place))) == 0u))
+    {
+        return REDDO2D_NAME_UNKNOWN;
+    }
+    skeleton->links[at] = place;
+    return REDDO2D_READ;
+}
+
+// The links from `first`, `count` of them, found as the things that they name. They are no links of a skin, and they
+// name bones
 static unsigned int skeleton_links_found(Reddo2dSkeleton *skeleton, const char *text, unsigned int first,
                                          unsigned int count, unsigned int kinds)
 {
-    for (unsigned int at = first; at < (first + count); at += 1u)
+    unsigned int answer = REDDO2D_READ;
+    for (unsigned int at = first; (answer == REDDO2D_READ) && (at < (first + count)); at += 1u)
     {
-        const unsigned int row = skeleton->links[at] >> STATEMENT_LINK_BITS;
-        const char *const word = text + (skeleton->links[at] & STATEMENT_LINK_PLACE);
-        // the links of a constraint have no row, and they name bones
-        const unsigned int list = (row != 0u) ? skeleton_skin_list(row) : SKELETON_SKIN_BONES;
-        const unsigned int scope =
-            (list == SKELETON_SKIN_BONES) ? REDDO2D_SCOPE_CHAIN : REDDO2D_SCOPE_CONSTRAINT(list - 1u);
-        // A word of a list is never the first of the text. One in quotes starts after its quote and ends at the next
-        const char *const ends = (word[-1] == '"') ? "\"" : s_blanks;
-        // a word lies in its line, which is below REDDO2D_STATEMENT bytes
-        const unsigned int length = (unsigned int)EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = word,
-                                                             .cap = REDDO2D_STATEMENT, .other = ends);
-        char name[REDDO2D_CHAIN_BYTES];
-        if (statement_name_set(name, (StatementWord){.text = word, .length = length}) != REDDO2D_READ)
-        {
-            return REDDO2D_TEXT_LONG;
-        }
-        const unsigned int place = skeleton_place(skeleton, name, REDDO2D_SCOPE_BIT(scope));
-        if ((place == REDDO2D_NONE) || ((kinds & (1u << REDDO2D_SKELETON_KIND(place))) == 0u))
-        {
-            return REDDO2D_NAME_UNKNOWN;
-        }
-        skeleton->links[at] = place;
+        answer = skeleton_link_found(skeleton, skeleton_link_word(text, skeleton->links[at]), at, kinds,
+                                     SKELETON_SKIN_BONES);
     }
-    return REDDO2D_READ;
+    return answer;
+}
+
+// The links of the skin `skin`, found as the things that they name. They are in the order of their words on the line of
+// the skin, and the key before a word tells its list
+static unsigned int skeleton_skin_links_found(Reddo2dSkeleton *skeleton, const char *text, const Reddo2dSkin *skin)
+{
+    if (skin->links == 0u)
+    {
+        return REDDO2D_READ;
+    }
+    const unsigned int first = skeleton->links[skin->first_link];
+    const StatementWord last = skeleton_link_word(text, skeleton->links[skin->first_link + skin->links - 1u]);
+    const char *const before = EMBED_CALL(cellul.chr_last, CatenaFinitaCfg, .src = text, .cap = first, .byte = '\n');
+    const char *const line = (before != EMBED_NULL) ? (before + 1) : text;
+    const unsigned int quoted = (last.text[-1] == '"') ? 1u : 0u;
+    StatementWord words[REDDO2D_WORDS];
+    unsigned int count = 0u;
+    // the line is below REDDO2D_STATEMENT bytes
+    unsigned int answer =
+        statement_words_split(line, (unsigned int)(last.text - line) + last.length + quoted, words, &count);
+    unsigned int list = SKELETON_SKIN_BONES;
+    unsigned int found = 0u;
+    // the word of the statement and the name of the skin come first
+    for (unsigned int at = 2u; (answer == REDDO2D_READ) && (at < count) && (found < skin->links); at += 1u)
+    {
+        const unsigned int own = skin->first_link + found;
+        if (words[at].text == (text + skeleton->links[own]))
+        {
+            answer = skeleton_link_found(skeleton, words[at], own,
+                                         (1u << REDDO2D_SKELETON_BONE) | (1u << REDDO2D_SKELETON_CONSTRAINT), list);
+            found += 1u;
+            continue;
+        }
+        const unsigned int key = skeleton_skin_key(words[at]);
+        list = (key != REDDO2D_NONE) ? key : list;
+    }
+    return answer;
 }
 
 // Each bone with its parent and the values that it leaves out. The answer is REDDO2D_READ, or REDDO2D_NAME_UNKNOWN at
@@ -544,8 +595,7 @@ unsigned int skeleton_skins_resolved(Reddo2dSkeleton *skeleton, const char *text
     {
         const Reddo2dSkin *const skin = &skeleton->skins[at];
         *line_out = skin->line;
-        answer = skeleton_links_found(skeleton, text, skin->first_link, skin->links,
-                                      (1u << REDDO2D_SKELETON_BONE) | (1u << REDDO2D_SKELETON_CONSTRAINT));
+        answer = skeleton_skin_links_found(skeleton, text, skin);
     }
     return answer;
 }

@@ -278,7 +278,7 @@ static unsigned int editor_begun(const EachTextLengthCfg *args, const Reddo2dRun
     *refused = s_editor.path;
     *line = 0u;
     game_texts_begun(&s_part, &(GameTextsCfg){.key = s_editor.key, .path = s_editor.path});
-    // a text of a game is 64 MiB at most, which an unsigned int holds
+    // a text of a game is REDDO2D_FILE_BYTES at most, which an unsigned int holds
     return (args->length > REDDO2D_FILE_BYTES)
                ? REDDO2D_TOO_LARGE
                : EMBED_CALL(reddo2d_runner.begun, Reddo2dRunnerCfg, .runner = &s_editor.runner, .path = s_editor.path,

@@ -462,7 +462,8 @@ static void map_gid_bits(Reddo2dMap *map)
             {
                 // each name of a flag is among the names of the map
                 const unsigned int bit = map_name_bit(map, held->name);
-                map->gid_bits[((tileset->first_gid + held->tile) * map->flag_words) + (bit / 32u)] |= 1u << (bit % 32u);
+                map->gid_bits[((embed_word)(tileset->first_gid + held->tile) * map->flag_words) + (bit / 32u)] |=
+                    1u << (bit % 32u);
             }
         }
     }
@@ -560,7 +561,7 @@ static unsigned int map_places(Reddo2dMap *map, unsigned int *line_out)
         {
             map->flips |= map->gids[layer->first + place] & ~REDDO2D_MAP_GID;
             const embed_u32 gid = map->gids[layer->first + place] & REDDO2D_MAP_GID;
-            const embed_u32 *const held = &map->gid_bits[((gid < map->gid_end) ? gid : 0u) * words];
+            const embed_u32 *const held = &map->gid_bits[(embed_word)((gid < map->gid_end) ? gid : 0u) * words];
             for (unsigned int word = 0u; word < words; word += 1u)
             {
                 map->bits[(place * words) + word] |= held[word];

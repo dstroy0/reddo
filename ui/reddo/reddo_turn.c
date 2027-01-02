@@ -138,7 +138,7 @@ int reddo_turned(const ReddoWordsCfg *args)
     platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
     if (answer == REDDO2D_READ)
     {
-        // the text is under 64 MiB, as the read checks, and fits an unsigned int
+        // the text is below REDDO2D_FILE_BYTES, as the read checks, and fits an unsigned int
         answer = EMBED_CALL(reddo2d_merge.turned, Reddo2dMergeCfg, .into = {into, (unsigned int)got},
                             .names_read = s_run.name, .names = s_run.names, .yaws_read = s_run.yaw, .yaws = s_run.yaws,
                             .pitch = s_run.pitch, .hold = s_run.hold, .holds_read = s_run.held, .holds = s_run.holds,

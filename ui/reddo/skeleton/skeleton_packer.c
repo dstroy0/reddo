@@ -30,7 +30,7 @@ unsigned int reddo_skeleton_packer_loaded(const ReddoSkeletonPackerCfg *args)
     unsigned long long got = 0ULL;
     unsigned int answer =
         EMBED_CALL(reddo_file_read, ReddoFileCfg, .path = args->path, .text_out = &text, .got_out = &got);
-    // the text is under 64 MiB, as the read checks, and fits an unsigned int
+    // the text is below REDDO2D_FILE_BYTES, as the read checks, and fits an unsigned int
     answer = (answer == REDDO2D_READ) ? EMBED_CALL(reddo2d_export_settings.packer_read, Reddo2dExportSettingsCfg,
                                                    .text = text, .length = (unsigned int)got, .packer = args->packer,
                                                    .owner = args->owner, .line_out = args->line_out)

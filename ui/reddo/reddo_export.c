@@ -86,7 +86,7 @@ static unsigned int export_settings_read(const char *word, Reddo2dExportSettings
     char *text = EMBED_NULL;
     unsigned long long got = 0ULL;
     unsigned int answer = EMBED_CALL(reddo_file_read, ReddoFileCfg, .path = word, .text_out = &text, .got_out = &got);
-    // the text is under 64 MiB, as the read checks, and fits an unsigned int
+    // the text is below REDDO2D_FILE_BYTES, as the read checks, and fits an unsigned int
     answer = (answer == REDDO2D_READ) ? EMBED_CALL(reddo2d_export_settings.read, Reddo2dExportSettingsCfg, .text = text,
                                                    .length = (unsigned int)got, .settings = settings,
                                                    .owner = REDDO_EXPORT_OWNER, .line_out = line_out)
@@ -194,7 +194,7 @@ static int export_written(const char *path, const char *out, const Reddo2dExport
     unsigned int answer = EMBED_CALL(reddo_file_read, ReddoFileCfg, .path = path, .text_out = &text, .got_out = &got);
     // a data file has the name of its skeleton, and the images of each skeleton have a folder of their own
     const int alike = (answer == REDDO2D_READ) && (names != EMBED_NULL) && (settings->format <= REDDO2D_FORMAT_BINARY);
-    // the text is under 64 MiB, as the read checks, and fits an unsigned int
+    // the text is below REDDO2D_FILE_BYTES, as the read checks, and fits an unsigned int
     answer = (alike && !export_name_kept(names, text, (unsigned int)got)) ? REDDO2D_TWICE : answer;
     char made[REDDO2D_ART_PATH];
     EMBED_CALL(reddo_path_foldered, ReddoPathCfg, .path = out, .format = settings->format, .name_out = made);
@@ -211,7 +211,7 @@ static int export_written(const char *path, const char *out, const Reddo2dExport
     const int named = EMBED_CALL(reddo_path_stemmed, ReddoPathCfg, .path = path, .name_out = name);
     PlatformText notes;
     platform_text_begun(&notes, REDDO_EXPORT_NOTES, platform_owner_place(REDDO_EXPORT_OWNER), PLATFORM_TIER_MOVABLE);
-    // the text is under 64 MiB, as the read checks, and fits an unsigned int
+    // the text is below REDDO2D_FILE_BYTES, as the read checks, and fits an unsigned int
     answer = (answer == REDDO2D_READ)
                  ? EMBED_CALL(reddo2d_export.ran, Reddo2dExportCfg, .text = text, .length = (unsigned int)got,
                               .folder = folder, .out = out, .settings_read = settings,

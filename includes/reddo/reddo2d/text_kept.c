@@ -5,7 +5,6 @@
 #include "text_kept.h"
 #include "map_text_internal.h"
 #include "memoria_operor/memoria_operor.h"
-#include "text/messages/messages.h"
 
 // the name of the lines, and the one of a file with no line end at its end
 #define KEPT_NAME " reddo.text\n"
@@ -31,15 +30,6 @@ static int kept_begins(StatementWord bytes, const char *word)
     const unsigned int length = kept_length(word);
     return (bytes.length >= length) &&
            (EMBED_CALL(memor.cmp, MemoriaCfg, .src = bytes.text, .other = word, .bytes = length) == 0);
-}
-
-// the whole text `text` as a word, empty with no cell
-static StatementWord kept_bytes(PlatformText *text)
-{
-    const char *const bytes = platform_text_bytes(text);
-    // the text is below REDDO2D_FILE_BYTES, its bound
-    return (StatementWord){(bytes != EMBED_NULL) ? bytes : "",
-                           (bytes != EMBED_NULL) ? (unsigned int)platform_text_size(text) : 0u};
 }
 
 static void kept_text_begun(PlatformText *text, const CellOwner *owner)
@@ -68,28 +58,30 @@ static void kept_lines_put(VerbaLinea *out, StatementWord file, const char *mark
 
 unsigned int reddo2d_text_kept_put(const Reddo2dTextKeptCfg *args)
 {
-    PlatformText file;
     PlatformText statements;
-    kept_text_begun(&file, args->way->owner);
+    StatementWord file = {"", 0u};
+    StatementWord kept = {"", 0u};
     kept_text_begun(&statements, args->way->owner);
-    const StatementWord out = kept_bytes(args->text_out);
-    // the write of the lines can move the bytes of the output, and thus the file is a text of its own
-    (void)mmgr_line_put_n(&file.line, out.text, out.length);
-    const StatementWord own = kept_bytes(&file);
-    const unsigned int answer = map_kept_found(args->way, (StatementWord){args->text, args->length}, own, &statements);
-    const StatementWord kept = (answer == REDDO2D_READ) ? kept_bytes(&statements) : (StatementWord){"", 0u};
-    if ((kept.length != 0u) && (args->mark[0] != '\0'))
+    unsigned int answer = map_kept_bytes(args->text_out, &file) ? REDDO2D_READ : REDDO2D_NO_CELL;
+    answer = (answer == REDDO2D_READ)
+                 ? map_kept_found(args->way, (StatementWord){args->text, args->length}, file, &statements)
+                 : answer;
+    answer = ((answer == REDDO2D_READ) && !map_kept_bytes(&statements, &kept)) ? REDDO2D_NO_CELL : answer;
+    if (answer == REDDO2D_NO_CELL)
     {
-        kept_lines_put(&args->text_out->line, own, args->mark, kept);
+        // the file is whole, and it lacks the comments alone
+        map_kept_noted(args->notes_out, "reddo2d.note.text-large");
+        answer = REDDO2D_READ;
     }
-    else if ((kept.length != 0u) && (args->notes_out != EMBED_NULL))
+    else if ((kept.length != 0u) && (args->mark[0] != '\0'))
     {
-        mmgr_line_put(&args->notes_out->line, "1: ");
-        mmgr_line_put(&args->notes_out->line, command_line_message("reddo2d.note.text-own"));
-        mmgr_line_ch(&args->notes_out->line, '\n');
+        kept_lines_put(&args->text_out->line, file, args->mark, kept);
+    }
+    else if (kept.length != 0u)
+    {
+        map_kept_noted(args->notes_out, "reddo2d.note.text-own");
     }
     platform_text_ended(&statements);
-    platform_text_ended(&file);
     return answer;
 }
 
@@ -162,10 +154,10 @@ unsigned int reddo2d_text_kept_taken(const Reddo2dTextKeptCfg *args)
     }
     const KeptLined lined = {args->way, args->mark};
     const Reddo2dKeptWay way = {&lined, args->way->owner, kept_lined_imported, kept_lined};
-    const Reddo2dKept kept = {.file = file,
-                              .bare = {file.text, (cut && (from != 0u)) ? (from - 1u) : from},
-                              .statements = kept_bytes(&statements)};
-    const unsigned int answer = map_kept_taken(&way, &kept, args->text_out, args->notes_out, args->taken_out);
+    Reddo2dKept kept = {.file = file, .bare = {file.text, (cut && (from != 0u)) ? (from - 1u) : from}};
+    const unsigned int answer = map_kept_bytes(&statements, &kept.statements)
+                                    ? map_kept_taken(&way, &kept, args->text_out, args->notes_out, args->taken_out)
+                                    : REDDO2D_READ;
     platform_text_ended(&statements);
     return answer;
 }

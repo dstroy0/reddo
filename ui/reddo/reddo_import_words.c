@@ -176,7 +176,7 @@ static int import_text_merged(const char *path, Reddo2dMergeText from)
     platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
     if (answer == REDDO2D_READ)
     {
-        // the text is under 64 MiB, as the read checks, and fits an unsigned int
+        // the text is below REDDO2D_FILE_BYTES, as the read checks, and fits an unsigned int
         answer = EMBED_CALL(reddo2d_merge.animations, Reddo2dMergeCfg, .into = {into, (unsigned int)got}, .from = from,
                             .names_read = s_run.names, .names = s_run.names_count, .limb = s_run.limb,
                             .onto = s_run.onto, .replaces = s_run.replaces, .text_out = &text, .counts_out = &counts,
@@ -213,7 +213,7 @@ static int import_file_merged(const char *path)
         unsigned long long got = 0ULL;
         const unsigned int answer =
             EMBED_CALL(reddo_file_read, ReddoFileCfg, .path = path, .text_out = &text, .got_out = &got);
-        // the text is under 64 MiB, as the read checks, and fits an unsigned int
+        // the text is below REDDO2D_FILE_BYTES, as the read checks, and fits an unsigned int
         const int merged = (answer == REDDO2D_READ)
                                ? import_text_merged(path, (Reddo2dMergeText){text, (unsigned int)got})
                                : reddo_file_refused(path, 0u, answer);

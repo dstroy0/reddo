@@ -290,7 +290,7 @@ int reddo_measured(const ReddoWordsCfg *args)
     int exit = 1;
     if (answer == REDDO2D_READ)
     {
-        // the text is under 64 MiB, as the read checks, and fits an unsigned int
+        // the text is below REDDO2D_FILE_BYTES, as the read checks, and fits an unsigned int
         exit = measure_text(args, &run, text, (unsigned int)got);
     }
     else

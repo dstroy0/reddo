@@ -8,10 +8,12 @@
 #define REDDO2D_H
 #include "embed_types.h"
 
-// The bytes of a file that a read takes, and of one statement. Then the words of a statement, which hold a light or an
-// object with each of its keys. Then the bytes of a dot chain with its end. Then the links of a chain, and the words
-// between the brackets of a chain
-#define REDDO2D_FILE_BYTES (1ULL << 26u)
+// The bytes of a file that a read takes. A place in a file is an unsigned int, and the 64 KiB below its end keep a
+// place past the last byte from a wrap. A program with sizes of 32 bits has no room for the tables of such a file, and
+// takes 64 MiB
+#define REDDO2D_FILE_BYTES ((EMBED_SIZEOF(embed_word) >= 8u) ? 0xffff0000ULL : (1ULL << 26u))
+// The bytes of one statement. Then the words of a statement, which hold a light or an object with each of its keys.
+// Then the bytes of a dot chain with its end. Then the links of a chain, and the words between the brackets of a chain
 #define REDDO2D_STATEMENT 65536u
 #define REDDO2D_WORDS 512u
 #define REDDO2D_CHAIN_BYTES 512u
@@ -29,7 +31,7 @@
 #define REDDO2D_SHAPES 16384u
 // The first group of the Dopesheet that is no place of a key. A key takes 7 bytes of the file at least, and thus a file
 // of REDDO2D_FILE_BYTES has fewer keys than this
-#define REDDO2D_KEY_GROUPS 16777216u
+#define REDDO2D_KEY_GROUPS 0x80000000u
 _Static_assert((REDDO2D_FILE_BYTES / 7ULL) < REDDO2D_KEY_GROUPS, "each place of a key must be below the groups");
 
 // The images of a sequence of an attachment at most. Then the number of its first image and the digits of a number

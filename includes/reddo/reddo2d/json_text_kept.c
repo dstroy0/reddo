@@ -16,7 +16,6 @@
 #include "map_text_internal.h"
 #include "map_words.h"
 #include "memoria_operor/memoria_operor.h"
-#include "text/messages/messages.h"
 
 // The member up to its string, and the two bytes after that
 #define KEPT_MEMBER "\"reddo.text\":\""
@@ -159,26 +158,6 @@ static unsigned int kept_json_exported(const void *args, StatementWord text, Pla
     return reddo2d_json_text_exported(&own);
 }
 
-// the whole text `text` as a word, empty with no cell
-static StatementWord kept_bytes(PlatformText *text)
-{
-    const char *const bytes = platform_text_bytes(text);
-    // the text is below REDDO2D_FILE_BYTES, its bound
-    return (StatementWord){(bytes != EMBED_NULL) ? bytes : "",
-                           (bytes != EMBED_NULL) ? (unsigned int)platform_text_size(text) : 0u};
-}
-
-// A note for a text with bytes that its file has no place for
-static void kept_noted(const Reddo2dJsonTextCfg *args)
-{
-    if (args->notes_out != EMBED_NULL)
-    {
-        mmgr_line_put(&args->notes_out->line, "1: ");
-        mmgr_line_put(&args->notes_out->line, command_line_message("reddo2d.note.text-own"));
-        mmgr_line_ch(&args->notes_out->line, '\n');
-    }
-}
-
 unsigned int json_kept_put(const Reddo2dJsonTextCfg *args, StatementWord file)
 {
     const Reddo2dKeptWay way = {args, args->owner, kept_json_imported, kept_json_exported};
@@ -187,12 +166,19 @@ unsigned int json_kept_put(const Reddo2dJsonTextCfg *args, StatementWord file)
     VerbaLinea *const out = &args->text_out->line;
     PlatformText lines;
     platform_text_begun(&lines, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
-    const unsigned int answer = map_kept_found(&way, (StatementWord){args->text, args->length}, file, &lines);
-    const StatementWord kept = (answer == REDDO2D_READ) ? kept_bytes(&lines) : (StatementWord){"", 0u};
+    StatementWord kept = {"", 0u};
+    unsigned int answer = map_kept_found(&way, (StatementWord){args->text, args->length}, file, &lines);
+    answer = ((answer == REDDO2D_READ) && !map_kept_bytes(&lines, &kept)) ? REDDO2D_NO_CELL : answer;
+    if (answer == REDDO2D_NO_CELL)
+    {
+        // the file is whole, and it lacks the comments alone
+        map_kept_noted(args->notes_out, "reddo2d.note.text-large");
+        answer = REDDO2D_READ;
+    }
     (void)mmgr_line_put_n(out, file.text, brace);
     if ((kept.length != 0u) && !listed && (brace == 0u))
     {
-        kept_noted(args);
+        map_kept_noted(args->notes_out, "reddo2d.note.text-own");
     }
     if ((kept.length != 0u) && (brace != 0u))
     {
@@ -237,9 +223,10 @@ unsigned int json_kept_import(const Reddo2dJsonTextCfg *args, int *taken)
         platform_text_begun(&lines, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
         (void)mmgr_line_put_n(&bare.line, file.text, brace);
         (void)mmgr_line_put_n(&bare.line, file.text + after, file.length - after);
-        if (kept_string_taken(&lines.line, string))
+        Reddo2dKept kept = {.file = file};
+        if (kept_string_taken(&lines.line, string) && map_kept_bytes(&bare, &kept.bare) &&
+            map_kept_bytes(&lines, &kept.statements))
         {
-            const Reddo2dKept kept = {.file = file, .bare = kept_bytes(&bare), .statements = kept_bytes(&lines)};
             answer = map_kept_taken(&way, &kept, args->text_out, args->notes_out, taken);
         }
         platform_text_ended(&lines);

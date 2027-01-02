@@ -738,7 +738,7 @@ static void exporter_loaded(void)
     unsigned int line = 0u;
     unsigned int answer =
         EMBED_CALL(reddo_file_read, ReddoFileCfg, .path = s_exporter.picked, .text_out = &text, .got_out = &got);
-    // the text is under 64 MiB, as the read checks, and fits an unsigned int
+    // the text is below REDDO2D_FILE_BYTES, as the read checks, and fits an unsigned int
     answer = (answer == REDDO2D_READ) ? EMBED_CALL(reddo2d_export_settings.read, Reddo2dExportSettingsCfg, .text = text,
                                                    .length = (unsigned int)got, .settings = &s_loaded,
                                                    .owner = EXPORTER_OWNER, .line_out = &line)

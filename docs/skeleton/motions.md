@@ -236,7 +236,9 @@ reddo unpack void_sword.atlas images/void_sword
 ```
 
 **A weapon is a skeleton too.** `void_sword.skeleton` has one bone, the place of the hand, and its motions play with no body. `sword_roll` shows each long
-side, `sword_slash` is a cut, and `sword_spin` goes all the way round. A motion of a weapon is three turns in the room. The bone turns it on the page. A bar on
+side, `sword_slash` is a cut, and `sword_spin` goes all the way round.
+
+A motion of a weapon is three turns in the room. The bone turns it on the page. A bar on
 that bone turns it out of the page, and over 0 its point comes to the viewer. A bar on that bar rolls it round its long line:
 
 ```text

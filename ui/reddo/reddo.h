@@ -417,7 +417,7 @@ typedef struct
     unsigned long long *got_out;
 } ReddoFileCfg;
 // The file at `path` read once into a temporary cell at its size, into `text_out` with its bytes in `got_out`. The
-// answer is REDDO2D_READ, REDDO2D_UNREAD for a file that does not read, REDDO2D_TOO_LARGE past 64 MiB, or
+// answer is REDDO2D_READ, REDDO2D_UNREAD for a file that does not read, REDDO2D_TOO_LARGE past REDDO2D_FILE_BYTES, or
 // REDDO2D_NO_CELL. The caller gives back the cell where it is not EMBED_NULL (reddo_bake.c)
 unsigned int reddo_file_read(const ReddoFileCfg *args);
 

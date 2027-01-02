@@ -22,6 +22,7 @@
 #include "map_text_internal.h"
 #include "map_words.h"
 #include "memoria_operor/memoria_operor.h"
+#include "text/messages/messages.h"
 
 // the two ends of the comment
 #define KEPT_OPENS "<!--reddo.text\n"
@@ -31,6 +32,8 @@
 // the blanks for each depth of a text of the import, and the words of a statement of the comment at most
 #define KEPT_INDENT "  "
 #define KEPT_WORDS 5u
+// the bytes of a text that one read of a comparison takes
+#define KEPT_PIECE 4096u
 
 // A walk over the lines of a text, each with its line end. `line` is the next one, with no bytes after the last.
 // `place` counts the lines before it. `depth` and `past` tell whether the root has its end before the line
@@ -326,13 +329,38 @@ static void kept_indent_taken(StatementWord *statements, VerbaLinea *indent)
     *statements = is ? (StatementWord){statements->text + next, statements->length - next} : *statements;
 }
 
-// the whole text `text` as a word, empty with no cell
-static StatementWord kept_bytes(PlatformText *text)
+int map_kept_bytes(PlatformText *text, StatementWord *bytes_out)
 {
     const char *const bytes = platform_text_bytes(text);
     // the text is below REDDO2D_FILE_BYTES, its bound
-    return (StatementWord){(bytes != EMBED_NULL) ? bytes : "",
-                           (bytes != EMBED_NULL) ? (unsigned int)platform_text_size(text) : 0u};
+    *bytes_out = (StatementWord){(bytes != EMBED_NULL) ? bytes : "",
+                                 (bytes != EMBED_NULL) ? (unsigned int)platform_text_size(text) : 0u};
+    return bytes != EMBED_NULL;
+}
+
+void map_kept_noted(PlatformText *notes, const char *id)
+{
+    if (notes != EMBED_NULL)
+    {
+        mmgr_line_put(&notes->line, "1: ");
+        mmgr_line_put(&notes->line, command_line_message(id));
+        mmgr_line_ch(&notes->line, '\n');
+    }
+}
+
+// Whether the text `made` has the bytes of `text`, read a piece at a time. Most texts are those of an import, and one
+// of them then needs no cell for a copy
+static int kept_text_same(PlatformText *made, StatementWord text)
+{
+    char piece[KEPT_PIECE];
+    int same = platform_text_size(made) == text.length;
+    for (unsigned int at = 0u; same && (at < text.length); at += KEPT_PIECE)
+    {
+        const unsigned int bytes = ((text.length - at) < KEPT_PIECE) ? (text.length - at) : KEPT_PIECE;
+        same = platform_text_read(made, at, piece, bytes) &&
+               (EMBED_CALL(memor.cmp, MemoriaCfg, .src = piece, .other = text.text + at, .bytes = bytes) == 0);
+    }
+    return same;
 }
 
 static void kept_text_begun(PlatformText *text, const CellOwner *owner)
@@ -346,9 +374,12 @@ unsigned int map_kept_found(const Reddo2dKeptWay *way, StatementWord text, State
     PlatformText laid;
     kept_text_begun(&made, way->owner);
     kept_text_begun(&laid, way->owner);
-    const unsigned int answer = way->imported(way->args, file, &made, EMBED_NULL);
-    const StatementWord again = (answer == REDDO2D_READ) ? kept_bytes(&made) : (StatementWord){"", 0u};
-    if ((answer == REDDO2D_READ) && !kept_same(text, again))
+    StatementWord again = {"", 0u};
+    StatementWord whole = {"", 0u};
+    unsigned int answer = way->imported(way->args, file, &made, EMBED_NULL);
+    const int differs = (answer == REDDO2D_READ) && !kept_text_same(&made, text);
+    answer = (differs && !map_kept_bytes(&made, &again)) ? REDDO2D_NO_CELL : answer;
+    if (differs && (answer == REDDO2D_READ))
     {
         const StatementWord indent = kept_indent(text, again);
         kept_indented_put(&laid.line, again, indent);
@@ -359,7 +390,11 @@ unsigned int map_kept_found(const Reddo2dKeptWay *way, StatementWord text, State
             kept_quoted_put(&out->line, indent);
             mmgr_line_ch(&out->line, '\n');
         }
-        kept_found(text, kept_bytes(&laid), &out->line);
+        answer = map_kept_bytes(&laid, &whole) ? REDDO2D_READ : REDDO2D_NO_CELL;
+        if (answer == REDDO2D_READ)
+        {
+            kept_found(text, whole, &out->line);
+        }
     }
     platform_text_ended(&laid);
     platform_text_ended(&made);
@@ -387,14 +422,19 @@ unsigned int map_kept_taken(const Reddo2dKeptWay *way, const Reddo2dKept *kept, 
     {
         StatementWord statements = kept->statements;
         kept_indent_taken(&statements, &unit.line);
-        kept_indented_put(&laid.line, kept_bytes(&made), kept_bytes(&unit));
-        const int fits = kept_taken(statements, kept_bytes(&laid), &whole.line);
-        const StatementWord text = kept_bytes(&whole);
+        StatementWord own = {"", 0u};
+        StatementWord indent = {"", 0u};
+        StatementWord text = {"", 0u};
+        StatementWord told = {"", 0u};
+        // with no cell for one of them the lines stay a comment of the file
+        int fits = map_kept_bytes(&made, &own) && map_kept_bytes(&unit, &indent);
+        kept_indented_put(&laid.line, own, indent);
+        fits = fits && map_kept_bytes(&laid, &own) && kept_taken(statements, own, &whole.line) &&
+               map_kept_bytes(&whole, &text);
         *taken = fits && (way->exported(way->args, text, &again) == REDDO2D_READ) &&
-                 kept_same(kept_bytes(&again), kept->file);
+                 kept_text_same(&again, kept->file) && map_kept_bytes(&notes, &told);
         if (*taken)
         {
-            const StatementWord told = kept_bytes(&notes);
             (void)mmgr_line_put_n(&text_out->line, text.text, text.length);
             if (notes_out != EMBED_NULL)
             {
@@ -459,23 +499,27 @@ static Reddo2dKeptWay kept_xml(const Reddo2dMapTextCfg *args)
 
 unsigned int map_kept_put(const Reddo2dMapTextCfg *args, unsigned long long from)
 {
-    PlatformText file;
     PlatformText lines;
     const Reddo2dKeptWay way = kept_xml(args);
-    kept_text_begun(&file, args->owner);
+    StatementWord file = {"", 0u};
+    StatementWord kept = {"", 0u};
     kept_text_begun(&lines, args->owner);
-    const char *const bytes = platform_text_bytes(args->text_out);
-    const unsigned long long size = platform_text_size(args->text_out) - from;
-    (void)mmgr_line_put_n(&file.line, (bytes != EMBED_NULL) ? (bytes + from) : "",
-                          (bytes != EMBED_NULL) ? (embed_word)size : 0u);
-    const StatementWord own = kept_bytes(&file);
-    const unsigned int answer = (own.length == size)
-                                    ? map_kept_found(&way, (StatementWord){args->text, args->length}, own, &lines)
-                                    : REDDO2D_NO_CELL;
-    map_kept_comment_put(&args->text_out->line,
-                         (answer == REDDO2D_READ) ? kept_bytes(&lines) : (StatementWord){"", 0u});
+    unsigned int answer = map_kept_bytes(args->text_out, &file) ? REDDO2D_READ : REDDO2D_NO_CELL;
+    if (answer == REDDO2D_READ)
+    {
+        // the output has `from` bytes before the file
+        const StatementWord own = {file.text + from, file.length - (unsigned int)from};
+        answer = map_kept_found(&way, (StatementWord){args->text, args->length}, own, &lines);
+    }
+    answer = ((answer == REDDO2D_READ) && !map_kept_bytes(&lines, &kept)) ? REDDO2D_NO_CELL : answer;
+    map_kept_comment_put(&args->text_out->line, kept);
     platform_text_ended(&lines);
-    platform_text_ended(&file);
+    if (answer == REDDO2D_NO_CELL)
+    {
+        // the file is whole, and it lacks the comments alone
+        map_kept_noted(args->notes_out, "reddo2d.note.text-large");
+        answer = REDDO2D_READ;
+    }
     return answer;
 }
 

@@ -293,10 +293,9 @@ const StatementKey *statement_key_found(const StatementRecord *record, Statement
 }
 
 // The words from `at` up to the next key put in the table of links, each as the place of the word in the text `text`.
-// `row` is the row of the key of the list, which a record with `links_keyed` puts past the place.
 // The answer is REDDO2D_READ, REDDO2D_WORD_COUNT for a list with no word, or REDDO2D_TABLE_FULL
 static unsigned int statement_list_read(const char *text, const StatementWord *words, unsigned int count,
-                                        unsigned int *at, const StatementRecord *record, unsigned int row)
+                                        unsigned int *at, const StatementRecord *record)
 {
     const unsigned int first = *at;
     while ((*at < count) && (statement_key_found(record, words[*at]) == EMBED_NULL))
@@ -307,8 +306,7 @@ static unsigned int statement_list_read(const char *text, const StatementWord *w
         }
         *record->first_link = (*record->link_count == 0u) ? *record->links_count : *record->first_link;
         // the word lies inside the text, which is below REDDO2D_FILE_BYTES
-        record->links[*record->links_count] =
-            (unsigned int)(words[*at].text - text) | ((record->links_keyed ? row : 0u) << (STATEMENT_LINK_BITS));
+        record->links[*record->links_count] = (unsigned int)(words[*at].text - text);
         *record->links_count += 1u;
         *record->link_count += 1u;
         *at += 1u;
@@ -394,8 +392,7 @@ unsigned int statement_keys_read(const char *text, const StatementWords *tables,
         at += 1u;
         if (key->type == STATEMENT_LIST)
         {
-            const unsigned int answer =
-                statement_list_read(text, words, count, &at, record, (unsigned int)(key - record->keys));
+            const unsigned int answer = statement_list_read(text, words, count, &at, record);
             if (answer != REDDO2D_READ)
             {
                 return answer;

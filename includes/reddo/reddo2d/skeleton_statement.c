@@ -259,7 +259,6 @@ static unsigned int skeleton_linked_read(SkeletonRead *read, const StatementWord
         skin->line = read->line;
         record.keys = skeleton_rules(SKELETON_RULES_SKIN)->keys;
         record.keys_count = skeleton_rules(SKELETON_RULES_SKIN)->count;
-        record.links_keyed = 1;
         record.first_link = &skin->first_link;
         record.link_count = &skin->links;
         double exports = 1.0;

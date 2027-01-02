@@ -38,11 +38,6 @@ typedef struct
 #define STATEMENT_TEXT 7u
 #define STATEMENT_BOUND 8u
 
-// The bits of a link that hold the place of a word in a text, which is below REDDO2D_FILE_BYTES, and their mask
-#define STATEMENT_LINK_BITS 26u
-#define STATEMENT_LINK_PLACE 0x3ffffffu
-_Static_assert(REDDO2D_FILE_BYTES <= (STATEMENT_LINK_PLACE + 1u), "a link holds each place of a text");
-
 // A key of a record: its word, and the place of its value in the row of the record. Then the type of its value, and
 // the table of words of a STATEMENT_WORD among the tables of its grammar. For a STATEMENT_NAME, a STATEMENT_LIST or a
 // STATEMENT_TEXT, `place` names which field of the record takes it
@@ -66,10 +61,9 @@ typedef struct
 // for each 32 places of the table of keys. `name` takes its STATEMENT_NAME.
 //
 // The list takes each word of a STATEMENT_LIST as the place of the word in the text, in the table of links from
-// `links_count`. With `links_keyed` at 1, the bits past STATEMENT_LINK_BITS have the row of its key. `text` takes each
-// STATEMENT_TEXT as a place and a length, two for each place. `bound` takes the name of a STATEMENT_BOUND in the same
-// way, and the value of that key then keeps its default. `limits` has the limits of each value by its place, EMBED_NULL
-// for none, and the read refuses a number past them with REDDO2D_RANGE
+// `links_count`. `text` takes each STATEMENT_TEXT as a place and a length, two for each place. `bound` takes the name
+// of a STATEMENT_BOUND in the same way, and the value of that key then keeps its default. `limits` has the limits of
+// each value by its place, EMBED_NULL for none, and the read refuses a number past them with REDDO2D_RANGE
 typedef struct
 {
     const StatementKey *keys;
@@ -82,7 +76,6 @@ typedef struct
     unsigned int *links_count;
     unsigned int *first_link;
     unsigned int *link_count;
-    int links_keyed;
     unsigned int *text;
     unsigned int *bound;
     const StatementLimit *limits;

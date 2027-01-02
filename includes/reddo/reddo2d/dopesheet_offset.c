@@ -14,18 +14,13 @@
 #include "memoria_operor/memoria_operor.h"
 #include "pose.h"
 
-// A word of the sort holds the timeline of a key above its tick, and its tick above its place in the take
-#define OFFSET_PLACE_BITS 13u
-#define OFFSET_TICK_BITS 26u
-#define OFFSET_GROUP_BITS 25u
-_Static_assert(OFFSET_PLACE_BITS + OFFSET_TICK_BITS + OFFSET_GROUP_BITS == 64u,
-               "a word of the sort of Offset holds a timeline, a tick and a place in 64 bits");
-_Static_assert(REDDO2D_KEY_GROUPS + (REDDO2D_BONES * REDDO2D_TOOLS) + (1u << OFFSET_PLACE_BITS) <
-                   (1u << OFFSET_GROUP_BITS),
-               "each timeline of a take fits the bits of its timeline in a word of the sort of Offset");
-
-// the bits of the place of a key in a word of the sort
-#define OFFSET_PLACE_MASK ((1ULL << OFFSET_PLACE_BITS) - 1ULL)
+// A key in the sort: its timeline, its tick, and its place in the take
+typedef struct
+{
+    unsigned long long tick;
+    unsigned int group;
+    unsigned int place;
+} OffsetWord;
 
 // the time `time`, at 0 or after it, in ticks of REDDO2D_DOPESHEET_TICKS
 static unsigned long long offset_tick(double time)
@@ -37,29 +32,19 @@ static unsigned long long offset_tick(double time)
 // the order of two words of the sort: by timeline, then by tick, then by place
 static int offset_word_order(const void *left, const void *right)
 {
-    const unsigned long long one = *(const unsigned long long *)left;
-    const unsigned long long other = *(const unsigned long long *)right;
-    return (one > other) - (one < other);
-}
-
-// the place in the take of the key of the word `word`
-static unsigned int offset_place(unsigned long long word)
-{
-    // the place takes the low bits of the word, far inside an unsigned int
-    return (unsigned int)(word & OFFSET_PLACE_MASK);
-}
-
-// the tick of the key of the word `word`
-static unsigned long long offset_word_tick(unsigned long long word)
-{
-    return (word >> OFFSET_PLACE_BITS) & ((1ULL << OFFSET_TICK_BITS) - 1ULL);
+    const OffsetWord *const one = (const OffsetWord *)left;
+    const OffsetWord *const other = (const OffsetWord *)right;
+    const int groups = (int)(one->group > other->group) - (int)(one->group < other->group);
+    const int ticks = (int)(one->tick > other->tick) - (int)(one->tick < other->tick);
+    const int places = (int)(one->place > other->place) - (int)(one->place < other->place);
+    return (groups != 0) ? groups : ((ticks != 0) ? ticks : places);
 }
 
 // The keys of one timeline inside the loop. First come the word of its first key there, and the place after its last
 // key there in the sort. Then come the end of the loop and its tick, and the start of the loop and its tick
 typedef struct
 {
-    const unsigned long long *words;
+    const OffsetWord *words;
     unsigned int first;
     unsigned int end;
     double loop;
@@ -73,12 +58,12 @@ typedef struct
 static void offset_run_found(OffsetRun *run, unsigned int group_first, unsigned int group_end)
 {
     unsigned int first = group_first;
-    while ((first < group_end) && (offset_word_tick(run->words[first]) < run->start_tick))
+    while ((first < group_end) && (run->words[first].tick < run->start_tick))
     {
         first += 1u;
     }
     unsigned int end = first;
-    while ((end < group_end) && (offset_word_tick(run->words[end]) <= run->loop_tick))
+    while ((end < group_end) && (run->words[end].tick <= run->loop_tick))
     {
         end += 1u;
     }
@@ -93,8 +78,8 @@ static int offset_run_loops(Reddo2dDopesheetEntry *entries, const OffsetRun *run
     {
         return 0;
     }
-    const Reddo2dDopesheetEntry *const first = &entries[offset_place(run->words[run->first])];
-    const Reddo2dDopesheetEntry *const last = &entries[offset_place(run->words[run->end - 1u])];
+    const Reddo2dDopesheetEntry *const first = &entries[run->words[run->first].place];
+    const Reddo2dDopesheetEntry *const last = &entries[run->words[run->end - 1u].place];
     return (first->curves > 0u) && (first->curves == last->curves) && (first->timeline != REDDO2D_TIMELINE_DEFORM) &&
            (offset_tick(first->time) == run->start_tick) && (offset_tick(last->time) == run->loop_tick) &&
            (EMBED_CALL(memor.cmp, MemoriaCfg, .src = first->values, .other = last->values,
@@ -121,7 +106,7 @@ static float offset_loop_value(Reddo2dDopesheetEntry *entries, const OffsetRun *
     unsigned int after = REDDO2D_NONE;
     for (unsigned int at = run->first; at < (run->end - 1u); at += 1u)
     {
-        const unsigned int place = offset_place(run->words[at]);
+        const unsigned int place = run->words[at].place;
         const double time = entries[place].time;
         before = ((before == REDDO2D_NONE) || (time > entries[before].time)) ? place : before;
         after = ((after == REDDO2D_NONE) || (time < entries[after].time)) ? place : after;
@@ -157,7 +142,7 @@ static int offset_start_put(const Reddo2dDopesheetCfg *args, const OffsetRun *ru
 {
     Reddo2dDopesheetEntry *const entries = args->entries;
     float values[REDDO2D_CURVES];
-    const Reddo2dDopesheetEntry first = entries[offset_place(run->words[run->first])];
+    const Reddo2dDopesheetEntry first = entries[run->words[run->first].place];
     for (unsigned int curve = 0u; curve < first.curves; curve += 1u)
     {
         values[curve] = offset_loop_value(entries, run, curve);
@@ -168,7 +153,7 @@ static int offset_start_put(const Reddo2dDopesheetCfg *args, const OffsetRun *ru
                          .length_out = length, .pasted = &first, .entry = 0u, .seconds = run->start);
     const unsigned int start = *count - 1u;
     entries[start].selected = put ? 0u : entries[start].selected;
-    const unsigned int last = offset_place(run->words[run->end - 1u]);
+    const unsigned int last = run->words[run->end - 1u].place;
     for (unsigned int curve = 0u; put && (curve < first.curves); curve += 1u)
     {
         put = EMBED_CALL(reddo2d_dopesheet.valued, Reddo2dDopesheetCfg, .entries = entries, .entries_count = *count,
@@ -188,13 +173,13 @@ static int offset_run_moved(Reddo2dDopesheetEntry *entries, const OffsetRun *run
     int start = 0;
     for (unsigned int at = run->first; at < (run->end - 1u); at += 1u)
     {
-        Reddo2dDopesheetEntry *const entry = &entries[offset_place(run->words[at])];
+        Reddo2dDopesheetEntry *const entry = &entries[run->words[at].place];
         entry->time = (entry->selected != 0u) ? offset_wrapped(entry->time + shift, run) : entry->time;
     }
     for (unsigned int at = run->first; at < (run->end - 1u); at += 1u)
     {
         // a key at the start after the move fills the start
-        start = start || (offset_tick(entries[offset_place(run->words[at])].time) == run->start_tick);
+        start = start || (offset_tick(entries[run->words[at].place].time) == run->start_tick);
     }
     return !start;
 }
@@ -202,9 +187,9 @@ static int offset_run_moved(Reddo2dDopesheetEntry *entries, const OffsetRun *run
 // The place after the last word of the timeline of the word `first` of `run`, among the `count` words of the sort
 static unsigned int offset_run_end(const OffsetRun *run, unsigned int first, unsigned int count)
 {
-    const unsigned long long group = run->words[first] >> (OFFSET_PLACE_BITS + OFFSET_TICK_BITS);
+    const unsigned int group = run->words[first].group;
     unsigned int end = first + 1u;
-    while ((end < count) && ((run->words[end] >> (OFFSET_PLACE_BITS + OFFSET_TICK_BITS)) == group))
+    while ((end < count) && (run->words[end].group == group))
     {
         end += 1u;
     }
@@ -223,7 +208,7 @@ static double offset_plain_least(Reddo2dDopesheetEntry *entries, OffsetRun *run,
         const int loops = offset_run_loops(entries, run);
         for (unsigned int at = group; !loops && (at < group_end); at += 1u)
         {
-            const Reddo2dDopesheetEntry *const entry = &entries[offset_place(run->words[at])];
+            const Reddo2dDopesheetEntry *const entry = &entries[run->words[at].place];
             least = ((entry->selected != 0u) && (entry->time < least)) ? entry->time : least;
         }
     }
@@ -244,23 +229,22 @@ int reddo2d_dopesheet_offset(const Reddo2dDopesheetCfg *args)
     const double loop = ranged ? args->loop_to : last;
     const unsigned long long start_tick = offset_tick(start);
     const unsigned long long loop_tick = offset_tick(loop);
-    if ((count > (1u << OFFSET_PLACE_BITS)) || (loop_tick <= start_tick) || (loop_tick >= (1ULL << OFFSET_TICK_BITS)))
+    if (loop_tick <= start_tick)
     {
         return 0;
     }
-    unsigned long long *const words = (unsigned long long *)g_platform_guard->temporary_buf_alloc(
-        2ULL * count * EMBED_SIZEOF(unsigned long long), args->owner);
+    OffsetWord *const words =
+        (OffsetWord *)g_platform_guard->temporary_buf_alloc(2ULL * count * EMBED_SIZEOF(OffsetWord), args->owner);
     if (words == EMBED_NULL)
     {
         return 0;
     }
     for (unsigned int at = 0u; at < count; at += 1u)
     {
-        words[at] = ((unsigned long long)entries[at].group << (OFFSET_PLACE_BITS + OFFSET_TICK_BITS)) |
-                    (offset_tick(entries[at].time) << OFFSET_PLACE_BITS) | at;
+        words[at] = (OffsetWord){offset_tick(entries[at].time), entries[at].group, at};
     }
-    (void)EMBED_CALL(memor.sort, MemoriaCfg, .dst = words, .bytes = EMBED_SIZEOF(unsigned long long),
-                     .scratch = words + count, .count = count, .order = offset_word_order);
+    (void)EMBED_CALL(memor.sort, MemoriaCfg, .dst = words, .bytes = EMBED_SIZEOF(OffsetWord), .scratch = words + count,
+                     .count = count, .order = offset_word_order);
     OffsetRun run = {words, 0u, 0u, loop, loop_tick, start, start_tick};
     const double least = offset_plain_least(entries, &run, count);
     const double plain = ((least + args->shift) < 0.0) ? -least : args->shift;
@@ -276,12 +260,12 @@ int reddo2d_dopesheet_offset(const Reddo2dDopesheetCfg *args)
         {
             for (unsigned int at = group; at < group_end; at += 1u)
             {
-                Reddo2dDopesheetEntry *const entry = &entries[offset_place(words[at])];
+                Reddo2dDopesheetEntry *const entry = &entries[words[at].place];
                 entry->time += (entry->selected != 0u) ? plain : 0.0;
             }
             continue;
         }
-        const int started = entries[offset_place(words[run.first])].selected != 0u;
+        const int started = entries[words[run.first].place].selected != 0u;
         const int emptied = offset_run_moved(entries, &run, args->shift);
         put = !(started && emptied) || offset_start_put(args, &run, &total, &length);
     }

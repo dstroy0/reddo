@@ -27,7 +27,7 @@ typedef struct
     int body;
     char *file;
     unsigned int size;
-    unsigned int room;
+    unsigned long long room;
     StatementWord words[REDDO2D_WORDS];
 } LcfMake;
 
@@ -573,8 +573,7 @@ unsigned int reddo2d_lcf_text_exported(const Reddo2dLcfTextCfg *args)
     {
         return answer;
     }
-    // the text is below REDDO2D_FILE_BYTES, and thus the room fits 32 bits
-    const unsigned int room = (args->length * MAKE_GROWTH) + MAKE_LEAST;
+    const unsigned long long room = ((unsigned long long)args->length * MAKE_GROWTH) + MAKE_LEAST;
     LcfMake *const make = (LcfMake *)g_platform_guard->temporary_buf_alloc(EMBED_SIZEOF(LcfMake), args->owner);
     char *const file =
         (make != EMBED_NULL) ? (char *)g_platform_guard->temporary_buf_alloc(room, args->owner) : EMBED_NULL;

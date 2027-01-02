@@ -311,7 +311,7 @@ int reddo_rigged(const ReddoWordsCfg *args)
     }
     if (answer == REDDO2D_READ)
     {
-        // the text is under 64 MiB, as the read checks, and fits an unsigned int
+        // the text is below REDDO2D_FILE_BYTES, as the read checks, and fits an unsigned int
         answer = rig_cut(&s_run, text, (unsigned int)got, &out, &line);
     }
     if (answer == REDDO2D_READ)

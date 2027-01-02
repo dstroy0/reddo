@@ -97,7 +97,9 @@ A merge takes a skeleton of reddo, a JSON or a binary. An animation whose name i
 
 A skeleton with other names of its bones takes the animations by what its bones do
 ([how](../skeleton/motions.md#give-the-motions-to-another-character)). The two skeletons must each have an IK constraint of
-two bones. `--limb <bone>` takes one limb alone. `--onto <bone>` takes a thing with one bone, as a
+two bones.
+
+`--limb <bone>` takes one limb alone. `--onto <bone>` takes a thing with one bone, as a
 sword, and puts it on that bone with its images and its animations. Its bars stay out, and so does a motion that turns them. `reddo turn` makes the views
 of such a motion ([how](../skeleton/motions.md)). With no such constraint, an animation
 of a bone that is not there is a refusal, and the skeleton then stays as it is.

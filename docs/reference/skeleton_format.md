@@ -90,7 +90,7 @@ end
 
 | Bound | Value |
 |---|---|
-| bytes of a file | 64 MiB |
+| bytes of a file | 4 GiB less 64 KiB, and 64 MiB in a browser |
 | bytes of a line | 65535 |
 | words of a statement | 512 |
 | bytes of a name or a chain | 511 |
@@ -291,7 +291,7 @@ weight.
 |---|---|
 | `REDDO2D_READ` | the file reads whole |
 | `REDDO2D_NO_CELL` | the pool has no cell |
-| `REDDO2D_TOO_LARGE` | the file passes 64 MiB |
+| `REDDO2D_TOO_LARGE` | the file passes the bytes of a file |
 | `REDDO2D_NOT_TEXT` | the file holds a 0 byte |
 | `REDDO2D_NO_HEAD` | a statement comes before `skeleton`, a key before `time`, or a shape before its attachment |
 | `REDDO2D_UNKNOWN` | a statement, a key, a word or a timeline has no meaning here |

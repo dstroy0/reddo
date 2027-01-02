@@ -139,7 +139,7 @@ int reddo_mixed(const ReddoWordsCfg *args)
     platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
     if (answer == REDDO2D_READ)
     {
-        // the text is under 64 MiB, as the read checks, and fits an unsigned int
+        // the text is below REDDO2D_FILE_BYTES, as the read checks, and fits an unsigned int
         answer =
             EMBED_CALL(reddo2d_merge.mixed, Reddo2dMergeCfg, .into = {into, (unsigned int)got},
                        .name = args->words[MIX_NAME], .parts_read = run.part, .parts = run.parts, .steps = run.steps,

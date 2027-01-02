@@ -43,7 +43,7 @@ static int clean_file(const char *path)
     platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
     if (answer == REDDO2D_READ)
     {
-        // the text is under 64 MiB, as the read checks, and fits an unsigned int
+        // the text is below REDDO2D_FILE_BYTES, as the read checks, and fits an unsigned int
         answer = EMBED_CALL(reddo2d_merge.cleaned, Reddo2dMergeCfg, .into = {into, (unsigned int)got},
                             .text_out = &text, .cleaned_out = &keys, .line_out = &line, .owner = g_reddo_owner);
     }

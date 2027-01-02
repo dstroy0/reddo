@@ -58,7 +58,7 @@ static int bake_skeleton_written(const char *path, const char *out)
     }
     unsigned int line = 0u;
     unsigned int step = REDDO2D_SHEET_SKELETON;
-    // the text is under 64 MiB, as checked, and fits an unsigned int
+    // the text is below REDDO2D_FILE_BYTES, as checked, and fits an unsigned int
     answer = (answer == REDDO2D_READ)
                  ? EMBED_CALL(reddo2d_sheet.written, Reddo2dSheetCfg, .text = text, .length = (unsigned int)got,
                               .folder = folder, .page_side = REDDO2D_BAKE_SIDE, .sheet = &s_sheet,

@@ -23,6 +23,8 @@
 // the samples of a frame: its 32 parts, and a time just before the next frame, as a frame with no tween jumps there
 #define MOTION_PARTS 32u
 #define MOTION_SAMPLES (MOTION_PARTS + 1u)
+// the frames whose samples an unsigned int counts
+#define MOTION_FRAMES ((REDDO2D_NONE - 1u) / MOTION_SAMPLES)
 #define MOTION_LATE 0.999
 // the steps that find the place of a time on a curve
 #define MOTION_HALVES 40u
@@ -556,7 +558,7 @@ unsigned int armature_motion_begun(Armature *armature, unsigned int animation)
     {
         return REDDO2D_READ;
     }
-    if ((armature->length < 0.0) || (armature->length > (double)REDDO2D_FILE_BYTES))
+    if ((armature->length < 0.0) || (armature->length > (double)MOTION_FRAMES))
     {
         return REDDO2D_RANGE;
     }
