@@ -1,4 +1,4 @@
-; duelist_on_bones: the bones of the stick figure, by motion_rig.py
+; duelist_on_bones: the bones of the stick figure
 skeleton duelist_on_bones
 x -150
 y -190
@@ -145,66 +145,74 @@ root.translatey(0)
 root.spin.rotate(deg 0)
 time 0.0333
 root.translatex(0.72)
-root.translatey(9.27)
+root.translatey(2.51)
 root.spin.rotate(deg 2.37)
 time 0.0667
 root.translatex(2.8)
-root.translatey(13.03)
+root.translatey(8.78)
 root.spin.rotate(deg 9.17)
 time 0.1
 root.translatex(6.09)
-root.translatey(15.81)
+root.translatey(16.95)
 root.spin.rotate(deg 19.94)
 time 0.1333
 root.translatex(10.45)
-root.translatey(18.01)
+root.translatey(20.93)
 root.spin.rotate(deg 34.21)
 time 0.1667
 root.translatex(15.74)
+root.translatey(16.79)
 root.spin.rotate(deg 51.51)
 time 0.2
-root.translatey(21.22)
+root.translatey(10.35)
 root.spin.rotate(deg 71.37)
 time 0.2333
 root.translatex(28.52)
+root.translatey(10.1)
 root.spin.rotate(deg 93.33)
 time 0.2667
-root.translatey(23.16)
+root.translatey(0.96)
 root.spin.rotate(deg 116.93)
 time 0.3
 root.translatex(43.29)
+root.translatey(-2.7)
 root.spin.rotate(deg 141.69)
 time 0.3333
-root.translatey(23.97)
+root.translatey(3.55)
+time 0.3667
+root.translatey(18.89)
 time 0.4
-root.translatey(23.7)
+root.translatey(40.07)
 root.spin.rotate(deg 218.31)
 time 0.4333
 root.translatex(74.27)
+root.translatey(62.47)
 root.spin.rotate(deg 243.07)
 time 0.4667
-root.translatey(22.33)
+root.translatey(54.87)
 root.spin.rotate(deg 266.67)
 time 0.5
 root.translatex(88.19)
+root.translatey(43.09)
 root.spin.rotate(deg 288.63)
 time 0.5333
 root.translatex(94.26)
 root.spin.rotate(deg 308.49)
 time 0.5667
 root.translatex(99.55)
-root.translatey(18.01)
+root.translatey(25.73)
 root.spin.rotate(deg 325.79)
 time 0.6
 root.translatex(103.91)
+root.translatey(16.48)
 root.spin.rotate(deg 340.06)
 time 0.6333
 root.translatex(107.2)
-root.translatey(13.03)
+root.translatey(8.13)
 root.spin.rotate(deg 350.83)
 time 0.6667
 root.translatex(109.28)
-root.translatey(9.27)
+root.translatey(2.25)
 root.spin.rotate(deg 357.63)
 time 0.7
 root.translatex(110)
@@ -238,7 +246,19 @@ animation walked layered true
 time 0
 root.translatex(0)
 time 0.9
-root.translatex(56)
+root.translatex(46.67)
+end
+animation ran layered true
+time 0
+root.translatex(0)
+time 0.56
+root.translatex(111.11)
+end
+animation sneaked layered true
+time 0
+root.translatex(0)
+time 1.6
+root.translatex(45.45)
 end
 animation floats layered true
 time 0

@@ -91,6 +91,28 @@ static void constraint_target_put(const Reddo2dEditCfg *args)
                                                                           : skeleton->bones[args->target].name);
 }
 
+double edit_constraint_order(const Reddo2dSkeleton *skeleton)
+{
+    double greatest = 0.0;
+    for (unsigned int at = 0u; at < skeleton->count.constraints; at += 1u)
+    {
+        const double order = skeleton->constraints[at].value[REDDO2D_CONSTRAINT_ORDER];
+        greatest = (order > greatest) ? order : greatest;
+    }
+    return greatest;
+}
+
+unsigned int edit_constraint_line(const Reddo2dSkeleton *skeleton)
+{
+    // the read gives the records of each kind in the order of their lines
+    const unsigned int event = (skeleton->count.events != 0u) ? skeleton->events[0].line : 0u;
+    const unsigned int animation = (skeleton->count.animations != 0u) ? skeleton->animations[0].line : 0u;
+    const int events_first = (event != 0u) && ((animation == 0u) || (event < animation));
+    const unsigned int constraints = skeleton->count.constraints;
+    return (constraints != 0u) ? (skeleton->constraints[constraints - 1u].line + 1u)
+                               : (events_first ? event : animation);
+}
+
 int reddo2d_edit_constraint_made(const Reddo2dEditCfg *args)
 {
     const Reddo2dSkeleton *const skeleton = args->skeleton_read;
@@ -115,12 +137,7 @@ int reddo2d_edit_constraint_made(const Reddo2dEditCfg *args)
         mmgr_line_put(args->out, skeleton_key_word(CONSTRAINT_TARGET(args->kind)));
         constraint_target_put(args);
     }
-    double greatest = 0.0;
-    for (unsigned int at = 0u; at < skeleton->count.constraints; at += 1u)
-    {
-        const double order = skeleton->constraints[at].value[REDDO2D_CONSTRAINT_ORDER];
-        greatest = (order > greatest) ? order : greatest;
-    }
+    const double greatest = edit_constraint_order(skeleton);
     if (greatest > 0.0)
     {
         mmgr_line_ch(args->out, ' ');
@@ -129,13 +146,7 @@ int reddo2d_edit_constraint_made(const Reddo2dEditCfg *args)
         edit_number_put(args->out, (float)greatest, 1.0);
     }
     mmgr_line_ch(args->out, '\n');
-    // the read gives the records of each kind in the order of their lines
-    const unsigned int event = (skeleton->count.events != 0u) ? skeleton->events[0].line : 0u;
-    const unsigned int animation = (skeleton->count.animations != 0u) ? skeleton->animations[0].line : 0u;
-    const int events_first = (event != 0u) && ((animation == 0u) || (event < animation));
-    const unsigned int constraints = skeleton->count.constraints;
-    *args->lines_out =
-        (constraints != 0u) ? (skeleton->constraints[constraints - 1u].line + 1u) : (events_first ? event : animation);
+    *args->lines_out = edit_constraint_line(skeleton);
     return mmgr_line_ok(args->out) ? 1 : 0;
 }
 

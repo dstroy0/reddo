@@ -1,7 +1,7 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // merge.h: the animations of one skeleton put into the text of another one, as the merge of the import of Spine 4.3
-// (merge.c)
+// (merge.c). A mix is an animation that plays other animations of its skeleton at one time (merge_mix.c)
 #ifndef REDDO2D_MERGE_H
 #define REDDO2D_MERGE_H
 #include "embed_dispatch_layout.h"
@@ -29,6 +29,16 @@ typedef struct
     unsigned int kept;
 } Reddo2dMergeCounts;
 
+// the most animations that one mix plays
+#define REDDO2D_MIX_PARTS 32u
+
+// An animation that a mix plays: its name, and whether it adds its change to the pose under it
+typedef struct
+{
+    const char *name;
+    unsigned int additive;
+} Reddo2dMixPart;
+
 typedef struct Reddo2dMergeCfg Reddo2dMergeCfg;
 
 // The text `into` with the animations of the text `from`, onto the empty text `text_out`. Each new animation goes to
@@ -44,6 +54,20 @@ unsigned int reddo2d_merge_animations(const Reddo2dMergeCfg *args);
 // project. The count of the keys that go is in `cleaned_out`, and where it is 0, no text goes out. The call reads the
 // new text whole. The answer is REDDO2D_READ, or a refusal with its line in `line_out`, 0 for none
 unsigned int reddo2d_merge_cleaned(const Reddo2dMergeCfg *args);
+// The text `into` with the animation `name`, onto the empty text `text_out`. That animation plays the `parts`
+// animations of `parts_read` at one time, and each one goes over those before it. An additive one adds the change of
+// its keys from the setup pose. The mix lasts `seconds`, or as long as its longest part for 0. A shorter part repeats.
+//
+// Each part is a slider constraint with a mix of 0, and the keys of the new animation turn it on. A slider of the
+// skeleton that does the same work in the right order takes the part, and another part gets a new slider.
+//
+// With `replaces` 1, the new animation takes the place of one with its name. The call reads the new text whole. The
+// answer is REDDO2D_READ, or a refusal with its line in `line_out`, 0 for none:
+// - REDDO2D_NAME_UNKNOWN for a part that the skeleton does not have. Its place in `parts_read` is in `refused_out`.
+// - REDDO2D_TWICE for a name that the skeleton has.
+// - REDDO2D_RANGE for no part, for more than REDDO2D_MIX_PARTS, or for a part that moves a slider itself.
+// - REDDO2D_TABLE_FULL for more constraints than a skeleton can have
+unsigned int reddo2d_merge_mixed(const Reddo2dMergeCfg *args);
 
 struct Reddo2dMergeCfg
 {
@@ -57,6 +81,10 @@ struct Reddo2dMergeCfg
     unsigned int *refused_out;
     unsigned int *line_out;
     unsigned int *cleaned_out;
+    const char *name;
+    const Reddo2dMixPart *parts_read;
+    unsigned int parts;
+    double seconds;
     const CellOwner *owner;
 };
 
@@ -64,11 +92,13 @@ typedef struct
 {
     unsigned int (*animations)(const Reddo2dMergeCfg *args);
     unsigned int (*cleaned)(const Reddo2dMergeCfg *args);
+    unsigned int (*mixed)(const Reddo2dMergeCfg *args);
 } Reddo2dMergeNs;
-EMBED_TABLE_LAYOUT(Reddo2dMergeNs, animations, cleaned);
+EMBED_TABLE_LAYOUT(Reddo2dMergeNs, animations, cleaned, mixed);
 EMBED_TABLE_STORAGE Reddo2dMergeNs reddo2d_merge EMBED_UNUSED = {
     .animations = reddo2d_merge_animations,
     .cleaned = reddo2d_merge_cleaned,
+    .mixed = reddo2d_merge_mixed,
 };
 
 #endif

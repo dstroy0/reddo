@@ -4,28 +4,10 @@
 // from its statement to its `end`, and the block goes as it is. The read of the new text then says whether each name
 // in it is there. A table keeps the line of each block in the new text, and a refusal gets its line in the text
 // that gave the block
-#include "merge.h"
-
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "edit_tree.h"
 #include "memoria_operor/memoria_operor.h"
-#include "skeleton.h"
-#include "verba_scribo/verba_linea.h"
-
-// a skeleton read from a text, with the cell of its tables
-typedef struct
-{
-    void *cell;
-    Reddo2dSkeleton skeleton;
-} MergeRead;
-
-// The walk of a text: its bytes, and the byte and the line, from 1, of the place that the walk is at
-typedef struct
-{
-    Reddo2dMergeText text;
-    unsigned int at;
-    unsigned int line;
-} MergeWalk;
+#include "merge_internal.h"
 
 // The merge: its values, its two skeletons, and the walk of the text that takes the animations. `blocks` has the line
 // of the new text where each animation of `from` begins, 0 for one that stays out. `out_line` is the next line there
@@ -39,9 +21,7 @@ typedef struct
     unsigned int out_line;
 } Merge;
 
-// The skeleton of the text `text` read into `read`. The answer is that of the read, with its line in `line_out`
-static unsigned int merge_read(const Reddo2dMergeText *text, const CellOwner *owner, MergeRead *read,
-                               unsigned int *line_out)
+unsigned int merge_read(const Reddo2dMergeText *text, const CellOwner *owner, MergeRead *read, unsigned int *line_out)
 {
     Reddo2dSkeletonCounts counts;
     *line_out = 0u;
@@ -65,8 +45,7 @@ static unsigned int merge_read(const Reddo2dMergeText *text, const CellOwner *ow
                       .skeleton = &read->skeleton, .owner = owner, .line_out = line_out);
 }
 
-// the cell of the skeleton `read` given back
-static void merge_read_ended(MergeRead *read, const CellOwner *owner)
+void merge_read_ended(MergeRead *read, const CellOwner *owner)
 {
     if (read->cell != EMBED_NULL)
     {
@@ -75,8 +54,7 @@ static void merge_read_ended(MergeRead *read, const CellOwner *owner)
     }
 }
 
-// the walk at the start of the line `line`, which is not before its place, or at the end of the text
-static void merge_walked(MergeWalk *walk, unsigned int line)
+void merge_walked(MergeWalk *walk, unsigned int line)
 {
     while ((walk->line < line) && (walk->at < walk->text.length))
     {
@@ -89,8 +67,7 @@ static void merge_walked(MergeWalk *walk, unsigned int line)
     }
 }
 
-// the place of the animation `name` in `skeleton`, and the count of its animations for none
-static unsigned int merge_found(const Reddo2dSkeleton *skeleton, const char *name)
+unsigned int merge_found(const Reddo2dSkeleton *skeleton, const char *name)
 {
     unsigned int at = 0u;
     while ((at < skeleton->count.animations) &&

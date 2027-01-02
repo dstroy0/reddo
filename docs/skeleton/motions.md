@@ -18,15 +18,26 @@ character with the same bones can take them.
 
 | Group | Motions | What they move |
 |---|---|---|
-| the body | `stand`, `walk`, `run`, `sneak`, `crouch`, `sit`, `get_up`, `jump`, `tumble`, `stagger` | the legs, the trunk, the arms and the head |
-| the way | `hop`, `pushed`, `thrown`, `rolled`, `dashed`, `walked`, `floats`, `circles` | `root` and `root.spin` alone |
+| the body | `stand`, `walk`, `run`, `sneak`, `crouch`, `sit`, `get_up`, `jump`, `tumble`, `tuck`, `stagger` | the legs, the trunk, the arms and the head |
+| the way | `hop`, `pushed`, `thrown`, `rolled`, `dashed`, `walked`, `ran`, `sneaked`, `floats`, `circles` | `root` and `root.spin` alone |
 | the arms | `wave`, `point`, `hands_up`, `flail`, `flex`, `clap`, `hold_head`, `hold_chest`, `on_hips` | the arms alone. `wave` and `point` move the right arm |
 | what adds | `breathe`, `sway`, `nod`, `shake` | a small change of the pose under them |
 | the face | `face_happy`, `face_angry`, `face_scared`, `face_dizzy`, `face_pain`, `face_asleep`, `face_glad`, `face_sad` | the eyes and the mouth |
 | the color | `color_fire`, `color_ice`, `color_storm`, `color_poison`, `color_blood`, `color_void`, `color_light`, `color_stone` | the tint of the body |
 
-A motion of the body stays in its place. The way of `jump` is in `hop`, that of `tumble` is in `thrown`, and that of `walk` is in
-`walked`. Thus a game that moves the character itself leaves the way out.
+A motion of the body stays in its place. Its way is a motion of its own:
+
+| Body | Way | Pixels in one turn |
+|---|---|---|
+| `walk` | `walked` | 46.67 in 0.9 s |
+| `run` | `ran` | 111.11 in 0.56 s |
+| `sneak` | `sneaked` | 45.45 in 1.6 s |
+| `jump` | `hop` | 46 up in 0.9 s |
+| `tumble` | `thrown` | 100 back in 0.56 s, with one turn |
+| `tuck` | `rolled` | 110 in 0.7 s, with one turn on the ground |
+| `stagger` | `pushed` | 46 back in 0.26 s |
+
+A game that moves the character itself leaves the way out. At the speed of the table, a foot that stands does not slide.
 
 ## Play many at one time
 
@@ -34,27 +45,17 @@ A motion of the body stays in its place. The way of `jump` is in `hop`, that of 
 that adds. [The Preview](preview.md) has 15 tracks. A runtime of Spine plays the export in the same way, with `setAnimation` on each track.
 The export is `reddo export stick.skeleton <folder> json+pack`, as the shapes of the limbs become images in it.
 
-**In the file.** A `slider` plays an animation in the pose, and an animation can give many sliders their time. Such an animation is one
-animation for a game and for an export. This is how the mixes play:
+**In one animation.** `reddo mix` puts an animation into the skeleton that plays the others at one time:
 
-```text
-slider mix_run animation run loop true mix 0
-slider mix_wave animation wave loop true mix 0
-slider mix_shake animation shake additive true loop true mix 0
-animation mix_run_and_wave
-time 0
-slider mix_run.mix(1)
-slider mix_run.time(0)
-slider mix_wave.mix(1)
-slider mix_wave.time(0)
-time 2.24
-slider mix_run.time(2.24)
-slider mix_wave.time(2.24)
-end
+```sh
+reddo mix stick.skeleton run_and_wave run wave face_happy --seconds 2.24
+reddo mix stick.skeleton walk_in_fear walk hold_head +shake face_scared
 ```
 
-The sliders apply in their order, and the last one wins. Thus the body comes first, and what adds comes last. `motion_rig.py mixes` writes
-the sliders and the animations from its list `MIXES`.
+Each motion goes over those before it. Thus the body comes first, and what adds comes last, with a `+` before its name. The mix is one
+animation for a game, for an export and for the editor. Each motion in it is a
+[slider constraint](constraints.md#slider-constraints). Thus a change of `run` changes each mix with it. A skeleton has 64 constraints at
+most, and two mixes share a slider where their order lets them.
 
 ## Give the motions to another character
 
@@ -88,12 +89,15 @@ picture on `root.spin`. Then `thrown` throws the picture head over heels.
 
 ## An effect of the magic as a layer
 
-The sheets of [the magic](../pixel/magic_in_a_game.md) go on the same bones. `motion_rig.py effect` puts the images behind the character
-and in front of it on the bone `root`, as an animation with a [`sequence`](../reference/skeleton_attachments.md). Thus the effect goes where
-the character goes, and it does not turn with him. `mix_thrown_in_fire` of `person_mixes.skeleton` is a tumble, a throw, a face and an aura
-at one time.
+The sheets of [the magic](../pixel/magic_in_a_game.md) go on the same bones. `person_mixes.skeleton` has the aura of fire as two slots of
+the bone `root`: `root.fire_aura_behind` is the first `slot`, and `root.fire_aura_front` is the last one. Each has a region with a
+[`sequence`](../reference/skeleton_attachments.md) of 24 images, and the animation `effect_fire_aura` plays the two. Thus the effect goes
+where the character goes, and it does not turn with him. The mix `thrown_in_fire` is a tumble, a throw, a face and an aura at one time.
 
-## Write them again
+## The GIFs
 
-`utils/maint/repotools/art/motions.sh` writes all the files and their GIFs. The motions are in `motion_rig.py`, each as a pose of the stick
-figure at a time.
+`motions.export.json` has the settings of the GIFs in `gifs`:
+
+```sh
+reddo export stick_mixes.skeleton gifs/stick motions.export.json
+```

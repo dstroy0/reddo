@@ -74,6 +74,12 @@ void edit_walked(const Reddo2dEditCfg *args, EditWalk *walk, unsigned int line, 
 int edit_walk_statement(const Reddo2dEditCfg *args, EditWalk *walk, const Reddo2dPoseValues *values,
                         unsigned int changed);
 
+// The greatest `order` of the constraints of `skeleton`, 0 for none. Then the line before which a new constraint goes,
+// from 1, and 0 for the end of the text. A new constraint with that order comes after each other one
+// (edit_constraint.c)
+double edit_constraint_order(const Reddo2dSkeleton *skeleton);
+unsigned int edit_constraint_line(const Reddo2dSkeleton *skeleton);
+
 // The line before which the block of a new skin goes, from 1, and 0 for the end of the text (edit_skin.c)
 unsigned int edit_skin_line(const Reddo2dSkeleton *skeleton);
 // 1 where no thing of `skeleton` has the name `name` or a chain under it. A chain under a new name goes to the new
