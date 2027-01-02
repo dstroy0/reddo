@@ -152,6 +152,15 @@ static void onto_checked(void)
     check_that((merged(s_body, CHECK_BONES CHECK_RUN, EMBED_NULL, 0) == REDDO2D_RANGE) &&
                    (s_refused == REDDO2D_MERGE_FROM),
                "a thing with more bones is a refusal");
+    // a sword with bars for its turns out of the page goes on with its views alone
+    static const char s_round[] = "skeleton sword\nbone hand rotation 90\nbone hand.out bar true\nslot hand.blade\n"
+                                  "animation cut\ntime 0\nhand.out.rotate(deg 5)\nend\n"
+                                  "animation cut_0\ntime 0\nhand.rotate(deg 5)\nend\n";
+    check_that((merged(s_body, s_round, EMBED_NULL, 0) == REDDO2D_READ) && (s_counts.added == 1u) &&
+                   EMBED_CALL(cellul.has, CatenaFinitaCfg, .src = s_out, .other = "animation cut_0", .other_len = 15u,
+                              .cap = CHECK_BYTES) &&
+                   (merged(s_body, s_round, "cut", 0) == REDDO2D_RANGE),
+               "the bars of a sword stay out of the body, and a motion that turns them is a refusal");
     s_onto = EMBED_NULL;
 }
 

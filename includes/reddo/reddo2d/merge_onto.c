@@ -151,6 +151,30 @@ static int onto_text_read(PlatformText *text, Reddo2dMergeText *out)
     return fits;
 }
 
+// 1 where the animation `animation` of the thing has keys for its one bone alone. The bars of a thing stay out of the
+// body, and an animation that turns them goes on a body by its views (turn_thing.c)
+static int onto_flat(const Onto *onto, const Reddo2dAnimation *animation)
+{
+    int flat = 1;
+    for (unsigned int at = 0u; flat && (at < animation->keys); at += 1u)
+    {
+        const unsigned int target = onto->from->keys[animation->first_key + at].target;
+        flat = (REDDO2D_SKELETON_KIND(target) != REDDO2D_SKELETON_BONE) || (REDDO2D_SKELETON_INDEX(target) == 0u);
+    }
+    return flat;
+}
+
+// 1 where each bone of the thing `skeleton` but the first is a bar
+static int onto_thing_is(const Reddo2dSkeleton *skeleton)
+{
+    int thing = skeleton->count.bones != 0u;
+    for (unsigned int bone = 1u; thing && (bone < skeleton->count.bones); bone += 1u)
+    {
+        thing = skeleton->bones[bone].value[REDDO2D_BONE_BAR] != 0.0;
+    }
+    return thing;
+}
+
 // The text of the body `body` with the animations of the thing onto the text of the merge. One whose name the body has
 // stays out, or takes the place of that one in its own lines
 static unsigned int onto_animations_put(const Onto *onto, const Reddo2dMergeText *body)
@@ -158,10 +182,12 @@ static unsigned int onto_animations_put(const Onto *onto, const Reddo2dMergeText
     const Reddo2dMergeCfg *const args = onto->args;
     for (unsigned int at = 0u; at < args->names; at += 1u)
     {
-        if (merge_found(onto->from, args->names_read[at]) >= onto->from->count.animations)
+        const unsigned int named = merge_found(onto->from, args->names_read[at]);
+        const int known = named < onto->from->count.animations;
+        if (!known || !onto_flat(onto, &onto->from->animations[named]))
         {
             *args->refused_out = REDDO2D_MERGE_FROM;
-            return REDDO2D_NAME_UNKNOWN;
+            return known ? REDDO2D_RANGE : REDDO2D_NAME_UNKNOWN;
         }
     }
     MergeRead read;
@@ -173,7 +199,8 @@ static unsigned int onto_animations_put(const Onto *onto, const Reddo2dMergeText
     for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < own->count.animations); at += 1u)
     {
         const unsigned int other = merge_found(onto->from, own->animations[at].name);
-        if ((other >= onto->from->count.animations) || !merge_picks(args, own->animations[at].name))
+        if ((other >= onto->from->count.animations) || !merge_picks(args, own->animations[at].name) ||
+            !onto_flat(onto, &onto->from->animations[other]))
         {
             continue;
         }
@@ -190,7 +217,8 @@ static unsigned int onto_animations_put(const Onto *onto, const Reddo2dMergeText
     for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < onto->from->count.animations); at += 1u)
     {
         const Reddo2dAnimation *const other = &onto->from->animations[at];
-        if (merge_picks(args, other->name) && (merge_found(own, other->name) >= own->count.animations))
+        if (merge_picks(args, other->name) && onto_flat(onto, other) &&
+            (merge_found(own, other->name) >= own->count.animations))
         {
             onto_renamed_put(&to, other->line, other->end_line);
             args->counts_out->added += 1u;
@@ -228,8 +256,8 @@ unsigned int merge_onto(const Reddo2dMergeCfg *args)
     if (answer == REDDO2D_READ)
     {
         answer = merge_read(&args->from, args->owner, &from, args->line_out);
-        // a thing with more bones is a body of its own
-        answer = ((answer == REDDO2D_READ) && (from.skeleton.count.bones != 1u)) ? REDDO2D_RANGE : answer;
+        // a thing with more bones, which are no bars, is a body of its own
+        answer = ((answer == REDDO2D_READ) && !onto_thing_is(&from.skeleton)) ? REDDO2D_RANGE : answer;
         *args->refused_out = (answer != REDDO2D_READ) ? REDDO2D_MERGE_FROM : REDDO2D_MERGE_INTO;
     }
     if (answer == REDDO2D_READ)

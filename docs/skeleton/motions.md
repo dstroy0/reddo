@@ -236,28 +236,33 @@ reddo unpack void_sword.atlas images/void_sword
 ```
 
 **A weapon is a skeleton too.** `void_sword.skeleton` has one bone, the place of the hand, and its motions play with no body. `sword_roll` shows each long
-side, `sword_slash` is a cut, and `sword_spin` goes all the way round. An animation there turns the bone and picks the side that shows:
+side, `sword_slash` is a cut, and `sword_spin` goes all the way round. A motion of a weapon is three turns in the room. The bone turns it on the page. A bar on
+that bone turns it out of the page, and over 0 its point comes to the viewer. A bar on that bar rolls it round its long line:
 
 ```text
-time 0.3
-hand.rotate(deg -75)
-hand.sword.attachment(angle)
+bone hand rotation 90
+bone hand.out bar true
+bone hand.out.roll bar true
 ```
 
-`--onto <bone>` puts the sword on a hand, with its images in a skin of its own and with its motions. The body then does its part of the cut and the sword does
-the other part, and a mix plays both:
+`reddo turn` makes the eight views of such a motion. For each one it finds how long the sword is in that view and which of its five drawings shows. A drawing
+has its side at the end of its name: `face`, `angle`, `edge`, `top` or `bottom`.
+
+`--onto <bone>` puts the sword on a hand, with its images in a skin of its own and with its eight views. The body does its part of the cut, `cut_step` is the
+step of the right foot, and the sword does the last part. A mix plays them:
 
 ```sh
+reddo turn void_sword.skeleton sword_slash --pitch 20
 reddo import void_sword.skeleton --merge void_knight.skeleton --onto man.spin.hips.trunk.shoulders.arm_left.fore.hand.hold
-reddo import stick.skeleton --merge void_knight.skeleton --animation cut
-reddo turn void_knight.skeleton cut --pitch 20
-reddo mix void_knight.skeleton slash_0 stand_0 cut_0 sword_slash void_knight_two_hands
+reddo import stick.skeleton --merge void_knight.skeleton --animation cut --animation cut_step
+reddo turn void_knight.skeleton cut cut_step --pitch 20
+reddo mix void_knight.skeleton slash_90 stand_90 cut_90 cut_step_90 sword_slash_90 void_knight_two_hands
 ```
 
-![The void knight cuts with the sword, from over the shoulder to the other side](https://raw.githubusercontent.com/dstroy0/reddo/main/examples/art/warriors/rigged/void_knight_slash.gif)
+![The void knight steps and cuts with the sword, from eight sides](https://raw.githubusercontent.com/dstroy0/reddo/main/examples/art/warriors/rigged/void_knight_slash.gif)
 
-A cut comes to the viewer. The sword goes round a place in the body, in a plane from high at the right to low at the left. Its image thus gets short, its
-point shows, and then it gets long on the other side. The last part of the mix turns an `ik` on that puts the second hand on the handle. The animations of a
+The sword goes round a place in the body, in a plane from high at the right to low at the left. From the front it thus gets short as it comes to the viewer.
+From the side it goes from over the shoulder to straight ahead. The last part of the mix turns an `ik` on that puts the second hand on the handle. The animations of a
 mix come before each other constraint, and the `ik` has the pose that they make.
 
 The skin of the sword has the name of its skeleton, `void_sword`. Another weapon has another skin, and the same `cut` goes with it. The skin `weapon` of the

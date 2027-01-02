@@ -20,8 +20,9 @@ its run.
 | A13 | the turn of `raze` and of the other figures with a body, with a `side` for their shoulders and hips | open |
 | A14 | the pose of a sheet from the sheet itself. The poses of the warriors come from the joints of the art, and a sheet from another hand has no such joints | open |
 | A19 | views at 45 and 135 degrees on the sheets of the nine other warriors. The void knight has them | open |
-| A20 | a cut from each of the eight sides. The turn does not take a mix, and the sword picks its sides for the front alone | open |
+| A20 | the arms of a cut in the room. The sword and the step have their depth from each of the eight sides, and the arms of `cut` have the plane of the front alone. The free hand thus goes to the handle across the face, and its shoulder goes 98 degrees past its range | open |
 | A21 | four motions of the stick go past the range of a person: `crouch`, `sit`, `get_up` and `stagger`. The knee of `get_up` goes 97 degrees past it | open |
+| A23 | the range of the joints in a view that `reddo turn` made. Such a view does not tell its yaw, and a leg that goes ahead counts as one that goes out | open |
 | A22 | the turn of the neck, which goes past 90 degrees to each side. The head has no such turn, and it needs its drawings from each side | open |
 | A17 | the ten wizards on bones. They wear robes, and their body is not that of the warriors | open |
 | A18 | a program that does not end. One time in about 200 exports, 7 of 16 at one time took a processor each and did not end. 88 more runs did not show it again | open |

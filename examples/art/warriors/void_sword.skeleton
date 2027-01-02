@@ -7,6 +7,8 @@ size 520 520
 fps 30
 images .
 bone hand rotation 90
+bone hand.out bar true
+bone hand.out.roll bar true
 slot hand.sword attachment face
 skin default
 attachment hand.sword.face region path void_sword/face x -86 y 0 rotation -90 width 92 height 264
@@ -15,345 +17,220 @@ attachment hand.sword.edge region path void_sword/edge x -86 y 0 rotation -90 wi
 attachment hand.sword.top region path void_sword/top x 0 y 0 rotation -90 width 92 height 32
 attachment hand.sword.bottom region path void_sword/bottom x 0 y 0 rotation -90 width 92 height 32
 end
+; A motion of the sword is three turns in the room. `hand` turns it on the page, `hand.out` turns it out of the page with
+; its point to us, and `hand.out.roll` rolls it round its long line. `reddo turn` makes the eight views of each one
+;
+; A motion of the sword is three turns in the room. `hand` turns it on the page, `hand.out` turns it out of the page with
+; its point to us, and `hand.out.roll` rolls it round its long line. `reddo turn` makes the eight views of each one
+;
+; A motion of the sword is three turns in the room. `hand` turns it on the page, `hand.out` turns it out of the page with
+; its point to us, and `hand.out.roll` rolls it round its long line. `reddo turn` makes the eight views of each one
+;
+; A motion of the sword is three turns in the room. `hand` turns it on the page, `hand.out` turns it out of the page with
+; its point to us, and `hand.out.roll` rolls it round its long line. `reddo turn` makes the eight views of each one
+;
 ; the sword turns round its long line, and each of its long sides shows
 animation sword_roll
 time 0
-hand.sword.attachment(face)
-hand.scaley(1) curve stepped
-time 0.125
-hand.sword.attachment(angle)
-time 0.25
-hand.sword.attachment(edge)
-hand.scaley(-1) curve stepped
-time 0.375
-hand.sword.attachment(angle)
-time 0.5
-hand.sword.attachment(face)
-time 0.625
-hand.sword.attachment(angle)
-time 0.75
-hand.sword.attachment(edge)
-hand.scaley(1) curve stepped
-time 0.875
-hand.sword.attachment(angle)
+hand.out.roll.rotate(deg 0)
 time 1
-hand.sword.attachment(face)
+hand.out.roll.rotate(deg 360)
 end
-; A cut in a plane from high behind the right shoulder to low at the left. The sword comes to us in it: it gets short, its
-; point shows, and then it gets long on the other side
+; A cut in a plane from high behind the right shoulder to low at the left. The sword comes to us in it
 animation sword_slash
 time 0
-hand.sword.attachment(angle)
-hand.rotate(deg -14.0) curve stepped
-hand.scalex(0.883) curve stepped
-time 0.0167
-hand.rotate(deg -14.1) curve stepped
-hand.scalex(0.883) curve stepped
+hand.rotate(deg -14.0)
+hand.out.rotate(deg 28.0)
+hand.out.roll.rotate(deg -25.0)
 time 0.0333
-hand.rotate(deg -14.5) curve stepped
-hand.scalex(0.885) curve stepped
-time 0.05
-hand.rotate(deg -15.2) curve stepped
-hand.scalex(0.887) curve stepped
+hand.rotate(deg -14.5)
+hand.out.rotate(deg 27.7)
+hand.out.roll.rotate(deg -25.6)
 time 0.0667
-hand.rotate(deg -16.0) curve stepped
-hand.scalex(0.891) curve stepped
-time 0.0833
-hand.rotate(deg -17.1) curve stepped
-hand.scalex(0.894) curve stepped
+hand.rotate(deg -16.0)
+hand.out.rotate(deg 27.1)
+hand.out.roll.rotate(deg -27.4)
 time 0.1
-hand.rotate(deg -18.3) curve stepped
-hand.scalex(0.899) curve stepped
-time 0.1167
-hand.rotate(deg -19.7) curve stepped
-hand.scalex(0.904) curve stepped
+hand.rotate(deg -18.3)
+hand.out.rotate(deg 26.0)
+hand.out.roll.rotate(deg -30.0)
 time 0.1333
-hand.rotate(deg -21.2) curve stepped
-hand.scalex(0.909) curve stepped
-time 0.15
-hand.rotate(deg -22.7) curve stepped
-hand.scalex(0.914) curve stepped
+hand.rotate(deg -21.2)
+hand.out.rotate(deg 24.7)
+hand.out.roll.rotate(deg -33.3)
 time 0.1667
-hand.rotate(deg -24.4) curve stepped
-hand.scalex(0.920) curve stepped
-time 0.1833
-hand.rotate(deg -26.2) curve stepped
-hand.scalex(0.925) curve stepped
+hand.rotate(deg -24.4)
+hand.out.rotate(deg 23.1)
+hand.out.roll.rotate(deg -37.2)
 time 0.2
-hand.rotate(deg -27.9) curve stepped
-hand.scalex(0.930) curve stepped
-time 0.2167
-hand.rotate(deg -29.7) curve stepped
-hand.scalex(0.936) curve stepped
+hand.rotate(deg -27.9)
+hand.out.rotate(deg 21.5)
+hand.out.roll.rotate(deg -41.3)
 time 0.2333
-hand.rotate(deg -31.5) curve stepped
-hand.scalex(0.941) curve stepped
-time 0.25
-hand.rotate(deg -33.2) curve stepped
-hand.scalex(0.945) curve stepped
+hand.rotate(deg -31.5)
+hand.out.rotate(deg 19.8)
+hand.out.roll.rotate(deg -45.4)
 time 0.2667
-hand.rotate(deg -34.9) curve stepped
-hand.scalex(0.950) curve stepped
-time 0.2833
-hand.rotate(deg -36.5) curve stepped
-hand.scalex(0.954) curve stepped
+hand.rotate(deg -34.9)
+hand.out.rotate(deg 18.2)
+hand.out.roll.rotate(deg -49.4)
 time 0.3
-hand.rotate(deg -38.1) curve stepped
-hand.scalex(0.957) curve stepped
-time 0.3167
-hand.rotate(deg -39.4) curve stepped
-hand.scalex(0.961) curve stepped
+hand.rotate(deg -38.1)
+hand.out.rotate(deg 16.8)
+hand.out.roll.rotate(deg -53.1)
 time 0.3333
-hand.rotate(deg -40.7) curve stepped
-hand.scalex(0.963) curve stepped
-time 0.35
-hand.rotate(deg -41.8) curve stepped
-hand.scalex(0.966) curve stepped
+hand.rotate(deg -40.7)
+hand.out.rotate(deg 15.5)
+hand.out.roll.rotate(deg -56.1)
 time 0.3667
-hand.rotate(deg -42.7) curve stepped
-hand.scalex(0.968) curve stepped
-time 0.3833
-hand.rotate(deg -43.4) curve stepped
-hand.scalex(0.969) curve stepped
+hand.rotate(deg -42.7)
+hand.out.rotate(deg 14.6)
+hand.out.roll.rotate(deg -58.5)
 time 0.4
-hand.rotate(deg -43.8) curve stepped
-hand.scalex(0.970) curve stepped
-time 0.4167
-hand.rotate(deg -44.0) curve stepped
-hand.scalex(0.970) curve stepped
+hand.rotate(deg -43.8)
+hand.out.rotate(deg 14.1)
+hand.out.roll.rotate(deg -59.8)
 time 0.4333
-hand.rotate(deg -44.0) curve stepped
-hand.scalex(0.969) curve stepped
-time 0.45
-hand.rotate(deg -44.0) curve stepped
-hand.scalex(0.966) curve stepped
+hand.rotate(deg -44.0)
+hand.out.rotate(deg 14.2)
+hand.out.roll.rotate(deg -60.2)
 time 0.4667
-hand.rotate(deg -44.0) curve stepped
-hand.scalex(0.961) curve stepped
-time 0.4833
-hand.rotate(deg -44.1) curve stepped
-hand.scalex(0.955) curve stepped
+hand.rotate(deg -44.0)
+hand.out.rotate(deg 16.0)
+hand.out.roll.rotate(deg -61.7)
 time 0.5
-hand.rotate(deg -44.1) curve stepped
-hand.scalex(0.949) curve stepped
-time 0.5167
-hand.rotate(deg -44.2) curve stepped
-hand.scalex(0.943) curve stepped
+hand.rotate(deg -44.1)
+hand.out.rotate(deg 18.4)
+hand.out.roll.rotate(deg -63.7)
 time 0.5333
-hand.rotate(deg -44.2) curve stepped
-hand.scalex(0.940) curve stepped
-time 0.55
-hand.rotate(deg -44.3) curve stepped
-hand.scalex(0.925) curve stepped
+hand.rotate(deg -44.2)
+hand.out.rotate(deg 19.9)
+hand.out.roll.rotate(deg -65.0)
 time 0.5667
-hand.rotate(deg -44.4) curve stepped
-hand.scalex(0.835) curve stepped
-time 0.5833
-hand.rotate(deg -44.5) curve stepped
-hand.scalex(0.695) curve stepped
+hand.rotate(deg -44.4)
+hand.out.rotate(deg 33.3)
+hand.out.roll.rotate(deg -65.0)
 time 0.6
-hand.rotate(deg -44.5) curve stepped
-hand.scalex(0.616) curve stepped
-time 0.6167
-hand.sword.attachment(edge)
-hand.rotate(deg -44.6) curve stepped
-hand.scalex(0.402) curve stepped
+hand.rotate(deg -44.5)
+hand.out.rotate(deg 52.0)
+hand.out.roll.rotate(deg -65.0)
 time 0.6333
-hand.sword.attachment(top)
-hand.rotate(deg 45.3) curve stepped
-hand.scalex(1.000) curve stepped
-time 0.65
-hand.rotate(deg 45.2) curve stepped
-hand.scalex(1.000) curve stepped
+hand.rotate(deg -44.7)
+hand.out.rotate(deg 87.2)
+hand.out.roll.rotate(deg -65.0)
 time 0.6667
-hand.sword.attachment(edge)
-hand.rotate(deg 135.1) curve stepped
-hand.scalex(0.305) curve stepped
-time 0.6833
-hand.rotate(deg 135.0) curve stepped
-hand.scalex(0.408) curve stepped
+hand.rotate(deg -44.9)
+hand.out.rotate(deg 107.8)
+hand.out.roll.rotate(deg -65.0)
 time 0.7
-hand.rotate(deg 134.9) curve stepped
-hand.scalex(0.448) curve stepped
-time 0.7167
-hand.sword.attachment(angle)
-hand.rotate(deg 134.8) curve stepped
-hand.scalex(0.510) curve stepped
+hand.rotate(deg -45.1)
+hand.out.rotate(deg 116.6)
+hand.out.roll.rotate(deg -65.0)
 time 0.7333
-hand.rotate(deg 134.7) curve stepped
-hand.scalex(0.554) curve stepped
-time 0.75
-hand.rotate(deg 134.6) curve stepped
-hand.scalex(0.560) curve stepped
+hand.rotate(deg -45.3)
+hand.out.rotate(deg 123.7)
+hand.out.roll.rotate(deg -65.0)
 time 0.7667
-hand.rotate(deg 134.6) curve stepped
-hand.scalex(0.565) curve stepped
-time 0.7833
-hand.rotate(deg 134.5) curve stepped
-hand.scalex(0.572) curve stepped
+hand.rotate(deg -45.4)
+hand.out.rotate(deg 124.4)
+hand.out.roll.rotate(deg -65.0)
 time 0.8
-hand.rotate(deg 134.4) curve stepped
-hand.scalex(0.581) curve stepped
-time 0.8167
-hand.rotate(deg 134.3) curve stepped
-hand.scalex(0.589) curve stepped
+hand.rotate(deg -45.6)
+hand.out.rotate(deg 125.5)
+hand.out.roll.rotate(deg -65.0)
 time 0.8333
-hand.rotate(deg 134.2) curve stepped
-hand.scalex(0.597) curve stepped
-time 0.85
-hand.rotate(deg 134.2) curve stepped
-hand.scalex(0.601) curve stepped
+hand.rotate(deg -45.8)
+hand.out.rotate(deg 126.6)
+hand.out.roll.rotate(deg -65.0)
 time 0.8667
-hand.rotate(deg 134.1) curve stepped
-hand.scalex(0.602) curve stepped
-time 0.8833
-hand.rotate(deg 134.1) curve stepped
-hand.scalex(0.599) curve stepped
+hand.rotate(deg -45.9)
+hand.out.rotate(deg 127.0)
+hand.out.roll.rotate(deg -65.0)
 time 0.9
-hand.rotate(deg 134.1) curve stepped
-hand.scalex(0.594) curve stepped
-time 0.9167
-hand.rotate(deg 134.0) curve stepped
-hand.scalex(0.587) curve stepped
+hand.rotate(deg -45.9)
+hand.out.rotate(deg 126.4)
+hand.out.roll.rotate(deg -65.0)
 time 0.9333
-hand.rotate(deg 134.0) curve stepped
-hand.scalex(0.578) curve stepped
-time 0.95
-hand.rotate(deg 134.0) curve stepped
-hand.scalex(0.569) curve stepped
+hand.rotate(deg -46.0)
+hand.out.rotate(deg 125.3)
+hand.out.roll.rotate(deg -65.0)
 time 0.9667
-hand.rotate(deg 134.1) curve stepped
-hand.scalex(0.560) curve stepped
-time 0.9833
-hand.rotate(deg 134.3) curve stepped
-hand.scalex(0.551) curve stepped
+hand.rotate(deg -45.9)
+hand.out.rotate(deg 124.0)
+hand.out.roll.rotate(deg -65.0)
 time 1
-hand.rotate(deg 134.7) curve stepped
-hand.scalex(0.543) curve stepped
-time 1.0167
-hand.rotate(deg 135.3) curve stepped
-hand.scalex(0.536) curve stepped
+hand.rotate(deg -45.3)
+hand.out.rotate(deg 122.9)
+hand.out.roll.rotate(deg -65.0)
 time 1.0333
-hand.rotate(deg 136.0) curve stepped
-hand.scalex(0.532) curve stepped
-time 1.05
-hand.rotate(deg 136.8) curve stepped
-hand.scalex(0.530) curve stepped
+hand.rotate(deg -44.0)
+hand.out.rotate(deg 122.1)
+hand.out.roll.rotate(deg -65.0)
 time 1.0667
-hand.rotate(deg 137.7) curve stepped
-hand.scalex(0.521) curve stepped
-time 1.0833
-hand.sword.attachment(edge)
-hand.rotate(deg 138.7) curve stepped
-hand.scalex(0.497) curve stepped
+hand.rotate(deg -42.3)
+hand.out.rotate(deg 121.4)
+hand.out.roll.rotate(deg -64.8)
 time 1.1
-hand.rotate(deg 139.8) curve stepped
-hand.scalex(0.460) curve stepped
-time 1.1167
-hand.rotate(deg 141.0) curve stepped
-hand.scalex(0.415) curve stepped
+hand.rotate(deg -40.2)
+hand.out.rotate(deg 117.4)
+hand.out.roll.rotate(deg -63.6)
 time 1.1333
-hand.rotate(deg 142.3) curve stepped
-hand.scalex(0.364) curve stepped
-time 1.15
-hand.rotate(deg 143.6) curve stepped
-hand.scalex(0.311) curve stepped
+hand.rotate(deg -37.7)
+hand.out.rotate(deg 111.3)
+hand.out.roll.rotate(deg -61.4)
 time 1.1667
-hand.rotate(deg 145.0) curve stepped
-hand.scalex(0.261) curve stepped
-time 1.1833
-hand.sword.attachment(top)
-hand.rotate(deg 56.4) curve stepped
-hand.scalex(1.000) curve stepped
+hand.rotate(deg -35.0)
+hand.out.rotate(deg 105.1)
+hand.out.roll.rotate(deg -58.3)
 time 1.2
-hand.rotate(deg 57.8) curve stepped
-hand.scalex(1.000) curve stepped
-time 1.2167
-hand.rotate(deg 59.3) curve stepped
-hand.scalex(1.000) curve stepped
+hand.rotate(deg -32.2)
+hand.out.rotate(deg 100.8)
+hand.out.roll.rotate(deg -54.6)
 time 1.2333
-hand.rotate(deg 60.7) curve stepped
-hand.scalex(1.000) curve stepped
-time 1.25
-hand.rotate(deg 62.2) curve stepped
-hand.scalex(1.000) curve stepped
+hand.rotate(deg -29.3)
+hand.out.rotate(deg 98.7)
+hand.out.roll.rotate(deg -50.5)
 time 1.2667
-hand.rotate(deg 63.6) curve stepped
-hand.scalex(1.000) curve stepped
-time 1.2833
-hand.rotate(deg 65.0) curve stepped
-hand.scalex(1.000) curve stepped
+hand.rotate(deg -26.4)
+hand.out.rotate(deg 87.2)
+hand.out.roll.rotate(deg -46.1)
 time 1.3
-hand.sword.attachment(edge)
-hand.rotate(deg -23.6) curve stepped
-hand.scalex(0.311) curve stepped
-time 1.3167
-hand.rotate(deg -22.3) curve stepped
-hand.scalex(0.411) curve stepped
+hand.rotate(deg -23.6)
+hand.out.rotate(deg 71.9)
+hand.out.roll.rotate(deg -41.7)
 time 1.3333
-hand.rotate(deg -21.0) curve stepped
-hand.scalex(0.464) curve stepped
-time 1.35
-hand.rotate(deg -19.8) curve stepped
-hand.scalex(0.475) curve stepped
+hand.rotate(deg -21.0)
+hand.out.rotate(deg 62.3)
+hand.out.roll.rotate(deg -37.4)
 time 1.3667
-hand.sword.attachment(angle)
-hand.rotate(deg -18.7) curve stepped
-hand.scalex(0.508) curve stepped
-time 1.3833
-hand.rotate(deg -17.7) curve stepped
-hand.scalex(0.561) curve stepped
+hand.rotate(deg -18.7)
+hand.out.rotate(deg 59.5)
+hand.out.roll.rotate(deg -33.5)
 time 1.4
-hand.rotate(deg -16.8) curve stepped
-hand.scalex(0.626) curve stepped
-time 1.4167
-hand.rotate(deg -16.0) curve stepped
-hand.scalex(0.694) curve stepped
+hand.rotate(deg -16.8)
+hand.out.rotate(deg 51.2)
+hand.out.roll.rotate(deg -30.0)
 time 1.4333
-hand.rotate(deg -15.3) curve stepped
-hand.scalex(0.757) curve stepped
-time 1.45
-hand.rotate(deg -14.7) curve stepped
-hand.scalex(0.810) curve stepped
+hand.rotate(deg -15.3)
+hand.out.rotate(deg 40.8)
+hand.out.roll.rotate(deg -27.4)
 time 1.4667
-hand.rotate(deg -14.3) curve stepped
-hand.scalex(0.850) curve stepped
-time 1.4833
-hand.rotate(deg -14.1) curve stepped
-hand.scalex(0.874) curve stepped
+hand.rotate(deg -14.3)
+hand.out.rotate(deg 31.8)
+hand.out.roll.rotate(deg -25.6)
 time 1.5
-hand.rotate(deg -14.0) curve stepped
-hand.scalex(0.883) curve stepped
+hand.rotate(deg -14.0)
+hand.out.rotate(deg 28.0)
+hand.out.roll.rotate(deg -25.0)
 end
-; the sword lies flat and goes all the way round: to the right, to us, to the left and away. It gets short as it comes to
-; us, and its point and its handle show
+; the sword lies flat and goes all the way round: to the right, to us, to the left and away
 animation sword_spin
 time 0
-hand.sword.attachment(edge)
-hand.rotate(deg 90) curve stepped
-hand.scalex(1) curve bezier 0.08 1 0.15 0.6
-time 0.22
-hand.scalex(0.2) curve stepped
-time 0.23
-hand.sword.attachment(top)
-hand.rotate(deg 0) curve stepped
-hand.scalex(1) curve stepped
-time 0.28
-hand.sword.attachment(edge)
-hand.rotate(deg -90) curve stepped
-hand.scalex(0.2) curve bezier 0.35 0.6 0.42 1
-time 0.5
-hand.scalex(1) curve bezier 0.58 1 0.65 0.6
-time 0.72
-hand.scalex(0.2) curve stepped
-time 0.73
-hand.sword.attachment(bottom)
-hand.rotate(deg 0) curve stepped
-hand.scalex(1) curve stepped
-time 0.78
-hand.sword.attachment(edge)
-hand.rotate(deg 90) curve stepped
-hand.scalex(0.2) curve bezier 0.85 0.6 0.92 1
+hand.rotate(deg 90)
+hand.out.rotate(deg 0)
+hand.out.roll.rotate(deg 65)
 time 1
-hand.scalex(1)
+hand.rotate(deg 90)
+hand.out.rotate(deg 360)
+hand.out.roll.rotate(deg 65)
 end

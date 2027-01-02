@@ -326,6 +326,77 @@ static void bar_checked(void)
     check_that(keeps, "the arms on the ends of a bar go in a circle round the body as the bar turns");
 }
 
+// The animation `name` of `text` at the yaw `yaw`, and the pose of its start into `s_other`. 1 where it reads
+static int start_turned(const char *text, const char *name, double yaw, double pitch)
+{
+    PlatformText out;
+    platform_text_begun(&out, CHECK_BYTES, platform_owner_place(g_view_owner), PLATFORM_TIER_MOVABLE);
+    const unsigned int answer =
+        EMBED_CALL(reddo2d_turn.turned, Reddo2dTurnCfg, .skeleton_read = &s_skeleton, .text = text,
+                   .length = length_of(text), .names_read = &name, .names = 1u, .yaws_read = &yaw, .yaws = 1u,
+                   .pitch = pitch, .text_out = &out, .owner = g_view_owner);
+    const char *const bytes = platform_text_bytes(&out);
+    EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = s_out, .src = (bytes != EMBED_NULL) ? bytes : "",
+               .cap = CHECK_BYTES);
+    platform_text_ended(&out);
+    const int whole = (answer == REDDO2D_READ) && reads(&s_turned, s_other_cell, s_out);
+    if (whole)
+    {
+        posed(&s_turned, &s_other, 0u, 0.0);
+    }
+    return whole;
+}
+
+// 1 where the view has the drawing `drawing` with the length `length` and the turn `turn` on the page
+static int thing_shows(const char *drawing, float turn, float length)
+{
+    const Reddo2dPoseValues *const own = &s_other.bones[0].local;
+    const float off = own->rotation - 90.0f - turn;
+    const float round = off - (360.0f * arith_round_f32(off / 360.0f));
+    return EMBED_CALL(cellul.has, CatenaFinitaCfg, .src = s_out, .other = drawing, .other_len = length_of(drawing),
+                      .cap = CHECK_BYTES) &&
+           (arith_abs_f32(round) < 0.2f) && (arith_abs_f32(own->scale_x - length) < 0.002f);
+}
+
+// A sword that points up and at the viewer by 60 degrees, one that lies to the right, and one that rolls a quarter
+static void thing_checked(void)
+{
+    static const char s_thing[] =
+        "skeleton sword\nbone hand rotation 90\nbone hand.out bar true\nbone hand.out.roll bar true\n"
+        "slot hand.blade attachment face\nskin default\nattachment hand.blade.face region\n"
+        "attachment hand.blade.angle region\nattachment hand.blade.edge region\nattachment hand.blade.top region\n"
+        "attachment hand.blade.bottom region\nend\n"
+        "animation out\ntime 0\nhand.out.rotate(deg 60)\nend\n"
+        "animation flat\ntime 0\nhand.rotate(deg 90)\nend\n"
+        "animation roll\ntime 0\nhand.out.roll.rotate(deg 90)\nend\n";
+    check_that(reads(&s_skeleton, s_cell, s_thing), "the sword of the check reads");
+    check_that(start_turned(s_thing, "out", 0.0, 0.0) && thing_shows("attachment(face)", 0.0f, 0.5f),
+               "a sword that comes to the viewer gets short");
+    check_that(start_turned(s_thing, "out", 90.0, 0.0) && thing_shows("attachment(edge)", 60.0f, 1.0f),
+               "the same sword from the side points ahead at its whole length, and its edge shows");
+    check_that(start_turned(s_thing, "flat", 270.0, 0.0) && thing_shows("attachment(top)", 90.0f, 1.0f) &&
+                   start_turned(s_thing, "flat", 90.0, 0.0) && thing_shows("attachment(bottom)", 90.0f, 1.0f),
+               "a sword along the view shows its point, or its handle from the other side");
+    check_that(start_turned(s_thing, "roll", 0.0, 0.0) && thing_shows("attachment(edge)", 0.0f, 1.0f) &&
+                   start_turned(s_thing, "roll", 90.0, 0.0) && thing_shows("attachment(face)", 0.0f, 1.0f),
+               "a sword that rolls a quarter shows its edge, and its face to the side");
+}
+
+// The hips are the same bone from each side, and an animation from the side goes over one from the front
+static void hips_checked(void)
+{
+    static const double s_yaws[4] = {0.0, 90.0, 180.0, 270.0};
+    int same = reads(&s_skeleton, s_cell, s_text);
+    const unsigned int hips = place_of("r.spin.hips");
+    for (unsigned int yaw = 0u; same && (yaw < 4u); yaw += 1u)
+    {
+        same = (hips != REDDO2D_NONE) && start_turned(s_text, "go", s_yaws[yaw], 20.0) &&
+               (arith_abs_f32(s_other.bones[hips].a - 1.0f) < 0.01f) &&
+               (arith_abs_f32(s_other.bones[hips].d - 1.0f) < 0.01f);
+    }
+    check_that(same, "the hips of a body that stands are the same bone from each side");
+}
+
 int program_main(int word_count, char **words)
 {
     (void)word_count;
@@ -339,5 +410,7 @@ int program_main(int word_count, char **words)
                "a name with no animation and a pitch out of its range refuse");
     held_checked();
     bar_checked();
+    hips_checked();
+    thing_checked();
     return check_ended();
 }

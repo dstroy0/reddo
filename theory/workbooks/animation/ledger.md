@@ -101,6 +101,8 @@ The same check plays a mix of three steps and compares it with the motions thems
 | the arm turns all the way round its shoulder on the page, over the head | no shoulder does that | refuted |
 | the elbow goes out and the hand goes to the ear, and then the hand goes down before the chest to the other hip | an arm can do it, and the sword goes round on the page beside him | refuted |
 | the sword goes round a place in the body, in a plane that comes to the viewer, with both hands on the handle | the sword gets short, its point shows, and it ends low across the body | built |
+| the sword has three turns in the room, and the turn to a side gives its length and its drawing | the cut goes ahead of him from each of the eight sides | built |
+| the hips go by their way down in each view | a step from the side goes over a cut from the front, and the body stands | built |
 
 ### The timelines
 
