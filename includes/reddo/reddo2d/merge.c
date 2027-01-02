@@ -69,6 +69,30 @@ void merge_walked(MergeWalk *walk, unsigned int line)
     }
 }
 
+void merge_head_put(const Reddo2dSkeleton *skeleton, const char *text, unsigned int length, VerbaLinea *out)
+{
+    MergeWalk walk = {.text = {text, length}, .at = 0u, .line = 1u};
+    // the table of a text has its constraints in the order of their lines
+    for (unsigned int at = 0u; at < skeleton->count.constraints; at += 1u)
+    {
+        if (skeleton->constraints[at].kind == REDDO2D_CONSTRAINT_SLIDER)
+        {
+            const unsigned int from = walk.at;
+            merge_walked(&walk, skeleton->constraints[at].line);
+            (void)mmgr_line_put_n(out, text + from, walk.at - from);
+            merge_walked(&walk, skeleton->constraints[at].line + 1u);
+        }
+    }
+    const unsigned int from = walk.at;
+    // a line past the last one is the end of the text
+    merge_walked(&walk, (skeleton->count.animations != 0u) ? skeleton->animations[0].line : 0xffffffffu);
+    (void)mmgr_line_put_n(out, text + from, walk.at - from);
+    if ((walk.at > from) && (text[walk.at - 1u] != '\n'))
+    {
+        mmgr_line_ch(out, '\n');
+    }
+}
+
 unsigned int merge_found(const Reddo2dSkeleton *skeleton, const char *name)
 {
     unsigned int at = 0u;

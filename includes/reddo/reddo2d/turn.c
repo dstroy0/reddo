@@ -1001,10 +1001,7 @@ static unsigned int turn_each_put(Turn *turn)
 {
     const Reddo2dTurnCfg *const args = turn->args;
     const Reddo2dSkeleton *const skeleton = args->skeleton_read;
-    MergeWalk walk = {.text = {args->text, args->length}, .at = 0u, .line = 1u};
-    // a line past the last one is the end of the text
-    merge_walked(&walk, (skeleton->count.animations != 0u) ? skeleton->animations[0].line : 0xffffffffu);
-    (void)mmgr_line_put_n(turn->out, args->text, walk.at);
+    merge_head_put(skeleton, args->text, args->length, turn->out);
     for (unsigned int place = 0u; place < skeleton->count.animations; place += 1u)
     {
         const Reddo2dAnimation *const own = &skeleton->animations[place];

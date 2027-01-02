@@ -94,6 +94,13 @@ The same check plays a mix of three steps and compares it with the motions thems
 | a small rest goes to the largest part of the limb | specks beside the wrists and the ankles | refuted |
 | a small rest goes to the part beside it | no speck | built |
 
+### The cut
+
+| State of the cut | What came | Settles |
+|---|---|---|
+| the arm turns all the way round its shoulder on the page, over the head | no shoulder does that | refuted |
+| the elbow goes out and the hand goes to the ear, and then the hand goes down before the chest to the other hip | a cut that one look takes as real | built |
+
 ### The timelines
 
 | What | Result | Settles |

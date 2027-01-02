@@ -30,6 +30,9 @@ unsigned int merge_read(const Reddo2dMergeText *text, const CellOwner *owner, Me
 void merge_read_ended(MergeRead *read, const CellOwner *owner);
 // the walk at the start of the line `line`, which is not before its place, or at the end of the text (merge.c)
 void merge_walked(MergeWalk *walk, unsigned int line);
+// The lines of `text`, the text of `skeleton`, before its first animation onto `out`. A slider stays out, as it names
+// an animation that the new text does not have. The animations then go into the whole text by their names (merge.c)
+void merge_head_put(const Reddo2dSkeleton *skeleton, const char *text, unsigned int length, VerbaLinea *out);
 // the place of the animation `name` in `skeleton`, and the count of its animations for none (merge.c)
 unsigned int merge_found(const Reddo2dSkeleton *skeleton, const char *name);
 // 1 where the names of the merge pick the animation `name` (merge.c)

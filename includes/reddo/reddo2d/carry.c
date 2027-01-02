@@ -807,20 +807,6 @@ int reddo2d_carry_needed(const Reddo2dCarryCfg *args)
     return !there && (chains[0] != 0u) && (chains[1] != 0u);
 }
 
-// the lines of the text before its first animation onto the new text
-static void carry_head_put(const Carry *carry)
-{
-    const Reddo2dSkeleton *const into = carry->args->into_read;
-    MergeWalk walk = {.text = {carry->args->text, carry->args->length}, .at = 0u, .line = 1u};
-    // a line past the last one is the end of the text
-    merge_walked(&walk, (into->count.animations != 0u) ? into->animations[0].line : 0xffffffffu);
-    (void)mmgr_line_put_n(carry->out, carry->args->text, walk.at);
-    if ((walk.at != 0u) && (carry->args->text[walk.at - 1u] != '\n'))
-    {
-        mmgr_line_ch(carry->out, '\n');
-    }
-}
-
 unsigned int reddo2d_carry_carried(const Reddo2dCarryCfg *args)
 {
     const Reddo2dSkeleton *const from = args->from_read;
@@ -853,7 +839,7 @@ unsigned int reddo2d_carry_carried(const Reddo2dCarryCfg *args)
         room->legs = carry_stands(&room->into) / arith_max_f32(carry_stands(&room->from), 0.001f);
         answer = carry_paired(room, args->limb) ? REDDO2D_READ : REDDO2D_NAME_UNKNOWN;
         const Carry carry = {.args = args, .room = room, .groups = groups, .out = &args->text_out->line};
-        carry_head_put(&carry);
+        merge_head_put(args->into_read, args->text, args->length, carry.out);
         for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < from->count.animations); at += 1u)
         {
             carry_animation_put(&carry, at, times, times + most);

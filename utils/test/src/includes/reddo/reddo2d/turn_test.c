@@ -26,7 +26,8 @@ static const char *s_hold;
 // the part of its swing that this limb keeps
 static double s_sway;
 
-// A body with two arms, two legs, a head with a face, and a bar for the shoulders. `go` shows the side. In it the near
+// A body with two arms, two legs, a head with a face, and a bar for the shoulders. A slider plays `go`, as a mix does,
+// and the new text has neither of them. `go` shows the side. In it the near
 // arm points ahead at the start. `lift` shows the front
 static const char s_text[] =
     "skeleton body\nbone r\nbone r.spin y -60\nbone r.spin.hips y 10\nbone r.spin.hips.trunk rotation -90 length 40\n"
@@ -42,6 +43,7 @@ static const char s_text[] =
     "ik b bones r.spin.hips.trunk.far r.spin.hips.trunk.far.low target r.aim mix 0\n"
     "ik c bones r.spin.hips.one r.spin.hips.one.low target r.aim mix 0\n"
     "ik d bones r.spin.hips.two r.spin.hips.two.low target r.aim mix 0\n"
+    "slider play animation go mix 0\n"
     "skin default\nattachment r.spin.hips.trunk.far.art.arm region\nline 0 0 20 0 color ffffffff stroke 3\nend\n"
     "attachment r.spin.hips.trunk.art.coat region\nline 0 0 40 0 color ffffffff stroke 9\nend\n"
     "attachment r.spin.hips.trunk.art.coat_back region\nline 0 0 40 0 color 808080ff stroke 9\nend\n"

@@ -2216,27 +2216,63 @@ root.translatex(0)
 root.translatey(-21)
 root.spin.rotate(deg 0)
 end
-; a cut with one arm, from over the head down to the other side. It has the time of the slash of a sword
+; a cut with his right arm. The elbow goes out and the hand goes to the ear, and then the hand goes down before the chest
+; to the other hip. It has the time of the slash of a sword
 animation cut layered true
 time 0
-root.spin.hips.trunk.arm_left.rotate(deg 25) curve bezier 0.12 25 0.2 160
-root.spin.hips.trunk.arm_left.fore.rotate(deg -35)
-root.spin.hips.trunk.rotate(deg 0) curve bezier 0.12 0 0.2 -7
-time 0.3
-root.spin.hips.trunk.arm_left.rotate(deg 160) curve bezier 0.37 160 0.42 285
-root.spin.hips.trunk.arm_left.fore.rotate(deg 25)
-root.spin.hips.trunk.rotate(deg -7) curve bezier 0.37 -7 0.42 9
-time 0.48
-root.spin.hips.trunk.arm_left.rotate(deg 298) curve bezier 0.54 306 0.6 306
-root.spin.hips.trunk.arm_left.fore.rotate(deg 5)
-root.spin.hips.trunk.rotate(deg 9)
-time 0.7
-root.spin.hips.trunk.arm_left.rotate(deg 306) curve bezier 0.8 306 0.9 385
-root.spin.hips.trunk.rotate(deg 9) curve bezier 0.8 9 0.9 0
+root.spin.hips.trunk.arm_left.rotate(deg 4.0) curve bezier 0.072 4.0 0.108 49.0
+root.spin.hips.trunk.arm_left.fore.rotate(deg -58.0) curve bezier 0.072 -58.0 0.108 97.0
+root.spin.hips.trunk.arm_right.rotate(deg -2.0) curve bezier 0.072 -2.0 0.108 11.0
+root.spin.hips.trunk.arm_right.fore.rotate(deg 4.0) curve bezier 0.072 4.0 0.108 -47.0
+root.spin.hips.trunk.rotate(deg 0.0) curve bezier 0.072 0.0 0.108 -5.0
+time 0.18
+root.spin.hips.trunk.arm_left.rotate(deg 49.0) curve bezier 0.222 49.0 0.278 80.0
+root.spin.hips.trunk.arm_left.fore.rotate(deg 97.0) curve bezier 0.222 97.0 0.278 98.0
+root.spin.hips.trunk.arm_right.rotate(deg 11.0) curve bezier 0.222 11.0 0.278 18.0
+root.spin.hips.trunk.arm_right.fore.rotate(deg -47.0) curve bezier 0.222 -47.0 0.278 -64.0
+root.spin.hips.trunk.rotate(deg -5.0) curve bezier 0.222 -5.0 0.278 -8.0
+time 0.32
+root.spin.hips.trunk.arm_left.rotate(deg 80.0) curve bezier 0.368 80.0 0.392 12.0
+root.spin.hips.trunk.arm_left.fore.rotate(deg 98.0) curve bezier 0.368 98.0 0.392 79.0
+root.spin.hips.trunk.arm_right.rotate(deg 18.0) curve bezier 0.368 18.0 0.392 6.0
+root.spin.hips.trunk.arm_right.fore.rotate(deg -64.0) curve bezier 0.368 -64.0 0.392 -12.0
+root.spin.hips.trunk.rotate(deg -8.0) curve bezier 0.368 -8.0 0.392 0.0
+time 0.4
+root.spin.hips.trunk.arm_left.rotate(deg 12.0)
+root.spin.hips.trunk.arm_left.fore.rotate(deg 79.0)
+root.spin.hips.trunk.arm_right.rotate(deg 6.0)
+root.spin.hips.trunk.arm_right.fore.rotate(deg -12.0)
+root.spin.hips.trunk.rotate(deg 0.0)
+time 0.45
+root.spin.hips.trunk.arm_left.rotate(deg -24.0)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -18.0)
+root.spin.hips.trunk.arm_right.rotate(deg -9.0)
+root.spin.hips.trunk.arm_right.fore.rotate(deg 21.0)
+root.spin.hips.trunk.rotate(deg 6.0)
+time 0.52
+root.spin.hips.trunk.arm_left.rotate(deg -50.0) curve bezier 0.548 -50.0 0.604 -56.0
+root.spin.hips.trunk.arm_left.fore.rotate(deg -16.0) curve bezier 0.548 -16.0 0.604 -24.0
+root.spin.hips.trunk.arm_right.rotate(deg -16.0) curve bezier 0.548 -16.0 0.604 -18.0
+root.spin.hips.trunk.arm_right.fore.rotate(deg 40.0) curve bezier 0.548 40.0 0.604 44.0
+root.spin.hips.trunk.rotate(deg 10.0) curve bezier 0.548 10.0 0.604 11.0
+time 0.66
+root.spin.hips.trunk.arm_left.rotate(deg -56.0) curve bezier 0.732 -56.0 0.768 -24.0
+root.spin.hips.trunk.arm_left.fore.rotate(deg -24.0) curve bezier 0.732 -24.0 0.768 -50.0
+root.spin.hips.trunk.arm_right.rotate(deg -18.0) curve bezier 0.732 -18.0 0.768 -8.0
+root.spin.hips.trunk.arm_right.fore.rotate(deg 44.0) curve bezier 0.732 44.0 0.768 18.0
+root.spin.hips.trunk.rotate(deg 11.0) curve bezier 0.732 11.0 0.768 4.0
+time 0.84
+root.spin.hips.trunk.arm_left.rotate(deg -24.0) curve bezier 0.904 -24.0 0.952 4.0
+root.spin.hips.trunk.arm_left.fore.rotate(deg -50.0) curve bezier 0.904 -50.0 0.952 -58.0
+root.spin.hips.trunk.arm_right.rotate(deg -8.0) curve bezier 0.904 -8.0 0.952 -2.0
+root.spin.hips.trunk.arm_right.fore.rotate(deg 18.0) curve bezier 0.904 18.0 0.952 4.0
+root.spin.hips.trunk.rotate(deg 4.0) curve bezier 0.904 4.0 0.952 0.0
 time 1
-root.spin.hips.trunk.arm_left.rotate(deg 385)
-root.spin.hips.trunk.arm_left.fore.rotate(deg -35)
-root.spin.hips.trunk.rotate(deg 0)
+root.spin.hips.trunk.arm_left.rotate(deg 4.0)
+root.spin.hips.trunk.arm_left.fore.rotate(deg -58.0)
+root.spin.hips.trunk.arm_right.rotate(deg -2.0)
+root.spin.hips.trunk.arm_right.fore.rotate(deg 4.0)
+root.spin.hips.trunk.rotate(deg 0.0)
 end
 ; His right arm waves.
 animation wave layered true
