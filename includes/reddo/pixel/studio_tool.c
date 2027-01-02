@@ -1019,6 +1019,9 @@ void studio_pressed(Studio *studio, unsigned int button, int x, int y, unsigned 
     {
         // Shift draws a line from the end of the last stroke, and Ctrl holds its angle
         const int joined = (mods & STUDIO_MOD_SHIFT) != 0u;
+        stroke->press_x = x;
+        stroke->press_y = y;
+        stroke->strayed = 0u;
         if (joined && ((mods & STUDIO_MOD_CONTROL) != 0u))
         {
             const int from[2] = {stroke->last_x, stroke->last_y};
@@ -1067,6 +1070,12 @@ void studio_pressed(Studio *studio, unsigned int button, int x, int y, unsigned 
 static void freehand_moved(Studio *studio, int x, int y)
 {
     StudioStroke *const stroke = &studio->stroke;
+    // the line of a click ends where the keys hold it, and the pointer can be beside that end
+    stroke->strayed |= ((x != stroke->press_x) || (y != stroke->press_y)) ? 1u : 0u;
+    if (stroke->strayed == 0u)
+    {
+        return;
+    }
     const unsigned int steady = studio->option[stroke->tool].stabilizer;
     if (steady != 0u)
     {

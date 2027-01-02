@@ -225,7 +225,8 @@ typedef struct
 #define STUDIO_MOD_SPACE 8u
 
 // A stroke that runs. `base` is the canvas of the cel before it and `live` the canvas that shows. A stroke of tiles has
-// the map of the tiles in `map`, and `cover` counts tiles
+// the map of the tiles in `map`, and `cover` counts tiles. `press_x` and `press_y` are the place of the pointer at the
+// press, and `strayed` is 1 after the pointer leaves it
 typedef struct
 {
     unsigned int active;
@@ -247,6 +248,9 @@ typedef struct
     float speed;
     int last_x;
     int last_y;
+    int press_x;
+    int press_y;
+    unsigned int strayed;
     int *point;
     PixelImage *picture;
     PixelImage *base;

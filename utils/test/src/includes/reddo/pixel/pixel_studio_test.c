@@ -3,82 +3,7 @@
 // pixel_studio_test.c: the check of the session of the pixel studio. Each tool draws on a small sprite, and the check
 // reads the picture as rows of letters. Then come the history, the selection, the floating pixels, the filters, the
 // modes, the tiles, and the layers and the frames
-#include "../../../../../../includes/reddo/pixel/studio.h"
-#include "../../../check/check.h"
-
-#define RED 0xffff0000u
-#define BLUE 0xff0000ffu
-
-static Studio s_studio;
-static char s_rows[4096];
-
-// a new sprite of `width` by `height` open as the only one, with the tool `tool` in red over blue
-static void begun(unsigned int width, unsigned int height, unsigned int tool)
-{
-    while (s_studio.docs != 0u)
-    {
-        studio_closed(&s_studio, 0u);
-    }
-    PixelSprite *const sprite = pixel_sprite_plain(width, height, PIXEL_RGB, 1u);
-    pixel_preset(sprite, PIXEL_PRESET_DB32);
-    (void)studio_opened(&s_studio, sprite, "", "check");
-    s_studio.tool = tool;
-    s_studio.fore = RED;
-    s_studio.back = BLUE;
-}
-
-static void dragged(unsigned int button, int from_x, int from_y, int to_x, int to_y, unsigned int mods)
-{
-    studio_pressed(&s_studio, button, from_x, from_y, mods);
-    studio_moved(&s_studio, to_x, to_y, mods);
-    studio_released(&s_studio, to_x, to_y, mods);
-}
-
-// the active frame as rows: `.` for clear, `r` for red, `b` for blue, and `?` for another color
-static const char *rows(void)
-{
-    const StudioDoc *const doc = studio_doc(&s_studio);
-    PixelImage *const flat = pixel_flat(studio_sprite(&s_studio), doc->frame);
-    unsigned int at = 0u;
-    for (unsigned int y = 0u; y < flat->height; y += 1u)
-    {
-        for (unsigned int x = 0u; x < flat->width; x += 1u)
-        {
-            const Color color = pixel_image_at(flat, (int)x, (int)y, 0u);
-            s_rows[at] = (color == 0u) ? '.' : ((color == RED) ? 'r' : ((color == BLUE) ? 'b' : '?'));
-            at += 1u;
-        }
-        s_rows[at] = '\n';
-        at += 1u;
-    }
-    pixel_image_free(flat);
-    s_rows[at] = '\0';
-    return s_rows;
-}
-
-static void rows_checked(const char *required, const char *what)
-{
-    const char *const text = rows();
-    check_text(text, pixel_length(text), required, what);
-}
-
-// the selection as rows: `#` for a selected pixel
-static void mask_checked(const char *required, const char *what)
-{
-    const PixelSprite *const sprite = studio_sprite(&s_studio);
-    unsigned int at = 0u;
-    for (unsigned int y = 0u; y < sprite->height; y += 1u)
-    {
-        for (unsigned int x = 0u; x < sprite->width; x += 1u)
-        {
-            s_rows[at] = ((sprite->mask != EMBED_NULL) && pixel_masked(sprite, (int)x, (int)y)) ? '#' : '.';
-            at += 1u;
-        }
-        s_rows[at] = '\n';
-        at += 1u;
-    }
-    check_text(s_rows, at, required, what);
-}
+#include "studio_draws.h"
 
 static void tools_checked(void)
 {
@@ -289,6 +214,7 @@ static void empties_checked(void)
     rows_checked("r.b\n.r.\n", "the tilemap shows its three tiles");
     studio_doc(&s_studio)->tile_how = PIXEL_TILE_AUTO;
     s_studio.tool = STUDIO_ERASER;
+    s_studio.option[STUDIO_ERASER].brush.size = 1u;
     dragged(0u, 1, 0, 1, 1, 0u);
     rows_checked("r.b\n...\n", "the place of a tile that goes away is empty");
 }
@@ -398,8 +324,7 @@ int program_main(int word_count, char **words)
 {
     (void)word_count;
     (void)words;
-    (void)pool_made(POOL_BYTES);
-    studio_begun(&s_studio);
+    draws_begun();
     tools_checked();
     history_checked();
     selection_checked();
