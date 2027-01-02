@@ -58,7 +58,7 @@ The same check plays a mix of three steps and compares it with the motions thems
 
 ### The sides
 
-`harness.py reddo2d check turn` turns a walk that was drawn from the side, and compares the end of each limb with its place in the room.
+`harness.py reddo2d check turn` turns a walk from the side. It compares the end of each limb with its place in the room.
 
 | What | Result | Settles |
 |---|---|---|

@@ -808,7 +808,9 @@ unsigned int reddo2d_map_merged(const Reddo2dMapMergeCfg *args)
     convert.carried = 1;
     merge_tree_begun(&out, args->owner);
     unsigned int changes = 0u;
-    answer = merge_levels(args, &convert, &out, &changes);
+    answer = convert_words_begun(&convert);
+    answer = (answer == REDDO2D_READ) ? merge_levels(args, &convert, &out, &changes) : answer;
+    convert_words_ended(&convert);
     answer = (answer == REDDO2D_READ) ? merge_file_put(&out, &built, args->text_out, args->owner) : answer;
     *args->changes_out = out.edits_count + changes;
     merge_tree_ended(&out);

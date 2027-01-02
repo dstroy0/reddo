@@ -78,6 +78,111 @@ typedef struct
     unsigned int found;
 } ConvertOrder;
 
+// The words that a conversion looks for, by their codes in the first table of ldtk_tiled.rrs, and the count of them.
+// The second table has the types of a field
+#define CONVERT_WORD_NULL 0u
+#define CONVERT_WORD_NAME 1u
+#define CONVERT_WORD_LEVEL 2u
+#define CONVERT_WORD_DEFS 3u
+#define CONVERT_WORD_LAYERS 4u
+#define CONVERT_WORD_TILESETS 5u
+#define CONVERT_WORD_IDENTIFIER 6u
+#define CONVERT_WORD_UID 7u
+#define CONVERT_WORD_LAYER_DEF_UID 8u
+#define CONVERT_WORD_GRID_SIZE 9u
+#define CONVERT_WORD_INT_GRID_VALUES 10u
+#define CONVERT_WORD_VALUE 11u
+#define CONVERT_WORD_COLOR 12u
+#define CONVERT_WORD_IMAGE 13u
+#define CONVERT_WORD_IMAGEWIDTH 14u
+#define CONVERT_WORD_IMAGEHEIGHT 15u
+#define CONVERT_WORD_ROWS 16u
+#define CONVERT_WORD_COLUMNS 17u
+#define CONVERT_WORD_PARALLAX_FACTOR_X 18u
+#define CONVERT_WORD_PARALLAX_FACTOR_Y 19u
+#define CONVERT_WORD_BG_REL_PATH 20u
+#define CONVERT_WORD_BACKGROUND_PLACE 21u
+#define CONVERT_WORD_SCALE 22u
+#define CONVERT_WORD_CROP_RECT 23u
+#define CONVERT_WORD_TOP_LEFT_PX 24u
+#define CONVERT_WORD_EXTERNAL_REL_PATH 25u
+#define CONVERT_WORD_FIELD_INSTANCES 26u
+#define CONVERT_WORD_TYPE 27u
+#define CONVERT_WORD_TYPE_ENTITIES 28u
+#define CONVERT_WORD_TYPE_TILES 29u
+#define CONVERT_WORD_OBJECTS 30u
+#define CONVERT_WORD_TILES 31u
+#define CONVERT_WORD_AUTOTILES 32u
+#define CONVERT_WORD_DATA 33u
+#define CONVERT_WORD_TILESET 34u
+#define CONVERT_WORD_AT 35u
+#define CONVERT_WORD_FLIP 36u
+#define CONVERT_WORD_TILE 37u
+#define CONVERT_WORD_PIVOT 38u
+#define CONVERT_WORD_FIELDS 39u
+#define CONVERT_WORD_IID 40u
+#define CONVERT_WORD_MAP 41u
+#define CONVERT_WORD_LAYER 42u
+#define CONVERT_WORD_OBJECTGROUP 43u
+#define CONVERT_WORD_IMAGELAYER 44u
+#define CONVERT_WORD_OBJECT 45u
+#define CONVERT_WORD_PROPERTIES 46u
+#define CONVERT_WORD_PROPERTY 47u
+#define CONVERT_WORD_END 48u
+#define CONVERT_WORD_VERSION 49u
+#define CONVERT_WORD_ORIENTATION 50u
+#define CONVERT_WORD_RENDERORDER 51u
+#define CONVERT_WORD_INFINITE 52u
+#define CONVERT_WORD_WIDTH 53u
+#define CONVERT_WORD_HEIGHT 54u
+#define CONVERT_WORD_TILEWIDTH 55u
+#define CONVERT_WORD_TILEHEIGHT 56u
+#define CONVERT_WORD_FIRSTGID 57u
+#define CONVERT_WORD_CLASS 58u
+#define CONVERT_WORD_SPACING 59u
+#define CONVERT_WORD_MARGIN 60u
+#define CONVERT_WORD_TILECOUNT 61u
+#define CONVERT_WORD_SOURCE 62u
+#define CONVERT_WORD_ID 63u
+#define CONVERT_WORD_GID 64u
+#define CONVERT_WORD_X 65u
+#define CONVERT_WORD_Y 66u
+#define CONVERT_WORD_VISIBLE 67u
+#define CONVERT_WORD_PARALLAXX 68u
+#define CONVERT_WORD_PARALLAXY 69u
+#define CONVERT_WORD_OFFSETX 70u
+#define CONVERT_WORD_OFFSETY 71u
+#define CONVERT_WORD_ENCODING 72u
+#define CONVERT_WORD_MAP_VERSION 73u
+#define CONVERT_WORD_RIGHT_DOWN 74u
+#define CONVERT_WORD_CSV 75u
+#define CONVERT_WORD_PART 76u
+#define CONVERT_WORD_VALUES 77u
+#define CONVERT_WORD_BACKGROUND 78u
+#define CONVERT_WORD_ENTITY_IID 79u
+#define CONVERT_WORD_PNG 80u
+#define CONVERT_WORDS 81u
+#define CONVERT_TYPES 1u
+#define CONVERT_TABLES 2u
+
+// A value of a statement that the conversion works out: the code of its key, and its kind. It is a number, a text in
+// quotes, or a string of JSON with its escapes. It can be a word too, or the word of a code in the table of its row. A
+// value of the last kind stays out, also where the object has such a member
+#define CONVERT_NUMBER 0u
+#define CONVERT_TEXT 1u
+#define CONVERT_SHOWN 2u
+#define CONVERT_PLAIN 3u
+#define CONVERT_CODE 4u
+#define CONVERT_AWAY 5u
+typedef struct
+{
+    unsigned int key;
+    unsigned int kind;
+    unsigned int code;
+    double number;
+    StatementWord text;
+} ConvertGiven;
+
 // A conversion: its caller, the tree with its ruleset, and the output with its notes. Then come the tilesets with their
 // count. `grid` is the size of a tile of the map, `columns` and `rows` are those of a room, and `layer` and `object`
 // are the next numbers of each. `gids` and `seen` have a place for each tile of a layer. `seen` is the count of the
@@ -88,7 +193,8 @@ typedef struct
 // room with instances and an empty creation order.
 //
 // `defs` is the conversion with the definitions of the project, for a level with a file of its own. `trace` has room
-// for `trace_room` layers and objects, and `trace_count` counts them all
+// for `trace_room` layers and objects, and `trace_count` counts them all. `words` is the ruleset of the words above,
+// and `map` that of the statements of a map, with the cell of each
 typedef struct Convert Convert;
 struct Convert
 {
@@ -118,7 +224,31 @@ struct Convert
     ConvertTrace *trace;
     unsigned int trace_room;
     unsigned int trace_count;
+    Reddo2dRules words;
+    Reddo2dRules map;
+    void *cells[2];
 };
+
+// The words and the statements of the map into `convert`, which has its caller. The answer is REDDO2D_READ, or a
+// refusal. The cells go back in the second call, also after a refusal (map_convert_statement.c)
+unsigned int convert_words_begun(Convert *convert);
+void convert_words_ended(Convert *convert);
+// the word of the code `code`, a CONVERT_WORD_*
+const char *convert_word_at(const Convert *convert, unsigned int code);
+// the code of the type `type` of a field, and that of a string for a word with no type
+unsigned int convert_type(const Convert *convert, StatementWord type);
+// a value of a statement: a number, the word of a code, a text of the kind `kind`, and a word of this file
+ConvertGiven convert_counted(unsigned int key, double number);
+ConvertGiven convert_coded(unsigned int key, unsigned int code);
+ConvertGiven convert_texted(unsigned int key, unsigned int kind, StatementWord text);
+ConvertGiven convert_worded(const Convert *convert, unsigned int key, unsigned int code);
+// The statement `statement` at the depth `depth` onto the map, with no line end. Each key has its value of the `count`
+// values at `given`, and else the member of that key in the object at `at`. REDDO2D_NONE is for no object
+void convert_statement_put(const Convert *convert, unsigned int depth, unsigned int statement, unsigned int at,
+                           const ConvertGiven *given, unsigned int count);
+// the mark of a body after a statement, and the end of the body at the depth `depth`
+void convert_body_put(const Convert *convert);
+void convert_end_put(const Convert *convert, unsigned int depth);
 
 // the member of the key `key` in the object at `at`, REDDO2D_NONE for none
 unsigned int convert_member(const Convert *convert, unsigned int at, const char *key);

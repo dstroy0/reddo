@@ -131,7 +131,7 @@ picture on `root.spin`. Then `thrown` throws the picture head over heels.
 ![One walk with a wave, from eight sides](../images/skeleton_sides.png)
 
 `reddo turn` makes a motion again as the view has it from another side. The character thus walks to each side of a room that the game shows from
-above, as in an isometric map, and the walk was drawn one time:
+above, as in an isometric map. You draw the walk one time:
 
 ```sh
 reddo turn person.skeleton walk wave --pitch 30
@@ -158,7 +158,7 @@ They change nothing but the turn. The limbs also need their IK constraints, as a
 as `coat`, `coat_side` and `coat_back`. The turn shows the nearest one. The drawing of the side looks to the right, and the turn mirrors it for
 the left.
 
-**Turn the motions first, then mix them.** The walk was drawn from the side and the wave from the front, and the two turns go together:
+**Turn the motions first, then mix them.** The walk here is a drawing from the side, and the wave is one from the front. The two turns go together:
 
 ```sh
 reddo mix person.skeleton walk_and_wave_45 walk_45 wave_45

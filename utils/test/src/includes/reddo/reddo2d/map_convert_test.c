@@ -105,23 +105,22 @@ static void level_checked(void)
                      "map version 1.10 orientation orthogonal renderorder right-down width 2 height 2 tilewidth 8 "
                      "tileheight 8 infinite 0 backgroundcolor \"#102030\" :\n"),
                read ? "a map has whole tiles, and it goes up to them" : s_map);
-    check_that(holds(s_map, "  tileset firstgid 1 name \"walls\" tilewidth 8 tileheight 8 spacing 0 margin 0 tilecount "
+    check_that(holds(s_map, "  tileset firstgid 1 name \"walls\" tilewidth 8 tileheight 8 tilecount "
                             "8 columns 4 :\n    image source \"art/walls.png\" width 32 height 16\n  end\n") &&
                    !holds(s_map, "icons") && holds(s_notes, "icons: a tileset with no image"),
                "a tileset has its image, and one with none has a note");
     // the gid 6 with both flips, and the gid 3 with the one across
-    check_that(holds(s_map, "  layer id 1 name \"Ground\" opacity 0.5 width 2 height 2 :\n    data encoding csv :\n"
+    check_that(holds(s_map, "  layer id 1 name \"Ground\" width 2 height 2 opacity 0.5 :\n    data encoding csv :\n"
                             "      1 0\n      0 2147483651\n    end\n  end\n") &&
-                   holds(s_map, "  layer id 2 name \"Ground\" class part opacity 0.5 width 2 height 2 :\n"
+                   holds(s_map, "  layer id 2 name \"Ground\" class part width 2 height 2 opacity 0.5 :\n"
                                 "    data encoding csv :\n      3221225478 0\n      0 0\n    end\n  end\n"),
                "a tile on another one goes into a layer above it, each with its flips");
     check_that(holds(s_map, "  objectgroup id 3 name \"Ground\" class tiles opacity 0.5 :\n"
                             "    object id 1 gid 2 x 3 y 16 width 8 height 8\n  end\n"),
                "a tile between two places goes in as an object");
-    check_that(holds(s_map,
-                     "  objectgroup id 4 name \"Things\" :\n    object id 2 name \"Door\" type \"Door\" x 4 y 0 "
-                     "width 8 height 12 :\n      properties :\n        property name \"open\" type bool value "
-                     "\"true\"\n        property name \"note\" type string value \"a &quot;b&quot;\"\n      end\n"),
+    check_that(holds(s_map, "  objectgroup id 4 name \"Things\" :\n    object id 2 name \"Door\" type \"Door\" x 4 y 0 "
+                            "width 8 height 12 :\n      properties :\n        property name \"open\" type bool value "
+                            "\"true\"\n        property name \"note\" value \"a &quot;b&quot;\"\n      end\n"),
                "an entity has its top left from its pivot, and its fields as properties");
     check_that(!holds(s_map, "Values") && holds(s_notes, "Values: a grid of values with no tile stays out"),
                "a grid of values has a note");
