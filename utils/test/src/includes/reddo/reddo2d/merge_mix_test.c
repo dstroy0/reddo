@@ -25,6 +25,8 @@ static char s_text[CHECK_BYTES];
 static char s_out[CHECK_BYTES];
 static unsigned int s_refused;
 static unsigned int s_line;
+static unsigned int s_steps = 1u;
+static double s_blend;
 
 #define CHECK_BONES "skeleton hero\nbone root\nbone root.arm x 4 rotation 20 length 20\nbone root.arm.hand x 20\n"
 #define CHECK_RUN                                                                                                      \
@@ -39,7 +41,9 @@ static unsigned int s_line;
     "time 0.15\nroot.translatex(3)\nroot.arm.rotate(deg 9)\ntime 0.3\nroot.translatex(0)\nroot.arm.rotate(deg "        \
     "0)\nend\n"
 #define CHECK_STILL "animation still\ntime 0\nroot.arm.rotate(deg 33)\nend\n"
-#define CHECK_WHOLE CHECK_BONES CHECK_RUN CHECK_WAVE CHECK_SHAKE CHECK_STILL
+// a way of 30 units that turns round one time, and a step of a half second
+#define CHECK_WAY "animation way layered true\ntime 0\nroot.translatex(0)\ntime 0.5\nroot.translatex(30)\nend\n"
+#define CHECK_WHOLE CHECK_BONES CHECK_RUN CHECK_WAVE CHECK_SHAKE CHECK_STILL CHECK_WAY
 
 static unsigned int length_of(const char *text)
 {
@@ -53,10 +57,10 @@ static unsigned int mixed(const char *into, const char *name, const Reddo2dMixPa
 {
     PlatformText text;
     platform_text_begun(&text, CHECK_BYTES, platform_owner_place(g_view_owner), PLATFORM_TIER_MOVABLE);
-    const unsigned int answer =
-        EMBED_CALL(reddo2d_merge.mixed, Reddo2dMergeCfg, .into = {into, length_of(into)}, .name = name,
-                   .parts_read = part, .parts = parts, .seconds = seconds, .replaces = replaces, .text_out = &text,
-                   .refused_out = &s_refused, .line_out = &s_line, .owner = g_view_owner);
+    const unsigned int answer = EMBED_CALL(
+        reddo2d_merge.mixed, Reddo2dMergeCfg, .into = {into, length_of(into)}, .name = name, .parts_read = part,
+        .parts = parts, .steps = s_steps, .seconds_read = &seconds, .blend = s_blend, .replaces = replaces,
+        .text_out = &text, .refused_out = &s_refused, .line_out = &s_line, .owner = g_view_owner);
     const char *const bytes = platform_text_bytes(&text);
     EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = s_out, .src = (bytes != EMBED_NULL) ? bytes : "",
                .cap = CHECK_BYTES);
@@ -145,7 +149,7 @@ static unsigned int frames_same(const char *name, const Reddo2dMixPart *part, un
     return same;
 }
 
-static const Reddo2dMixPart s_parts[] = {{"run", 0u}, {"wave", 0u}, {"shake", 1u}};
+static const Reddo2dMixPart s_parts[] = {{"run", 0u, 0u, 0u}, {"wave", 0u, 0u, 0u}, {"shake", 1u, 0u, 0u}};
 #define CHECK_PARTS 3u
 
 static void poses_checked(void)
@@ -164,7 +168,7 @@ static void poses_checked(void)
     check_that((mixed(CHECK_WHOLE, "long", s_parts, CHECK_PARTS, CHECK_SECONDS, 0) == REDDO2D_READ) && reads(s_out) &&
                    (frames_same("long", s_parts, CHECK_PARTS, CHECK_SECONDS) == (CHECK_FRAMES + 1u)),
                "with a length of its own, each shorter part of a mix repeats");
-    static const Reddo2dMixPart s_still[] = {{"still", 0u}};
+    static const Reddo2dMixPart s_still[] = {{"still", 0u, 0u, 0u}};
     check_that((mixed(CHECK_WHOLE, "pose", s_still, 1u, 0.0, 0) == REDDO2D_READ) && reads(s_out) &&
                    (s_skeleton.animations[animation_of("pose")].duration == 0.0) &&
                    (frames_same("pose", s_still, 1u, 0.0) == (CHECK_FRAMES + 1u)),
@@ -173,7 +177,7 @@ static void poses_checked(void)
 
 static void shared_checked(void)
 {
-    static const Reddo2dMixPart s_other_way[] = {{"wave", 0u}, {"run", 0u}};
+    static const Reddo2dMixPart s_other_way[] = {{"wave", 0u, 0u, 0u}, {"run", 0u, 0u, 0u}};
     (void)mixed(CHECK_WHOLE, "one", s_parts, CHECK_PARTS, 0.0, 0);
     check_that((mixed(out_kept(), "two", s_parts, 2u, 0.0, 0) == REDDO2D_READ) && reads(s_out) &&
                    (s_skeleton.count.constraints == CHECK_PARTS) &&
@@ -197,9 +201,87 @@ static void shared_checked(void)
                "the sliders of the old mix go out, and the one that another mix has stays");
 }
 
+// 1 where the mix `name` at the time `time` has the pose of `other` at the time `inside`, moved by `across`
+static int pose_as(const char *name, double time, const char *other, double inside, float across)
+{
+    posed(other, inside);
+    s_other = s_pose;
+    for (unsigned int bone = 0u; bone < s_skeleton.count.bones; bone += 1u)
+    {
+        s_other.bones[bone].world_x += across;
+    }
+    posed(name, time);
+    return poses_same();
+}
+
+static void steps_checked(void)
+{
+    // the run and its way, then the pose that stays for its given time, then the way two times with the run
+    static const Reddo2dMixPart s_story[] = {
+        {"run", 0u, 0u, 0u}, {"way", 0u, 0u, 2u}, {"still", 0u, 1u, 0u}, {"run", 0u, 2u, 0u}, {"way", 0u, 2u, 0u}};
+    static const double s_seconds[] = {0.0, 0.4, 0.0};
+    PlatformText text;
+    platform_text_begun(&text, CHECK_BYTES, platform_owner_place(g_view_owner), PLATFORM_TIER_MOVABLE);
+    const unsigned int answer =
+        EMBED_CALL(reddo2d_merge.mixed, Reddo2dMergeCfg, .into = {CHECK_WHOLE, length_of(CHECK_WHOLE)}, .name = "story",
+                   .parts_read = s_story, .parts = 5u, .steps = 3u, .seconds_read = s_seconds, .text_out = &text,
+                   .refused_out = &s_refused, .line_out = &s_line, .owner = g_view_owner);
+    const char *const bytes = platform_text_bytes(&text);
+    EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = s_out, .src = (bytes != EMBED_NULL) ? bytes : "",
+               .cap = CHECK_BYTES);
+    platform_text_ended(&text);
+    check_that((answer == REDDO2D_READ) && reads(s_out) &&
+                   arith_abs(s_skeleton.animations[animation_of("story")].duration - 2.4) < 0.0001,
+               "a mix of steps is as long as its steps");
+    check_that(pose_as("story", 0.25, "run", 0.25, 15.0f) && pose_as("story", 0.75, "run", 0.75, 45.0f),
+               "a way that goes round goes on from its last place");
+    check_that(pose_as("story", 1.2, "still", 0.0, 60.0f),
+               "the next step plays alone, at the place of the way before it");
+    check_that(pose_as("story", 1.9, "run", 0.5, 90.0f) && pose_as("story", 2.4, "run", 1.0, 120.0f),
+               "a later way goes on from the sum of the ways before it");
+    static const Reddo2dMixPart s_twice[] = {{"story", 0u, 0u, 2u}};
+    check_that((mixed(out_kept(), "twice", s_twice, 1u, 0.0, 0) == REDDO2D_READ) && reads(s_out) &&
+                   pose_as("twice", 1.9, "story", 1.9, 0.0f) && pose_as("twice", 2.4 + 1.2, "still", 0.0, 180.0f) &&
+                   pose_as("twice", 4.8, "run", 1.0, 240.0f),
+               "a mix that repeats plays each of its steps again, and its ways go on");
+}
+
+static void blend_checked(void)
+{
+    static const Reddo2dMixPart s_two[] = {{"still", 0u, 0u, 0u}, {"turned", 0u, 1u, 0u}};
+    static const char s_poses[] = CHECK_BONES "animation still\ntime 0\nroot.arm.rotate(deg 30)\ntime 1\n"
+                                              "root.arm.rotate(deg 30)\nend\n"
+                                              "animation turned\ntime 0\nroot.arm.rotate(deg 70)\ntime 1\n"
+                                              "root.arm.rotate(deg 70)\nend\n";
+    s_steps = 2u;
+    s_blend = 0.2;
+    PlatformText text;
+    platform_text_begun(&text, CHECK_BYTES, platform_owner_place(g_view_owner), PLATFORM_TIER_MOVABLE);
+    const unsigned int answer =
+        EMBED_CALL(reddo2d_merge.mixed, Reddo2dMergeCfg, .into = {s_poses, length_of(s_poses)}, .name = "both",
+                   .parts_read = s_two, .parts = 2u, .steps = s_steps, .blend = s_blend, .text_out = &text,
+                   .refused_out = &s_refused, .line_out = &s_line, .owner = g_view_owner);
+    const char *const bytes = platform_text_bytes(&text);
+    EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = s_out, .src = (bytes != EMBED_NULL) ? bytes : "",
+               .cap = CHECK_BYTES);
+    platform_text_ended(&text);
+    s_steps = 1u;
+    s_blend = 0.0;
+    const double at[4] = {0.9, 1.1, 1.2, 1.9};
+    const float turn[4] = {30.0f, 50.0f, 70.0f, 70.0f};
+    int blends = (answer == REDDO2D_READ) && reads(s_out);
+    for (unsigned int place = 0u; blends && (place < 4u); place += 1u)
+    {
+        posed("both", at[place]);
+        // the arm has a turn of 20 degrees in the setup pose
+        blends = arith_abs_f32(s_pose.bones[1].applied.rotation - 20.0f - turn[place]) < 0.01f;
+    }
+    check_that(blends, "over the blend, a step takes the place of the one before it");
+}
+
 static void refusals_checked(void)
 {
-    static const Reddo2dMixPart s_swim[] = {{"run", 0u}, {"swim", 0u}};
+    static const Reddo2dMixPart s_swim[] = {{"run", 0u, 0u, 0u}, {"swim", 0u, 0u, 0u}};
     check_that((mixed(CHECK_WHOLE, "a", s_swim, 2u, 0.0, 0) == REDDO2D_NAME_UNKNOWN) && (s_refused == 1u) &&
                    (s_out[0] == '\0'),
                "a part that the skeleton does not have is a refusal with its place");
@@ -207,9 +289,14 @@ static void refusals_checked(void)
                "a name that is there is a refusal with its line");
     check_that(mixed(CHECK_WHOLE, "run", s_parts, 2u, 0.0, 1) == REDDO2D_RANGE, "a mix does not play itself");
     check_that(mixed(CHECK_WHOLE, "a", s_parts, 0u, 0.0, 0) == REDDO2D_RANGE, "a mix of no part is a refusal");
-    static const Reddo2dMixPart s_nested[] = {{"one", 0u}};
+    static const Reddo2dMixPart s_nested[] = {{"one", 0u, 0u, 0u}};
     (void)mixed(CHECK_WHOLE, "one", s_parts, CHECK_PARTS, 0.0, 0);
-    check_that(mixed(out_kept(), "a", s_nested, 1u, 0.0, 0) == REDDO2D_RANGE, "a mix of a mix is a refusal");
+    check_that((mixed(out_kept(), "a", s_nested, 1u, 0.0, 0) == REDDO2D_READ) && reads(s_out) &&
+                   (frames_same("a", s_parts, CHECK_PARTS, 1.0) == (CHECK_FRAMES + 1u)),
+               "a mix of a mix has the pose of that mix");
+    s_steps = 2u;
+    check_that(mixed(CHECK_WHOLE, "a", s_parts, 2u, 0.0, 0) == REDDO2D_RANGE, "a step with no part is a refusal");
+    s_steps = 1u;
 }
 
 int program_main(int word_count, char **words)
@@ -219,6 +306,8 @@ int program_main(int word_count, char **words)
     (void)pool_made(POOL_BYTES);
     poses_checked();
     shared_checked();
+    steps_checked();
+    blend_checked();
     refusals_checked();
     return check_ended();
 }

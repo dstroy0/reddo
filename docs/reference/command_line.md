@@ -71,11 +71,12 @@ It says the count of them for each skeleton, and it writes no file where the cou
 
 A mix plays each animation over those before it: `reddo mix hero.skeleton run_and_wave run wave +shake`. A `+` before a
 name adds the change of that animation to the pose under it. The mix is as long as its longest animation, and `--seconds`
-gives it another length. A shorter animation repeats.
+gives it another length. A shorter animation repeats. `--then` begins the next step, which plays after the one before it, and
+`run*3` repeats an animation ([how](../skeleton/motions.md#play-many-at-one-time)).
 
 Each animation of a mix is a [slider constraint](../skeleton/constraints.md#slider-constraints), which two mixes can share.
 Thus a change of `run` changes each mix with it. A name that is there is a refusal, and `--replace` takes its place. A mix
-takes no other mix.
+can take another mix, and it then has its own sliders for it.
 
 A measure says the seconds and the keys of each animation, and its gap. The gap is how far the end of a bone is at most from
 its place at the start, where the animation repeats. Each `--foot <bone>` names a bone whose end is a foot, and `--way
@@ -92,7 +93,8 @@ A merge takes a skeleton of reddo, a JSON or a binary. An animation whose name i
 `--replace` it takes the place of the old one. Each `--animation <name>` picks one animation.
 
 A skeleton with other names of its bones takes the animations by what its bones do, where the two skeletons have an IK
-constraint of two bones each ([how](../skeleton/motions.md#give-the-motions-to-another-character)). With none, an animation
+constraint of two bones each ([how](../skeleton/motions.md#give-the-motions-to-another-character)). `--limb <bone>` takes
+one limb alone. With no such constraint, an animation
 of a bone that is not there is a refusal, and the skeleton then stays as it is.
 
 A path can have wildcards in its last part, as in Spine 4.3: `*` is any characters, and `?` is any one character. An

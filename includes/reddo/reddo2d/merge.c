@@ -224,7 +224,7 @@ static unsigned int merge_carried(const Reddo2dMergeCfg *args, const MergeRead *
     unsigned int lost = 0u;
     unsigned int answer = EMBED_CALL(reddo2d_carry.carried, Reddo2dCarryCfg, .from_read = &from->skeleton,
                                      .into_read = &into->skeleton, .text = args->into.text, .length = args->into.length,
-                                     .text_out = text, .lost_out = &lost, .owner = args->owner);
+                                     .text_out = text, .lost_out = &lost, .limb = args->limb, .owner = args->owner);
     const unsigned long long size = platform_text_size(text);
     if ((answer != REDDO2D_READ) || (platform_text_bytes(text) == EMBED_NULL) || (size >= REDDO2D_FILE_BYTES))
     {
@@ -264,8 +264,8 @@ unsigned int reddo2d_merge_animations(const Reddo2dMergeCfg *args)
         *args->refused_out = (answer != REDDO2D_READ) ? REDDO2D_MERGE_FROM : REDDO2D_MERGE_INTO;
     }
     const int carries =
-        (answer == REDDO2D_READ) &&
-        EMBED_CALL(reddo2d_carry.needed, Reddo2dCarryCfg, .from_read = &from.skeleton, .into_read = &into.skeleton);
+        (answer == REDDO2D_READ) && EMBED_CALL(reddo2d_carry.needed, Reddo2dCarryCfg, .from_read = &from.skeleton,
+                                               .into_read = &into.skeleton, .limb = args->limb);
     if (carries)
     {
         PlatformText text;

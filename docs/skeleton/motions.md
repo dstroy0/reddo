@@ -58,6 +58,24 @@ animation for a game, for an export and for the editor. Each motion in it is a
 [slider constraint](constraints.md#slider-constraints). Thus a change of `run` changes each mix with it. A skeleton has 64 constraints at
 most, and two mixes share a slider where their order lets them.
 
+**One after the other.** `--then` begins the next step of a mix. This one throws the character, he sits, he gets up and he walks back:
+
+```sh
+reddo mix stick.skeleton knocked_down tumble thrown +shake face_pain --then sit face_dizzy --seconds 0.7 \
+    --then get_up --then walk*2 walked face_angry --blend 0.08
+```
+
+| Word | What it does |
+|---|---|
+| `walk*2` | the motion repeats, and its step is that long |
+| `--seconds <n>` | the length of the step that it stands in |
+| `--then` | the next step |
+| `--blend <n>` | the seconds over which each step takes the place of the one before it |
+
+A motion that ends in another place, as `thrown` and `walked` do, keeps its place for the rest of the mix. The next one goes on from there. Thus
+`walk*3 walked` goes three times as far as `walk walked`. A mix can be a part of another mix, and `reddo mix hero.skeleton fight knocked_down*2`
+plays it two times.
+
 A mix repeats with no jump where each motion in it goes round a whole number of times. `reddo measure` says the gap of each animation,
 and how far a foot slides:
 
@@ -92,8 +110,17 @@ of the bend. Two bones have one pose for that place and that side. Thus a charac
 motion, and its feet stand still on the ground. A foot that `stick.skeleton` does not have stays flat.
 
 - The name of a slot means nothing here, and the faces and the colors stay out. The command says how many keys have no such bone.
+- A bone between the trunk and an arm, as a bar for the shoulders, changes no identity. Each arm of the bar is the arm that it was.
 - The limbs of a level go in the order of their bones. Thus the first arm of one is the first arm of the other.
 - The motions that add have `additive true`. They give the change of each turn alone.
+
+**One limb.** `--limb <bone>` takes one limb alone. It names the first bone of the limb in the skeleton with the body, and the other skeleton has
+that limb alone. Thus an arm can have its motions in a file of its own, and it goes back on a body with them:
+
+```sh
+reddo import stick.skeleton --merge arm.skeleton --limb root.spin.hips.trunk.arm_right
+reddo import arm.skeleton --merge stick.skeleton --limb root.spin.hips.trunk.arm_right --replace
+```
 
 **One picture** can take the way through the room, as `duelist.skeleton` does. It has the bones `root` and `root.spin` alone, with the
 picture on `root.spin`. Then `thrown` throws the picture head over heels.

@@ -76,3 +76,4 @@ the start of the motion to its end. A motion with a gap does not repeat, as it e
 | `walk_in_fire` | `walk`, `hold_chest`, `face_angry`, `color_fire`, `effect_fire_aura` | 25.20 | 0.00 |
 | `thrown_in_fire` | `tumble`, `thrown`, `face_pain`, `effect_fire_aura` | 0.56 | 100.00 |
 | `roll` | `tuck`, `rolled` | 0.70 | 110.00 |
+| `knocked_down` | `tumble`, `+thrown`, `+shake`, `face_pain`, `+shake`, `sit`, `face_dizzy`, `get_up`, `face_dizzy`, `+walked`, `walk`, `face_angry`, `+walked` | 3.46 | 80.73 |

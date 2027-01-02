@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // reddo_mix.c: the word `mix` of reddo. `reddo mix <skeleton> <name> <animation>...` puts an animation into the
 // skeleton that plays the others at one time, each over those before it (merge.h). An animation with a `+` before its
-// name adds its change to the pose under it.
+// name adds its change to the pose under it. An animation can be a mix too.
 //
-// `--seconds <n>` gives the length of the mix, and without it the mix is as long as its longest animation. `--replace`
-// takes the place of an animation with the name of the mix
+// `--then` begins the next step, which plays after the one before it. `<animation>*<n>` repeats the animation. A step
+// is as long as its longest animation, and `--seconds <n>` after its animations gives it another length. Over the
+// seconds of `--blend <n>`, a step takes the place of the one before it. `--replace` takes the place of an animation
+// with the name of the mix
 #include "../../includes/reddo/reddo2d/merge.h"
 #include "../../includes/reddo/reddo2d/statement.h"
 #include "reddo.h"
@@ -15,13 +17,18 @@
 #define MIX_SKELETON 2
 #define MIX_NAME 3
 #define MIX_FIRST 4
+// the most repeats of an animation
+#define MIX_REPEATS 64.0
 
-// the words of a run: the parts of the mix with their count, its seconds, and whether it replaces
+// The words of a run: the parts of the mix with their count, and the seconds of each step with the count of the steps.
+// Then come the seconds of the blend, and whether the mix replaces
 typedef struct
 {
     Reddo2dMixPart part[REDDO2D_MIX_PARTS];
     unsigned int parts;
-    double seconds;
+    double seconds[REDDO2D_MIX_PARTS];
+    unsigned int steps;
+    double blend;
     int replaces;
 } ReddoMixRun;
 
@@ -30,13 +37,41 @@ static int mix_word_is(const char *one, const char *other)
     return EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = one, .other = other, .cap = PATH_MAX_LEN) != 0;
 }
 
-// the seconds of the word `text` into `run`: 1, or 0 for a word that is no number above 0
-static int mix_seconds_read(const char *text, ReddoMixRun *run)
+// the number of the word `text` into `number`: 1, or 0 for a word that is no number above 0
+static int mix_number_read(const char *text, double *number)
 {
     // a word of the command line is far shorter than an unsigned int counts
     const unsigned int length =
         (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = text, .cap = REDDO2D_CHAIN_BYTES);
-    return (statement_number((StatementWord){text, length}, &run->seconds) == REDDO2D_READ) && (run->seconds > 0.0);
+    return (statement_number((StatementWord){text, length}, number) == REDDO2D_READ) && (*number > 0.0);
+}
+
+// The animation of the word `word` into `run`, in its last step. The word can have a `+` before it, and a `*` with the
+// count of its repeats after it, which goes out of the word. 1, or 0 for a word of no animation
+static int mix_part_read(char *word, ReddoMixRun *run)
+{
+    const unsigned int adds = (word[0] == '+') ? 1u : 0u;
+    const char *const star =
+        EMBED_CALL(cellul.chr_last, CatenaFinitaCfg, .src = word, .cap = REDDO2D_CHAIN_BYTES, .byte = '*');
+    double repeats = 1.0;
+    if (star != EMBED_NULL)
+    {
+        const int whole = mix_number_read(star + 1, &repeats) && (repeats <= MIX_REPEATS) &&
+                          (repeats == (double)(unsigned int)repeats);
+        if (!whole)
+        {
+            return 0;
+        }
+        word[star - word] = '\0';
+    }
+    if ((word[0] == '-') || (word[adds] == '\0') || (run->parts == REDDO2D_MIX_PARTS))
+    {
+        return 0;
+    }
+    // the repeats are a whole number that MIX_REPEATS bounds
+    run->part[run->parts] = (Reddo2dMixPart){&word[adds], adds, run->steps - 1u, (unsigned int)repeats};
+    run->parts += 1u;
+    return 1;
 }
 
 // the words of `args` into `run`. 1, or 0 where they are those of no mix
@@ -45,24 +80,27 @@ static int mix_run_read(const ReddoWordsCfg *args, ReddoMixRun *run)
     int reads = (args->count > MIX_FIRST) && (args->words[MIX_SKELETON][0] != '-') && (args->words[MIX_NAME][0] != '-');
     for (int at = MIX_FIRST; reads && (at < args->count); at += 1)
     {
-        const char *const word = args->words[at];
+        char *const word = args->words[at];
+        const int seconds = mix_word_is(word, "--seconds");
         if (mix_word_is(word, "--replace"))
         {
             run->replaces = 1;
-            continue;
         }
-        if (mix_word_is(word, "--seconds"))
+        else if (mix_word_is(word, "--then"))
+        {
+            // the engine refuses a step with no animation
+            reads = run->steps < REDDO2D_MIX_PARTS;
+            run->steps += 1u;
+        }
+        else if (seconds || mix_word_is(word, "--blend"))
         {
             at += 1;
-            reads = (at < args->count) && mix_seconds_read(args->words[at], run);
-            continue;
+            reads = (at < args->count) &&
+                    mix_number_read(args->words[at], seconds ? &run->seconds[run->steps - 1u] : &run->blend);
         }
-        const unsigned int adds = (word[0] == '+') ? 1u : 0u;
-        reads = (word[0] != '-') && (word[adds] != '\0') && (run->parts < REDDO2D_MIX_PARTS);
-        if (reads)
+        else
         {
-            run->part[run->parts] = (Reddo2dMixPart){&word[adds], adds};
-            run->parts += 1u;
+            reads = mix_part_read(word, run);
         }
     }
     return reads && (run->parts != 0u);
@@ -85,7 +123,7 @@ static void mix_said(const char *id, const char *path, const char *name)
 
 int reddo_mixed(const ReddoWordsCfg *args)
 {
-    ReddoMixRun run = {.parts = 0u};
+    ReddoMixRun run = {.steps = 1u};
     if (!mix_run_read(args, &run))
     {
         reddo_message_said("reddo.mix-usage");
@@ -102,10 +140,11 @@ int reddo_mixed(const ReddoWordsCfg *args)
     if (answer == REDDO2D_READ)
     {
         // the text is under 64 MiB, as the read checks, and fits an unsigned int
-        answer = EMBED_CALL(reddo2d_merge.mixed, Reddo2dMergeCfg, .into = {into, (unsigned int)got},
-                            .name = args->words[MIX_NAME], .parts_read = run.part, .parts = run.parts,
-                            .seconds = run.seconds, .replaces = run.replaces, .text_out = &text,
-                            .refused_out = &refused, .line_out = &line, .owner = g_reddo_owner);
+        answer =
+            EMBED_CALL(reddo2d_merge.mixed, Reddo2dMergeCfg, .into = {into, (unsigned int)got},
+                       .name = args->words[MIX_NAME], .parts_read = run.part, .parts = run.parts, .steps = run.steps,
+                       .seconds_read = run.seconds, .blend = run.blend, .replaces = run.replaces, .text_out = &text,
+                       .refused_out = &refused, .line_out = &line, .owner = g_reddo_owner);
     }
     if (answer == REDDO2D_READ)
     {

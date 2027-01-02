@@ -16,5 +16,7 @@ its run.
 | A7 | the slide of the feet of the fighter `raze` in its own motions, with the speed that the game gives each one | open |
 | A8 | the faces and the colors on a character with other names of its slots | open |
 | A10 | a mix of a body and a way on a character with no bone for the spin. The two then move one bone, and the way wins | open |
+| A12 | one slider for two plays of a motion at two times of a mix. Each play has its own today, and a skeleton has 64 constraints. The library has no room for `knocked_down*2` | open |
+| A13 | joints with a depth: one motion from the front, the side and the back, and between them | open |
 | A11 | the identities of two skeletons compared as one answer: is this body that body | open |
 | A9 | the time of the pose of a mix in a game, against the time of one animation | open |

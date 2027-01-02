@@ -33,6 +33,7 @@ typedef struct
     const char *files[REDDO_IMPORT_FILES];
     unsigned int files_count;
     const char *merge;
+    const char *limb;
     const char *names[REDDO_IMPORT_NAMES];
     unsigned int names_count;
     int replaces;
@@ -63,6 +64,7 @@ static int import_run_read(const ReddoWordsCfg *args, ReddoImportRun *run)
         const char *const value = ((at + 1) < args->count) ? args->words[at + 1] : EMBED_NULL;
         const int merges = import_word_is(word, "--merge");
         const int names = import_word_is(word, "--animation");
+        const int limb = import_word_is(word, "--limb");
         if (import_word_is(word, "--rtp"))
         {
             if (value == EMBED_NULL)
@@ -72,14 +74,16 @@ static int import_run_read(const ReddoWordsCfg *args, ReddoImportRun *run)
             reddo_asset_package_set(value);
             at += 2;
         }
-        else if (merges || names)
+        else if (merges || names || limb)
         {
             if ((value == EMBED_NULL) || (names && (run->names_count >= REDDO_IMPORT_NAMES)))
             {
                 return 0;
             }
             run->merge = merges ? value : run->merge;
-            run->names[run->names_count % REDDO_IMPORT_NAMES] = value;
+            run->limb = limb ? value : run->limb;
+            run->names[run->names_count % REDDO_IMPORT_NAMES] =
+                names ? value : run->names[run->names_count % REDDO_IMPORT_NAMES];
             run->names_count += names ? 1u : 0u;
             at += 2;
         }
@@ -109,7 +113,7 @@ static int import_run_read(const ReddoWordsCfg *args, ReddoImportRun *run)
             at += 1;
         }
     }
-    const int picks = (run->names_count != 0u) || run->replaces;
+    const int picks = (run->names_count != 0u) || run->replaces || (run->limb != EMBED_NULL);
     return (run->files_count != 0u) && ((run->merge != EMBED_NULL) || !picks);
 }
 
@@ -167,9 +171,9 @@ static int import_text_merged(const char *path, Reddo2dMergeText from)
     {
         // the text is under 64 MiB, as the read checks, and fits an unsigned int
         answer = EMBED_CALL(reddo2d_merge.animations, Reddo2dMergeCfg, .into = {into, (unsigned int)got}, .from = from,
-                            .names_read = s_run.names, .names = s_run.names_count, .replaces = s_run.replaces,
-                            .text_out = &text, .counts_out = &counts, .refused_out = &refused, .line_out = &line,
-                            .owner = g_reddo_owner);
+                            .names_read = s_run.names, .names = s_run.names_count, .limb = s_run.limb,
+                            .replaces = s_run.replaces, .text_out = &text, .counts_out = &counts,
+                            .refused_out = &refused, .line_out = &line, .owner = g_reddo_owner);
     }
     const int changes = (counts.added != 0u) || (counts.replaced != 0u);
     if ((answer == REDDO2D_READ) && changes)

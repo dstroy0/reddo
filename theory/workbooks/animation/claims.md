@@ -14,6 +14,8 @@
 | A mix that takes the place of another one leaves no slider behind | **proved** | the count of the sliders in the same check |
 | The way, the arms, the face and the color move no timeline in common | **proved** | 458 pairs of motions from two of these groups, and none has one |
 | A body and the motion of an arm can play at one time | **built** | the arm wins where both move it, as the motion over the body |
+| A step of a mix plays after the step before it, and a way goes on from its last place | **proved** | the pose at 5 times of a mix of three steps, and at 3 times of that mix played two times |
+| A mix can play another mix | **proved** | 61 of 61 frames the same as the mix itself |
 | A mix is one sprite for a game | **built** | `reddo bake` of a game with two mixes gives their frames. No run played them in the window |
 | One motion of a character gives way to another in a game while the others go on | **theory** | the engine has the tracks, and a game has no word for them. The build plan has it as A1 |
 
@@ -27,6 +29,8 @@
 | A skeleton with other names alone takes the same pose | **proved** | 49 frames, each bone within half a unit of 60 |
 | A hand and a foot go to the same place by the lengths of the limbs | **proved** | 6 of 6 ends within 0.1 units at the keys, on a body of half the size that bends in its setup pose |
 | The motions go to a fighter of the demo | **measured** | 34 motions on `raze`. Its feet slide 0.57 pixels in `walk`, 0.51 in `run` and 0.18 in `sneak` |
+| A bar for the shoulders changes no identity | **proved** | the arm, the trunk and the head of a skeleton with a bar, and its hand at 2 keys |
+| A limb on its own takes the motions of a limb of a body, and gives them to another body | **proved** | the place of the hand at 2 keys, each way |
 | Two limbs of a level match by the order of their bones | **built** | the far side of `raze` is the left side of the stick figure. No rule says which side is which |
 | An effect of the magic goes on the bones | **built** | the aura of fire, 1 of 66 effects with a layer behind and a layer before |
 

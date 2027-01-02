@@ -21,8 +21,8 @@ typedef struct
 } Reddo2dMergeText;
 
 // The counts of a merge. The first is that of the new animations. Then come those that take the place of one with the
-// same name, and those that stay out as their name is there. `carried` counts the
-// animations that went by what the bones do (carry.h). `lost` counts the keys with no such bone
+// same name, and those that stay out as their name is there. `carried` counts the animations that went by what the
+// bones do (carry.h). `lost` counts the keys with no such bone
 typedef struct
 {
     unsigned int added;
@@ -35,11 +35,14 @@ typedef struct
 // the most animations that one mix plays
 #define REDDO2D_MIX_PARTS 32u
 
-// An animation that a mix plays: its name, and whether it adds its change to the pose under it
+// An animation that a mix plays: its name, and whether it adds its change to the pose under it. Then come the place of
+// its step, and how many times it repeats, 0 and 1 for one time
 typedef struct
 {
     const char *name;
     unsigned int additive;
+    unsigned int step;
+    unsigned int repeats;
 } Reddo2dMixPart;
 
 typedef struct Reddo2dMergeCfg Reddo2dMergeCfg;
@@ -49,7 +52,7 @@ typedef struct Reddo2dMergeCfg Reddo2dMergeCfg;
 // each of them goes. An animation whose name `into` has stays out. With `replaces` 1 it takes the place of that one.
 //
 // Where `into` does not have the bones of the animations by their names, they go by what the bones do (carry.h). Each
-// of the two skeletons needs an `ik` constraint of two bones for that
+// of the two skeletons needs an `ik` constraint of two bones for that. With `limb`, one limb alone goes (carry.h)
 //
 // The call reads the new text whole. The answer is REDDO2D_READ, or a refusal of a read. `refused_out` gets
 // REDDO2D_MERGE_* for its text, and `line_out` its line there, 0 for none. An animation that names a bone that `into`
@@ -60,20 +63,26 @@ unsigned int reddo2d_merge_animations(const Reddo2dMergeCfg *args);
 // project. The count of the keys that go is in `cleaned_out`, and where it is 0, no text goes out. The call reads the
 // new text whole. The answer is REDDO2D_READ, or a refusal with its line in `line_out`, 0 for none
 unsigned int reddo2d_merge_cleaned(const Reddo2dMergeCfg *args);
-// The text `into` with the animation `name`, onto the empty text `text_out`. That animation plays the `parts`
-// animations of `parts_read` at one time, and each one goes over those before it. An additive one adds the change of
-// its keys from the setup pose, and so does an animation with `additive`. The mix lasts `seconds`, or as long as its
-// longest part for 0. A shorter part repeats.
+// The text `into` with the animation `name`, onto the empty text `text_out`. That animation plays the `parts` parts of
+// `parts_read` in `steps` steps, one step after the other. The parts of a step play at one time, and each one goes over
+// those before it. An additive part adds the change of its keys from the setup pose, and so does an animation with
+// `additive`.
 //
-// Each part is a slider constraint with a mix of 0, and the keys of the new animation turn it on. A slider of the
-// skeleton that does the same work in the right order takes the part, and another part gets a new slider.
+// A step lasts as `seconds_read` has it, or as long as its longest part with its repeats for 0. EMBED_NULL is 0 for
+// each step. A shorter part goes round. A part that ends in another place of the room goes on from there at each turn.
+// Its move stays to the end of the mix. Over `blend` seconds, a step takes the place of the one before it.
+//
+// A part can be a mix too, and it then gives each part of its own. Each play of an animation is a slider constraint
+// with a mix of 0, and the keys of the new animation turn it on. A slider of the skeleton that does the same work in
+// the right order takes it, and another one gets a new slider.
 //
 // With `replaces` 1, the new animation takes the place of one with its name. A slider that the old one alone moved goes
-// out with it. The call reads the new text whole. The
-// answer is REDDO2D_READ, or a refusal with its line in `line_out`, 0 for none:
+// out with it. The call reads the new text whole. The answer is REDDO2D_READ, or a refusal with its line in `line_out`,
+// 0 for none:
 // - REDDO2D_NAME_UNKNOWN for a part that the skeleton does not have. Its place in `parts_read` is in `refused_out`.
 // - REDDO2D_TWICE for a name that the skeleton has.
-// - REDDO2D_RANGE for no part, for more than REDDO2D_MIX_PARTS, or for a part that moves a slider itself.
+// - REDDO2D_RANGE for no part, for a step with no part, or for one of many steps with no time. It is also for a part
+//   that is the mix itself, or that moves a slider and another thing.
 // - REDDO2D_TABLE_FULL for more constraints than a skeleton can have
 unsigned int reddo2d_merge_mixed(const Reddo2dMergeCfg *args);
 
@@ -83,6 +92,7 @@ struct Reddo2dMergeCfg
     Reddo2dMergeText from;
     const char *const *names_read;
     unsigned int names;
+    const char *limb;
     int replaces;
     PlatformText *text_out;
     Reddo2dMergeCounts *counts_out;
@@ -92,7 +102,9 @@ struct Reddo2dMergeCfg
     const char *name;
     const Reddo2dMixPart *parts_read;
     unsigned int parts;
-    double seconds;
+    unsigned int steps;
+    const double *seconds_read;
+    double blend;
     const CellOwner *owner;
 };
 

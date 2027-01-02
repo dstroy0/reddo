@@ -75,7 +75,9 @@ typedef struct
     float bend;
 } CarryGroup;
 
-// the room of the carry: its two sides, the pose at work, and the groups of the animation at work
+// The room of the carry: its two sides, the pose at work, and the groups of the animation at work. `legs` is the part
+// of each move that the second side takes. `pair` has the chain of the second side for each one of the first,
+// REDDO2D_NONE for none. `alone` is 1 for the carry of one limb
 typedef struct
 {
     CarrySide from;
@@ -85,6 +87,8 @@ typedef struct
     float legs;
     unsigned int additive;
     unsigned int flat;
+    unsigned int pair[REDDO2D_CONSTRAINTS];
+    unsigned int alone;
 } CarryRoom;
 
 // the carry: its values, its room, the group of each key of the first skeleton, and the line of the new text
@@ -259,15 +263,49 @@ static float carry_stands(const CarrySide *side)
     return (at < side->ids.reaches) ? carry_long(&side->chain[at]) : 0.0f;
 }
 
-// the chain of `ids` with the level and the order of `reach`, and the count of the chains for none
-static unsigned int carry_chain_found(const Reddo2dBoneIds *ids, const Reddo2dReachChain *reach)
+// the chain of `side` whose first bone has the name `name`, REDDO2D_NONE for none
+static unsigned int carry_limb_found(const CarrySide *side, const char *name)
 {
-    unsigned int at = 0u;
-    while ((at < ids->reaches) && ((ids->reach[at].level != reach->level) || (ids->reach[at].order != reach->order)))
+    for (unsigned int at = 0u; at < side->ids.reaches; at += 1u)
     {
-        at += 1u;
+        if (EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = side->skeleton->bones[side->ids.reach[at].bone[0]].name,
+                       .other = name, .cap = REDDO2D_CHAIN_BYTES))
+        {
+            return at;
+        }
     }
-    return at;
+    return REDDO2D_NONE;
+}
+
+// The chain of the second side for each one of the first. They go by their identities, or the limb `limb` of one side
+// goes with the one chain of the other side. 1, or 0 where there is no such limb
+static int carry_paired(CarryRoom *room, const char *limb)
+{
+    const Reddo2dBoneIds *const from = &room->from.ids;
+    const Reddo2dBoneIds *const into = &room->into.ids;
+    for (unsigned int at = 0u; at < from->reaches; at += 1u)
+    {
+        room->pair[at] = REDDO2D_NONE;
+        for (unsigned int other = 0u; (limb == EMBED_NULL) && (other < into->reaches); other += 1u)
+        {
+            const int same = from->id[from->reach[at].bone[0]] == into->id[into->reach[other].bone[0]];
+            room->pair[at] = same ? other : room->pair[at];
+        }
+    }
+    if (limb == EMBED_NULL)
+    {
+        return 1;
+    }
+    room->alone = 1u;
+    const unsigned int first = (into->reaches == 1u) ? carry_limb_found(&room->from, limb) : REDDO2D_NONE;
+    const unsigned int second = (from->reaches == 1u) ? carry_limb_found(&room->into, limb) : REDDO2D_NONE;
+    if (first != REDDO2D_NONE)
+    {
+        room->pair[first] = 0u;
+        return 1;
+    }
+    room->pair[0] = second;
+    return second != REDDO2D_NONE;
 }
 
 // 1 where the bone `bone` lies on the way from `over` down to `under`, with `under` itself
@@ -292,11 +330,15 @@ static unsigned int carry_group(const CarryRoom *room, unsigned int bone)
     {
         if ((ids->reach[at].bone[0] == bone) || (ids->reach[at].bone[1] == bone))
         {
-            return (carry_chain_found(into, &ids->reach[at]) < into->reaches) ? (CARRY_CHAIN + at) : CARRY_LOST;
+            return (room->pair[at] != REDDO2D_NONE) ? (CARRY_CHAIN + at) : CARRY_LOST;
         }
     }
     const unsigned int all = ids->move[REDDO2D_MOVE_ALL];
     const unsigned int body = ids->move[REDDO2D_MOVE_BODY];
+    if (room->alone != 0u)
+    {
+        return CARRY_LOST;
+    }
     if ((bone == all) && (all != body))
     {
         return CARRY_ALL;
@@ -351,7 +393,7 @@ static unsigned int carry_groups_begun(const Carry *carry, const Reddo2dAnimatio
         own->first = (own->counted == 0u) ? key->time : arith_min(own->first, key->time);
         own->last = (own->counted == 0u) ? key->time : arith_max(own->last, key->time);
         own->kinds |= kind;
-        own->curved |= (key->curve != REDDO2D_CURVE_LINEAR) ? 1u : 0u;
+        own->curved |= (((key->owned != 0u) ? key->own : key->curve) != REDDO2D_CURVE_LINEAR) ? 1u : 0u;
         own->counted += 1u;
         goes += 1u;
     }
@@ -537,7 +579,7 @@ static void carry_chain_put(const Carry *carry, unsigned int at)
 {
     CarryRoom *const room = carry->room;
     const Reddo2dReachChain *const reach = &room->from.ids.reach[at];
-    const unsigned int other = carry_chain_found(&room->into.ids, reach);
+    const unsigned int other = room->pair[at];
     const Reddo2dReachChain *const into = &room->into.ids.reach[other];
     const CarryChain *const chain = &room->into.chain[other];
     CarryGroup *const own = &room->group[CARRY_CHAIN + at];
@@ -560,7 +602,7 @@ static void carry_chain_put(const Carry *carry, unsigned int at)
         const float share = carry_long(chain) / arith_max_f32(carry_long(first), 0.001f);
         float way[2] = {(ways[0][0] + ways[1][0]) * share, (ways[0][1] + ways[1][1]) * share};
         // the place is against the bone that the chain hangs on, and a chain over the body leans with it
-        carry_turned(way, ((reach->level > 0u) ? (room->into.lean - room->from.lean) : 0.0f) -
+        carry_turned(way, (((reach->level > 0u) && (room->alone == 0u)) ? (room->into.lean - room->from.lean) : 0.0f) -
                               carry_moved(room, reach->base, REDDO2D_NONE));
         float solved[2];
         carry_solved(chain, way, own->bend, solved);
@@ -577,7 +619,7 @@ static void carry_chain_put(const Carry *carry, unsigned int at)
     }
     // the first skeleton gives no turn to the foot of a chain that ends at it
     const int ends = carry_child(room->from.skeleton, reach->bone[1]) == REDDO2D_NONE;
-    if ((room->additive == 0u) && (reach->level == 0u) && ends)
+    if ((room->additive == 0u) && (into->level == 0u) && (room->alone == 0u) && ends)
     {
         carry_foot_put(carry, other, turns[0] + turns[1]);
     }
@@ -727,6 +769,10 @@ static unsigned int carry_flat(const CarrySide *into)
 int reddo2d_carry_needed(const Reddo2dCarryCfg *args)
 {
     const Reddo2dSkeleton *const from = args->from_read;
+    if (args->limb != EMBED_NULL)
+    {
+        return 1;
+    }
     unsigned int chains[2] = {0u, 0u};
     const Reddo2dSkeleton *const side[2] = {from, args->into_read};
     for (unsigned int at = 0u; at < 2u; at += 1u)
@@ -791,6 +837,7 @@ unsigned int reddo2d_carry_carried(const Reddo2dCarryCfg *args)
     double *const times =
         g_platform_guard->temporary_buf_alloc((embed_word)(most * 2ULL) * EMBED_SIZEOF(double), args->owner);
     const int there = (room != EMBED_NULL) && (groups != EMBED_NULL) && (times != EMBED_NULL);
+    unsigned int answer = there ? REDDO2D_READ : REDDO2D_NO_CELL;
     if (there)
     {
         EMBED_CALL(memor.set, MemoriaCfg, .dst = room, .val = 0u, .bytes = EMBED_SIZEOF(CarryRoom));
@@ -799,9 +846,10 @@ unsigned int reddo2d_carry_carried(const Reddo2dCarryCfg *args)
         room->flat = carry_flat(&room->into);
         // the chains of the first level carry the body, and their lengths give the size of each move
         room->legs = carry_stands(&room->into) / arith_max_f32(carry_stands(&room->from), 0.001f);
+        answer = carry_paired(room, args->limb) ? REDDO2D_READ : REDDO2D_NAME_UNKNOWN;
         const Carry carry = {.args = args, .room = room, .groups = groups, .out = &args->text_out->line};
         carry_head_put(&carry);
-        for (unsigned int at = 0u; at < from->count.animations; at += 1u)
+        for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < from->count.animations); at += 1u)
         {
             carry_animation_put(&carry, at, times, times + most);
         }
@@ -814,5 +862,5 @@ unsigned int reddo2d_carry_carried(const Reddo2dCarryCfg *args)
             g_platform_guard->buf_release(cell[at], args->owner);
         }
     }
-    return (there && mmgr_line_ok(&args->text_out->line)) ? REDDO2D_READ : REDDO2D_NO_CELL;
+    return ((answer == REDDO2D_READ) && !mmgr_line_ok(&args->text_out->line)) ? REDDO2D_NO_CELL : answer;
 }

@@ -15,8 +15,12 @@
 
 typedef struct Reddo2dCarryCfg Reddo2dCarryCfg;
 
+// With `limb`, the name of the first bone of a chain, that chain alone goes. One of the two skeletons has the chain in
+// its body, and the other one has one chain and no body. Thus a limb has its motions apart from a body, and a body
+// takes them
+//
 // 1 where a key of an animation of `from_read` has a bone whose name `into_read` does not have, and each skeleton has a
-// chain that reaches. An animation goes by the names of its bones otherwise
+// chain that reaches. An animation goes by the names of its bones otherwise. With `limb` the answer is 1
 int reddo2d_carry_needed(const Reddo2dCarryCfg *args);
 // The text of a skeleton onto the empty text `text_out`. `text` is the text of `into_read`, and its lines before its
 // first animation come first. Then it has each animation of `from_read` that moves a bone with an identity, with its
@@ -24,7 +28,8 @@ int reddo2d_carry_needed(const Reddo2dCarryCfg *args);
 //
 // An animation with `additive` gives the change of each turn alone. Each other one gives the pose, and the setup pose
 // of `into_read` does not change it. `lost_out` gets the count of the keys that have no such bone, as a key of a slot.
-// The cells come from `owner`. The answer is REDDO2D_READ, or REDDO2D_NO_CELL
+// The cells come from `owner`. The answer is REDDO2D_READ, REDDO2D_NO_CELL, or REDDO2D_NAME_UNKNOWN for a `limb` that
+// is no such chain
 unsigned int reddo2d_carry_carried(const Reddo2dCarryCfg *args);
 
 struct Reddo2dCarryCfg
@@ -35,6 +40,7 @@ struct Reddo2dCarryCfg
     unsigned int length;
     PlatformText *text_out;
     unsigned int *lost_out;
+    const char *limb;
     const CellOwner *owner;
 };
 

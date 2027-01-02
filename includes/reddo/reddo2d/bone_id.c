@@ -58,7 +58,8 @@ static void id_chains_found(const Reddo2dSkeleton *skeleton, Reddo2dBoneIds *ids
     }
 }
 
-// the level and the order of each chain of `ids`
+// The level and the order of each chain of `ids`. A level counts the bones over the chain that other chains hang on.
+// Two of those side by side, as the two shoulders of a crossbar, are one level. The order goes over the whole level
 static void id_chains_placed(const Reddo2dSkeleton *skeleton, Reddo2dBoneIds *ids)
 {
     for (unsigned int at = 0u; at < ids->reaches; at += 1u)
@@ -73,23 +74,39 @@ static void id_chains_placed(const Reddo2dSkeleton *skeleton, Reddo2dBoneIds *id
                 first = first && (ids->reach[before].base != base);
             }
             own->level += (first && id_above(skeleton, base, own->base)) ? 1u : 0u;
-            own->order += ((other < at) && (base == own->base)) ? 1u : 0u;
+        }
+    }
+    for (unsigned int at = 0u; at < ids->reaches; at += 1u)
+    {
+        for (unsigned int other = 0u; other < at; other += 1u)
+        {
+            ids->reach[at].order += (ids->reach[other].level == ids->reach[at].level) ? 1u : 0u;
         }
     }
 }
 
-// the base of the first chain of the level `level`, REDDO2D_NONE for none
-static unsigned int id_base(const Reddo2dBoneIds *ids, unsigned int level)
+// The bone that the chains of the level `level` share: the last one that is over each of them, REDDO2D_NONE for none
+static unsigned int id_base(const Reddo2dSkeleton *skeleton, const Reddo2dBoneIds *ids, unsigned int level)
 {
-    unsigned int at = 0u;
-    while ((at < ids->reaches) && (ids->reach[at].level != level))
+    unsigned int shared = REDDO2D_NONE;
+    for (unsigned int at = 0u; at < ids->reaches; at += 1u)
     {
-        at += 1u;
+        const unsigned int base = ids->reach[at].base;
+        if (ids->reach[at].level != level)
+        {
+            continue;
+        }
+        shared = (shared == REDDO2D_NONE) ? base : shared;
+        while ((shared != base) && !id_above(skeleton, shared, base) &&
+               (skeleton->bones[shared].parent != REDDO2D_NONE))
+        {
+            shared = skeleton->bones[shared].parent;
+        }
     }
-    return (at < ids->reaches) ? ids->reach[at].base : REDDO2D_NONE;
+    return shared;
 }
 
-// the first bone under `parent` that begins no chain and is not `other`, REDDO2D_NONE for none
+// the first bone under `parent` that leads to no chain and is not `other`, REDDO2D_NONE for none
 static unsigned int id_child(const Reddo2dSkeleton *skeleton, const Reddo2dBoneIds *ids, unsigned int parent,
                              unsigned int other)
 {
@@ -98,7 +115,7 @@ static unsigned int id_child(const Reddo2dSkeleton *skeleton, const Reddo2dBoneI
         int begins = 0;
         for (unsigned int at = 0u; at < ids->reaches; at += 1u)
         {
-            begins = begins || (ids->reach[at].bone[0] == bone);
+            begins = begins || (ids->reach[at].bone[0] == bone) || id_above(skeleton, bone, ids->reach[at].bone[0]);
         }
         if ((skeleton->bones[bone].parent == parent) && !begins && (bone != other))
         {
@@ -124,8 +141,8 @@ unsigned int reddo2d_bone_id_found(const Reddo2dBoneIdCfg *args)
     EMBED_CALL(memor.set, MemoriaCfg, .dst = ids, .val = 0u, .bytes = EMBED_SIZEOF(Reddo2dBoneIds));
     id_chains_found(skeleton, ids);
     id_chains_placed(skeleton, ids);
-    const unsigned int body = id_base(ids, 0u);
-    const unsigned int upper = id_base(ids, 1u);
+    const unsigned int body = id_base(skeleton, ids, 0u);
+    const unsigned int upper = id_base(skeleton, ids, 1u);
     unsigned int all = body;
     while ((all != REDDO2D_NONE) && (skeleton->bones[all].parent != REDDO2D_NONE))
     {

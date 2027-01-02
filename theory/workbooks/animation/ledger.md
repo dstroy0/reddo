@@ -45,6 +45,17 @@ each part on a track of its own. The two come from different code.
 | the sliders of a second mix with the same parts | no new one | proved |
 | the sliders of a mix that goes | each one that no other mix has goes out | proved |
 
+### The steps
+
+The same check plays a mix of three steps and compares it with the motions themselves, each at its own time and moved by the ways before it.
+
+| What | Result | Settles |
+|---|---|---|
+| the run at 15 and 45 units, the pose at 60, the run at 90 and 120 | 5 of 5 | proved |
+| the same mix two times, up to 240 units | 3 of 3 | proved |
+| a blend of 0.2 s from 30 to 70 degrees | 30, 50, 70 and 70 at 0.9, 1.1, 1.2 and 1.9 s | proved |
+| `knocked_down` on the person and on `raze`, from the same words | both play it | built, one look at the frames |
+
 ### The timelines
 
 | What | Result | Settles |

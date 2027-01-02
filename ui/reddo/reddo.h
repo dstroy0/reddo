@@ -357,8 +357,8 @@ unsigned int reddo_asset_tiled_put(const char *bytes, unsigned int length, Platf
 // The word `clean`: `reddo clean <skeleton|pattern|folder>...` does Clean Up of each skeleton and saves it. The answer
 // is the exit of the program (reddo_clean.c)
 int reddo_cleaned(const ReddoWordsCfg *args);
-// The word `mix`: `reddo mix <skeleton> <name> <animation>... [--seconds <n>] [--replace]` puts an animation into the
-// skeleton that plays the others at one time. The answer is the exit of the program (reddo_mix.c)
+// The word `mix`: `reddo mix <skeleton> <name> <animation>... [--then <animation>...]...` puts an animation into the
+// skeleton that plays the others, step after step. The answer is the exit of the program (reddo_mix.c)
 int reddo_mixed(const ReddoWordsCfg *args);
 // The word `measure`: `reddo measure <skeleton> [<animation>]... [--way <animation>] [--foot <bone>]... [--slide <n>]`
 // says how well each animation moves. The answer is the exit of the program (reddo_measure.c)

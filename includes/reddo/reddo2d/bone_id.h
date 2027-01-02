@@ -26,7 +26,7 @@
 #define REDDO2D_TURN_HEAD 1u
 
 // A chain that reaches: its two bones and the bone that it hangs on. `level` counts the bones above that one that other
-// chains hang on, and `order` is its place among the chains of the same bone
+// chains hang on, and `order` is its place among the chains of its level
 typedef struct
 {
     unsigned int bone[2];
@@ -37,7 +37,7 @@ typedef struct
 
 // The identities of the bones of a skeleton. `id` has the identity of each bone, 0 for a bone with none. Then come the
 // bones that move and turn, by their levels, REDDO2D_NONE for none. `top` is the bone that the chains of the second
-// level hang on. Last are the chains with their count
+// level share. Last are the chains with their count
 typedef struct
 {
     embed_u32 id[REDDO2D_BONES];
