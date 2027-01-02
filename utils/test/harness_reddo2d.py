@@ -169,13 +169,18 @@ def cmd_pixel(a):
     return checks_ran(PIXEL_CHECKS, a.names, "pixel check")
 
 
+def music_window(names):
+    """The music studio built, and its window driven with the layouts `names`, or each one"""
+    code = harness_cli.streamed([harness_cli.bash(), MUSIC_BUILD])
+    path = game_program("music", "reddo_music") if code == 0 else None
+    return harness_music.window_checked(path, names) if path else (code or 1)
+
+
 def cmd_music(a):
     """The checks of the music studio, each *_test.c under utils/test/src/includes/reddo/music, or those named. `window`
     builds the studio and drives its window (harness_music.py)"""
     if a.names[:1] == ["window"]:
-        code = harness_cli.streamed([harness_cli.bash(), MUSIC_BUILD])
-        path = game_program("music", "reddo_music") if code == 0 else None
-        return harness_music.window_checked(path, a.names[1:]) if path else (code or 1)
+        return music_window(a.names[1:])
     return checks_ran(MUSIC_CHECKS, a.names, "music check")
 
 
@@ -189,7 +194,8 @@ def game_program(label, name="reddo_player"):
 
     The call prints the miss under `label`"""
     target, suffix = harness_cli.host_target()
-    program = os.path.join(ROOT, "build", "cli", target, harness_cli.program_name(ROOT, name) + suffix)
+    counted = ["coverage"] if os.environ.get("REDDO_SANITIZE") == "coverage" else []
+    program = os.path.join(ROOT, "build", "cli", target, *counted, harness_cli.program_name(ROOT, name) + suffix)
     if os.path.isfile(program):
         return program
     print("%s: %s is not there. Run `harness.py reddo2d full` or ui/%s/build.sh" %
@@ -424,7 +430,8 @@ def cmd_full(a):
 
 
 def cmd_coverage(a):
-    """The checks of physics, of the sound, of the two studios, of reddo2d and of reddo built with counters and run. Their counts then go to
+    """The checks of physics, of the sound, of the two studios, of reddo2d and of reddo built with counters and run. The two
+    studios and the player then run with counters too, and their own checks drive them. The counts go to
     build/sonarqube/coverage.xml through gcovr, in the format of SonarQube. A check that fails leaves the report whole.
     The counts of an earlier run go first"""
     objects = os.path.join(ROOT, "build", "check_objects_coverage")
@@ -436,6 +443,8 @@ def cmd_coverage(a):
     steps = ((PHYSICS_CHECKS, "physics check"), (AUDIO_CHECKS, "audio check"), (PIXEL_CHECKS, "pixel check"),
              (MUSIC_CHECKS, "music check"), (REDDO2D_CHECKS, "reddo2d check"), (REDDO_CHECKS, "reddo check"))
     code = max(checks_ran(script, [], label) for script, label in steps)
+    code = max(code, harness_pixel.ran([], PIXEL_BUILD, studio_program),
+               harness_pixel.ran(["window"], PIXEL_BUILD, studio_program), music_window([]), cmd_demo(a))
     os.makedirs(os.path.dirname(COVERAGE), exist_ok=True)
     # a report that the merge does not write is a failure too
     merged = subprocess.run([sys.executable, "-m", "gcovr", "--root", ".", "--gcov-executable", "llvm-cov gcov",

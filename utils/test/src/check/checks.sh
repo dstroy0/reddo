@@ -85,27 +85,20 @@ SANITIZE_LINK=()
 if [ -n "$SANITIZE" ] && [ "$SANITIZE" != speed ]; then
     OBJECT_FOLDER="${OBJECT_FOLDER}_$SANITIZE"
     if [ "$SANITIZE" = coverage ]; then
-        CHECK_WORDS+=(--coverage)
+        counters_found "$OBJECT_FOLDER/counters" || { echo "test exit 1"; exit 1; }
+        CHECK_WORDS+=("${COUNTER_WORDS[@]}")
+        SANITIZE_LINK=("${COUNTER_LINK[@]}")
     else
         CHECK_WORDS+=("-fsanitize=$SANITIZE" -fno-omit-frame-pointer)
     fi
-    case "$TARGET" in
-        *linux*)
-            # with no C library, the counts of a program of Linux go to their files through linux_gcov.c of export
-            if [ "$SANITIZE" = coverage ]; then
-                compile_objects "$OBJECT_FOLDER/counters" "$TOP/deps/export/utils/test/support/linux_gcov.c" ||
-                    { echo "test exit 1"; exit 1; }
-                SANITIZE_LINK=("${OBJECTS[@]}")
-                CHECK_WORDS+=(-fprofile-update=atomic)
-            else
-                CHECK_WORDS+=("-fsanitize-trap=$SANITIZE")
-            fi ;;
+    case "$SANITIZE:$TARGET" in
+        coverage:*) ;;
+        *linux*) CHECK_WORDS+=("-fsanitize-trap=$SANITIZE") ;;
         # The linker of Windows finds the runtime of Visual Studio first, which another compiler made. Thus the runtime
         # of clang goes by its whole path. It reads the names of a fault through dbghelp
         *windows*)
             RUNTIMES="$(cygpath -m "$("$CC" -print-resource-dir)")/lib/windows"
             case "$SANITIZE" in
-                coverage) SANITIZE_LINK=("$RUNTIMES/clang_rt.profile-x86_64.lib") ;;
                 undefined) SANITIZE_LINK=("$RUNTIMES/clang_rt.ubsan_standalone-x86_64.lib" -ldbghelp) ;;
                 *)
                     # the sanitizer puts room round each local, and the frames of a check then need a larger stack
@@ -114,7 +107,7 @@ if [ -n "$SANITIZE" ] && [ "$SANITIZE" != speed ]; then
                     # the program finds the library of the runtime on PATH
                     PATH="$(cygpath -u "$RUNTIMES"):$PATH" ;;
             esac ;;
-        *) [ "$SANITIZE" = coverage ] && SANITIZE_LINK=(--coverage) || SANITIZE_LINK=("-fsanitize=$SANITIZE") ;;
+        *) SANITIZE_LINK=("-fsanitize=$SANITIZE") ;;
     esac
 fi
 CHECK_WORDS+=(-Dclock_milliseconds=test_clock_milliseconds -include "$TOP/ui/reddo/reddo_owners.h")

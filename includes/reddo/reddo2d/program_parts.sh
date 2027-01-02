@@ -126,9 +126,56 @@ reddo_bundled() {
         { echo "  build failed: the bundler did not write ${name}_bundled.c"; return 1; }
 }
 
+# The counters of gcov for REDDO_SANITIZE=coverage: the words of a compile into COUNTER_WORDS and those of a link into
+# COUNTER_LINK. A program of Linux links no C library, and its counts go to their files through linux_gcov.c of export,
+# whose object goes into the folder $1
+counters_found() {
+    COUNTER_WORDS=(--coverage)
+    case "$TARGET" in
+        *linux*)
+            compile_objects "$1" "$TOP/deps/export/utils/test/support/linux_gcov.c" || return 1
+            COUNTER_LINK=("${OBJECTS[@]}")
+            COUNTER_WORDS+=(-fprofile-update=atomic) ;;
+        # The linker of Windows finds the runtime of Visual Studio first, which another compiler made. Thus the runtime
+        # of clang goes by its whole path
+        *windows*)
+            COUNTER_LINK=("$(cygpath -m "$("$CC" -print-resource-dir)")/lib/windows/clang_rt.profile-x86_64.lib") ;;
+        *) COUNTER_LINK=(--coverage) ;;
+    esac
+}
+
+# The program $1 with counters, from the sources after it, into the folder coverage of OUT. Its own sources and those of
+# includes/reddo have the counters, and the second ones are an archive, as in the library. It links the C runtime, which
+# writes the counts as the program ends
+reddo_counted() {
+    local name="$1" objects="$TOP/build/check_objects_coverage" source word
+    local words=() sources=() body=()
+    shift
+    while IFS= read -r source; do
+        sources+=("$source")
+    done < <(find "$TOP/includes/reddo" -name '*.c' -not -name '*_audio.c' -not -path '*/web/*' | sort)
+    compile_objects "$objects/programs/body" "${BODY_SOURCES[@]}" "${REDDO_POOL_SOURCES[@]}" || return 1
+    body=("${OBJECTS[@]}")
+    counters_found "$objects/counters" || return 1
+    for word in "${WORDS[@]}"; do
+        [ "$word" = -O2 ] && word=-O1
+        words+=("$word")
+    done
+    WORDS=("${words[@]}" "${COUNTER_WORDS[@]}")
+    mkdir -p "$OUT/coverage"
+    compile_objects "$objects/programs/objects" "${sources[@]}" || return 1
+    archived "$OUT/coverage/library.a" "${OBJECTS[@]}" || return 1
+    compile_objects "$objects/programs/objects" "$@" || return 1
+    listed_into "$OUT/coverage/$name.objects" "${OBJECTS[@]}" "${body[@]}"
+    ( cd "$TOP" && "$CC" "--target=$TARGET" -g ${LINK_WORDS[@]+"${LINK_WORDS[@]}"} "${COUNTER_LINK[@]}" \
+        -o "${OUT#"$TOP/"}/coverage/$name$SUFFIX" "@${OUT#"$TOP/"}/coverage/$name.objects" \
+        "${OUT#"$TOP/"}/coverage/library.a" "${OUT#"$TOP/"}/library/library.a" "${LIBRARIES[@]}" ) || return 1
+    echo "$OUT/coverage/$name$SUFFIX"
+}
+
 # The program $1 linked into OUT from the sources after $2, the body of the system and its pool, ahead of the library. $2
 # is the header of its own owners, or empty for none. On Windows the program holds the icon of reddo, which the shell
-# shows for its file and in the taskbar
+# shows for its file and in the taskbar. With REDDO_SANITIZE=coverage it is the program with counters
 reddo_linked() {
     local name="$1" owners="$2"
     shift 2
@@ -140,6 +187,11 @@ reddo_linked() {
         defined="${word%%=*}"
         WORDS+=("-U${defined#-D}" "$word")
     done
+    if [ "${REDDO_SANITIZE:-}" = coverage ]; then
+        reddo_counted "$name" "$@" || return 1
+        WORDS=("${library_words[@]}")
+        return 0
+    fi
     compile_objects "$OUT/${name}_objects" "$@" "${BODY_SOURCES[@]}" "${REDDO_POOL_SOURCES[@]}" || return 1
     WORDS=("${library_words[@]}")
     case "$TARGET" in

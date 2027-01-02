@@ -87,7 +87,7 @@ STROKES = [
      [["color-mode-indexed"], ["palette-pico-8"], ["pencil"], ["use-tool", "2", "2", "5", "2"],
       ["transparent-color", "8"], ["use-tool", "1", "9", "8", "9"]]),
     ("the text tool puts a typed text at the press",
-     ["key T", "drag 2,3", "text Hi z", "key Enter", "drag 4,6 5,8", "key Enter"],
+     ["key T", "drag 2,3", "text Hi z", "key Enter", "drag 4,10 5,12", "key Enter"],
      [["insert-text", "Hi z", "3", "5"]]),
     ("the palette editor sets a part of the selected colors",
      ["key F4", "colors 5 7", "slide palette-green 1,1", "colors 6", "key B", "drag 1,1 12,1", "colors 7",

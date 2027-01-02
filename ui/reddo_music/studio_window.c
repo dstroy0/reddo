@@ -287,8 +287,9 @@ static void window_framed(void)
     }
     s_window.step_due_ms = studio_stepped(clock_milliseconds());
     chrome_ticked();
-    if (s_window.owed && (s_window.frame.width != 0u) && (s_window.raster != EMBED_NULL) &&
-        (s_window.raster->pixels != EMBED_NULL))
+    // Windows gives the first size while the window opens, and no window takes a picture then. The frame stays owed
+    if (s_window.owed && (s_window.system != EMBED_NULL) && (s_window.frame.width != 0u) &&
+        (s_window.raster != EMBED_NULL) && (s_window.raster->pixels != EMBED_NULL))
     {
         window_drawn();
     }

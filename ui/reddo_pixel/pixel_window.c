@@ -469,8 +469,9 @@ static void window_framed(PixelWindow *window)
     }
     play_stepped(window);
     chrome_ticked(window);
-    if (window->owed && (window->frame.width != 0u) && (window->raster != EMBED_NULL) &&
-        (window->raster->pixels != EMBED_NULL))
+    // Windows gives the first size while the window opens, and no window takes a picture then. The frame stays owed
+    if (window->owed && (window->system != EMBED_NULL) && (window->frame.width != 0u) &&
+        (window->raster != EMBED_NULL) && (window->raster->pixels != EMBED_NULL))
     {
         window_drawn(window);
     }

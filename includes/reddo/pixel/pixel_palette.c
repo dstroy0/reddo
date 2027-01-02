@@ -198,6 +198,19 @@ static void places_mapped(void *context, embed_u32 *words, unsigned int count)
     }
 }
 
+// 1 where a cel of the same layer before the cel `at` has the image `image`. The map of that cel gave it to both
+static int image_mapped(const PixelSprite *sprite, unsigned long long at, const PixelImage *image)
+{
+    for (unsigned long long before = at % sprite->layers; before < at; before += sprite->layers)
+    {
+        if (pixel_cel_at(sprite, before).image == image)
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 void pixel_palette_mapped(PixelSprite *sprite, const unsigned int *places)
 {
     if (sprite->mode != PIXEL_INDEXED)
@@ -212,7 +225,8 @@ void pixel_palette_mapped(PixelSprite *sprite, const unsigned int *places)
         const unsigned int place = tiles ? (unsigned int)(at - cels) : 0u;
         PixelImage *const old = tiles ? pixel_tileset(sprite, place).image : pixel_cel_at(sprite, at).image;
         const int map = !tiles && (pixel_layer(sprite, at % sprite->layers).type == PIXEL_LAYER_TILEMAP);
-        PixelImage *const image = ((old != EMBED_NULL) && !map) ? pixel_image_copied(old) : EMBED_NULL;
+        const int done = (old == EMBED_NULL) || map || (!tiles && image_mapped(sprite, at, old));
+        PixelImage *const image = done ? EMBED_NULL : pixel_image_copied(old);
         if (image == EMBED_NULL)
         {
             continue;
