@@ -418,6 +418,58 @@ static void limbs_checked(void)
                "the frame has the place and the link of each point past the first 32");
 }
 
+// The skeleton of `s_hair` read, with `slots` after its slots and `attachments` at the end of its skin. Its mesh has
+// the image of the words `mesh`. The counts go into those of the check, and the answer is 1 where it plays live
+static unsigned int hair_live(const char *slots, const char *mesh, const char *attachments)
+{
+    static char text[4096];
+    VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
+    const char *const physics = EMBED_CALL(cellul.find, CatenaFinitaCfg, .src = s_hair, .other = "physics ",
+                                           .other_cap = 32u, .cap = EMBED_SIZEOF(s_hair));
+    const char *const path = EMBED_CALL(cellul.find, CatenaFinitaCfg, .src = s_hair, .other = "path face",
+                                        .other_cap = 32u, .cap = EMBED_SIZEOF(s_hair));
+    const char *const end = EMBED_CALL(cellul.find, CatenaFinitaCfg, .src = s_hair, .other = "end\nanimation",
+                                       .other_cap = 32u, .cap = EMBED_SIZEOF(s_hair));
+    (void)mmgr_line_put_n(&line, s_hair, (embed_word)(physics - s_hair));
+    mmgr_line_put(&line, slots);
+    (void)mmgr_line_put_n(&line, physics, (embed_word)(path - physics));
+    mmgr_line_put(&line, mesh);
+    (void)mmgr_line_put_n(&line, path + 9, (embed_word)(end - (path + 9)));
+    mmgr_line_put(&line, attachments);
+    mmgr_line_put(&line, end);
+    mmgr_line_put(&line, "end\n");
+    check_that((mmgr_line_finish(&line) != 0u) && (read_of(text) == REDDO2D_READ), "the skeleton with the mesh reads");
+    return EMBED_CALL(reddo2d_live.counted, Reddo2dLiveCfg, .skeleton_read = &s_skeleton, .parts_read = s_parts,
+                      .parts_count = 4u, .rasters = s_rasters, .counts_out = &s_counts);
+}
+
+// A linked mesh has the vertices and the weights of its parent with an image of its own. A mesh with a sequence has the
+// capsules of each of its images. Neither paints a pixel on the page
+static void kinds_checked(void)
+{
+    check_that(
+        (hair_live("slot root.head.two attachment copy\n", "path face",
+                   "attachment root.head.two.copy linkedmesh parent look slot root.head.art path eye1\n") == 1u) &&
+            (s_counts.capsules == 6u) && (s_counts.vertices == 8u) && (s_counts.bones == 2u),
+        "a linked mesh plays live with its own image");
+    image_baked();
+    const Reddo2dLiveJoint *const copy = &s_live.joints[3];
+    const Reddo2dLiveCapsule *const run = &s_live.capsules[copy->first];
+    const Reddo2dLiveVertex *const end = &s_live.vertices[run->from - 1u];
+    const embed_i32 left = s_live.weights[end->first].share;
+    check_that((copy->count == 1u) && (end->count == 2u) && near(left + s_live.weights[end->first + 1u].share, 65536) &&
+                   (run->x0 >= (4 << 16)) && (run->x1 <= (13 << 16)) && (run->y0 >= -(3 << 16)) &&
+                   (run->y1 <= (3 << 16)),
+               "its capsules lie on the triangles of its parent, with the weights of the parent");
+    check_that(s_page_width == 1u, "a mesh that plays live paints no pixel on the page of its skeleton");
+    check_that((hair_live("", "path eye count 2 start 1", "") == 1u) && (s_counts.capsules == 5u) &&
+                   (s_counts.vertices == 6u),
+               "a mesh with a sequence plays live, with the capsules of its setup image and of each of its images");
+    image_baked();
+    check_that((s_live.joints[2].count == 1u) && (s_live.capsules[s_live.joints[2].first].from != 0u),
+               "the joint of the mesh names the image that the sequence shows");
+}
+
 static void baked_checked(void)
 {
     const unsigned int frames = EMBED_CALL(reddo2d_bake.frames, Reddo2dBakeCfg, .skeleton_read = &s_skeleton);
@@ -545,5 +597,6 @@ int program_main(int word_count, char **words)
     carried_checked();
     hair_checked();
     limbs_checked();
+    kinds_checked();
     return check_ended();
 }

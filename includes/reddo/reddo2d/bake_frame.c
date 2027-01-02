@@ -13,7 +13,7 @@
 //
 // The trim then finds the covered box of the frame. The digest of the pixels of the box goes on the frame, and the pack
 // finds frames with the same pixels by it. The pack then draws the frame again onto its page. A live skeleton paints
-// no region. Its frame keeps the joints of its pose instead (bake_live.c).
+// no region and no mesh. Its frame keeps the joints of its pose instead (bake_live.c).
 //
 // The normals and the masks of the art go into frames of their own, by the cover of each layer (bake_companion.c)
 #include "bake_internal.h"
@@ -481,9 +481,11 @@ static unsigned int frame_slots_drawn(Bake *bake, BakeFrame *frame)
         }
         // the region of the image that a sequence shows
         const unsigned int record = (attachment == EMBED_NULL) ? 0u : bake_record_shown(bake, slot);
-        const int region = (type == REDDO2D_ATTACHMENT_REGION) && (bake->regions[record].document != EMBED_NULL) &&
-                           (bake->args->live == EMBED_NULL);
-        const int mesh = (type == REDDO2D_ATTACHMENT_MESH) || (type == REDDO2D_ATTACHMENT_LINKEDMESH);
+        // the capsules of a live skeleton draw its regions and its meshes
+        const int painted = bake->args->live == EMBED_NULL;
+        const int region =
+            painted && (type == REDDO2D_ATTACHMENT_REGION) && (bake->regions[record].document != EMBED_NULL);
+        const int mesh = painted && ((type == REDDO2D_ATTACHMENT_MESH) || (type == REDDO2D_ATTACHMENT_LINKEDMESH));
         const unsigned int clipped = (clip_end != REDDO2D_NONE) ? 1u : 0u;
         unsigned int answer = region ? frame_region_drawn(bake, slot, record, clipped) : REDDO2D_READ;
         answer = mesh ? frame_mesh_drawn(bake, slot, record, clipped) : answer;

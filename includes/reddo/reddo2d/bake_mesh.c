@@ -20,6 +20,12 @@ int bake_mesh_is(const Reddo2dAttachment *attachment)
     return (attachment->type == REDDO2D_ATTACHMENT_MESH) || (attachment->type == REDDO2D_ATTACHMENT_LINKEDMESH);
 }
 
+const Reddo2dAttachment *bake_mesh_held(const Reddo2dSkeleton *skeleton, const Reddo2dAttachment *attachment)
+{
+    return (attachment->type == REDDO2D_ATTACHMENT_LINKEDMESH) ? &skeleton->attachments[attachment->parent]
+                                                               : attachment;
+}
+
 unsigned int bake_mesh_vertices(const Reddo2dSkeleton *skeleton, unsigned int *triangles_out)
 {
     unsigned int vertices = 0u;

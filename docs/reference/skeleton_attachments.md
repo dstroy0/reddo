@@ -88,8 +88,8 @@ baked frames.
 
 A mesh bends such an image by the weights of its vertices, and the image keeps the look of its pixels. Each run of pixels
 is then a stroke inside one triangle of the mesh, and its two ends go with the bones. The game plays the baked frames
-where a key deforms a mesh. It does the same for a mesh with a sequence, with a larger image, or with a group of an SVG
-file.
+where a key deforms a mesh. It does the same for a mesh with a larger image or with a group of an SVG file. A linked mesh
+and a mesh with a sequence play live too.
 
 A `dot`, a `circle` or an image must keep its shape in a live skeleton. Thus its bone, and each bone above it, has no shear. Its scale
 across is equal to its scale down, in the setup pose and in each key. A coin that turns by its `scaleX` alone does not play live,

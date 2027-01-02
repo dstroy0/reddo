@@ -622,10 +622,10 @@ static void live_rig_made(const Bake *bake)
 // The warp of the mesh of the record `at` of `bake`, with no tables and no counts
 static BakeWarp live_warp(const Bake *bake, unsigned int at)
 {
-    const Reddo2dAttachment *const mesh = bake_attachment_of(bake, at);
+    const Reddo2dAttachment *const attachment = bake_attachment_of(bake, at);
     return (BakeWarp){.skeleton = bake->skeleton,
-                      .mesh = mesh,
-                      .bone = bake->skeleton->slots[mesh->slot].bone,
+                      .mesh = bake_mesh_held(bake->skeleton, attachment),
+                      .bone = bake->skeleton->slots[attachment->slot].bone,
                       .image = &bake->regions[at].image};
 }
 

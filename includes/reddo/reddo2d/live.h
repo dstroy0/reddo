@@ -15,7 +15,7 @@
 // A mesh can move such an image, as hair moves on a head. Its capsules then have vertices at their ends, and a vertex
 // has weights. A weight is a place on a bone with its share of the vertex. Thus the image bends with the bones and
 // keeps the look of its pixels (bake_live_warp.c). Each frame holds the matrix of each bone that a weight names. A mesh
-// with a key of its vertices, with a sequence or with a larger image bakes its frames.
+// with a key of its vertices or with a larger image bakes its frames.
 //
 // A joint is the place of one `slot` in one frame: the matrix of its bone, the scale of its pen, and its light color.
 // The matrix takes a point of the bone to the units of the skeleton, from the root of the frame. The joints of a frame

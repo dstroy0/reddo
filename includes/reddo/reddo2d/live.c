@@ -108,32 +108,40 @@ static unsigned int live_images_counted(const Reddo2dLiveCfg *args, const Reddo2
     return 1u;
 }
 
-// The capsules of the mesh `attachment` added to `counts`, and its bones marked in `weighed`. The answer is 1, or 0 for
-// a mesh that does not play live. That is one with a sequence, or with an image that is not among the parts or is too
-// large
+// The capsules of the images of the mesh `attachment` added to `counts`, and its bones marked in `weighed`. A linked
+// mesh has the vertices of its parent, and a mesh with a sequence has each of its images. The answer is 1, or 0 for an
+// image that is not among the parts or is too large
 static unsigned int live_mesh_counted(const Reddo2dLiveCfg *args, const Reddo2dAttachment *attachment,
                                       Reddo2dLiveCounts *counts, unsigned char *weighed)
 {
     const Reddo2dSkeleton *const skeleton = args->skeleton_read;
     const Reddo2dBakeCfg art = {.parts_read = args->parts_read, .parts_count = args->parts_count};
-    unsigned int source = REDDO2D_NONE;
-    if ((args->parts_read == EMBED_NULL) || (bake_sequence_images(attachment) != 0u) ||
-        (bake_image_found(&art, attachment, 0u, "", &source) != BAKE_PART))
+    const unsigned int images = bake_sequence_images(attachment);
+    // the place 0 is the image that the setup pose shows, and the images of the sequence come after it
+    for (unsigned int at = 0u; at <= images; at += 1u)
     {
-        return 0u;
+        // the read keeps the setup frame below the count of the images
+        const unsigned int setup =
+            (images != 0u) ? (unsigned int)attachment->value[REDDO2D_ATTACHMENT_SEQUENCE_SETUP] : 0u;
+        unsigned int source = REDDO2D_NONE;
+        if ((args->parts_read == EMBED_NULL) ||
+            (bake_image_found(&art, attachment, (at == 0u) ? setup : (at - 1u), "", &source) != BAKE_PART))
+        {
+            return 0u;
+        }
+        const Raster *const image = args->rasters[args->parts_read[source].file];
+        if ((image->width > REDDO2D_LIVE_SIDE) || (image->height > REDDO2D_LIVE_SIDE))
+        {
+            return 0u;
+        }
+        const BakeWarp warp = {.skeleton = skeleton,
+                               .mesh = bake_mesh_held(skeleton, attachment),
+                               .bone = skeleton->slots[attachment->slot].bone,
+                               .image = image,
+                               .counts = counts,
+                               .weighed = weighed};
+        bake_live_warped(&warp);
     }
-    const Raster *const image = args->rasters[args->parts_read[source].file];
-    if ((image->width > REDDO2D_LIVE_SIDE) || (image->height > REDDO2D_LIVE_SIDE))
-    {
-        return 0u;
-    }
-    const BakeWarp warp = {.skeleton = skeleton,
-                           .mesh = attachment,
-                           .bone = skeleton->slots[attachment->slot].bone,
-                           .image = image,
-                           .counts = counts,
-                           .weighed = weighed};
-    bake_live_warped(&warp);
     return 1u;
 }
 
@@ -174,7 +182,7 @@ unsigned int reddo2d_live_counted(const Reddo2dLiveCfg *args)
         const int region = (type == REDDO2D_ATTACHMENT_REGION) && (attachment->shapes > 0u);
         const int image = (type == REDDO2D_ATTACHMENT_REGION) && !region && (args->parts_read != EMBED_NULL) &&
                           (uneven[skeleton->slots[attachment->slot].bone] == 0u);
-        const int mesh = (type == REDDO2D_ATTACHMENT_MESH) && !live_deformed(skeleton);
+        const int mesh = bake_mesh_is(attachment) && !live_deformed(skeleton);
         if (!kept && !region && !image && !mesh)
         {
             return 0u;

@@ -92,8 +92,10 @@ on the mesh. The image then bends and keeps its look.
 | The bones of the hair turn and keep their length | right | right |
 
 The six fighters have 18 images of hair, each on four chains. The intro takes 164 to 166 with them, at 143.5 frames in a
-second. The most memory that the check of the digests holds goes from 119 to 146 million bytes. The longer command of the
-compositor takes 6 of them. The tables of the hair take 6 more, and the other 15 have no measure yet.
+second. The tables of the hair take 6.7 million bytes for the six fighters, and their ragdolls 2.5 million.
+
+The pages of the atlases took 16.7 million bytes more. A live frame painted its meshes, and the pack kept them on pages
+that no draw reads. A live frame now paints no region and no mesh. Each page of a fighter has one pixel again.
 
 ## The room of the ragdolls
 

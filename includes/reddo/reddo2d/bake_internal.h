@@ -336,6 +336,9 @@ unsigned long long bake_mesh_image_bytes(const Reddo2dBakeCfg *args);
 unsigned int bake_mesh_kinds_found(Bake *bake);
 // whether the attachment is a mesh or a linked mesh
 int bake_mesh_is(const Reddo2dAttachment *attachment);
+// the mesh with the vertices, the UVs and the triangles of `attachment`: itself, or the parent of a linked mesh
+// (bake_mesh.c)
+const Reddo2dAttachment *bake_mesh_held(const Reddo2dSkeleton *skeleton, const Reddo2dAttachment *attachment);
 // The box `box` of the group of the art in `raster` put on the text of the images of the meshes. Its place in pixels
 // goes into `place_out`. The answer is REDDO2D_READ, or REDDO2D_NO_CELL where the text cannot grow
 unsigned int bake_mesh_kept(Bake *bake, const Raster *raster, const unsigned int *box, unsigned int *place_out);
@@ -423,7 +426,8 @@ void bake_live_made(Bake *bake);
 // the color 0xRRGGBBAA of a shape as BGRA multiplied by its alpha (bake_live.c)
 embed_u32 bake_live_color(embed_u32 color);
 
-// A small image that a mesh moves. It holds the skeleton, the mesh, the bone of its `slot` and the image. Then come the
+// A small image that a mesh moves. It holds the skeleton, the mesh with the vertices, the bone of the
+// `slot` and the image. A linked mesh has the vertices of its parent, on the bone of its own `slot`. Then come the
 // tables and the place of each bone of the skeleton among their bones, or EMBED_NULL for a count alone. The records go
 // from the counts `counts` on, which move past them. `weighed` takes a mark for
 // each bone that a weight names
