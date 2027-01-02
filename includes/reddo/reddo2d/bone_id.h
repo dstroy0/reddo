@@ -25,8 +25,9 @@
 #define REDDO2D_TURN_BODY 0u
 #define REDDO2D_TURN_HEAD 1u
 
-// A chain that reaches: its two bones and the bone that it hangs on. `level` counts the bones above that one that other
-// chains hang on, and `order` is its place among the chains of its level
+// A chain that reaches: its two bones and the bone that it hangs on. A chain on a bone with `bar` hangs on the bone
+// under the bar. `level` counts the bones above that one that other chains hang on, and `order` is its place among the
+// chains of its level
 typedef struct
 {
     unsigned int bone[2];

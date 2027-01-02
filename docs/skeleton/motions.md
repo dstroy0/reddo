@@ -113,6 +113,8 @@ motion, and its feet stand still on the ground. A foot that `stick.skeleton` doe
 
 - The name of a slot means nothing here, and the faces and the colors stay out. The command says how many keys have no such bone.
 - A bone between the trunk and an arm, as a bar for the shoulders, changes no identity. Each arm of the bar is the arm that it was.
+- A body with a width needs bars. The warriors have one for the shoulders and one for the hips, each with `bar true`, and the limbs are at their ends. An
+  arm then swings from its shoulder and not from the neck, and `reddo turn` reads how wide the body is from the bar.
 - The limbs of a level go in the order of their bones. Thus the first arm of one is the first arm of the other.
 - The motions that add have `additive true`. They give the change of each turn alone.
 
@@ -120,8 +122,8 @@ motion, and its feet stand still on the ground. A foot that `stick.skeleton` doe
 that limb alone. Thus an arm can have its motions in a file of its own, and it goes back on a body with them:
 
 ```sh
-reddo import stick.skeleton --merge arm.skeleton --limb root.spin.hips.trunk.arm_right
-reddo import arm.skeleton --merge stick.skeleton --limb root.spin.hips.trunk.arm_right --replace
+reddo import stick.skeleton --merge arm.skeleton --limb root.spin.hips.trunk.shoulders.arm_right
+reddo import arm.skeleton --merge stick.skeleton --limb root.spin.hips.trunk.shoulders.arm_right --replace
 ```
 
 **One picture** can take the way through the room, as `duelist.skeleton` does. It has the bones `root` and `root.spin` alone, with the
@@ -149,7 +151,7 @@ The skeleton needs a place in the room for each joint. Its motions give two numb
 | `yaw 90` | an animation | the side that it was drawn from. 0 is the front, and it is the default |
 | `side 11` | a bone | how far it is from its parent to the side of the body, as a shoulder or a hip |
 | `front 6` | a bone | how far it is before its parent, as a face before its head. Its slots do not show from behind |
-| `bar true` | a bone | it goes to the side of the body, as the line between the shoulders |
+| `bar true` | a bone | it goes to the side of the body, as the line between the shoulders. A bone on it has its place along the bar as its `side` |
 
 They change nothing but the turn. The limbs also need their IK constraints, as above.
 
@@ -185,12 +187,12 @@ The body is a skeleton with the joints alone, such as `warrior_body.skeleton` fo
 These lines make a paladin that walks to each side with a hammer:
 
 ```sh
-hand=man.spin.hips.trunk.arm_left.fore.hand.hold
+hand=man.spin.hips.trunk.shoulders.arm_left.fore.hand.hold
 rpx --macro paladin_character.macro --run save-as paladin_sheet
 reddo rig paladin_sheet.rpx warrior_body.skeleton paladin.skeleton --front 140 273 --side 384 273 --back 628 273 --pose paladin --skin weapon \
     --on haft $hand --on "foot of the haft" $hand --on "head of the hammer" $hand --on "point of the hammer" $hand --on "light of the hammer" $hand
 reddo import stick.skeleton --merge paladin.skeleton
-reddo turn paladin.skeleton walk run wave --pitch 20 --hold paladin man.spin.hips.trunk.arm_left --sway 0.25
+reddo turn paladin.skeleton walk run wave --pitch 20 --hold paladin man.spin.hips.trunk.shoulders.arm_left --sway 0.25
 ```
 
 - `--front`, `--side` and `--back` are the places on the sheet of the ground under the character. The side looks to the left.
@@ -243,7 +245,7 @@ hand.sword.attachment(angle)
 the other part, and a mix plays both:
 
 ```sh
-reddo import void_sword.skeleton --merge void_knight.skeleton --onto man.spin.hips.trunk.arm_left.fore.hand.hold
+reddo import void_sword.skeleton --merge void_knight.skeleton --onto man.spin.hips.trunk.shoulders.arm_left.fore.hand.hold
 reddo import stick.skeleton --merge void_knight.skeleton --animation cut
 reddo mix void_knight.skeleton slash stand cut sword_slash
 ```

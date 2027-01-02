@@ -34,6 +34,15 @@ static int id_above(const Reddo2dSkeleton *skeleton, unsigned int over, unsigned
     return at == over;
 }
 
+// The bone that the bone `bone` hangs on. A bar is a part of the bone that it is on, as the shoulders are of the trunk
+static unsigned int id_hangs(const Reddo2dSkeleton *skeleton, unsigned int bone)
+{
+    const unsigned int parent = skeleton->bones[bone].parent;
+    const unsigned int over = (parent != REDDO2D_NONE) ? skeleton->bones[parent].parent : REDDO2D_NONE;
+    const int bar = (over != REDDO2D_NONE) && (skeleton->bones[parent].value[REDDO2D_BONE_BAR] != 0.0);
+    return bar ? over : parent;
+}
+
 // the chains of the `ik` constraints of two bones into `ids`, in the order of their bones
 static void id_chains_found(const Reddo2dSkeleton *skeleton, Reddo2dBoneIds *ids)
 {
@@ -52,7 +61,7 @@ static void id_chains_found(const Reddo2dSkeleton *skeleton, Reddo2dBoneIds *ids
             {
                 continue;
             }
-            ids->reach[ids->reaches] = (Reddo2dReachChain){{first, last}, skeleton->bones[first].parent, 0u, 0u};
+            ids->reach[ids->reaches] = (Reddo2dReachChain){{first, last}, id_hangs(skeleton, first), 0u, 0u};
             ids->reaches += 1u;
         }
     }

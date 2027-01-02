@@ -10,6 +10,9 @@
 // the other. A bone with `bar` goes to the side of the body, and it turns with the shoulders. The limbs and the body
 // get short, and each other bone, as a head or a hand, keeps its size.
 //
+// A bone on a bone with `bar`, as an arm on the bar of the shoulders, has its place along the bar as its `side`. The
+// bar then keeps its middle and its way, and each such bone goes to its own place in the view.
+//
 // A `slot` can have a drawing for each side: the attachment of the setup pose for the front, and those with its name
 // and
 // `_side` or `_back`. One whose name ends with `_front` shows from the front alone. The turn shows the nearest one. A

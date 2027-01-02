@@ -51,6 +51,7 @@
 | Three or four sides of a weapon are enough for its turn in an animation | **built** | the sword of the void knight goes from its face to its edge and back in 1 second, with 3 images |
 | A weapon has its motions apart from a body, and the same merge puts them in a hand | **proved** | the check of a sword on an arm: its image, its skin and its animation go, and a second merge changes nothing |
 | A cut is two motions that know nothing of each other | **built** | `cut` of the stick figure and `sword_slash` of the sword play as one on the void knight |
+| The limbs of a body are at the ends of two bars, and its motions are still those of the stick | **proved** | the check of two arms on a bar: 20 units apart from the front, and 0 from the side. The identities do not change |
 | A limb that holds its place does not swing | **proved** | the wrist stays in its place within 0.3 units over 31 frames, from both sides |
 | The front and the side of a part give its drawing from 45 degrees, as an ellipse round its bone | **built** | 10 of 10 warriors. One look at the frames of each. A drawing by hand is the better one for a face |
 

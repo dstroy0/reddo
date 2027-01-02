@@ -111,6 +111,9 @@ typedef struct
     unsigned char goes[REDDO2D_BONES];
     unsigned char limb[REDDO2D_BONES];
     unsigned char low[REDDO2D_BONES];
+    // 1 for a bone on a bar, and 1 for a bar with such a bone
+    unsigned char hung[REDDO2D_BONES];
+    unsigned char holds[REDDO2D_BONES];
     unsigned int held[REDDO2D_BONES];
     const char *shown[REDDO2D_SLOTS];
     unsigned int between;
@@ -161,6 +164,19 @@ static TurnView turn_view(double yaw, double drawn, double pitch)
     view.plane[1] = ((view.drawn[1] * view.yaw[0]) - (view.drawn[0] * view.yaw[1])) * view.pitch[1];
     view.plane[2] = view.pitch[0];
     return view;
+}
+
+// the bones on a bar of `pose` at the middle of the bar, as the view gives them their place along it
+static void turn_hung_moved(const TurnRoom *room, Reddo2dPose *pose, unsigned int bones)
+{
+    for (unsigned int bone = 0u; bone < bones; bone += 1u)
+    {
+        if (room->hung[bone] != 0u)
+        {
+            pose->bones[bone].local.x -= room->setup.bones[bone].local.x;
+            pose->bones[bone].local.y -= room->setup.bones[bone].local.y;
+        }
+    }
 }
 
 // how near to the viewer a place is that is `side` and `front` from the middle of the body
@@ -248,9 +264,11 @@ static TurnMatrix turn_matrix(Turn *turn, unsigned int bone)
     made.y = place[1];
     if (turn->args->skeleton_read->bones[bone].value[REDDO2D_BONE_BAR] != 0.0)
     {
-        // the side of the body in the view, whatever the animation does in its plane
-        made.a = view->yaw[0];
-        made.c = -view->yaw[1] * view->pitch[1];
+        // the side of the body in the view, whatever the animation does in its plane. A bar with bones on it keeps its
+        // length, as a bone on a bar of no length has no place
+        const int holds = room->holds[bone] != 0u;
+        made.a = holds ? 1.0f : view->yaw[0];
+        made.c = holds ? 0.0f : (-view->yaw[1] * view->pitch[1]);
         made.b = 0.0f;
         made.d = 1.0f;
     }
@@ -339,6 +357,7 @@ static void turn_pose_read(Turn *turn, float *value)
             room->pose.bones[bone].local = room->setup.bones[bone].local;
         }
     }
+    turn_hung_moved(room, &room->pose, skeleton->count.bones);
     EMBED_CALL(reddo2d_pose.world, Reddo2dPoseCfg, .pose = &room->pose);
     // a parent stands before its child bones in the table
     for (unsigned int bone = 0u; bone < skeleton->count.bones; bone += 1u)
@@ -379,6 +398,13 @@ static unsigned int turn_bones_marked(const Turn *turn, const Reddo2dAnimation *
     for (unsigned int bone = 0u; (animation->layered == 0u) && (bone < skeleton->count.bones); bone += 1u)
     {
         room->goes[bone] |= room->body[bone];
+    }
+    for (unsigned int bone = 0u; (animation->additive == 0u) && (bone < skeleton->count.bones); bone += 1u)
+    {
+        // a bar with bones on it stays level where the body under it moves
+        const unsigned int parent = skeleton->bones[bone].parent;
+        const int goes = (room->holds[bone] != 0u) && (parent != REDDO2D_NONE) && (room->goes[parent] != 0u);
+        room->goes[bone] = goes ? 1u : room->goes[bone];
     }
     return (moved != 0u) ? REDDO2D_READ : REDDO2D_NONE;
 }
@@ -883,6 +909,13 @@ static int turn_room_made(const Turn *turn)
         room->side[bone] = (float)skeleton->bones[bone].value[REDDO2D_BONE_SIDE] + (hangs ? room->side[parent] : 0.0f);
         room->front[bone] =
             (float)skeleton->bones[bone].value[REDDO2D_BONE_FRONT] + (hangs ? room->front[parent] : 0.0f);
+        if (hangs && (skeleton->bones[parent].value[REDDO2D_BONE_BAR] != 0.0))
+        {
+            // the setup pose shows the front, and a place along the bar is then a place to the side
+            room->side[bone] += room->rest.bones[bone].world_x - room->rest.bones[parent].world_x;
+            room->hung[bone] = 1u;
+            room->holds[parent] = 1u;
+        }
     }
     // the body gets short from its bone up to the one that the upper chains share
     for (unsigned int bone = room->ids.top; (bone != REDDO2D_NONE) && (room->body[bone] != 0u);
@@ -1048,14 +1081,14 @@ unsigned int reddo2d_turn_viewed(const Reddo2dTurnCfg *args)
     const unsigned int answer = turn_room_made(&turn) ? (known ? REDDO2D_READ : REDDO2D_NAME_UNKNOWN) : REDDO2D_RANGE;
     const int moves = posed < skeleton->count.animations;
     turn.view = turn_view(args->yaws_read[0], moves ? skeleton->animations[posed].yaw : 0.0, args->pitch);
-    turn.room->pose = turn.room->rest;
+    turn.room->pose = turn.room->setup;
     if ((answer == REDDO2D_READ) && moves)
     {
-        turn.room->pose = turn.room->setup;
         EMBED_CALL(reddo2d_pose.animated, Reddo2dPoseCfg, .skeleton_read = skeleton, .pose = &turn.room->pose,
                    .animation = posed, .time = 0.0);
-        EMBED_CALL(reddo2d_pose.world, Reddo2dPoseCfg, .pose = &turn.room->pose);
     }
+    turn_hung_moved(turn.room, &turn.room->pose, skeleton->count.bones);
+    EMBED_CALL(reddo2d_pose.world, Reddo2dPoseCfg, .pose = &turn.room->pose);
     for (unsigned int bone = 0u; (answer == REDDO2D_READ) && (bone < skeleton->count.bones); bone += 1u)
     {
         turn.room->way[bone][1] = 1.0f;
