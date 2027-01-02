@@ -177,8 +177,8 @@ slider slider9 animation flex loop true mix 0
 slider slider10 animation shake loop true additive true mix 0
 slider slider11 animation face_angry mix 0
 slider slider12 animation color_fire mix 0
-slider slider13 animation jump mix 0
-slider slider14 animation hop mix 0
+slider slider13 animation jump loop true mix 0
+slider slider14 animation hop loop true mix 0
 slider slider15 animation clap loop true mix 0
 slider slider16 animation face_glad mix 0
 slider slider17 animation stand loop true mix 0
@@ -2921,10 +2921,10 @@ slider slider2.mix(1)
 slider slider2.time(0)
 slider slider3.mix(1)
 slider slider3.time(0)
-time 2.24
-slider slider.time(2.24)
-slider slider2.time(2.24)
-slider slider3.time(2.24)
+time 14
+slider slider.time(14)
+slider slider2.time(14)
+slider slider3.time(14)
 end
 animation walk_in_fear
 time 0
@@ -2971,11 +2971,11 @@ slider slider15.mix(1)
 slider slider15.time(0)
 slider slider16.mix(1)
 slider slider16.time(0)
-time 0.9
-slider slider13.time(0.9)
-slider slider14.time(0.9)
-slider slider15.time(0.9)
-slider slider16.time(0.9)
+time 3.6
+slider slider13.time(3.6)
+slider slider14.time(3.6)
+slider slider15.time(3.6)
+slider slider16.time(3.6)
 end
 animation float_in_light
 time 0
@@ -3065,12 +3065,12 @@ slider slider39.mix(1)
 slider slider39.time(0)
 slider slider40.mix(1)
 slider slider40.time(0)
-time 2.8
-slider slider.time(2.8)
-slider slider37.time(2.8)
-slider slider38.time(2.8)
-slider slider39.time(2.8)
-slider slider40.time(2.8)
+time 8.4
+slider slider.time(8.4)
+slider slider37.time(8.4)
+slider slider38.time(8.4)
+slider slider39.time(8.4)
+slider slider40.time(8.4)
 end
 animation roll
 time 0

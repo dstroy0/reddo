@@ -61,7 +61,8 @@ unsigned int reddo2d_merge_cleaned(const Reddo2dMergeCfg *args);
 // Each part is a slider constraint with a mix of 0, and the keys of the new animation turn it on. A slider of the
 // skeleton that does the same work in the right order takes the part, and another part gets a new slider.
 //
-// With `replaces` 1, the new animation takes the place of one with its name. The call reads the new text whole. The
+// With `replaces` 1, the new animation takes the place of one with its name. A slider that the old one alone moved goes
+// out with it. The call reads the new text whole. The
 // answer is REDDO2D_READ, or a refusal with its line in `line_out`, 0 for none:
 // - REDDO2D_NAME_UNKNOWN for a part that the skeleton does not have. Its place in `parts_read` is in `refused_out`.
 // - REDDO2D_TWICE for a name that the skeleton has.

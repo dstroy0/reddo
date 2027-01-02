@@ -4,7 +4,8 @@
 a claim, a measurement gives it a number, or it is code with no number yet.
 
 **Scope:** The 2D engine, its editors, its player, and the formats of other programs. The [manual](../../../docs/index.md)
-tells how to use them. This workbook tells how far each claim holds.
+tells how to use them. This workbook tells how far each claim holds. The
+[workbook of animation](../animation/README.md) has the motions.
 
 ## How an entry stays
 

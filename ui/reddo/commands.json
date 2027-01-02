@@ -3,6 +3,7 @@
     { "label": "reddo.help.bake", "command": "reddo bake", "args": "<skeleton|game> <folder>" },
     { "label": "reddo.help.export", "command": "reddo export", "args": "[<skeleton|folder of skeletons> <folder>] json[+pack]|binary[+pack]|html|<settings> [--clean] [--set <name>=<value>]" },
     { "label": "reddo.help.import", "command": "reddo import", "args": "<file|pattern|folder>... [--merge <skeleton> [--animation <name>]... [--replace]] [--rtp <folder>]" },
+    { "label": "reddo.help.measure", "command": "reddo measure", "args": "<skeleton> [<animation>]... [--way <animation>] [--foot <bone>]... [--slide <n>]" },
     { "label": "reddo.help.mix", "command": "reddo mix", "args": "<skeleton> <name> [+]<animation>... [--seconds <n>] [--replace]" },
     { "label": "reddo.help.pack", "command": "reddo pack", "args": "<images> <folder> <name|settings> [<name>] [--project <skeleton>] [--set <name>=<value>]" },
     { "label": "reddo.help.package", "command": "reddo package", "args": "<game> <out> [--player <program>] [--scales <n>[,<n>]...]" },

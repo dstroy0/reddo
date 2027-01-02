@@ -360,6 +360,9 @@ int reddo_cleaned(const ReddoWordsCfg *args);
 // The word `mix`: `reddo mix <skeleton> <name> <animation>... [--seconds <n>] [--replace]` puts an animation into the
 // skeleton that plays the others at one time. The answer is the exit of the program (reddo_mix.c)
 int reddo_mixed(const ReddoWordsCfg *args);
+// The word `measure`: `reddo measure <skeleton> [<animation>]... [--way <animation>] [--foot <bone>]... [--slide <n>]`
+// says how well each animation moves. The answer is the exit of the program (reddo_measure.c)
+int reddo_measured(const ReddoWordsCfg *args);
 
 // The word `unpack`: `reddo unpack <atlas> <folder> [<pages>] [--unpremultiply] [--project <skeleton>]` writes each
 // image of the atlas into the folder. The answer is the exit of the program (reddo_pack.c)

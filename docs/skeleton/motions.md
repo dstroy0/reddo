@@ -48,7 +48,7 @@ The export is `reddo export stick.skeleton <folder> json+pack`, as the shapes of
 **In one animation.** `reddo mix` puts an animation into the skeleton that plays the others at one time:
 
 ```sh
-reddo mix stick.skeleton run_and_wave run wave face_happy --seconds 2.24
+reddo mix stick.skeleton run_and_wave run wave face_happy --seconds 14
 reddo mix stick.skeleton walk_in_fear walk hold_head +shake face_scared
 ```
 
@@ -56,6 +56,13 @@ Each motion goes over those before it. Thus the body comes first, and what adds 
 animation for a game, for an export and for the editor. Each motion in it is a
 [slider constraint](constraints.md#slider-constraints). Thus a change of `run` changes each mix with it. A skeleton has 64 constraints at
 most, and two mixes share a slider where their order lets them.
+
+A mix repeats with no jump where each motion in it goes round a whole number of times. `reddo measure` says the gap of each animation,
+and how far a foot slides:
+
+```sh
+reddo measure stick_mixes.skeleton run_and_wave
+```
 
 ## Give the motions to another character
 

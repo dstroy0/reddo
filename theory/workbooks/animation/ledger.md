@@ -1,0 +1,77 @@
+# Ledger
+
+**Purpose:** Each measurement in the order of the runs, with the samples, the number, and what it settles.
+
+**Scope:** Runs over the library of motions and over the skeletons of the examples.
+
+## 2027-01-01
+
+### The feet
+
+`reddo measure stick.skeleton <motion> --way <way>` with the two shins as its feet. A slide is how far a foot goes over the
+ground in one stand at most.
+
+| State of the motions | `walk` | `run` | `sneak` |
+|---|---|---|---|
+| a foot goes back as a cosine. `walk` has its way, and the two others have none | 5.91 | 43.67 | 30.00 |
+| a foot that stands goes back at one speed, and each of the three has a way at that speed | 0.43 | 0.21 | 0.39 |
+
+The rest comes from the keys. A key goes out where a straight line gives its turn within 0.35 degrees. A foot is in the air in
+28 % of the time of `run`, and in no part of the two others.
+
+### The gaps
+
+`reddo measure` over each animation. The gap is how far the end of a bone is at most from its place at the start.
+
+| What | Result | Settles |
+|---|---|---|
+| the motions of the library that repeat | 0.00 in each | measured |
+| `run_and_wave` at 2.24 s | 0.86 | refuted. The wave does not close there |
+| `run_from_ghosts` at 2.80 s | 2.23 | refuted. The nod does not close there |
+| `jump_for_joy` at 0.90 s | 11.66 | refuted. The clap does not close there |
+| `walk_in_fire` at 12.60 s, with `flex` | 1.61 | refuted. The arms do not close there |
+| the four at 14, 8.40, 3.60 and 25.20 s, the last one with `hold_chest` | 0.00 in each | measured. Each part goes round a whole number of times |
+
+The same run over the fighter `raze` gives a gap of 0.00 for `stride`, `idle`, `run`, `advance` and `walk`, which repeat.
+
+### The mixes
+
+`harness.py reddo2d check merge_mix` makes a mix and reads it again. It compares each frame with a state of the engine, which has
+each part on a track of its own. The two come from different code.
+
+| What | Result | Settles |
+|---|---|---|
+| the frames of 8 comparisons, with one to three parts, an additive part, another order and a length of its own | 488 of 488 | proved |
+| the sliders of a second mix with the same parts | no new one | proved |
+| the sliders of a mix that goes | each one that no other mix has goes out | proved |
+
+### The timelines
+
+| What | Result | Settles |
+|---|---|---|
+| pairs of motions from two of the groups way, arms, face and color, with a timeline in common | 0 of 458 | proved |
+
+### The merge
+
+| What | Result | Settles |
+|---|---|---|
+| the numbers of each motion on the stick figure and on the person with clothes, feet included | 50 of 50 the same | proved |
+
+### The legs
+
+The scale of the legs along their length, over each frame.
+
+| Motion | Least | Most |
+|---|---|---|
+| `walk`, `run`, `sneak` | 1.000 | 1.000 |
+| `tuck` | 0.992 | 0.992 |
+| `stand` | 0.979 | 0.997 |
+| `tumble` | 0.911 | 0.951 |
+| `stagger` | 0.901 | 0.997 |
+| `crouch` | 0.835 | 0.858 |
+| `jump` | 0.760 | 0.997 |
+| `get_up` | 0.613 | 0.992 |
+| `sit` | 0.976 | 1.317 |
+
+Thus the legs change their length where the knees go out to the sides. A leg that gets longer, as in `sit`, has no reason in the
+view.

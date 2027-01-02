@@ -1,0 +1,18 @@
+# The build plan
+
+**Purpose:** What is open in the motions, in the order of the work. An item leaves this list when the [ledger](ledger.md) has
+its run.
+
+**Statuses:** those of the [README](README.md). `open` means that nothing of it is there yet.
+
+| Item | What it is | Status |
+|---|---|---|
+| A1 | tracks in a game: an action puts a motion on a track of an instance, and the others go on. The engine has the tracks, and the Preview alone plays them today | open |
+| A2 | a word of reddo that puts an effect of the magic on a bone, as a slot behind and a slot in front with their images | open |
+| A3 | legs of one length in `sit`, `get_up`, `crouch`, `jump`, `stagger` and `tumble`. The pose of the figure makes a leg shorter or longer where the knee goes toward the viewer | open |
+| A4 | the jump of the speed of each bone where a motion repeats, as a number of `reddo measure` | open |
+| A5 | the tracks of the Preview as a new mix, with one press in the editor | open |
+| A6 | the length of a mix at which each part closes, found by `reddo mix` | open |
+| A7 | the slide of the feet of the four fighters, with the speed that the game gives each motion | open |
+| A8 | the same motions on a character with other lengths of its arms and its legs | open |
+| A9 | the time of the pose of a mix in a game, against the time of one animation | open |

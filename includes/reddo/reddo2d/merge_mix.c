@@ -15,7 +15,8 @@
 #define MIX_SLIDER (SKELETON_RULES_IK + REDDO2D_CONSTRAINT_SLIDER)
 
 // The mix: its values, its skeleton and its seconds. Each part has its animation and the name of its slider. `made` is
-// the first part with a new slider, and each part after it has a new one too
+// the first part with a new slider, and each part after it has a new one too. `freed` is 1 for each constraint that
+// goes out with the animation that the mix takes the place of
 typedef struct
 {
     const Reddo2dMergeCfg *args;
@@ -24,6 +25,7 @@ typedef struct
     unsigned int animation[REDDO2D_MIX_PARTS];
     char slider[REDDO2D_MIX_PARTS][REDDO2D_CHAIN_BYTES];
     unsigned int made;
+    unsigned char freed[REDDO2D_CONSTRAINTS];
 } Mix;
 
 // 1 where the animation `animation` has a key of a slider. The sliders before its own slider have no more work then
@@ -106,6 +108,57 @@ static unsigned int mix_slider_found(const Mix *mix, unsigned int part, unsigned
     return at;
 }
 
+// Each slider that the animation `own` alone has a key of marked in `freed`. A slider that a skin names, or that
+// changes the setup pose, stays
+static void mix_sliders_freed(Mix *mix, unsigned int own)
+{
+    const Reddo2dSkeleton *const skeleton = mix->skeleton;
+    unsigned char keyed[REDDO2D_CONSTRAINTS] = {0u};
+    unsigned char held[REDDO2D_CONSTRAINTS] = {0u};
+    for (unsigned int animation = 0u; animation < skeleton->count.animations; animation += 1u)
+    {
+        const Reddo2dAnimation *const read = &skeleton->animations[animation];
+        unsigned char *const marks = (animation == own) ? keyed : held;
+        for (unsigned int key = 0u; key < read->keys; key += 1u)
+        {
+            const unsigned int target = skeleton->keys[read->first_key + key].target;
+            if (REDDO2D_SKELETON_KIND(target) == REDDO2D_SKELETON_CONSTRAINT)
+            {
+                marks[REDDO2D_SKELETON_INDEX(target)] = 1u;
+            }
+        }
+    }
+    for (unsigned int skin = 0u; skin < skeleton->count.skins; skin += 1u)
+    {
+        const Reddo2dSkin *const read = &skeleton->skins[skin];
+        for (unsigned int link = 0u; link < read->links; link += 1u)
+        {
+            const unsigned int named = skeleton->links[read->first_link + link];
+            if (REDDO2D_SKELETON_KIND(named) == REDDO2D_SKELETON_CONSTRAINT)
+            {
+                held[REDDO2D_SKELETON_INDEX(named)] = 1u;
+            }
+        }
+    }
+    for (unsigned int at = 0u; at < skeleton->count.constraints; at += 1u)
+    {
+        const Reddo2dConstraint *const read = &skeleton->constraints[at];
+        const int rests = (read->kind == REDDO2D_CONSTRAINT_SLIDER) && (read->value[REDDO2D_SLIDER_MIX] == 0.0);
+        mix->freed[at] = (rests && (keyed[at] != 0u) && (held[at] == 0u)) ? 1u : 0u;
+    }
+}
+
+// 1 where the constraints of the new text fit the table of a skeleton
+static int mix_fits(const Mix *mix)
+{
+    unsigned int count = mix->skeleton->count.constraints + (mix->args->parts - mix->made);
+    for (unsigned int at = 0u; at < mix->skeleton->count.constraints; at += 1u)
+    {
+        count -= mix->freed[at];
+    }
+    return count <= REDDO2D_CONSTRAINTS;
+}
+
 // The slider of each part: one of the skeleton after the slider of the part before it, else a new name. The answer is
 // REDDO2D_READ, or a refusal
 static unsigned int mix_sliders_named(Mix *mix)
@@ -125,13 +178,10 @@ static unsigned int mix_sliders_named(Mix *mix)
             EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = name, .src = skeleton->constraints[found].name,
                        .cap = REDDO2D_CHAIN_BYTES);
             from = found + 1u;
+            mix->freed[found] = 0u;
             continue;
         }
         mix->made = (part < mix->made) ? part : mix->made;
-        if ((constraints + (part - mix->made)) >= REDDO2D_CONSTRAINTS)
-        {
-            return REDDO2D_TABLE_FULL;
-        }
         if (!edit_name_free(skeleton, skeleton_statement_word(MIX_SLIDER), number, name))
         {
             return REDDO2D_TEXT_LONG;
@@ -144,7 +194,7 @@ static unsigned int mix_sliders_named(Mix *mix)
             number += 1u;
         } while (!EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = tried, .other = name, .cap = REDDO2D_CHAIN_BYTES));
     }
-    return REDDO2D_READ;
+    return mix_fits(mix) ? REDDO2D_READ : REDDO2D_TABLE_FULL;
 }
 
 // the truth `place` of a slider onto `out`, where it is `is`
@@ -244,6 +294,15 @@ static unsigned int mix_written(const Mix *mix)
     const unsigned int own = merge_found(skeleton, args->name);
     VerbaLinea *const out = &args->text_out->line;
     MergeWalk walk = {.text = args->into, .at = 0u, .line = 1u};
+    for (unsigned int at = 0u; at < skeleton->count.constraints; at += 1u)
+    {
+        if (mix->freed[at] != 0u)
+        {
+            // the read gives the constraints in the order of their lines, and each has one line
+            mix_kept_put(&walk, out, skeleton->constraints[at].line);
+            merge_walked(&walk, skeleton->constraints[at].line + 1u);
+        }
+    }
     mix_kept_put(&walk, out, edit_constraint_line(skeleton));
     mix_sliders_put(mix, out);
     if (own < skeleton->count.animations)
@@ -282,6 +341,7 @@ unsigned int reddo2d_merge_mixed(const Reddo2dMergeCfg *args)
     {
         Mix mix = {.args = args, .skeleton = &read.skeleton};
         answer = mix_parts_found(&mix);
+        mix_sliders_freed(&mix, merge_found(&read.skeleton, args->name));
         answer = (answer == REDDO2D_READ) ? mix_sliders_named(&mix) : answer;
         answer = (answer == REDDO2D_READ) ? mix_written(&mix) : answer;
     }

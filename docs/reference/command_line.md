@@ -12,6 +12,7 @@
 | `reddo pack <images> <folder> <name>` | an atlas of a folder of images. A settings file can stand for the name |
 | `reddo unpack <atlas> <folder>` | the images of an atlas |
 | `reddo mix <skeleton> <name> <animation>...` | an animation in the skeleton that plays the others at one time |
+| `reddo measure <skeleton> [<animation>...]` | the numbers of each animation that tell how well it moves |
 | `reddo clean <skeleton>...` | Clean Up of each animation of the skeleton, which then has the new text |
 | `reddo import <file>` | a skeleton beside each JSON, binary or PSD |
 | `reddo import <map>` | [a map text](map_format.md) beside each TMX, TSX or TX file of Tiled, or beside its JSON form |
@@ -75,6 +76,17 @@ gives it another length. A shorter animation repeats.
 Each animation of a mix is a [slider constraint](../skeleton/constraints.md#slider-constraints), which two mixes can share.
 Thus a change of `run` changes each mix with it. A name that is there is a refusal, and `--replace` takes its place. A mix
 takes no other mix.
+
+A measure says the seconds and the keys of each animation, and its gap. The gap is how far the end of a bone is at most from
+its place at the start, where the animation repeats. Each `--foot <bone>` names a bone whose end is a foot, and `--way
+<animation>` names the animation that moves the character:
+
+```sh
+reddo measure stick.skeleton walk --way walked --foot root.spin.hips.leg_left.shin --foot root.spin.hips.leg_right.shin
+```
+
+It then says how far a foot slides over the ground in one stand, and the part of the time with no foot on the ground. With
+`--slide <n>` a foot that slides further gives the exit 1.
 
 A merge takes a skeleton of reddo, a JSON or a binary. An animation whose name is there stays out, and with
 `--replace` it takes the place of the old one. Each `--animation <name>` picks one animation. An animation of a bone that

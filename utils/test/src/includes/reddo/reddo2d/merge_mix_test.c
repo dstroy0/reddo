@@ -189,6 +189,12 @@ static void shared_checked(void)
                    (s_skeleton.count.animations == animations) &&
                    (frames_same("one", s_other_way, 2u, 1.0) == (CHECK_FRAMES + 1u)),
                "with replace, a mix takes the place of the one with its name");
+    (void)mixed(CHECK_WHOLE, "one", s_parts, CHECK_PARTS, 0.0, 0);
+    (void)mixed(out_kept(), "two", s_parts, 1u, 0.0, 0);
+    check_that((mixed(out_kept(), "one", s_other_way, 1u, 0.0, 1) == REDDO2D_READ) && reads(s_out) &&
+                   (s_skeleton.count.constraints == 2u) &&
+                   (frames_same("two", s_parts, 1u, 1.0) == (CHECK_FRAMES + 1u)),
+               "the sliders of the old mix go out, and the one that another mix has stays");
 }
 
 static void refusals_checked(void)
