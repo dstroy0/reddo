@@ -324,12 +324,12 @@ static void game_files_changed(void)
 }
 
 // The window run until it closes, with the pacer beside it. A watch of the folder of the game runs beside it too,
-// except in a play again and for a game from a pack
+// except in a play again and for a game from a pack. The work after the loop is game_left
 static void game_run(GameCompositor *game)
 {
     game_started(game);
     char folder[REDDO2D_MAP_PATH_BYTES];
-    const int watched =
+    game->watched =
         (game->replay_mode != GAME_REPLAY_PLAY) && (game->packed == 0u) &&
         (play_beside(folder, game->runner.play.game_path, ".") == REDDO2D_READ) &&
         EMBED_CALL(folder_watch_internal.start, FolderWatchCtx, .folder = folder, .changed = game_files_changed);
@@ -337,14 +337,8 @@ static void game_run(GameCompositor *game)
     {
         reddo_pace_given(REDDO_PACER_REFRESH);
     }
+    game->running = 1u;
     EMBED_CALL(system_table.run, SystemCfg, .system = game->system);
-    game_door_closed();
-    reddo_pacer_ended();
-    if (watched)
-    {
-        folder_watch_stop();
-    }
-    EMBED_CALL(system_table.free, SystemCfg, .system = game->system);
 }
 
 // the run of `game` given back: the text of its record, then the cells of its play
@@ -418,6 +412,31 @@ static int game_replay_ended(GameCompositor *game)
     return 0;
 }
 
+// The work after the loop of the window of `game`. The door, the pacer, the watch and the window end. Then the record
+// and the times go to their files. The answer is the exit of the program
+static int game_left(GameCompositor *game)
+{
+    game->running = 0u;
+    game_door_closed();
+    reddo_pacer_ended();
+    if (game->watched != 0u)
+    {
+        folder_watch_stop();
+    }
+    EMBED_CALL(system_table.free, SystemCfg, .system = game->system);
+    const int exit = game_replay_ended(game);
+    return game_times_written(game) ? exit : game_refused(game->times_path, 0u, REDDO2D_UNWRITTEN);
+}
+
+// The same work for a system whose loop never comes back, as on iOS. The close of the platform calls it
+static void game_left_at_close(void)
+{
+    if (s_game.running != 0u)
+    {
+        (void)game_left(&s_game);
+    }
+}
+
 // The pages of the frame of `game` taken at the size of the largest monitor, or given back. The device of the graphics
 // opens its heap over them, and it takes them from the start of a span that the system reserved. The answer of the take
 // is 1, or 0 where the system has no pages
@@ -488,9 +507,9 @@ static int game_played(GameCompositor *game)
     {
         // a door that does not open stops no game
         (void)game_door_asked(game);
+        (void)platform_at_close(game_left_at_close);
         game_run(game);
-        exit = game_replay_ended(game);
-        exit = game_times_written(game) ? exit : game_refused(game->times_path, 0u, REDDO2D_UNWRITTEN);
+        exit = game_left(game);
     }
     game_frame_given(game);
     if (game->refused == 0u)

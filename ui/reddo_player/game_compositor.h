@@ -65,7 +65,8 @@ typedef struct
 // goes to.
 //
 // `packed` is 1 for a game from a pack, whose files do not change. `door` is 1 where `--door` asks for the door, and
-// `leaves` is 1 after a command of the door closes the game.
+// `leaves` is 1 after a command of the door closes the game. `running` is 1 from the start of the loop of the window to
+// the work after it, and `watched` is 1 where a watch of the folder runs.
 //
 // `times_path` is the file that `--profile` names, empty for none. `times` has the records of the frames and their
 // count, and `timed` is the record of the wake that runs, EMBED_NULL for none
@@ -97,6 +98,8 @@ typedef struct
     unsigned int packed;
     unsigned int door;
     unsigned int leaves;
+    unsigned int running;
+    unsigned int watched;
     unsigned int held;
     unsigned int paused;
     unsigned int dragged;
