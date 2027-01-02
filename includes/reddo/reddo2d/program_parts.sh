@@ -77,6 +77,19 @@ reddo_target() {
             LIBRARIES=(-nostdlib -static) ;;
     esac
     TARGET="${1:-$HOST}"
+    # A Mac builds for iOS too, with the SDK of Xcode for the device or for the simulator. clang, CMake and the linker
+    # read SDKROOT
+    case "$TARGET" in
+        *apple-ios*)
+            local sdk=iphoneos
+            case "$TARGET" in *-simulator) sdk=iphonesimulator ;; *) ;; esac
+            SDKROOT="$(xcrun --sdk "$sdk" --show-sdk-path)"
+            export SDKROOT
+            window_body_of "$TARGET"
+            BODY_SOURCES=("${WINDOW_BODY[@]}" "$audio/ios_audio.c")
+            LIBRARIES=("${WINDOW_LIBRARIES[@]}" -framework Security -framework AudioToolbox -framework CoreMIDI) ;;
+        *) ;;
+    esac
     OUT="$TOP/build/cli/$TARGET"
     # A program of Linux links no C library, and thus no math call sets errno. Its window speaks X11 first. A
     # compositor of Wayland puts its own cursor over the window in a drag, and the pointer of reddo has to stay
@@ -96,12 +109,26 @@ reddo_target() {
 # Then comes the web player, which the bundler puts into a program. A program of Windows links no C runtime: ENTRY_WORDS
 # hold its entry and the calls of memory that the compiler emits. The checks link the C runtime and take no ENTRY_WORDS
 reddo_library() {
+    # A Mac runs no program of iOS, and thus the bundler is that of its own library. Its build is a shell of its own,
+    # which keeps the words of iOS as they are
+    case "$TARGET" in
+        *apple-ios*)
+            ( unset SDKROOT; reddo_target ""; reddo_library ) || return 1 ;;
+        *) ;;
+    esac
     library_sources_found
     compile_objects "$OUT/library/objects" "${LIBRARY_SOURCES[@]}" || return 1
     mmgr_built "$TARGET"
     archived "$OUT/library/library.a" "${OBJECTS[@]}" "${MMGR_OBJECTS[@]}" ||
         { echo "  build failed: the library of reddo was not archived"; return 1; }
-    # a program of reddo builds on the machine that runs it, and so its bundler runs here
+    case "$TARGET" in
+        *apple-ios*)
+            BUNDLER="$TOP/build/cli/$HOST/library/$(bin_named library_bundle)"
+            ENTRY_WORDS=()
+            return 0 ;;
+        *) ;;
+    esac
+    # any other program of reddo builds on the machine that runs it, and so its bundler runs here
     BUNDLER="$OUT/library/$(bin_named library_bundle)$SUFFIX"
     ENTRY_WORDS=()
     case "$TARGET" in

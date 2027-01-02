@@ -9,6 +9,9 @@
 # as reddo makes the program of a game from the player beside it (reddo_game_package.c). The web player is in reddo, which puts it into each
 # page of HTML that it exports (web_parts.sh). An archive also keeps the right to run of each file, which an upload of
 # the file alone loses.
+#
+# The iPad gets an app with one game in it, reddo_player.ipa. The app has no signature, as this repository holds no key.
+# A person signs it and then installs it.
 
 name: binaries
 
@@ -20,12 +23,19 @@ on:
         required: false
         type: string
         default: ""
+      systems:
+        description: "The systems of the run"
+        required: false
+        type: choice
+        options: [all, ipad]
+        default: all
 
 permissions:
   contents: read
 
 jobs:
   build:
+    if: inputs.systems != 'ipad'
     strategy:
       fail-fast: false
       matrix:
@@ -119,6 +129,69 @@ jobs:
           path: dist/${{ matrix.archive }}
           if-no-files-found: error
           retention-days: 30
+
+  ipad:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      GAME: examples/reddo2d/demo.game
+      IOS: arm64-apple-ios17.4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      # the archiver of LLVM comes from Homebrew, and the builds keep the clang of Xcode, as above
+      - name: macOS tools
+        run: |
+          brew install llvm ninja
+          echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
+          echo "CC=/usr/bin/clang" >> "$GITHUB_ENV"
+          xcodebuild -version
+
+      - name: The app for the simulator
+        run: bash ui/reddo_player/build_ios.sh "$IOS-simulator" "$GAME"
+
+      - name: The app for the iPad
+        run: bash ui/reddo_player/build_ios.sh "$IOS" "$GAME"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reddo-ipad
+          path: build/cli/${{ env.IOS }}/reddo_player.ipa
+          if-no-files-found: error
+          retention-days: 30
+
+      # the app starts, still runs after the wait, and the picture shows its game
+      - name: The app runs in the simulator
+        run: |
+          device="$(xcrun simctl list devices available | grep -E 'iPad' | grep -oE '[0-9A-F-]{36}' | head -1)"
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" "build/cli/$IOS-simulator/reddo_player.app"
+          mkdir -p build/ipad
+          name=io.github.dstroy0.reddo.player
+          xcrun simctl launch --stdout="$PWD/build/ipad/said.txt" --stderr="$PWD/build/ipad/errors.txt" "$device" "$name"
+          sleep 20
+          xcrun simctl io "$device" screenshot build/ipad/simulator.png
+          xcrun simctl spawn "$device" launchctl list | grep "$name"
+
+      - name: What the simulator showed
+        if: always()
+        run: |
+          mkdir -p build/ipad
+          cat build/ipad/said.txt build/ipad/errors.txt 2> /dev/null || true
+          cp ~/Library/Logs/DiagnosticReports/reddo_player* build/ipad/ 2> /dev/null || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reddo-ipad-simulator
+          path: build/ipad
+          if-no-files-found: ignore
+          retention-days: 7
 
   release:
     if: inputs.release_tag != ''
