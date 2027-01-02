@@ -548,6 +548,19 @@ static int cut_layers_beside(const Reddo2dSheetLayer *one, const Reddo2dSheetLay
     return whole && cut_name_same(one->bone, two->bone) && cut_name_same(one->skin, two->skin);
 }
 
+// The layer of the view of the layer `layer` that comes next to it, after it with 1 for `after` and before it with 0.
+// The answer is the count of the layers for none
+static unsigned int cut_layer_next(const Reddo2dSheetCutCfg *args, unsigned int layer, int after)
+{
+    unsigned int at = layer;
+    do
+    {
+        // one before the first layer is past the last one too
+        at = after ? (at + 1u) : (at - 1u);
+    } while ((at < args->layers) && (args->layers_read[at].view != args->layers_read[layer].view));
+    return (at < args->layers) ? at : args->layers;
+}
+
 // the color `over` on the color `under`
 static Color cut_color_over(Color over, Color under)
 {
@@ -563,17 +576,18 @@ static Color cut_color_over(Color over, Color under)
     return made;
 }
 
-// The layers that go with the layer `layer` joined in the cell of `joined`, which the call takes. The answer is
+// The layers that go with the layer `layer` joined in the cell of `joined`, which the call takes. They come one after
+// the other in the view, as a layer of another part between two of them goes between two images. The answer is
 // REDDO2D_READ, or a refusal with no cell
 static unsigned int cut_joined(const Cut *cut, unsigned int layer, Raster *joined)
 {
     const Reddo2dSheetCutCfg *const args = cut->args;
     *joined = (Raster){.pixels = EMBED_NULL};
-    for (unsigned int at = layer; at < args->layers; at += 1u)
+    for (unsigned int at = layer; at < args->layers; at = cut_layer_next(args, at, 1))
     {
         if ((at != layer) && !cut_layers_beside(&args->layers_read[layer], &args->layers_read[at]))
         {
-            continue;
+            break;
         }
         const Raster *const own = args->layer_read(args->context, at);
         if ((own != EMBED_NULL) && (joined->pixels == EMBED_NULL))
@@ -604,17 +618,15 @@ static unsigned int cut_joined(const Cut *cut, unsigned int layer, Raster *joine
     return REDDO2D_READ;
 }
 
-// The layer `layer` of a bone of its own, with the layers that go with it, on that bone. A layer whose image an earlier
-// one has gives nothing
+// The layer `layer` of a bone of its own, with the layers that go with it, on that bone. A layer that the one before it
+// has in its image gives nothing
 static unsigned int cut_given_put(Cut *cut, unsigned int layer)
 {
     const Reddo2dSheetCutCfg *const args = cut->args;
-    for (unsigned int before = 0u; before < layer; before += 1u)
+    const unsigned int before = cut_layer_next(args, layer, 0);
+    if ((before < args->layers) && cut_layers_beside(&args->layers_read[before], &args->layers_read[layer]))
     {
-        if (cut_layers_beside(&args->layers_read[before], &args->layers_read[layer]))
-        {
-            return REDDO2D_READ;
-        }
+        return REDDO2D_READ;
     }
     Raster joined;
     unsigned int answer = cut_joined(cut, layer, &joined);

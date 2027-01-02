@@ -431,8 +431,12 @@ static void firm_checked(void)
         "bone r.spin.hips.one rotation 90 length 25 side 4\nbone r.spin.hips.one.low x 25 length 25\nbone r.aim\n"
         "ik a bones r.spin.hips.trunk.near r.spin.hips.trunk.near.low target r.aim mix 0\n"
         "ik c bones r.spin.hips.one r.spin.hips.one.low target r.aim mix 0\n"
-        "animation grip_front\ntime 0\nr.spin.hips.trunk.near.low.rotate(deg -90)\nend\n"
-        "animation grip_side yaw 90\ntime 0\nr.spin.hips.trunk.near.low.rotate(deg -90)\nend\n"
+        "animation grip_front\ntime 0\nr.spin.hips.trunk.near.rotate(deg 0)\n"
+        "r.spin.hips.trunk.near.low.rotate(deg -90)\nend\n"
+        "animation grip_side yaw 90\ntime 0\nr.spin.hips.trunk.near.rotate(deg 0)\n"
+        "r.spin.hips.trunk.near.low.rotate(deg -90)\nend\n"
+        // the view from the back does not draw the arm, and it does not count
+        "animation grip_back yaw 180\ntime 0\nr.spin.hips.one.rotate(deg 0)\nend\n"
         "animation go yaw 90\ntime 0\nr.spin.hips.trunk.near.rotate(deg -40)\nend\n";
     static const double s_yaws[4] = {0.0, 45.0, 90.0, 315.0};
     static const float s_across[4] = {14.14f, 20.0f, 14.14f, 0.0f};

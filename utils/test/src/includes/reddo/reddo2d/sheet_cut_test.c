@@ -30,6 +30,8 @@ static const char *s_other;
 static unsigned int s_view;
 // the skin of the layer `hat`, EMBED_NULL for the skin `default`
 static const char *s_skin;
+// the first letter of a second layer that goes with `hat`, 0 for none
+static char s_more;
 
 // the images that came: the name of each, and the count of its pixels
 static char s_name[CHECK_IMAGES][REDDO2D_SHEET_NAME];
@@ -131,10 +133,11 @@ static unsigned int cut(const char *bone, const char *pose)
     static Reddo2dSheetLayer s_given[CHECK_LAYERS];
     for (unsigned int at = 0u; at < CHECK_LAYERS; at += 1u)
     {
+        const int own = (s_layers[at].name[0] == 'h') || ((s_more != 0) && (s_layers[at].name[0] == s_more));
         s_given[at] = (Reddo2dSheetLayer){.view = (s_layers[at].name[0] == 'h') ? s_view : s_layers[at].view,
-                                          .bone = (s_layers[at].name[0] == 'h') ? bone : EMBED_NULL,
+                                          .bone = own ? bone : EMBED_NULL,
                                           .other = s_other,
-                                          .skin = (s_layers[at].name[0] == 'h') ? s_skin : EMBED_NULL};
+                                          .skin = own ? s_skin : EMBED_NULL};
         EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = s_given[at].name, .src = s_layers[at].name,
                    .cap = REDDO2D_SHEET_NAME);
     }
@@ -315,6 +318,13 @@ int program_main(int word_count, char **words)
     }
     check_that((s_made.count.skins == 2u) && (inside == 3u),
                "a layer with a skin goes into that skin alone, and nothing else is in it");
+    // the layer `wrap` comes next to `hat` in its view, and the coat is between `boot` and `hat`
+    s_more = 'w';
+    const int beside = (cut("m.hips.two", EMBED_NULL) == REDDO2D_READ) && (slots_of("m.hips.two", "art_front") == 1u);
+    s_more = 'b';
+    const int apart = (cut("m.hips.two", EMBED_NULL) == REDDO2D_READ) && (slots_of("m.hips.two", "art_front") == 2u);
+    s_more = 0;
+    check_that(beside && apart, "the layers of a thing are one image, and two where another part is between them");
     s_skin = EMBED_NULL;
     s_view = REDDO2D_SHEET_FRONT_LEFT;
     check_that((cut(EMBED_NULL, EMBED_NULL) == REDDO2D_READ) && (slots_of("m.hips.trunk", "art_45") == 0u) &&

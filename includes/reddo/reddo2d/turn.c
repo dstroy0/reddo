@@ -48,6 +48,9 @@
 #define TURN_STEPS 90u
 #define TURN_SHORT 0.3f
 #define TURN_FAR 60.0f
+// how far a way is that the view which shows it the shortest does not show at all, in degrees. A sheet draws each limb
+// long, and the one pose of its views is thus between them
+#define TURN_LONGER 20.0f
 // the part of its length under which a hand keeps its side
 #define TURN_KEEP 0.6f
 // the least width of a face from the side, as a part of its width from the front
@@ -926,15 +929,17 @@ static int turn_deep_part(const Turn *turn, unsigned int slot)
         {
             continue;
         }
-        // the place of each of the two bones is its middle, which is half way to the next joint
-        const unsigned int next =
-            first ? chain->bone[1] : ((bone == chain->bone[1]) ? turn_hand(skeleton, bone) : bone);
-        const float start = turn_before(turn, chain, bone);
+        // The place of each of the two bones is its middle, which is half way to the next joint. The hand and the thing
+        // in it go with the forearm, and the sheet has their order
+        const unsigned int from = first ? bone : chain->bone[1];
+        const unsigned int next = first ? chain->bone[1] : turn_hand(skeleton, from);
+        const float start = turn_before(turn, chain, from);
         const float end = turn_before(turn, chain, next);
         const float middle = (start + end) * 0.5f;
         const int before = (middle > TURN_DEPTH) && ((second && faces) || (rests > TURN_DEPTH));
         const int after = middle < -TURN_DEPTH;
-        const int thing = turn_free(skeleton, bone) ? 1 : 0;
+        // the sheet tells whether a hand goes over its thing, as on a haft, or under it, as on a shield
+        const int thing = (turn_free(skeleton, bone) && (room->shown[slot] == EMBED_NULL)) ? 1 : 0;
         // a hand before the body is before the plate of its shoulder too, with the thing that it has
         const int ahead = TURN_PARTS + (second ? 2 : 0);
         part = (before ? ahead : (after ? -TURN_PARTS : 0)) - thing;
@@ -997,7 +1002,9 @@ static void turn_firm_posed(Turn *turn)
             if (step == 0u)
             {
                 // a hand that is to the right of its shoulder goes up by a turn to the left
-                const float from = (across > 0.0f) ? room->most[first] : room->least[first];
+                const float *const next = room->firm[at][1];
+                const float hand = across + (next[0] * turn->view.drawn[0]) + (next[2] * turn->view.drawn[1]);
+                const float from = (hand > 0.0f) ? room->most[first] : room->least[first];
                 // a part from 0 to 1 is inside a float
                 swing = (room->pose.bones[first].local.rotation - from) * (float)turn->args->sway;
             }
@@ -1550,7 +1557,7 @@ static float turn_firm_off(const float *way, const float (*seen)[3], unsigned in
 {
     float most = 0.0f;
     float sum = 0.0f;
-    float shown = 0.0f;
+    float shown = 1.0f;
     for (unsigned int view = 0u; view < views; view += 1u)
     {
         const float across = (way[0] * seen[view][0]) + (way[2] * seen[view][1]);
@@ -1560,10 +1567,9 @@ static float turn_firm_off(const float *way, const float (*seen)[3], unsigned in
         const float own = (size < TURN_SHORT) ? arith_max_f32(round, TURN_FAR) : round;
         most = arith_max_f32(most, own);
         sum += own;
-        shown += size;
+        shown = arith_min_f32(shown, size);
     }
-    // the count of the views is far inside a float
-    return most + (0.05f * sum) + (2.0f * (1.0f - (shown / (float)views)));
+    return most + (0.05f * sum) + (TURN_LONGER * (1.0f - shown));
 }
 
 // The way in the room of the bone `bone` that is the nearest to those of the `views` views, into `way`
@@ -1590,6 +1596,20 @@ static void turn_firm_solved(const float (*seen)[3], unsigned int views, float *
     }
 }
 
+// 1 where the animation `place` has a key of the turn of the bone `bone`
+static int turn_keyed(const Reddo2dSkeleton *skeleton, unsigned int place, unsigned int bone)
+{
+    const Reddo2dAnimation *const own = &skeleton->animations[place];
+    int keyed = 0;
+    for (unsigned int at = own->first_key; !keyed && (at < (own->first_key + own->keys)); at += 1u)
+    {
+        const Reddo2dKey *const key = &skeleton->keys[at];
+        keyed = (REDDO2D_SKELETON_KIND(key->target) == REDDO2D_SKELETON_BONE) &&
+                (REDDO2D_SKELETON_INDEX(key->target) == bone) && (key->timeline == REDDO2D_TIMELINE_ROTATE);
+    }
+    return keyed;
+}
+
 // The one pose in the room of each limb that holds. Each view of the pose gives the way of a bone on its own page
 static void turn_firms_found(Turn *turn)
 {
@@ -1611,8 +1631,10 @@ static void turn_firms_found(Turn *turn)
             mmgr_line_put(&line, end);
             const unsigned int place =
                 (mmgr_line_finish(&line) != 0u) ? merge_found(skeleton, name) : skeleton->count.animations;
-            if (place >= skeleton->count.animations)
+            if ((place >= skeleton->count.animations) ||
+                !(turn_keyed(skeleton, place, chain->bone[0]) || turn_keyed(skeleton, place, chain->bone[1])))
             {
+                // the view does not draw this limb
                 continue;
             }
             float yaw[2];

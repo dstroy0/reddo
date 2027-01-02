@@ -47,7 +47,9 @@ typedef struct
     const char *skin;
 } Reddo2dSheetLayer;
 
-// The layers of one bone and one skin of its own in a view become one image, as the parts of a weapon do.
+// The layers of one bone and one skin of its own in a view become one image, as the parts of a weapon do. They come one
+// after the other. A layer of another part between them makes two images, as a hand is between its darts and its
+// shield.
 //
 // The call that gives the pixels of the layer `layer`, a raster with the size of the sheet. It lasts until the next
 // call, and EMBED_NULL is a layer that does not read

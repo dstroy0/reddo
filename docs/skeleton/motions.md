@@ -211,6 +211,7 @@ reddo turn paladin.skeleton walk run wave --pitch 20 --hold paladin man.spin.hip
 - `--on <layer> <bone>` puts a layer on a bone whole. Use it for a hammer that a hand holds. The bone `hold` of a hand goes with the hand and stays
   upright. A layer with two such words goes to the nearer bone. The plates of a shoulder go on `cap_left` and `cap_right` in this way. Those are at the ends of
   the bar of the shoulders, and the arm swings under them.
+- The layers of one thing become one image. Where a hand is between two of them on the sheet, they become two, as a hand is before its darts and behind its shield.
 - `--skin <name>` puts the layers of each `--on` after it into the skin of that name. The weapon is then apart from the character. The skeleton
   shows it with that skin alone, and another weapon can take its place in a skin of its own.
 - `--hold <pose> <bone>` of `reddo turn` keeps a limb in the pose of the sheet. The arm with the hammer then goes with the shoulder and does not swing.
