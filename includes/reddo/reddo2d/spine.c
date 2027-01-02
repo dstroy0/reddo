@@ -417,8 +417,8 @@ static void spine_images_read(SpineImport *import, char *images_out)
 // The JSON of the call `args` imported, as spine.h gives it. `binary` is whether a binary gave that JSON
 static unsigned int spine_json_imported(const Reddo2dSpineCfg *args, embed_bool binary)
 {
-    const unsigned long long size = platform_text_size(args->text_out);
-    const unsigned long long parts_size = (args->parts != EMBED_NULL) ? platform_text_size(args->parts) : 0ULL;
+    const unsigned long long size = reddo2d_shadow_size(args->text_out);
+    const unsigned long long parts_size = (args->parts != EMBED_NULL) ? reddo2d_shadow_size(args->parts) : 0ULL;
     *args->line_out = 0u;
     SpineCells cells = {EMBED_NULL, EMBED_NULL, EMBED_NULL, EMBED_NULL};
     const unsigned int bound = cfg_json_tokens_counted(args->text, args->length);
@@ -469,10 +469,10 @@ static unsigned int spine_json_imported(const Reddo2dSpineCfg *args, embed_bool 
     if (answer != REDDO2D_READ)
     {
         *args->line_out = (answer == REDDO2D_NO_CELL) ? 0u : spine_line(&import, import.node);
-        platform_text_cut(args->text_out, size);
+        reddo2d_shadow_cut(args->text_out, size);
         if (args->parts != EMBED_NULL)
         {
-            platform_text_cut(args->parts, parts_size);
+            reddo2d_shadow_cut(args->parts, parts_size);
         }
     }
     spine_cells_ended(&cells, args->owner);
@@ -483,23 +483,22 @@ static unsigned int spine_json_imported(const Reddo2dSpineCfg *args, embed_bool 
 // that of the import, or a refusal of the text
 static unsigned int spine_minimal_imported(const Reddo2dSpineCfg *args)
 {
-    // the JSON grows across many writes, and so it takes the movable tier, as the JSON of a binary does
-    PlatformText json;
-    // the place of an owner is a row of the list of owners, which an unsigned int holds
-    platform_text_begun(&json, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    // the JSON goes into a shadow file, as the JSON of a binary does
+    Reddo2dShadow json;
+    reddo2d_shadow_begun(&json, args->owner);
     unsigned int answer = EMBED_CALL(reddo2d_json_minimal.put, Reddo2dJsonMinimalCfg, .text = args->text,
                                      .length = args->length, .text_out = &json, .line_out = args->line_out);
-    const char *const bytes = (answer == REDDO2D_READ) ? platform_text_bytes(&json) : EMBED_NULL;
+    const char *const bytes = (answer == REDDO2D_READ) ? reddo2d_shadow_bytes(&json) : EMBED_NULL;
     answer = ((answer == REDDO2D_READ) && (bytes == EMBED_NULL)) ? REDDO2D_NO_CELL : answer;
     if (answer == REDDO2D_READ)
     {
         Reddo2dSpineCfg import = *args;
         import.text = bytes;
         // the text is REDDO2D_FILE_BYTES at most, which an unsigned int holds
-        import.length = (unsigned int)platform_text_size(&json);
+        import.length = (unsigned int)reddo2d_shadow_size(&json);
         answer = spine_json_imported(&import, EMBED_FALSE);
     }
-    platform_text_ended(&json);
+    reddo2d_shadow_ended(&json);
     return answer;
 }
 
@@ -533,23 +532,22 @@ unsigned int reddo2d_spine_imported(const Reddo2dSpineCfg *args)
     {
         *args->late_out = (version > SPINE_VERSION_LAST) ? 1u : 0u;
     }
-    // the JSON of the binary grows across many writes, and so it takes the movable tier, as the text of an import does
-    PlatformText json;
-    // the place of an owner is a row of the list of owners, which an unsigned int holds
-    platform_text_begun(&json, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    // the JSON of the binary goes into a shadow file, as the text of an import does
+    Reddo2dShadow json;
+    reddo2d_shadow_begun(&json, args->owner);
     unsigned int answer = spine_binary_written(args, &json);
-    const char *const bytes = (answer == REDDO2D_READ) ? platform_text_bytes(&json) : EMBED_NULL;
+    const char *const bytes = (answer == REDDO2D_READ) ? reddo2d_shadow_bytes(&json) : EMBED_NULL;
     answer = ((answer == REDDO2D_READ) && (bytes == EMBED_NULL)) ? REDDO2D_NO_CELL : answer;
     if (answer == REDDO2D_READ)
     {
         Reddo2dSpineCfg import = *args;
         import.text = bytes;
         // the text is REDDO2D_FILE_BYTES at most, which an unsigned int holds
-        import.length = (unsigned int)platform_text_size(&json);
+        import.length = (unsigned int)reddo2d_shadow_size(&json);
         answer = spine_json_imported(&import, EMBED_TRUE);
         // a line of that JSON names no line of the binary
         *args->line_out = 0u;
     }
-    platform_text_ended(&json);
+    reddo2d_shadow_ended(&json);
     return answer;
 }

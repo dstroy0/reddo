@@ -129,7 +129,7 @@ static StatementWord kept_string(StatementWord file, unsigned int at)
 }
 
 // the two calls of a JSON file
-static unsigned int kept_json_imported(const void *args, StatementWord file, PlatformText *text, PlatformText *notes)
+static unsigned int kept_json_imported(const void *args, StatementWord file, Reddo2dShadow *text, Reddo2dShadow *notes)
 {
     unsigned int line = 0u;
     unsigned int root = 0u;
@@ -143,7 +143,7 @@ static unsigned int kept_json_imported(const void *args, StatementWord file, Pla
     return reddo2d_json_text_imported(&own);
 }
 
-static unsigned int kept_json_exported(const void *args, StatementWord text, PlatformText *file)
+static unsigned int kept_json_exported(const void *args, StatementWord text, Reddo2dShadow *file)
 {
     unsigned int line = 0u;
     unsigned int root = 0u;
@@ -164,8 +164,8 @@ unsigned int json_kept_put(const Reddo2dJsonTextCfg *args, StatementWord file)
     const int listed = args->program == REDDO2D_JSON_COCOS;
     const unsigned int brace = (args->program == REDDO2D_JSON_GAMEMAKER) ? 0u : kept_root(file);
     VerbaLinea *const out = &args->text_out->line;
-    PlatformText lines;
-    platform_text_begun(&lines, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow lines;
+    reddo2d_shadow_begun(&lines, args->owner);
     StatementWord kept = {"", 0u};
     unsigned int answer = map_kept_found(&way, (StatementWord){args->text, args->length}, file, &lines);
     answer = ((answer == REDDO2D_READ) && !map_kept_bytes(&lines, &kept)) ? REDDO2D_NO_CELL : answer;
@@ -188,7 +188,7 @@ unsigned int json_kept_put(const Reddo2dJsonTextCfg *args, StatementWord file)
     }
     (void)mmgr_line_put_n(out, file.text + brace, file.length - brace);
     map_kept_comment_put(out, listed ? kept : (StatementWord){"", 0u});
-    platform_text_ended(&lines);
+    reddo2d_shadow_ended(&lines);
     return (answer != REDDO2D_READ) ? answer : (mmgr_line_ok(out) ? REDDO2D_READ : REDDO2D_TOO_LARGE);
 }
 
@@ -217,10 +217,10 @@ unsigned int json_kept_import(const Reddo2dJsonTextCfg *args, int *taken)
                                               .other = KEPT_MEMBER_END, .bytes = KEPT_END_LENGTH) == 0))
     {
         const Reddo2dKeptWay way = {args, args->owner, kept_json_imported, kept_json_exported};
-        PlatformText bare;
-        PlatformText lines;
-        platform_text_begun(&bare, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
-        platform_text_begun(&lines, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+        Reddo2dShadow bare;
+        Reddo2dShadow lines;
+        reddo2d_shadow_begun(&bare, args->owner);
+        reddo2d_shadow_begun(&lines, args->owner);
         (void)mmgr_line_put_n(&bare.line, file.text, brace);
         (void)mmgr_line_put_n(&bare.line, file.text + after, file.length - after);
         Reddo2dKept kept = {.file = file};
@@ -229,8 +229,8 @@ unsigned int json_kept_import(const Reddo2dJsonTextCfg *args, int *taken)
         {
             answer = map_kept_taken(&way, &kept, args->text_out, args->notes_out, taken);
         }
-        platform_text_ended(&lines);
-        platform_text_ended(&bare);
+        reddo2d_shadow_ended(&lines);
+        reddo2d_shadow_ended(&bare);
     }
     return answer;
 }

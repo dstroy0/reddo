@@ -190,7 +190,7 @@ struct Reddo2dAtlasCfg
     const char *name;
     embed_i32 index;
     unsigned int *count_out;
-    PlatformText *text_out;
+    VerbaLinea *out;
     unsigned int form;
 };
 

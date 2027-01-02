@@ -32,9 +32,9 @@ static int kept_begins(StatementWord bytes, const char *word)
            (EMBED_CALL(memor.cmp, MemoriaCfg, .src = bytes.text, .other = word, .bytes = length) == 0);
 }
 
-static void kept_text_begun(PlatformText *text, const CellOwner *owner)
+static void kept_text_begun(Reddo2dShadow *text, const CellOwner *owner)
 {
-    platform_text_begun(text, REDDO2D_FILE_BYTES, platform_owner_place(owner), PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(text, owner);
 }
 
 // The lines for the statements `statements` after the file `file`, onto `out`
@@ -58,7 +58,7 @@ static void kept_lines_put(VerbaLinea *out, StatementWord file, const char *mark
 
 unsigned int reddo2d_text_kept_put(const Reddo2dTextKeptCfg *args)
 {
-    PlatformText statements;
+    Reddo2dShadow statements;
     StatementWord file = {"", 0u};
     StatementWord kept = {"", 0u};
     kept_text_begun(&statements, args->way->owner);
@@ -81,12 +81,12 @@ unsigned int reddo2d_text_kept_put(const Reddo2dTextKeptCfg *args)
     {
         map_kept_noted(args->notes_out, "reddo2d.note.text-own");
     }
-    platform_text_ended(&statements);
+    reddo2d_shadow_ended(&statements);
     return answer;
 }
 
 // the file of the text `text` with its lines
-static unsigned int kept_lined(const void *args, StatementWord text, PlatformText *file)
+static unsigned int kept_lined(const void *args, StatementWord text, Reddo2dShadow *file)
 {
     const KeptLined *const lined = (const KeptLined *)args;
     const unsigned int answer = lined->way->exported(lined->way->args, text, file);
@@ -97,7 +97,7 @@ static unsigned int kept_lined(const void *args, StatementWord text, PlatformTex
 }
 
 // the text of a file with no lines
-static unsigned int kept_lined_imported(const void *args, StatementWord file, PlatformText *text, PlatformText *notes)
+static unsigned int kept_lined_imported(const void *args, StatementWord file, Reddo2dShadow *text, Reddo2dShadow *notes)
 {
     const KeptLined *const lined = (const KeptLined *)args;
     return lined->way->imported(lined->way->args, file, text, notes);
@@ -141,7 +141,7 @@ unsigned int reddo2d_text_kept_taken(const Reddo2dTextKeptCfg *args)
     }
     const unsigned int past = kept_length(args->mark);
     const int cut = kept_begins((StatementWord){file.text + from + past, file.length - from - past}, KEPT_NAME_CUT);
-    PlatformText statements;
+    Reddo2dShadow statements;
     kept_text_begun(&statements, args->way->owner);
     unsigned int at = statement_line(file.text, file.length, from).next;
     while (at < file.length)
@@ -158,6 +158,6 @@ unsigned int reddo2d_text_kept_taken(const Reddo2dTextKeptCfg *args)
     const unsigned int answer = map_kept_bytes(&statements, &kept.statements)
                                     ? map_kept_taken(&way, &kept, args->text_out, args->notes_out, args->taken_out)
                                     : REDDO2D_READ;
-    platform_text_ended(&statements);
+    reddo2d_shadow_ended(&statements);
     return answer;
 }

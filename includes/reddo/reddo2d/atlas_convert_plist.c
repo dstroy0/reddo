@@ -136,7 +136,7 @@ static unsigned int plist_images_put(VerbaLinea *out, const JsonTree *tree, unsi
 unsigned int reddo2d_atlas_plist_converted(const Reddo2dAtlasConvertCfg *args)
 {
     JsonBuilt built;
-    PlatformText text;
+    Reddo2dShadow text;
     unsigned int root = 0u;
     unsigned int answer = json_text_built(&(Reddo2dJsonTextCfg){.text = args->text,
                                                                 .length = args->length,

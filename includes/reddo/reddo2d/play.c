@@ -512,7 +512,7 @@ static embed_bool play_of_spine(const char *path)
 // The answer is REDDO2D_READ, or a refusal put into the play. A refusal of the import names its line in the JSON. A
 // refusal of the cut names its file and its line in the atlas
 static unsigned int play_spine_imported(Reddo2dPlay *play, const char *path, const char *text, unsigned int length,
-                                        PlatformText *skeleton_out, const CellOwner *owner)
+                                        Reddo2dShadow *skeleton_out, const CellOwner *owner)
 {
     const char *const start = play_name_start(path);
     const embed_word path_length = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = path, .cap = REDDO2D_MAP_PATH_BYTES);
@@ -530,9 +530,8 @@ static unsigned int play_spine_imported(Reddo2dPlay *play, const char *path, con
     unsigned int boxed = 0u;
     char images[REDDO2D_CHAIN_BYTES];
     // the images that the skeleton names grow across many writes, as the text of the skeleton does
-    PlatformText parts;
-    // the place of an owner is a row of the list of owners, which an unsigned int holds
-    platform_text_begun(&parts, PLAY_FILE_BYTES, platform_owner_place(owner), PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow parts;
+    reddo2d_shadow_begun(&parts, owner);
     unsigned int answer = EMBED_CALL(reddo2d_spine.imported, Reddo2dSpineCfg, .text = text, .length = length,
                                      .name = name, .text_out = skeleton_out, .owner = owner, .line_out = &line,
                                      .images_out = images, .parts = &parts, .boxed_out = &boxed);
@@ -545,14 +544,14 @@ static unsigned int play_spine_imported(Reddo2dPlay *play, const char *path, con
     }
     if (answer != REDDO2D_READ)
     {
-        platform_text_ended(&parts);
+        reddo2d_shadow_ended(&parts);
         return play_refused(play, path, line, answer);
     }
     char refused[REDDO2D_ART_PATH];
     const unsigned int cut =
         EMBED_CALL(reddo2d_spine.cut, Reddo2dSpineCfg, .path = path, .images = images, .text_out = skeleton_out,
                    .parts = &parts, .owner = owner, .line_out = &line, .path_out = refused);
-    platform_text_ended(&parts);
+    reddo2d_shadow_ended(&parts);
     // a cut that refuses before it names a file names the JSON
     return (cut == REDDO2D_READ) ? cut : play_refused(play, (refused[0u] != '\0') ? refused : path, line, cut);
 }
@@ -618,27 +617,26 @@ unsigned int play_sheet_baked(Reddo2dPlay *play, unsigned int file, const char *
     {
         return play_refused(play, path, 0u, answer);
     }
-    // The import of a skeleton of Spine grows across many writes, and so it takes the movable tier, as each text of a
-    // run does. The JSON goes back after the import, and the bake reads the text of the import
+    // The import of a skeleton of Spine goes into a shadow file, as each text of an import does. The JSON goes back
+    // after the import, and the bake reads the text of the import
     const embed_bool of_spine = play_of_spine(path);
-    PlatformText imported;
-    // the place of an owner is a row of the list of owners, which an unsigned int holds
-    platform_text_begun(&imported, PLAY_FILE_BYTES, platform_owner_place(owner), PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow imported;
+    reddo2d_shadow_begun(&imported, owner);
     const char *text = read;
     if (of_spine && !shared)
     {
         answer = play_spine_imported(play, path, read, length, &imported, owner);
         g_platform_guard->buf_release(read, owner);
         read = EMBED_NULL;
-        text = (answer == REDDO2D_READ) ? platform_text_bytes(&imported) : EMBED_NULL;
+        text = (answer == REDDO2D_READ) ? reddo2d_shadow_bytes(&imported) : EMBED_NULL;
         answer =
             ((answer == REDDO2D_READ) && (text == EMBED_NULL)) ? play_refused(play, path, 0u, REDDO2D_NO_CELL) : answer;
         // the text of the import is PLAY_FILE_BYTES at most, which an unsigned int holds
-        length = (unsigned int)platform_text_size(&imported);
+        length = (unsigned int)reddo2d_shadow_size(&imported);
     }
     if (answer != REDDO2D_READ)
     {
-        platform_text_ended(&imported);
+        reddo2d_shadow_ended(&imported);
         return answer;
     }
     unsigned int line = 0u;
@@ -649,7 +647,7 @@ unsigned int play_sheet_baked(Reddo2dPlay *play, unsigned int file, const char *
                         .companion_put = play_companion_put, .context = &bake, .sheet = &play->sheet, .owner = owner,
                         .line_out = &line, .step_out = &step);
     g_platform_guard->buf_release(read, owner);
-    platform_text_ended(&imported);
+    reddo2d_shadow_ended(&imported);
     if ((answer == REDDO2D_READ) && (bake.answer != REDDO2D_READ))
     {
         EMBED_CALL(reddo2d_sheet.ended, Reddo2dSheetCfg, .sheet = &play->sheet, .owner = owner);

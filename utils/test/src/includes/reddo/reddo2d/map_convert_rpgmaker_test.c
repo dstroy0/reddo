@@ -40,13 +40,13 @@ static int same(const char *one, const char *other)
 }
 
 // the text `text` copied into `out` of CHECK_TEXT bytes, terminated, and then ended. A longer one gives an empty text
-static void text_kept(PlatformText *text, char *out)
+static void text_kept(Reddo2dShadow *text, char *out)
 {
-    const unsigned long long size = platform_text_size(text);
+    const unsigned long long size = reddo2d_shadow_size(text);
     const unsigned long long kept = (size < CHECK_TEXT) ? size : 0ULL;
-    const int whole = platform_text_read(text, 0ULL, out, kept);
+    const int whole = reddo2d_shadow_read(text, 0ULL, out, kept);
     out[whole ? kept : 0ULL] = '\0';
-    platform_text_ended(text);
+    reddo2d_shadow_ended(text);
 }
 
 // The files beside the map of the check. It is `file` of atlas_convert.h
@@ -104,15 +104,15 @@ static unsigned int page_kept(void *context, const Raster *page)
 // the map file `file` as the map of a game into s_made: the answer
 static unsigned int converted(const char *file)
 {
-    PlatformText text;
-    PlatformText made;
+    Reddo2dShadow text;
+    Reddo2dShadow made;
     unsigned int root = 0u;
-    platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&text, g_program_owner);
     const unsigned int read = EMBED_CALL(reddo2d_json_text.imported, Reddo2dJsonTextCfg, .text = file,
                                          .length = length_of(file), .program = REDDO2D_JSON_RPGMAKER, .text_out = &text,
                                          .owner = g_view_owner, .root_out = &root, .line_out = &s_line);
     text_kept(&text, s_text);
-    platform_text_begun(&made, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&made, g_program_owner);
     const Reddo2dAtlasConvertCfg cfg = {.text = s_text,
                                         .length = length_of(s_text),
                                         .image = "a.game.png",
@@ -148,16 +148,16 @@ static const char s_vx_system[] = "format ruby 4.8 strings bare\nvalue object RP
 // the text `text` of a file of Ruby as its file. The bytes go into a cell for the caller
 static int ruby_made(const char *text, unsigned int length, char **bytes, embed_word *size)
 {
-    PlatformText file;
-    platform_text_begun(&file, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow file;
+    reddo2d_shadow_begun(&file, g_program_owner);
     const unsigned int answer =
         EMBED_CALL(reddo2d_ruby_text.exported, Reddo2dRubyTextCfg, .text = text, .length = length, .text_out = &file,
                    .owner = g_view_owner, .line_out = &s_line);
     // the file is below CHECK_TEXT
-    *size = (answer == REDDO2D_READ) ? (embed_word)platform_text_size(&file) : 0u;
+    *size = (answer == REDDO2D_READ) ? (embed_word)reddo2d_shadow_size(&file) : 0u;
     *bytes = (*size != 0u) ? (char *)g_platform_guard->temporary_buf_alloc(*size, g_view_owner) : EMBED_NULL;
-    const int read = (*bytes != EMBED_NULL) && platform_text_read(&file, 0ULL, *bytes, *size);
-    platform_text_ended(&file);
+    const int read = (*bytes != EMBED_NULL) && reddo2d_shadow_read(&file, 0ULL, *bytes, *size);
+    reddo2d_shadow_ended(&file);
     return read;
 }
 
@@ -219,8 +219,8 @@ static unsigned int page_taken(void *context, const Raster *page)
 // the text `text` of a map of Ruby as the map of a game into s_made: the answer
 static unsigned int ruby_converted(const char *text)
 {
-    PlatformText made;
-    platform_text_begun(&made, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow made;
+    reddo2d_shadow_begun(&made, g_program_owner);
     const Reddo2dAtlasConvertCfg cfg = {.text = text,
                                         .length = length_of(text),
                                         .image = "a.game.png",
@@ -311,17 +311,17 @@ static int database_loaded(void *context, const char *path, char **bytes, embed_
         "      passable_data_lower :\n        0 15 15 15 15 15 32\n      end\n"
         "      passable_data_upper :\n        31 65\n      end\n"
         "      animation_type 1\n      animation_speed 1\n    end\n  end\nend\n";
-    PlatformText file;
+    Reddo2dShadow file;
     (void)context;
-    platform_text_begun(&file, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&file, g_program_owner);
     const unsigned int answer =
         EMBED_CALL(reddo2d_lcf_text.exported, Reddo2dLcfTextCfg, .text = s_database, .length = length_of(s_database),
                    .text_out = &file, .owner = g_view_owner, .line_out = &s_line);
     // the file is below CHECK_TEXT
-    *size = (answer == REDDO2D_READ) ? (embed_word)platform_text_size(&file) : 0u;
+    *size = (answer == REDDO2D_READ) ? (embed_word)reddo2d_shadow_size(&file) : 0u;
     *bytes = (*size != 0u) ? (char *)g_platform_guard->temporary_buf_alloc(*size, g_view_owner) : EMBED_NULL;
-    const int read = (*bytes != EMBED_NULL) && platform_text_read(&file, 0ULL, *bytes, *size);
-    platform_text_ended(&file);
+    const int read = (*bytes != EMBED_NULL) && reddo2d_shadow_read(&file, 0ULL, *bytes, *size);
+    reddo2d_shadow_ended(&file);
     return read && same(path, "RPG_RT.ldb");
 }
 
@@ -341,8 +341,8 @@ static unsigned int chipset_page(void *context, const Raster *page)
 // the text `text` of a map of 2000 as the map of a game into s_made: the answer
 static unsigned int chipset_converted(const char *text)
 {
-    PlatformText made;
-    platform_text_begun(&made, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow made;
+    reddo2d_shadow_begun(&made, g_program_owner);
     const Reddo2dAtlasConvertCfg cfg = {.text = text,
                                         .length = length_of(text),
                                         .image = "a.game.png",

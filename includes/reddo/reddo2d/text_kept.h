@@ -16,6 +16,7 @@
 #include "locus_carcerum/locus_carcerum.h"
 #include "platform/platform.h"
 #include "reddo2d.h"
+#include "shadow.h"
 #include "statement.h"
 
 // The two calls of a format. `imported` gives the text of a file, and `exported` the file of a text. Both take `args`,
@@ -24,8 +25,8 @@ typedef struct
 {
     const void *args;
     const CellOwner *owner;
-    unsigned int (*imported)(const void *args, StatementWord file, PlatformText *text, PlatformText *notes);
-    unsigned int (*exported)(const void *args, StatementWord text, PlatformText *file);
+    unsigned int (*imported)(const void *args, StatementWord file, Reddo2dShadow *text, Reddo2dShadow *notes);
+    unsigned int (*exported)(const void *args, StatementWord text, Reddo2dShadow *file);
 } Reddo2dKeptWay;
 // A file `file` that keeps the bytes of its text: the same file with none of them, and the statements that have them
 typedef struct
@@ -52,8 +53,8 @@ struct Reddo2dTextKeptCfg
     const char *text;
     unsigned int length;
     const char *mark;
-    PlatformText *text_out;
-    PlatformText *notes_out;
+    Reddo2dShadow *text_out;
+    Reddo2dShadow *notes_out;
     int *taken_out;
 };
 

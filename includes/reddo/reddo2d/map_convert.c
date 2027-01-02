@@ -163,8 +163,7 @@ int convert_file_loaded(const Convert *convert, const char *path, unsigned int p
     unsigned int root = 0u;
     unsigned int line = 0u;
     EMBED_CALL(memor.set, MemoriaCfg, .dst = file, .val = 0, .bytes = EMBED_SIZEOF(*file));
-    platform_text_begun(&file->text, REDDO2D_FILE_BYTES, platform_owner_place(convert->args->owner),
-                        PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&file->text, convert->args->owner);
     const int loaded =
         (convert->args->file != EMBED_NULL) && convert->args->file(convert->args->context, path, &bytes, &size);
     // the caller loads a file below REDDO2D_FILE_BYTES, which an unsigned int holds
@@ -180,8 +179,8 @@ int convert_file_loaded(const Convert *convert, const char *path, unsigned int p
     {
         g_platform_guard->buf_release(bytes, convert->args->owner);
     }
-    json.text = read ? platform_text_bytes(&file->text) : EMBED_NULL;
-    json.length = (unsigned int)platform_text_size(&file->text);
+    json.text = read ? reddo2d_shadow_bytes(&file->text) : EMBED_NULL;
+    json.length = (unsigned int)reddo2d_shadow_size(&file->text);
     read = (json.text != EMBED_NULL) && (json_text_built(&json, &file->built) == REDDO2D_READ);
     file->read = read;
     return read;
@@ -193,7 +192,7 @@ void convert_file_ended(const Convert *convert, ConvertFile *file)
     {
         json_text_built_ended(&file->built, convert->args->owner);
     }
-    platform_text_ended(&file->text);
+    reddo2d_shadow_ended(&file->text);
 }
 
 // the conversion that has the definitions of the project

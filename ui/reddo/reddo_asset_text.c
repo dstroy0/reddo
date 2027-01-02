@@ -67,10 +67,8 @@ typedef struct
     const char *version;
     const char *bytes;
     unsigned int length;
-    PlatformText *text;
-    // the line that the output goes through in place of `text`, for a program with `gives`
-    VerbaLinea *out;
-    PlatformText *notes;
+    Reddo2dShadow *text;
+    Reddo2dShadow *notes;
     unsigned int root;
     unsigned int line;
     int keeps;
@@ -93,32 +91,20 @@ typedef struct
     // what begins a comment of a file, whose lines then keep the bytes of its text (text_kept.h). It is empty for a
     // format with no comments, and EMBED_NULL for one whose export has a place of its own for them
     const char *mark;
-    // Whether the other way of a trip gives a file again. Its output can then go through a line. EMBED_NULL is for a
-    // program whose output is a text in memory
-    int (*gives)(const AssetTrip *trip, const char *file, unsigned int length, int imports);
 } AssetProgram;
 
 static unsigned int asset_map_imported(AssetTrip *trip)
 {
     return EMBED_CALL(reddo2d_map_text.imported, Reddo2dMapTextCfg, .text = trip->bytes, .length = trip->length,
-                      .text_out = trip->text, .out = trip->out, .notes_out = trip->notes, .owner = g_reddo_owner,
+                      .text_out = trip->text, .notes_out = trip->notes, .owner = g_reddo_owner,
                       .line_out = &trip->line);
 }
 
 static unsigned int asset_map_exported(AssetTrip *trip)
 {
     return EMBED_CALL(reddo2d_map_text.exported, Reddo2dMapTextCfg, .text = trip->bytes, .length = trip->length,
-                      .keeps = trip->keeps, .version = trip->version, .text_out = trip->text, .out = trip->out,
-                      .notes_out = trip->notes, .owner = g_reddo_owner, .root_out = &trip->root,
-                      .line_out = &trip->line);
-}
-
-// whether the export of the text of `trip` gives the `length` bytes at `file`, or its import with `imports`
-static int asset_map_gives(const AssetTrip *trip, const char *file, unsigned int length, int imports)
-{
-    const Reddo2dMapTextCfg own = {
-        .text = trip->bytes, .length = trip->length, .file = file, .file_length = length, .owner = g_reddo_owner};
-    return imports ? reddo2d_map_text.import_gives(&own) : reddo2d_map_text.export_gives(&own);
+                      .keeps = trip->keeps, .version = trip->version, .text_out = trip->text, .notes_out = trip->notes,
+                      .owner = g_reddo_owner, .root_out = &trip->root, .line_out = &trip->line);
 }
 
 static unsigned int asset_sprite_imported(AssetTrip *trip)
@@ -356,12 +342,7 @@ static unsigned int asset_defold_imported(AssetTrip *trip)
 static unsigned int asset_defold_exported(AssetTrip *trip);
 
 static const AssetProgram s_programs[] = {
-    {"tiled",
-     {".tmx", ".tsx", ".tx"},
-     {".map", ".tileset", ".template"},
-     asset_map_imported,
-     asset_map_exported,
-     .gives = asset_map_gives},
+    {"tiled", {".tmx", ".tsx", ".tx"}, {".map", ".tileset", ".template"}, asset_map_imported, asset_map_exported},
     {"aseprite",
      {".aseprite", ".ase"},
      {".sprite", ".sprite"},
@@ -632,7 +613,7 @@ typedef struct
 } AssetKept;
 
 // the text of the file `file` of the program of `args`. The trip gets what its root is where the notes go too
-static unsigned int asset_kept_imported(const void *args, StatementWord file, PlatformText *text, PlatformText *notes)
+static unsigned int asset_kept_imported(const void *args, StatementWord file, Reddo2dShadow *text, Reddo2dShadow *notes)
 {
     const AssetKept *const kept = (const AssetKept *)args;
     AssetTrip own = *kept->trip;
@@ -646,7 +627,7 @@ static unsigned int asset_kept_imported(const void *args, StatementWord file, Pl
 }
 
 // the file of the text `text` of the program of `args`, with no bytes that it keeps
-static unsigned int asset_kept_exported(const void *args, StatementWord text, PlatformText *file)
+static unsigned int asset_kept_exported(const void *args, StatementWord text, Reddo2dShadow *file)
 {
     const AssetKept *const kept = (const AssetKept *)args;
     AssetTrip own = *kept->trip;
@@ -689,34 +670,6 @@ static unsigned int asset_imported(const AssetProgram *program, AssetTrip *trip)
     return taken ? answer : program->imported(trip);
 }
 
-// The output of `trip` by its program through the shadow `shadow`, with the import for `imports`. The answer is 1 where
-// the other way then gives each byte of the trip again. Else the shadow has no bytes. The caller then takes the way
-// with a text in memory, which keeps what the output has no place for
-static int asset_shadowed(const AssetProgram *program, AssetTrip *trip, ReddoShadow *shadow, int imports)
-{
-    *shadow = (ReddoShadow){.file = EMBED_NULL};
-    AssetTrip own = *trip;
-    own.text = EMBED_NULL;
-    own.out = (program->gives != EMBED_NULL) ? reddo_shadow_begun(shadow) : EMBED_NULL;
-    int whole =
-        (own.out != EMBED_NULL) && ((imports ? program->imported(&own) : program->exported(&own)) == REDDO2D_READ);
-    whole = whole && reddo_shadow_read(shadow);
-    if (whole && (imports || trip->keeps))
-    {
-        // a file that reads is below REDDO2D_FILE_BYTES
-        const AssetTrip made = {.bytes = shadow->bytes, .length = (unsigned int)shadow->size};
-        whole = program->gives(&made, trip->bytes, trip->length, !imports);
-    }
-    if (whole)
-    {
-        *trip = own;
-        return 1;
-    }
-    reddo_shadow_ended(shadow);
-    platform_text_reset(trip->notes);
-    return 0;
-}
-
 int reddo_asset_is(const char *path)
 {
     unsigned int end = 0u;
@@ -748,11 +701,11 @@ void reddo_asset_read_ended(const char *bytes, unsigned long long size)
     platform_file_unmapped((const unsigned char *)bytes, size);
 }
 
-void reddo_asset_notes_said(const char *path, PlatformText *notes)
+void reddo_asset_notes_said(const char *path, Reddo2dShadow *notes)
 {
-    const char *const text = platform_text_bytes(notes);
+    const char *const text = reddo2d_shadow_bytes(notes);
     // the notes are below REDDO2D_FILE_BYTES, which a size holds
-    const embed_word size = (text != EMBED_NULL) ? (embed_word)platform_text_size(notes) : 0u;
+    const embed_word size = (text != EMBED_NULL) ? (embed_word)reddo2d_shadow_size(notes) : 0u;
     embed_word at = 0u;
     while (at < size)
     {
@@ -845,7 +798,7 @@ static int asset_rpgmaker_map(const char *path)
 typedef struct
 {
     char path[PATH_MAX_LEN];
-    PlatformText map;
+    Reddo2dShadow map;
     unsigned char *page;
     unsigned long long page_size;
 } AssetFolder;
@@ -855,15 +808,15 @@ typedef struct
 // bytes goes beside the text as a `.atlas`, through the same record. The answer is REDDO2D_READ, or a refusal
 static unsigned int asset_text_recorded(const AssetProgram *program, unsigned int end, const char *own,
                                         const char *path, const char *bytes, unsigned long long size, const char *made,
-                                        unsigned long long made_size, PlatformText *atlas, AssetFolder *made_for)
+                                        unsigned long long made_size, Reddo2dShadow *atlas, AssetFolder *made_for)
 {
     char folder[PATH_MAX_LEN];
     char name[REDDO2D_CHAIN_BYTES];
     char record_path[PATH_MAX_LEN];
     Reddo2dImportRecord record;
     const char *const game_end = (program->imported == asset_defold_imported) ? ".game.atlas" : ".atlas";
-    const int mapped = platform_text_size(&made_for->map) != 0ULL;
-    const int played = platform_text_size(atlas) != 0ULL;
+    const int mapped = reddo2d_shadow_size(&made_for->map) != 0ULL;
+    const int played = reddo2d_shadow_size(atlas) != 0ULL;
     // the text, then the atlas and the map for a game, and the image of the map
     const struct
     {
@@ -872,8 +825,8 @@ static unsigned int asset_text_recorded(const AssetProgram *program, unsigned in
         unsigned long long size;
     } files[] = {
         {program->texts[end], made, made_size},
-        {game_end, played ? platform_text_bytes(atlas) : EMBED_NULL, platform_text_size(atlas)},
-        {".game.map", mapped ? platform_text_bytes(&made_for->map) : EMBED_NULL, platform_text_size(&made_for->map)},
+        {game_end, played ? reddo2d_shadow_bytes(atlas) : EMBED_NULL, reddo2d_shadow_size(atlas)},
+        {".game.map", mapped ? reddo2d_shadow_bytes(&made_for->map) : EMBED_NULL, reddo2d_shadow_size(&made_for->map)},
         {".game.png", mapped ? made_for->page : EMBED_NULL, made_for->page_size}};
     char puts[EMBED_SIZEOF(files) / EMBED_SIZEOF(files[0])][REDDO2D_ART_PATH];
     if ((files[0].bytes == EMBED_NULL) || !reddo_asset_path_cut(path, folder, name))
@@ -1068,7 +1021,7 @@ static unsigned int asset_page_put(void *context, const Raster *page)
 }
 
 // the message `id` as a note with no line of the file
-static void asset_noted(PlatformText *notes, const char *id)
+static void asset_noted(Reddo2dShadow *notes, const char *id)
 {
     mmgr_line_put(&notes->line, "0: ");
     mmgr_line_put(&notes->line, command_line_message(id));
@@ -1078,7 +1031,7 @@ static void asset_noted(PlatformText *notes, const char *id)
 // The atlas of a game from the text `text` of the atlas at `path` onto `atlas`, which stays empty for another text.
 // `converted` is the conversion of its program. An image that is not there is a note onto `notes`. 1, or 0 with the
 // refusal said
-static int asset_atlas_made(const char *path, PlatformText *text, PlatformText *atlas, PlatformText *notes,
+static int asset_atlas_made(const char *path, Reddo2dShadow *text, Reddo2dShadow *atlas, Reddo2dShadow *notes,
                             AssetConverted converted, AssetFolder *folder)
 {
     char name[REDDO2D_CHAIN_BYTES];
@@ -1086,13 +1039,13 @@ static int asset_atlas_made(const char *path, PlatformText *text, PlatformText *
     unsigned int line = 0u;
     const int mapped = atlas == &folder->map;
     const int maker = mapped && (converted != reddo2d_map_defold_converted);
-    const char *const bytes = platform_text_bytes(text);
+    const char *const bytes = reddo2d_shadow_bytes(text);
     // an atlas that names no image has the PNG of its own name
     const int named = reddo_asset_path_cut(path, folder->path, name) &&
                       asset_name_ended(name, EMBED_NULL, maker ? ".game.png" : ".png", image);
     // the text is below REDDO2D_FILE_BYTES, its bound
     const Reddo2dAtlasConvertCfg cfg = {.text = bytes,
-                                        .length = (unsigned int)platform_text_size(text),
+                                        .length = (unsigned int)reddo2d_shadow_size(text),
                                         .image = image,
                                         .sized = asset_project_image,
                                         .file = asset_project_file,
@@ -1111,7 +1064,7 @@ static int asset_atlas_made(const char *path, PlatformText *text, PlatformText *
     }
     if (answer != REDDO2D_READ)
     {
-        platform_text_reset(atlas);
+        reddo2d_shadow_reset(atlas);
     }
     if (answer == REDDO2D_NO_IMAGE)
     {
@@ -1140,6 +1093,7 @@ int reddo_asset_imported(const char *path)
     unsigned int end = 0u;
     int skinned = 1;
     AssetFolder folder = {.page = EMBED_NULL};
+    reddo2d_shadows_swept();
     const AssetProgram *const program = asset_program_found(path, &end);
     const char *bytes = EMBED_NULL;
     unsigned long long size = 0ULL;
@@ -1148,18 +1102,16 @@ int reddo_asset_imported(const char *path)
     {
         return reddo_file_refused(path, 0u, answer);
     }
-    PlatformText text;
-    PlatformText notes;
-    PlatformText atlas;
-    platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&notes, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&atlas, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&folder.map, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow text;
+    Reddo2dShadow notes;
+    Reddo2dShadow atlas;
+    reddo2d_shadow_begun(&text, g_reddo_owner);
+    reddo2d_shadow_begun(&notes, g_reddo_owner);
+    reddo2d_shadow_begun(&atlas, g_reddo_owner);
+    reddo2d_shadow_begun(&folder.map, g_reddo_owner);
     // the file is below REDDO2D_FILE_BYTES, which an unsigned int holds
     AssetTrip trip = {.bytes = bytes, .length = (unsigned int)size, .text = &text, .notes = &notes, .root = end};
-    ReddoShadow shadow;
-    const int shadowed = asset_shadowed(program, &trip, &shadow, 1);
-    answer = shadowed ? REDDO2D_READ : asset_imported(program, &trip);
+    answer = asset_imported(program, &trip);
     const int played = (trip.root == REDDO2D_JSON_ATLAS) || (program->imported == asset_godot_imported) ||
                        (program->imported == asset_defold_imported) || (program->imported == asset_renpy_imported) ||
                        ((program->imported == asset_rpgmaker_imported) &&
@@ -1180,8 +1132,8 @@ int reddo_asset_imported(const char *path)
         }
     }
     reddo_asset_notes_said(path, &notes);
-    const char *const made = shadowed ? shadow.bytes : platform_text_bytes(&text);
-    const unsigned long long made_size = shadowed ? shadow.size : platform_text_size(&text);
+    const char *const made = reddo2d_shadow_bytes(&text);
+    const unsigned long long made_size = reddo2d_shadow_size(&text);
     answer = (answer == REDDO2D_READ)
                  ? asset_text_recorded(program, trip.root,
                                        reddo_path_ends(path, program->ends[end]) ? program->ends[end] : EMBED_NULL,
@@ -1194,15 +1146,14 @@ int reddo_asset_imported(const char *path)
         skinned = reddo_armature_imported(&(ReddoArmatureCfg){
             .path = path, .bytes = bytes, .size = size, .text = made, .length = (unsigned int)made_size});
     }
-    reddo_shadow_ended(&shadow);
     if (folder.page != EMBED_NULL)
     {
         g_platform_guard->buf_release(folder.page, g_reddo_owner);
     }
-    platform_text_ended(&folder.map);
-    platform_text_ended(&atlas);
-    platform_text_ended(&notes);
-    platform_text_ended(&text);
+    reddo2d_shadow_ended(&folder.map);
+    reddo2d_shadow_ended(&atlas);
+    reddo2d_shadow_ended(&notes);
+    reddo2d_shadow_ended(&text);
     reddo_asset_read_ended(bytes, size);
     return ((answer == REDDO2D_READ) || reddo_file_refused(path, trip.line, answer)) && skinned;
 }
@@ -1239,7 +1190,7 @@ int reddo_asset_tiled_json(const char *path)
            reddo_path_ends(path, ".json");
 }
 
-unsigned int reddo_asset_tiled_put(const char *bytes, unsigned int length, PlatformText *text, PlatformText *notes,
+unsigned int reddo_asset_tiled_put(const char *bytes, unsigned int length, Reddo2dShadow *text, Reddo2dShadow *notes,
                                    unsigned int *line)
 {
     char name[REDDO2D_CHAIN_BYTES];
@@ -1251,20 +1202,20 @@ unsigned int reddo_asset_tiled_put(const char *bytes, unsigned int length, Platf
 
 // The text of a JSON file of Tiled at `path` as its map text onto `text`, in the place of `bytes` and `size`. The
 // answer is REDDO2D_READ, or a refusal at the line in `line`
-static unsigned int asset_tiled_turned(const char *path, PlatformText *text, const char **bytes,
+static unsigned int asset_tiled_turned(const char *path, Reddo2dShadow *text, const char **bytes,
                                        unsigned long long *size, unsigned int *line)
 {
-    PlatformText notes;
-    platform_text_begun(&notes, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow notes;
+    reddo2d_shadow_begun(&notes, g_reddo_owner);
     // the text is below REDDO2D_FILE_BYTES, its bound
     const unsigned int answer = reddo_asset_tiled_put(*bytes, (unsigned int)*size, text, &notes, line);
     reddo_asset_notes_said(path, &notes);
-    platform_text_ended(&notes);
-    const char *const made = (answer == REDDO2D_READ) ? platform_text_bytes(text) : EMBED_NULL;
+    reddo2d_shadow_ended(&notes);
+    const char *const made = (answer == REDDO2D_READ) ? reddo2d_shadow_bytes(text) : EMBED_NULL;
     if (made != EMBED_NULL)
     {
         *bytes = made;
-        *size = platform_text_size(text);
+        *size = reddo2d_shadow_size(text);
     }
     return ((answer == REDDO2D_READ) && (made == EMBED_NULL)) ? REDDO2D_NO_CELL : answer;
 }
@@ -1302,17 +1253,17 @@ static int asset_map_image(void *context, const char *path, unsigned int *width,
 static int asset_room_exported(const char *path, const char *folder, const char *bytes, unsigned int length,
                                int leveled)
 {
-    PlatformText room;
-    PlatformText notes;
-    PlatformText file;
+    Reddo2dShadow room;
+    Reddo2dShadow notes;
+    Reddo2dShadow file;
     char name[REDDO2D_CHAIN_BYTES];
     char own[PATH_MAX_LEN];
     unsigned int line = 0u;
     char home[PATH_MAX_LEN];
     const int named = reddo_asset_path_cut(path, home, name) && asset_name_ended(name, EMBED_NULL, "", own);
-    platform_text_begun(&room, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&notes, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&file, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&room, g_reddo_owner);
+    reddo2d_shadow_begun(&notes, g_reddo_owner);
+    reddo2d_shadow_begun(&file, g_reddo_owner);
     unsigned int answer =
         !named    ? REDDO2D_TEXT_LONG
         : leveled ? EMBED_CALL(reddo2d_map_level.put, Reddo2dMapLevelCfg, .file = asset_map_file,
@@ -1321,17 +1272,17 @@ static int asset_room_exported(const char *path, const char *folder, const char 
                   : EMBED_CALL(reddo2d_map_room.put, Reddo2dMapRoomCfg, .text = bytes, .length = length, .name = own,
                                .text_out = &room, .notes_out = &notes, .owner = g_reddo_owner, .line_out = &line);
     reddo_asset_notes_said(path, &notes);
-    const char *const text = (answer == REDDO2D_READ) ? platform_text_bytes(&room) : EMBED_NULL;
+    const char *const text = (answer == REDDO2D_READ) ? reddo2d_shadow_bytes(&room) : EMBED_NULL;
     // the text is below REDDO2D_FILE_BYTES, its bound
-    AssetTrip trip = {.bytes = text, .length = (unsigned int)platform_text_size(&room), .text = &file};
+    AssetTrip trip = {.bytes = text, .length = (unsigned int)reddo2d_shadow_size(&room), .text = &file};
     answer = (text != EMBED_NULL) ? (leveled ? asset_ldtk_exported(&trip) : asset_gamemaker_exported(&trip))
                                   : ((answer == REDDO2D_READ) ? REDDO2D_NO_CELL : answer);
     answer = (answer == REDDO2D_READ) ? asset_file_written(path, folder, EMBED_NULL, leveled ? ".ldtk" : ".yy",
-                                                           platform_text_bytes(&file), platform_text_size(&file))
+                                                           reddo2d_shadow_bytes(&file), reddo2d_shadow_size(&file))
                                       : answer;
-    platform_text_ended(&file);
-    platform_text_ended(&notes);
-    platform_text_ended(&room);
+    reddo2d_shadow_ended(&file);
+    reddo2d_shadow_ended(&notes);
+    reddo2d_shadow_ended(&room);
     return (answer == REDDO2D_READ) || reddo_file_refused(path, line, answer);
 }
 
@@ -1367,6 +1318,7 @@ int reddo_asset_exported(const char *path, const char *folder, const char *word,
     {
         return 0;
     }
+    reddo2d_shadows_swept();
     const char *bytes = EMBED_NULL;
     unsigned long long size = 0ULL;
     unsigned int answer = (program != EMBED_NULL) ? reddo_asset_read(path, &bytes, &size) : REDDO2D_UNKNOWN;
@@ -1376,8 +1328,8 @@ int reddo_asset_exported(const char *path, const char *folder, const char *word,
     }
     const char *const file = bytes;
     const unsigned long long file_size = size;
-    PlatformText tiled;
-    platform_text_begun(&tiled, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow tiled;
+    reddo2d_shadow_begun(&tiled, g_reddo_owner);
     // The text of a JSON file of Tiled goes out as a map text of it does. To its own program it goes as it is, where
     // the export has no version
     unsigned int line = 0u;
@@ -1390,7 +1342,7 @@ int reddo_asset_exported(const char *path, const char *folder, const char *word,
         answer = asset_tiled_turned(path, &tiled, &bytes, &size, &line);
         if (answer != REDDO2D_READ)
         {
-            platform_text_ended(&tiled);
+            reddo2d_shadow_ended(&tiled);
             reddo_asset_read_ended(file, file_size);
             return reddo_file_refused(path, line, answer);
         }
@@ -1405,14 +1357,14 @@ int reddo_asset_exported(const char *path, const char *folder, const char *word,
     {
         const int gone = roomed ? asset_room_exported(path, folder, bytes, (unsigned int)size, leveled)
                                 : reddo_levels_exported(path, folder, bytes, (unsigned int)size, version);
-        platform_text_ended(&tiled);
+        reddo2d_shadow_ended(&tiled);
         reddo_asset_read_ended(file, file_size);
         return gone;
     }
-    PlatformText text;
-    PlatformText notes;
-    platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&notes, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow text;
+    Reddo2dShadow notes;
+    reddo2d_shadow_begun(&text, g_reddo_owner);
+    reddo2d_shadow_begun(&notes, g_reddo_owner);
     // the file is below REDDO2D_FILE_BYTES, which an unsigned int holds
     AssetTrip trip = {.path = path,
                       .version = version,
@@ -1421,11 +1373,9 @@ int reddo_asset_exported(const char *path, const char *folder, const char *word,
                       .text = &text,
                       .notes = &notes,
                       .keeps = !turned};
-    ReddoShadow shadow;
-    const int shadowed = asset_shadowed(program, &trip, &shadow, 0);
-    answer = shadowed ? REDDO2D_READ : asset_exported(program, &trip);
+    answer = asset_exported(program, &trip);
     reddo_asset_notes_said(path, &notes);
-    platform_text_ended(&notes);
+    reddo2d_shadow_ended(&notes);
     answer = ((answer == REDDO2D_READ) && ((trip.root >= ASSET_ENDS) || (program->ends[trip.root] == EMBED_NULL)))
                  ? REDDO2D_UNKNOWN
                  : answer;
@@ -1433,12 +1383,10 @@ int reddo_asset_exported(const char *path, const char *folder, const char *word,
                  ? asset_file_written(path, folder,
                                       reddo_path_ends(path, program->texts[trip.root]) ? program->texts[trip.root]
                                                                                        : EMBED_NULL,
-                                      program->ends[trip.root], shadowed ? shadow.bytes : platform_text_bytes(&text),
-                                      shadowed ? shadow.size : platform_text_size(&text))
+                                      program->ends[trip.root], reddo2d_shadow_bytes(&text), reddo2d_shadow_size(&text))
                  : answer;
-    reddo_shadow_ended(&shadow);
-    platform_text_ended(&text);
-    platform_text_ended(&tiled);
+    reddo2d_shadow_ended(&text);
+    reddo2d_shadow_ended(&tiled);
     reddo_asset_read_ended(file, file_size);
     return (answer == REDDO2D_READ) || reddo_file_refused(path, trip.line, answer);
 }

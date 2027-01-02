@@ -131,7 +131,7 @@ unsigned int sprite_number_bytes(unsigned int kind, int *sign)
 }
 
 // the `bytes` low bytes of `value` onto `out`, the lowest first
-static void export_bytes_put(PlatformText *out, embed_u64 value, unsigned int bytes)
+static void export_bytes_put(Reddo2dShadow *out, embed_u64 value, unsigned int bytes)
 {
     for (unsigned int at = 0u; at < bytes; at += 1u)
     {
@@ -140,7 +140,7 @@ static void export_bytes_put(PlatformText *out, embed_u64 value, unsigned int by
     }
 }
 
-static void export_zeros_put(PlatformText *out, unsigned int count)
+static void export_zeros_put(Reddo2dShadow *out, unsigned int count)
 {
     for (unsigned int at = 0u; at < count; at += 1u)
     {
@@ -150,7 +150,7 @@ static void export_zeros_put(PlatformText *out, unsigned int count)
 
 // The bytes `value` of 4 bytes over those at the place `from` of `out`. The answer is REDDO2D_READ, or
 // REDDO2D_TOO_LARGE for a text past its bound
-static unsigned int export_size_put(PlatformText *out, unsigned long long from, unsigned long long value)
+static unsigned int export_size_put(Reddo2dShadow *out, unsigned long long from, unsigned long long value)
 {
     unsigned char bytes[4];
     for (unsigned int at = 0u; at < EMBED_SIZEOF(bytes); at += 1u)
@@ -158,7 +158,7 @@ static unsigned int export_size_put(PlatformText *out, unsigned long long from, 
         bytes[at] = (unsigned char)((value >> (8u * at)) & 0xffu);
     }
     const int fits = (value <= 0xffffffffULL) && mmgr_line_ok(&out->line);
-    return (fits && platform_text_rewritten(out, from, bytes, EMBED_SIZEOF(bytes))) ? REDDO2D_READ : REDDO2D_TOO_LARGE;
+    return (fits && reddo2d_shadow_rewritten(out, from, bytes, EMBED_SIZEOF(bytes))) ? REDDO2D_READ : REDDO2D_TOO_LARGE;
 }
 
 // The next statement of `cursor` into `statement`. The answer is REDDO2D_READ, a refusal of the split, or
@@ -235,7 +235,7 @@ static int export_key_found(SpriteStatement *statement, const char *key, Stateme
 }
 
 // The text `word` with its count of bytes, each entity as its byte. The answer is REDDO2D_READ, or REDDO2D_TEXT_LONG
-static unsigned int export_name_put(PlatformText *out, StatementWord word)
+static unsigned int export_name_put(Reddo2dShadow *out, StatementWord word)
 {
     static const struct
     {
@@ -243,7 +243,7 @@ static unsigned int export_name_put(PlatformText *out, StatementWord word)
         unsigned int length;
         char byte;
     } s_entities[] = {{"&quot;", 6u, '"'}, {"&amp;", 5u, '&'}, {"&#10;", 5u, '\n'}, {"&#13;", 5u, '\r'}};
-    const unsigned long long from = platform_text_size(out);
+    const unsigned long long from = reddo2d_shadow_size(out);
     unsigned int at = 0u;
     export_bytes_put(out, 0u, 2u);
     while (at < word.length)
@@ -270,16 +270,16 @@ static unsigned int export_name_put(PlatformText *out, StatementWord word)
         mmgr_line_ch(&out->line, byte);
         at += taken;
     }
-    const unsigned long long length = platform_text_size(out) - from - 2ULL;
+    const unsigned long long length = reddo2d_shadow_size(out) - from - 2ULL;
     const unsigned char bytes[2] = {(unsigned char)(length & 0xffu), (unsigned char)((length >> 8u) & 0xffu)};
-    return ((length <= 0xffffULL) && platform_text_rewritten(out, from, bytes, EMBED_SIZEOF(bytes)))
+    return ((length <= 0xffffULL) && reddo2d_shadow_rewritten(out, from, bytes, EMBED_SIZEOF(bytes)))
                ? REDDO2D_READ
                : REDDO2D_TEXT_LONG;
 }
 
 // The hex digits of `word` as bytes onto `out`. The answer is their count, or REDDO2D_NONE for a word with another byte
 // or an odd count of digits
-static unsigned int export_hex_put(PlatformText *out, StatementWord word)
+static unsigned int export_hex_put(Reddo2dShadow *out, StatementWord word)
 {
     const embed_word digits =
         EMBED_CALL(cellul.span, CatenaFinitaCfg, .src = word.text, .cap = word.length, .other = s_hex);
@@ -298,7 +298,7 @@ static unsigned int export_hex_put(PlatformText *out, StatementWord word)
 
 // The word as a whole number of `bytes` bytes onto `out`, below 0 where `sign` is 1. The answer is REDDO2D_READ,
 // REDDO2D_NUMBER, or REDDO2D_RANGE
-static unsigned int export_whole_put(PlatformText *out, StatementWord word, unsigned int bytes, int sign)
+static unsigned int export_whole_put(Reddo2dShadow *out, StatementWord word, unsigned int bytes, int sign)
 {
     char digits[24];
     const unsigned int minus = ((word.length != 0u) && (word.text[0] == '-')) ? 1u : 0u;
@@ -338,7 +338,7 @@ static unsigned int export_real_read(StatementWord word, double *value)
 }
 
 // The word as a number of 16.16 onto `out`, with its value into `value`. The answer is as above
-static unsigned int export_fixed_put(PlatformText *out, StatementWord word, double *value)
+static unsigned int export_fixed_put(Reddo2dShadow *out, StatementWord word, double *value)
 {
     const unsigned int answer = export_real_read(word, value);
     const double fixed = *value * 65536.0;
@@ -352,7 +352,7 @@ static unsigned int export_fixed_put(PlatformText *out, StatementWord word, doub
 // The rows of the body that `cursor` is in as bytes onto `out`: hex digits, or whole numbers of 4 bytes where `whole`
 // is
 // 1. The cursor goes past the `end` of the body. The answer is REDDO2D_READ, or a refusal
-static unsigned int export_rows_put(SpriteCursor *cursor, PlatformText *out, int whole)
+static unsigned int export_rows_put(SpriteCursor *cursor, Reddo2dShadow *out, int whole)
 {
     unsigned int answer = REDDO2D_READ;
     while ((answer == REDDO2D_READ) && (cursor->at < cursor->length))
@@ -393,19 +393,19 @@ static unsigned int export_rows_put(SpriteCursor *cursor, PlatformText *out, int
 // The `bytes` bytes of an image from the rows of the body of `statement`, packed by zlib where `packed` is 1. The
 // answer is REDDO2D_READ, or a refusal. It is REDDO2D_RANGE for another count of bytes
 static unsigned int export_image_put(const SpriteForm *form, SpriteCursor *cursor, SpriteStatement *statement,
-                                     PlatformText *out, double bytes, int whole, int packed)
+                                     Reddo2dShadow *out, double bytes, int whole, int packed)
 {
     if (bytes >= (double)REDDO2D_FILE_BYTES)
     {
         return REDDO2D_TOO_LARGE;
     }
-    PlatformText rows;
-    platform_text_begun(&rows, REDDO2D_FILE_BYTES, platform_owner_place(form->owner), PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow rows;
+    reddo2d_shadow_begun(&rows, form->owner);
     unsigned int answer = statement->body ? export_rows_put(cursor, &rows, whole) : REDDO2D_READ;
     statement->body = 0;
-    const unsigned long long size = platform_text_size(&rows);
+    const unsigned long long size = reddo2d_shadow_size(&rows);
     answer = ((answer == REDDO2D_READ) && ((double)size != bytes)) ? REDDO2D_RANGE : answer;
-    const char *const raw = (answer == REDDO2D_READ) ? platform_text_bytes(&rows) : EMBED_NULL;
+    const char *const raw = (answer == REDDO2D_READ) ? reddo2d_shadow_bytes(&rows) : EMBED_NULL;
     answer = ((answer == REDDO2D_READ) && (raw == EMBED_NULL)) ? REDDO2D_NO_CELL : answer;
     if ((answer == REDDO2D_READ) && !packed)
     {
@@ -435,17 +435,17 @@ static unsigned int export_image_put(const SpriteForm *form, SpriteCursor *curso
             g_platform_guard->buf_release(cell, form->owner);
         }
     }
-    platform_text_ended(&rows);
+    reddo2d_shadow_ended(&rows);
     return answer;
 }
 
 static unsigned int export_record_put(const SpriteForm *form, SpriteCursor *cursor, SpriteStatement *statement,
-                                      SpriteValues *values, PlatformText *out);
+                                      SpriteValues *values, Reddo2dShadow *out);
 
 // The statements of the body of `statement`, each by the record `name`, up to its `end`. The answer is REDDO2D_READ, or
 // a refusal
 static unsigned int export_records_put(const SpriteForm *form, SpriteCursor *cursor, SpriteStatement *statement,
-                                       const char *name, unsigned int above, PlatformText *out)
+                                       const char *name, unsigned int above, Reddo2dShadow *out)
 {
     // the name of a record is a text of the ruleset with a 0 at its end
     const StatementWord word = {
@@ -469,12 +469,12 @@ static unsigned int export_records_put(const SpriteForm *form, SpriteCursor *cur
     return answer;
 }
 
-static unsigned int export_properties_put(SpriteCursor *cursor, PlatformText *out, unsigned int depth);
+static unsigned int export_properties_put(SpriteCursor *cursor, Reddo2dShadow *out, unsigned int depth);
 
 // The value of the type `type` from the word `first` of `statement` on. A vector and a map have their elements in the
 // body. The answer is REDDO2D_READ, or a refusal
 static unsigned int export_value_put(SpriteCursor *cursor, SpriteStatement *statement, unsigned int type,
-                                     unsigned int first, PlatformText *out, unsigned int depth)
+                                     unsigned int first, Reddo2dShadow *out, unsigned int depth)
 {
     static const unsigned char s_words[SPRITE_TYPES] = {0u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u,
                                                         1u, 1u, 1u, 1u, 2u, 2u, 4u, 1u, 0u, 1u};
@@ -564,7 +564,7 @@ static unsigned int export_value_put(SpriteCursor *cursor, SpriteStatement *stat
 
 // The properties of the body that `cursor` is in: their count, and each with its name, its type and its value. The
 // answer is REDDO2D_READ, or a refusal
-static unsigned int export_properties_put(SpriteCursor *cursor, PlatformText *out, unsigned int depth)
+static unsigned int export_properties_put(SpriteCursor *cursor, Reddo2dShadow *out, unsigned int depth)
 {
     unsigned int count = 0u;
     unsigned int answer = export_counted(cursor, SPRITE_PROPERTY, &count);
@@ -592,9 +592,9 @@ static unsigned int export_properties_put(SpriteCursor *cursor, PlatformText *ou
 
 // The maps of properties of the body of `statement`, with the count of their bytes and of the maps before them. The
 // answer is REDDO2D_READ, or a refusal
-static unsigned int export_maps_put(SpriteCursor *cursor, SpriteStatement *statement, PlatformText *out)
+static unsigned int export_maps_put(SpriteCursor *cursor, SpriteStatement *statement, Reddo2dShadow *out)
 {
-    const unsigned long long from = platform_text_size(out);
+    const unsigned long long from = reddo2d_shadow_size(out);
     unsigned int count = 0u;
     unsigned int answer = statement->body ? export_counted(cursor, SPRITE_PROPERTIES, &count) : REDDO2D_READ;
     export_bytes_put(out, 0u, 4u);
@@ -616,13 +616,13 @@ static unsigned int export_maps_put(SpriteCursor *cursor, SpriteStatement *state
         export_bytes_put(out, 0u, map.body ? 0u : 4u);
         answer = ((answer == REDDO2D_READ) && map.body) ? export_properties_put(cursor, out, 0u) : answer;
     }
-    return (answer == REDDO2D_READ) ? export_size_put(out, from, platform_text_size(out) - from) : answer;
+    return (answer == REDDO2D_READ) ? export_size_put(out, from, reddo2d_shadow_size(out) - from) : answer;
 }
 
 // The number of the field at the place `at` of the record of `values`, from its key, its words and its flags. The
 // answer is REDDO2D_READ, or a refusal
 static unsigned int export_number_put(const SpriteForm *form, SpriteStatement *statement, SpriteValues *values,
-                                      unsigned int at, PlatformText *out)
+                                      unsigned int at, Reddo2dShadow *out)
 {
     const Reddo2dRule *const rules = &form->rules->rules[values->record->first_rule];
     const Reddo2dRule *const rule = &rules[at];
@@ -684,7 +684,7 @@ static unsigned int export_number_put(const SpriteForm *form, SpriteStatement *s
 // The records of the field `rule` with their count before them: in 2 or 4 bytes, or none for a field that has its count
 // elsewhere. The answer is REDDO2D_READ, or a refusal
 static unsigned int export_many_put(const SpriteForm *form, SpriteCursor *cursor, SpriteStatement *statement,
-                                    const SpriteValues *values, const Reddo2dRule *rule, PlatformText *out)
+                                    const SpriteValues *values, const Reddo2dRule *rule, Reddo2dShadow *out)
 {
     unsigned int count = 0u;
     const int counted = (rule->kind == REDDO2D_FIELD_MANY16) || (rule->kind == REDDO2D_FIELD_MANY32);
@@ -708,25 +708,25 @@ static unsigned int export_many_put(const SpriteForm *form, SpriteCursor *cursor
 
 // The colors of the body of `statement` with their count in one byte, 0 for 256. The answer is REDDO2D_READ, or a
 // refusal
-static unsigned int export_colors_put(SpriteCursor *cursor, SpriteStatement *statement, PlatformText *out)
+static unsigned int export_colors_put(SpriteCursor *cursor, SpriteStatement *statement, Reddo2dShadow *out)
 {
-    const unsigned long long from = platform_text_size(out);
+    const unsigned long long from = reddo2d_shadow_size(out);
     export_bytes_put(out, 0u, 1u);
     const unsigned int answer = statement->body ? export_rows_put(cursor, out, 0) : REDDO2D_READ;
     statement->body = 0;
-    const unsigned long long bytes = platform_text_size(out) - from - 1ULL;
+    const unsigned long long bytes = reddo2d_shadow_size(out) - from - 1ULL;
     if ((answer != REDDO2D_READ) || ((bytes % 3ULL) != 0ULL) || (bytes == 0ULL) || (bytes > 768ULL))
     {
         return (answer != REDDO2D_READ) ? answer : REDDO2D_RANGE;
     }
     // the bound above holds the count to 256, and 256 is 0 here
     const unsigned char count = (unsigned char)((bytes / 3ULL) & 0xffu);
-    return platform_text_rewritten(out, from, &count, 1ULL) ? REDDO2D_READ : REDDO2D_TOO_LARGE;
+    return reddo2d_shadow_rewritten(out, from, &count, 1ULL) ? REDDO2D_READ : REDDO2D_TOO_LARGE;
 }
 
 // The field at the place `at` of the record of `values`, which is no number. The answer is REDDO2D_READ, or a refusal
 static unsigned int export_field_put(const SpriteForm *form, SpriteCursor *cursor, SpriteStatement *statement,
-                                     SpriteValues *values, unsigned int at, PlatformText *out)
+                                     SpriteValues *values, unsigned int at, Reddo2dShadow *out)
 {
     const Reddo2dRule *const rule = &form->rules->rules[values->record->first_rule + at];
     const double width = sprite_value(form, values, "width");
@@ -777,11 +777,11 @@ static unsigned int export_field_put(const SpriteForm *form, SpriteCursor *curso
     case REDDO2D_FIELD_PACKED8:
         return export_colors_put(cursor, statement, out);
     case REDDO2D_FIELD_BLOB32: {
-        const unsigned long long from = platform_text_size(out);
+        const unsigned long long from = reddo2d_shadow_size(out);
         export_bytes_put(out, 0u, 4u);
         answer = statement->body ? export_rows_put(cursor, out, 0) : REDDO2D_READ;
         statement->body = 0;
-        return (answer == REDDO2D_READ) ? export_size_put(out, from, platform_text_size(out) - from - 4ULL) : answer;
+        return (answer == REDDO2D_READ) ? export_size_put(out, from, reddo2d_shadow_size(out) - from - 4ULL) : answer;
     }
     case REDDO2D_FIELD_RAW:
     case REDDO2D_FIELD_PIXELS:
@@ -792,10 +792,10 @@ static unsigned int export_field_put(const SpriteForm *form, SpriteCursor *curso
     case REDDO2D_FIELD_TILESET: {
         const double bytes = sprite_value(form, values, "tileWidth") * sprite_value(form, values, "tileHeight") *
                              sprite_value(form, values, "count") * form->pixel;
-        const unsigned long long from = platform_text_size(out);
+        const unsigned long long from = reddo2d_shadow_size(out);
         export_bytes_put(out, 0u, 4u);
         answer = export_image_put(form, cursor, statement, out, bytes, 0, 1);
-        return (answer == REDDO2D_READ) ? export_size_put(out, from, platform_text_size(out) - from - 4ULL) : answer;
+        return (answer == REDDO2D_READ) ? export_size_put(out, from, reddo2d_shadow_size(out) - from - 4ULL) : answer;
     }
     case REDDO2D_FIELD_PROPERTIES:
         return export_maps_put(cursor, statement, out);
@@ -806,7 +806,7 @@ static unsigned int export_field_put(const SpriteForm *form, SpriteCursor *curso
 
 // The fields of the record of `values` in their order. The answer is REDDO2D_READ, or a refusal
 static unsigned int export_fields_put(const SpriteForm *form, SpriteCursor *cursor, SpriteStatement *statement,
-                                      SpriteValues *values, PlatformText *out)
+                                      SpriteValues *values, Reddo2dShadow *out)
 {
     unsigned int answer = (values->record->rules <= SPRITE_FIELDS) ? REDDO2D_READ : REDDO2D_TABLE_FULL;
     for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < values->record->rules); at += 1u)
@@ -834,7 +834,7 @@ static unsigned int export_fields_put(const SpriteForm *form, SpriteCursor *curs
 // The statement `statement` by the record of `values`, and its body. The answer is REDDO2D_READ, or a refusal. It is
 // REDDO2D_UNKNOWN for a key or a body that no field takes
 static unsigned int export_record_put(const SpriteForm *form, SpriteCursor *cursor, SpriteStatement *statement,
-                                      SpriteValues *values, PlatformText *out)
+                                      SpriteValues *values, Reddo2dShadow *out)
 {
     const unsigned int line = cursor->line;
     if ((statement->count % 2u) == 0u)
@@ -849,7 +849,7 @@ static unsigned int export_record_put(const SpriteForm *form, SpriteCursor *curs
 }
 
 // the chunk `chunk <type>` as the bytes of its rows onto `out`: the answer
-static unsigned int export_bare_put(SpriteCursor *cursor, SpriteStatement *statement, PlatformText *out)
+static unsigned int export_bare_put(SpriteCursor *cursor, SpriteStatement *statement, Reddo2dShadow *out)
 {
     double type = 0.0;
     const unsigned int answer =
@@ -861,9 +861,9 @@ static unsigned int export_bare_put(SpriteCursor *cursor, SpriteStatement *state
 
 // The statement `statement` as a chunk with its size and its type onto `out`. The answer is REDDO2D_READ, or a refusal
 static unsigned int export_chunk_put(const SpriteForm *form, SpriteCursor *cursor, SpriteStatement *statement,
-                                     PlatformText *out)
+                                     Reddo2dShadow *out)
 {
-    const unsigned long long from = platform_text_size(out);
+    const unsigned long long from = reddo2d_shadow_size(out);
     const Reddo2dRuleRecord *const record = sprite_record_named(form->rules, statement->words[0]);
     unsigned int answer = REDDO2D_READ;
     export_bytes_put(out, 0u, 4u);
@@ -886,17 +886,17 @@ static unsigned int export_chunk_put(const SpriteForm *form, SpriteCursor *curso
         export_bytes_put(out, EMBED_CALL(cellul.to_ulong_in, TransfiguroCfg, .src = record->at, .base = 16u), 2u);
         answer = export_record_put(form, cursor, statement, &values, out);
     }
-    return (answer == REDDO2D_READ) ? export_size_put(out, from, platform_text_size(out) - from) : answer;
+    return (answer == REDDO2D_READ) ? export_size_put(out, from, reddo2d_shadow_size(out) - from) : answer;
 }
 
-unsigned int sprite_chunk_exported(const SpriteForm *form, SpriteCursor *cursor, PlatformText *out)
+unsigned int sprite_chunk_exported(const SpriteForm *form, SpriteCursor *cursor, Reddo2dShadow *out)
 {
     SpriteStatement statement;
     const unsigned int answer = export_next(cursor, &statement);
     return (answer == REDDO2D_READ) ? export_chunk_put(form, cursor, &statement, out) : answer;
 }
 
-unsigned int sprite_head_exported(const SpriteForm *form, SpriteCursor *cursor, const char *at, PlatformText *out,
+unsigned int sprite_head_exported(const SpriteForm *form, SpriteCursor *cursor, const char *at, Reddo2dShadow *out,
                                   SpriteValues *values, int *body)
 {
     SpriteStatement statement;
@@ -918,7 +918,7 @@ unsigned int sprite_head_exported(const SpriteForm *form, SpriteCursor *cursor, 
 
 // The frame that is next in `cursor` with its chunks onto `out`. The answer is REDDO2D_READ, or a refusal. Where the
 // body of the sprite ends in place of a frame, `open` becomes 0
-static unsigned int export_frame_put(const SpriteForm *form, SpriteCursor *cursor, PlatformText *out, int *open)
+static unsigned int export_frame_put(const SpriteForm *form, SpriteCursor *cursor, Reddo2dShadow *out, int *open)
 {
     SpriteCursor ahead = *cursor;
     SpriteStatement statement;
@@ -929,7 +929,7 @@ static unsigned int export_frame_put(const SpriteForm *form, SpriteCursor *curso
         *open = 0;
         return answer;
     }
-    const unsigned long long from = platform_text_size(out);
+    const unsigned long long from = reddo2d_shadow_size(out);
     SpriteValues values;
     int body = 0;
     export_bytes_put(out, 0u, 4u);
@@ -953,15 +953,15 @@ static unsigned int export_frame_put(const SpriteForm *form, SpriteCursor *curso
     }
     const unsigned int old = (chunks < SPRITE_CHUNKS_OLD) ? chunks : SPRITE_CHUNKS_OLD;
     const unsigned char bytes[2] = {(unsigned char)(old & 0xffu), (unsigned char)(old >> 8u)};
-    const int put = mmgr_line_ok(&out->line) && platform_text_rewritten(out, from + 6ULL, bytes, EMBED_SIZEOF(bytes));
+    const int put = mmgr_line_ok(&out->line) && reddo2d_shadow_rewritten(out, from + 6ULL, bytes, EMBED_SIZEOF(bytes));
     answer = put ? export_size_put(out, from + 12ULL, chunks) : REDDO2D_TOO_LARGE;
-    return (answer == REDDO2D_READ) ? export_size_put(out, from, platform_text_size(out) - from) : answer;
+    return (answer == REDDO2D_READ) ? export_size_put(out, from, reddo2d_shadow_size(out) - from) : answer;
 }
 
 // The whole text of `cursor` onto `out`. The answer is REDDO2D_READ, or a refusal
-static unsigned int export_file_put(SpriteForm *form, SpriteCursor *cursor, PlatformText *out)
+static unsigned int export_file_put(SpriteForm *form, SpriteCursor *cursor, Reddo2dShadow *out)
 {
-    const unsigned long long from = platform_text_size(out);
+    const unsigned long long from = reddo2d_shadow_size(out);
     SpriteValues values;
     int open = 0;
     export_bytes_put(out, 0u, 4u);
@@ -991,8 +991,8 @@ static unsigned int export_file_put(SpriteForm *form, SpriteCursor *cursor, Plat
         return (answer != REDDO2D_READ) ? answer : REDDO2D_TOO_LARGE;
     }
     const unsigned char bytes[2] = {(unsigned char)(frames & 0xffu), (unsigned char)(frames >> 8u)};
-    const int put = mmgr_line_ok(&out->line) && platform_text_rewritten(out, from + 6ULL, bytes, EMBED_SIZEOF(bytes));
-    return put ? export_size_put(out, from, platform_text_size(out) - from) : REDDO2D_TOO_LARGE;
+    const int put = mmgr_line_ok(&out->line) && reddo2d_shadow_rewritten(out, from + 6ULL, bytes, EMBED_SIZEOF(bytes));
+    return put ? export_size_put(out, from, reddo2d_shadow_size(out) - from) : REDDO2D_TOO_LARGE;
 }
 
 unsigned int reddo2d_sprite_text_exported(const Reddo2dSpriteTextCfg *args)

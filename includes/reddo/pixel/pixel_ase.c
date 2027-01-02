@@ -420,7 +420,7 @@ typedef struct
     Reddo2dRules rules;
     void *cell;
     SpriteForm form;
-    PlatformText *out;
+    Reddo2dShadow *out;
     unsigned long long chunk;
     unsigned int chunks;
     int failed;
@@ -438,7 +438,7 @@ static embed_u32 color_bytes(Color color)
 static void record_put(const AseWrite *write, const Reddo2dRuleRecord *record, const embed_i64 *value, const char *name,
                        unsigned int above)
 {
-    PlatformText *const out = write->out;
+    Reddo2dShadow *const out = write->out;
     SpriteValues values = {.record = record, .above = above};
     unsigned int field = 0u;
     for (unsigned int at = 0u; at < record->rules; at += 1u)
@@ -520,7 +520,7 @@ static const Reddo2dRuleRecord *chunk_begun(AseWrite *write, unsigned int type, 
     mmgr_line_hex(&line, type, 4u);
     (void)mmgr_line_finish(&line);
     const Reddo2dRuleRecord *const record = sprite_record_at(&write->rules, code, s_no_type);
-    write->chunk = platform_text_size(write->out);
+    write->chunk = reddo2d_shadow_size(write->out);
     write->chunks += 1u;
     pixel_number_put(write->out, 0u, 4u);
     pixel_number_put(write->out, type, 2u);
@@ -530,7 +530,7 @@ static const Reddo2dRuleRecord *chunk_begun(AseWrite *write, unsigned int type, 
 
 static void chunk_ended(const AseWrite *write)
 {
-    (void)pixel_number_set(write->out, write->chunk, platform_text_size(write->out) - write->chunk, 4u);
+    (void)pixel_number_set(write->out, write->chunk, reddo2d_shadow_size(write->out) - write->chunk, 4u);
 }
 
 // the user data of the chunk before it, or nothing where the note is empty and `always` is 0
@@ -595,7 +595,7 @@ static void image_put(AseWrite *write, const PixelImage *image, unsigned int mod
 
 static void head_chunks_put(AseWrite *write, const PixelSprite *sprite)
 {
-    PlatformText *const out = write->out;
+    Reddo2dShadow *const out = write->out;
     (void)chunk_begun(write, ASE_CHUNK_PROFILE, (const embed_i64[]){ASE_PROFILE_SRGB, 0, 0, 0, 0}, EMBED_NULL);
     chunk_ended(write);
     // a reader refuses a palette of no colors, and thus such a sprite has none
@@ -618,10 +618,10 @@ static void head_chunks_put(AseWrite *write, const PixelSprite *sprite)
                           (const embed_i64[]){at, ASE_TILESET_INSIDE | ASE_TILESET_ZERO, tileset.count, tileset.width,
                                               tileset.height, tileset.base, 0, 0, 0, 0, 0},
                           tileset.name);
-        const unsigned long long size_at = platform_text_size(out);
+        const unsigned long long size_at = reddo2d_shadow_size(out);
         pixel_number_put(out, 0u, 4u);
         image_put(write, tileset.image, sprite->mode, 0);
-        (void)pixel_number_set(out, size_at, platform_text_size(out) - size_at - 4ULL, 4u);
+        (void)pixel_number_set(out, size_at, reddo2d_shadow_size(out) - size_at - 4ULL, 4u);
         chunk_ended(write);
     }
 }
@@ -742,8 +742,8 @@ static void cels_put(AseWrite *write, const PixelSprite *sprite, unsigned int fr
 
 static void frame_put(AseWrite *write, const PixelSprite *sprite, unsigned int frame)
 {
-    PlatformText *const out = write->out;
-    const unsigned long long start = platform_text_size(out);
+    Reddo2dShadow *const out = write->out;
+    const unsigned long long start = reddo2d_shadow_size(out);
     write->chunks = 0u;
     pixel_number_put(out, 0u, 4u);
     pixel_number_put(out, SPRITE_FRAME_MARK, 2u);
@@ -759,13 +759,13 @@ static void frame_put(AseWrite *write, const PixelSprite *sprite, unsigned int f
         slices_put(write, sprite);
     }
     cels_put(write, sprite, frame);
-    (void)pixel_number_set(out, start, platform_text_size(out) - start, 4u);
+    (void)pixel_number_set(out, start, reddo2d_shadow_size(out) - start, 4u);
     (void)pixel_number_set(out, start + 6ULL, (write->chunks < SPRITE_CHUNKS_OLD) ? write->chunks : SPRITE_CHUNKS_OLD,
                            2u);
     (void)pixel_number_set(out, start + SPRITE_FRAME_HEAD - 4ULL, write->chunks, 4u);
 }
 
-int pixel_ase_written(const PixelSprite *sprite, PlatformText *out)
+int pixel_ase_written(const PixelSprite *sprite, Reddo2dShadow *out)
 {
     AseWrite write = {.out = out};
     if (sprite_text_rules(&write.rules, &write.cell, PIXEL_OWNER) != REDDO2D_READ)
@@ -787,5 +787,5 @@ int pixel_ase_written(const PixelSprite *sprite, PlatformText *out)
         frame_put(&write, sprite, frame);
     }
     g_platform_guard->buf_release(write.cell, PIXEL_OWNER);
-    return !write.failed && mmgr_line_ok(&out->line) && pixel_number_set(out, 0ULL, platform_text_size(out), 4u);
+    return !write.failed && mmgr_line_ok(&out->line) && pixel_number_set(out, 0ULL, reddo2d_shadow_size(out), 4u);
 }

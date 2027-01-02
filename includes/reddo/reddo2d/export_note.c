@@ -40,7 +40,7 @@ static int export_hulled(const float *place, const float *hull, unsigned int cou
     return held;
 }
 
-void export_meshes_noted(const Reddo2dSkeleton *skeleton, PlatformText *notes)
+void export_meshes_noted(const Reddo2dSkeleton *skeleton, Reddo2dShadow *notes)
 {
     for (unsigned int at = 0u; at < skeleton->count.attachments; at += 1u)
     {
@@ -68,7 +68,7 @@ void export_meshes_noted(const Reddo2dSkeleton *skeleton, PlatformText *notes)
     }
 }
 
-void export_hulls_noted(const Reddo2dSkeleton *skeleton, const Reddo2dRules *rules, PlatformText *notes)
+void export_hulls_noted(const Reddo2dSkeleton *skeleton, const Reddo2dRules *rules, Reddo2dShadow *notes)
 {
     int derived = 0;
     for (unsigned int at = 0u; at < rules->rules_count; at += 1u)

@@ -415,7 +415,7 @@ unsigned int reddo2d_atlas_godot_converted(const Reddo2dAtlasConvertCfg *args)
         sheet_frames_put(&atlas);
         answer = sheet_sizes(&atlas);
     }
-    PlatformText text;
+    Reddo2dShadow text;
     atlas_images_begun(args, &text);
     atlas.out = &text.line;
     for (unsigned int page = 0u; (answer == REDDO2D_READ) && (page < atlas.textures_count); page += 1u)
@@ -431,7 +431,7 @@ unsigned int reddo2d_atlas_godot_converted(const Reddo2dAtlasConvertCfg *args)
     if ((answer == REDDO2D_READ) && (used == 0u))
     {
         // the animations have no image, and there is no atlas
-        platform_text_ended(&text);
+        reddo2d_shadow_ended(&text);
     }
     else
     {

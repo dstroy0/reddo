@@ -28,22 +28,22 @@ static unsigned int length_of(const char *text)
 }
 
 // the bytes of `text` into `out` of CHECK_TEXT bytes with a 0 after them, and then the end of `text`
-static void text_kept(PlatformText *text, char *out)
+static void text_kept(Reddo2dShadow *text, char *out)
 {
-    const unsigned long long size = platform_text_size(text);
+    const unsigned long long size = reddo2d_shadow_size(text);
     const unsigned long long kept = (size < CHECK_TEXT) ? size : 0ULL;
-    const int whole = platform_text_read(text, 0ULL, out, kept);
+    const int whole = reddo2d_shadow_read(text, 0ULL, out, kept);
     out[whole ? kept : 0ULL] = '\0';
-    platform_text_ended(text);
+    reddo2d_shadow_ended(text);
 }
 
 // the text `text` as a file of the program `program` into s_file: the answer
 static unsigned int exported(unsigned int program, const char *text)
 {
-    PlatformText file;
-    PlatformText notes;
-    platform_text_begun(&file, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&notes, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow file;
+    Reddo2dShadow notes;
+    reddo2d_shadow_begun(&file, g_program_owner);
+    reddo2d_shadow_begun(&notes, g_program_owner);
     const unsigned int answer =
         EMBED_CALL(reddo2d_json_text.exported, Reddo2dJsonTextCfg, .text = text, .length = length_of(text),
                    .program = program, .keeps = s_keeps, .text_out = &file, .notes_out = &notes, .owner = g_view_owner,
@@ -56,10 +56,10 @@ static unsigned int exported(unsigned int program, const char *text)
 // the file `file` as a text into s_text, with its notes into s_notes: the answer
 static unsigned int imported(unsigned int program, const char *file)
 {
-    PlatformText text;
-    PlatformText notes;
-    platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&notes, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow text;
+    Reddo2dShadow notes;
+    reddo2d_shadow_begun(&text, g_program_owner);
+    reddo2d_shadow_begun(&notes, g_program_owner);
     const unsigned int answer = EMBED_CALL(
         reddo2d_json_text.imported, Reddo2dJsonTextCfg, .text = file, .length = length_of(file), .program = program,
         .text_out = &text, .notes_out = &notes, .owner = g_view_owner, .root_out = &s_root, .line_out = &s_line);
@@ -129,8 +129,8 @@ static void rooms_checked(void)
                    holds(s_file, "  \"roomSettings\":{\n    \"Height\":720,\n"),
                "a room has each instance on one line, and its settings on lines of their own");
     const int in = imported(REDDO2D_JSON_GAMEMAKER, s_file) == REDDO2D_READ;
-    PlatformText first;
-    platform_text_begun(&first, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow first;
+    reddo2d_shadow_begun(&first, g_program_owner);
     (void)mmgr_line_put_n(&first.line, s_file, length_of(s_file));
     const int again = in && (s_notes[0] == '\0') && (exported(REDDO2D_JSON_GAMEMAKER, s_text) == REDDO2D_READ);
     static char s_first[CHECK_TEXT];

@@ -43,8 +43,8 @@ struct Reddo2dRpgmakerJsCfg
     unsigned int quoted;
     unsigned int map;
     unsigned int side;
-    PlatformText *text_out;
-    PlatformText *supp_out;
+    Reddo2dShadow *text_out;
+    Reddo2dShadow *supp_out;
     Reddo2dRpgmakerUsed *used;
     const CellOwner *owner;
 };

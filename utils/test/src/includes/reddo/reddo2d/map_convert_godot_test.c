@@ -36,13 +36,13 @@ static int same(const char *one, const char *other)
 }
 
 // the text `text` copied into `out` of CHECK_TEXT bytes, terminated, and then ended. A longer one gives an empty text
-static void text_kept(PlatformText *text, char *out)
+static void text_kept(Reddo2dShadow *text, char *out)
 {
-    const unsigned long long size = platform_text_size(text);
+    const unsigned long long size = reddo2d_shadow_size(text);
     const unsigned long long kept = (size < CHECK_TEXT) ? size : 0ULL;
-    const int whole = platform_text_read(text, 0ULL, out, kept);
+    const int whole = reddo2d_shadow_read(text, 0ULL, out, kept);
     out[whole ? kept : 0ULL] = '\0';
-    platform_text_ended(text);
+    reddo2d_shadow_ended(text);
 }
 
 // the tile set of a file. It is `file` of atlas_convert.h
@@ -106,17 +106,17 @@ static unsigned int page_kept(void *context, const Raster *page)
 // the scene `scene` as the map of a game into s_made: the answer
 static unsigned int converted(const char *scene)
 {
-    PlatformText text;
-    PlatformText made;
-    PlatformText notes;
+    Reddo2dShadow text;
+    Reddo2dShadow made;
+    Reddo2dShadow notes;
     unsigned int root = 0u;
-    platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&text, g_program_owner);
     const unsigned int read =
         EMBED_CALL(reddo2d_godot_text.imported, Reddo2dGodotTextCfg, .text = scene, .length = length_of(scene),
                    .text_out = &text, .owner = g_view_owner, .root_out = &root, .line_out = &s_line);
     text_kept(&text, s_text);
-    platform_text_begun(&made, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&notes, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&made, g_program_owner);
+    reddo2d_shadow_begun(&notes, g_program_owner);
     const Reddo2dAtlasConvertCfg cfg = {.text = s_text,
                                         .length = length_of(s_text),
                                         .image = "a.game.png",

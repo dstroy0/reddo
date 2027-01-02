@@ -47,21 +47,21 @@ static unsigned int length_of(const char *text)
 }
 
 // the text `text` copied into `out` of CHECK_TEXT bytes, terminated, and then ended. A longer one gives an empty text
-static void text_kept(PlatformText *text, char *out)
+static void text_kept(Reddo2dShadow *text, char *out)
 {
-    const unsigned long long size = platform_text_size(text);
+    const unsigned long long size = reddo2d_shadow_size(text);
     const unsigned long long kept = (size < CHECK_TEXT) ? size : 0ULL;
-    const int whole = platform_text_read(text, 0ULL, out, kept);
+    const int whole = reddo2d_shadow_read(text, 0ULL, out, kept);
     out[whole ? kept : 0ULL] = '\0';
-    platform_text_ended(text);
+    reddo2d_shadow_ended(text);
 }
 
 static unsigned int imported(const char *file)
 {
-    PlatformText text;
-    PlatformText notes;
-    platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&notes, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow text;
+    Reddo2dShadow notes;
+    reddo2d_shadow_begun(&text, g_program_owner);
+    reddo2d_shadow_begun(&notes, g_program_owner);
     const unsigned int answer = EMBED_CALL(reddo2d_godot_text.imported, Reddo2dGodotTextCfg, .text = file,
                                            .length = length_of(file), .text_out = &text, .notes_out = &notes,
                                            .owner = g_view_owner, .root_out = &s_root, .line_out = &s_line);
@@ -72,8 +72,8 @@ static unsigned int imported(const char *file)
 
 static unsigned int exported(const char *from)
 {
-    PlatformText text;
-    platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow text;
+    reddo2d_shadow_begun(&text, g_program_owner);
     const unsigned int answer =
         EMBED_CALL(reddo2d_godot_text.exported, Reddo2dGodotTextCfg, .text = from, .length = length_of(from),
                    .text_out = &text, .owner = g_view_owner, .root_out = &s_root, .line_out = &s_line);
@@ -157,8 +157,8 @@ static int image_sized(void *context, const char *path, unsigned int *up, unsign
 // the text s_text as the atlas of a game into s_back: the answer
 static unsigned int converted(void)
 {
-    PlatformText text;
-    platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow text;
+    reddo2d_shadow_begun(&text, g_program_owner);
     const Reddo2dAtlasConvertCfg cfg = {.text = s_text,
                                         .length = length_of(s_text),
                                         .image = "s.png",

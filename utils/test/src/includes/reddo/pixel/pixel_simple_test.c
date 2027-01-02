@@ -351,10 +351,10 @@ static void types_checked(void)
 {
     unread_checked(PIXEL_TYPE_PNG, "a type with a reader of its own does not go through this one");
     PixelPlain *const plain = pixel_plain_work(1u, 1u);
-    PlatformText out;
+    Reddo2dShadow out;
     pixel_out_begun(&out);
     check_that(!pixel_simple_written(PIXEL_TYPE_PNG, plain, &out), "nor does its writer");
-    platform_text_ended(&out);
+    reddo2d_shadow_ended(&out);
     pixel_cell_free(plain);
 }
 

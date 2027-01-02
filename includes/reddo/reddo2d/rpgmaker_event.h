@@ -14,6 +14,7 @@
 #include "locus_carcerum/locus_carcerum.h"
 #include "platform/platform.h"
 #include "reddo2d.h"
+#include "shadow.h"
 
 typedef struct Reddo2dRpgmakerEventCfg Reddo2dRpgmakerEventCfg;
 
@@ -118,9 +119,9 @@ struct Reddo2dRpgmakerEventCfg
     const char *party;
     const char *name;
     unsigned int slots;
-    PlatformText *text_out;
-    PlatformText *notes_out;
-    PlatformText *supp_out;
+    Reddo2dShadow *text_out;
+    Reddo2dShadow *notes_out;
+    Reddo2dShadow *supp_out;
     Reddo2dRpgmakerUsed *used;
     const CellOwner *owner;
     unsigned int *line_out;

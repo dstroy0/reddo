@@ -75,17 +75,17 @@ void map_bare_put(VerbaLinea *out, StatementWord bytes);
 void map_unquoted_put(VerbaLinea *out, StatementWord bytes);
 
 // The whole text `text` into `bytes_out`: 1, or 0 with no cell for it and an empty word there
-int map_kept_bytes(PlatformText *text, StatementWord *bytes_out);
+int map_kept_bytes(Reddo2dShadow *text, StatementWord *bytes_out);
 // The message `id` as a note onto `notes`, which can be EMBED_NULL, for the whole text that an export takes
-void map_kept_noted(PlatformText *notes, const char *id);
+void map_kept_noted(Reddo2dShadow *notes, const char *id);
 // The statements that make the text `text` of the import of its file `file`, onto `out`. A text that the import gives
 // has none. The answer is that of the import, or REDDO2D_NO_CELL with no cell for the texts
-unsigned int map_kept_found(const Reddo2dKeptWay *way, StatementWord text, StatementWord file, PlatformText *out);
+unsigned int map_kept_found(const Reddo2dKeptWay *way, StatementWord text, StatementWord file, Reddo2dShadow *out);
 // The text of the file `kept` with the bytes of its statements onto `text_out`, and the notes of its import onto
 // `notes_out`. 1 goes into `taken` where the export gives the file again, and nothing goes out with 0. The answer is
 // that of the import
-unsigned int map_kept_taken(const Reddo2dKeptWay *way, const Reddo2dKept *kept, PlatformText *text_out,
-                            PlatformText *notes_out, int *taken);
+unsigned int map_kept_taken(const Reddo2dKeptWay *way, const Reddo2dKept *kept, Reddo2dShadow *text_out,
+                            Reddo2dShadow *notes_out, int *taken);
 // The comment of XML with the statements `statements` onto `out`, and nothing for none
 void map_kept_comment_put(VerbaLinea *out, StatementWord statements);
 // Whether the file `file` ends in such a comment. Its parts then go into `kept`

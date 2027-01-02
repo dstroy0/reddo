@@ -177,7 +177,7 @@ static int line_record_put(VerbaLinea *out, LineRead *read, const Reddo2dRules *
 // The line at the place of `read` as a statement onto the text of `args`, with its line end. `spare` is a text for the
 // tries of the records. The answer is REDDO2D_READ, or a refusal
 static unsigned int line_statement_put(const Reddo2dLineTextCfg *args, const Reddo2dRules *rules, LineRead *read,
-                                       PlatformText *spare, unsigned int number)
+                                       Reddo2dShadow *spare, unsigned int number)
 {
     VerbaLinea *const out = &args->text_out->line;
     const unsigned int from = read->at;
@@ -186,17 +186,17 @@ static unsigned int line_statement_put(const Reddo2dLineTextCfg *args, const Red
     int fits = length == 0u;
     for (unsigned int at = 0u; !fits && (at < rules->records_count); at += 1u)
     {
-        platform_text_reset(spare);
+        reddo2d_shadow_reset(spare);
         read->at = from;
         fits = line_record_put(&spare->line, read, rules, &rules->records[at]);
     }
     if (length == 0u)
     {
-        platform_text_reset(spare);
+        reddo2d_shadow_reset(spare);
     }
     else if (!fits)
     {
-        platform_text_reset(spare);
+        reddo2d_shadow_reset(spare);
         read->at = from + length;
         mmgr_line_put(&spare->line, LINE_RAW);
         line_value_put(&spare->line, (StatementWord){read->file.text + from, length});
@@ -208,8 +208,8 @@ static unsigned int line_statement_put(const Reddo2dLineTextCfg *args, const Red
             mmgr_line_ch(&args->notes_out->line, '\n');
         }
     }
-    const unsigned long long size = platform_text_size(spare);
-    const char *const made = (size != 0ULL) ? platform_text_bytes(spare) : "";
+    const unsigned long long size = reddo2d_shadow_size(spare);
+    const char *const made = (size != 0ULL) ? reddo2d_shadow_bytes(spare) : "";
     if ((made == EMBED_NULL) || (size >= (REDDO2D_STATEMENT - 1u)))
     {
         return (made == EMBED_NULL) ? REDDO2D_NO_CELL : REDDO2D_TEXT_LONG;
@@ -228,21 +228,21 @@ static unsigned int line_statement_put(const Reddo2dLineTextCfg *args, const Red
 // is REDDO2D_READ, or REDDO2D_NO_CELL
 static unsigned int line_trip_noted(const Reddo2dLineTextCfg *args, unsigned long long from)
 {
-    PlatformText again;
+    Reddo2dShadow again;
     unsigned int line = 0u;
-    const char *const text = platform_text_bytes(args->text_out);
+    const char *const text = reddo2d_shadow_bytes(args->text_out);
     if (text == EMBED_NULL)
     {
         return REDDO2D_NO_CELL;
     }
-    platform_text_begun(&again, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&again, args->owner);
     // the text is below REDDO2D_FILE_BYTES, its bound
     const unsigned int answer = EMBED_CALL(reddo2d_line_text_exported, Reddo2dLineTextCfg, .text = text + from,
-                                           .length = (unsigned int)(platform_text_size(args->text_out) - from),
+                                           .length = (unsigned int)(reddo2d_shadow_size(args->text_out) - from),
                                            .text_out = &again, .owner = args->owner, .line_out = &line);
-    const char *const bytes = platform_text_bytes(&again);
+    const char *const bytes = reddo2d_shadow_bytes(&again);
     const int same = (answer == REDDO2D_READ) && (bytes != EMBED_NULL) &&
-                     (platform_text_size(&again) == args->length) &&
+                     (reddo2d_shadow_size(&again) == args->length) &&
                      (EMBED_CALL(memor.cmp, MemoriaCfg, .src = bytes, .other = args->text, .bytes = args->length) == 0);
     if (!same && (args->notes_out != EMBED_NULL))
     {
@@ -250,7 +250,7 @@ static unsigned int line_trip_noted(const Reddo2dLineTextCfg *args, unsigned lon
         mmgr_line_put(&args->notes_out->line, command_line_message("reddo2d.note.bytes-differ"));
         mmgr_line_ch(&args->notes_out->line, '\n');
     }
-    platform_text_ended(&again);
+    reddo2d_shadow_ended(&again);
     return REDDO2D_READ;
 }
 
@@ -264,11 +264,11 @@ static unsigned int line_rules(Reddo2dRules *rules, void **cell, const CellOwner
 
 unsigned int reddo2d_line_text_imported(const Reddo2dLineTextCfg *args)
 {
-    const unsigned long long from = platform_text_size(args->text_out);
+    const unsigned long long from = reddo2d_shadow_size(args->text_out);
     const StatementWord file = {args->text, args->length};
     LineRead read = {.file = file};
     Reddo2dRules rules;
-    PlatformText spare;
+    Reddo2dShadow spare;
     void *cell = EMBED_NULL;
     unsigned int mark = 0u;
     *args->line_out = 1u;
@@ -283,7 +283,7 @@ unsigned int reddo2d_line_text_imported(const Reddo2dLineTextCfg *args)
         return REDDO2D_RANGE;
     }
     unsigned int answer = line_rules(&rules, &cell, args->owner);
-    platform_text_begun(&spare, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&spare, args->owner);
     unsigned int number = 1u;
     while ((answer == REDDO2D_READ) && (read.at < file.length))
     {
@@ -296,7 +296,7 @@ unsigned int reddo2d_line_text_imported(const Reddo2dLineTextCfg *args)
             number += 1u;
         }
     }
-    platform_text_ended(&spare);
+    reddo2d_shadow_ended(&spare);
     if (cell != EMBED_NULL)
     {
         g_platform_guard->buf_release(cell, args->owner);

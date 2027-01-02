@@ -145,7 +145,7 @@ typedef struct
     unsigned int tiles_count;
     char (*images)[GRID_PATH];
     unsigned int images_count;
-    PlatformText *bytes;
+    Reddo2dShadow *bytes;
 } GridMap;
 
 // a line of note onto the notes of the conversion, with the name `name` of a layer in it

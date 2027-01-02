@@ -23,26 +23,26 @@ static unsigned int length_of(const char *text)
 }
 
 // the bytes of `text` into `out` of CHECK_TEXT bytes with a 0 after them, and then the end of `text`
-static void text_kept(PlatformText *text, char *out)
+static void text_kept(Reddo2dShadow *text, char *out)
 {
-    const unsigned long long size = platform_text_size(text);
+    const unsigned long long size = reddo2d_shadow_size(text);
     const unsigned long long kept = (size < CHECK_TEXT) ? size : 0ULL;
-    const int whole = platform_text_read(text, 0ULL, out, kept);
+    const int whole = reddo2d_shadow_read(text, 0ULL, out, kept);
     out[whole ? kept : 0ULL] = '\0';
-    platform_text_ended(text);
+    reddo2d_shadow_ended(text);
 }
 
 // the atlas `file` as an atlas of a game into s_atlas: the answer. A file that begins with `<` is an XML atlas, and one
 // that begins with `<plist` is a PLIST atlas
 static unsigned int converted(const char *file)
 {
-    PlatformText text;
-    PlatformText notes;
-    PlatformText atlas;
+    Reddo2dShadow text;
+    Reddo2dShadow notes;
+    Reddo2dShadow atlas;
     unsigned int root = 0u;
-    platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&notes, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&atlas, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&text, g_program_owner);
+    reddo2d_shadow_begun(&notes, g_program_owner);
+    reddo2d_shadow_begun(&atlas, g_program_owner);
     const int listed = EMBED_CALL(cellul.starts, CatenaFinitaCfg, .src = file, .cap = CHECK_TEXT, .other = "<plist",
                                   .other_cap = 7u) != 0;
     const int marked = !listed && (file[0] == '<');
@@ -53,7 +53,7 @@ static unsigned int converted(const char *file)
                : EMBED_CALL(reddo2d_json_text.imported, Reddo2dJsonTextCfg, .text = file, .length = length_of(file),
                             .program = listed ? REDDO2D_JSON_COCOS : REDDO2D_JSON_TEXTUREPACKER, .text_out = &text,
                             .notes_out = &notes, .owner = g_view_owner, .root_out = &root, .line_out = &s_line);
-    platform_text_ended(&notes);
+    reddo2d_shadow_ended(&notes);
     text_kept(&text, s_text);
     const Reddo2dAtlasConvertCfg cfg = {.text = s_text,
                                         .length = length_of(s_text),

@@ -151,12 +151,12 @@ void json_node_ended(JsonTree *tree, unsigned int at, unsigned int count);
 void json_tree_ruled(JsonTree *tree, const Reddo2dRules *rules);
 
 // The tree `tree` in the form `form` onto `out`. With a `limit` above 0 the write stops after that many bytes
-void json_tree_put(const JsonForm *form, const JsonTree *tree, PlatformText *out, unsigned long long limit);
+void json_tree_put(const JsonForm *form, const JsonTree *tree, Reddo2dShadow *out, unsigned long long limit);
 
 // the tree `tree` in the lines of Tiled, with the same `limit`, for a ruleset with `print braces`
-void json_brace_put(const JsonForm *form, const JsonTree *tree, PlatformText *out, unsigned long long limit);
+void json_brace_put(const JsonForm *form, const JsonTree *tree, Reddo2dShadow *out, unsigned long long limit);
 // the tree `tree` in the lines of an atlas, with the same `limit`, for a ruleset with `print sheet`
-void json_sheet_put(const JsonForm *form, const JsonTree *tree, PlatformText *out, unsigned long long limit);
+void json_sheet_put(const JsonForm *form, const JsonTree *tree, Reddo2dShadow *out, unsigned long long limit);
 
 // The property list of `args` into `tree`, whose cell goes into `cell` for the caller to give back. The answer is
 // REDDO2D_READ, or a refusal with its line in `line_out`
@@ -164,7 +164,7 @@ unsigned int json_plist_read(const Reddo2dJsonTextCfg *args, JsonTree *tree, Jso
 // The string `text` of a tree of a property list onto `out` as the file has it, for `entities` as in the call above
 void json_plist_string_put(VerbaLinea *out, StatementWord text, int entities);
 // the tree `tree` in the lines of a property list, with the same `limit`, for a ruleset with `print sheet 2`
-void json_plist_put(const JsonForm *form, const JsonTree *tree, PlatformText *out, unsigned long long limit);
+void json_plist_put(const JsonForm *form, const JsonTree *tree, Reddo2dShadow *out, unsigned long long limit);
 #define JSON_SHEET_PLIST 2.0
 // the `print sheet` of the lines of RPG Maker (json_text_tree.c)
 #define JSON_SHEET_LINES 3.0
@@ -174,12 +174,12 @@ void json_plist_put(const JsonForm *form, const JsonTree *tree, PlatformText *ou
 int json_blanks_found(StatementWord file, StatementWord made, const char *marks, VerbaLinea *out);
 // The tree `tree` in the form `form` as its file onto `out`, with the lines `blanks` of its text for its blanks. The
 // answer is REDDO2D_READ, REDDO2D_NO_CELL, or REDDO2D_TOO_LARGE for a file past the bound of `out`
-unsigned int json_file_put(const JsonForm *form, const JsonTree *tree, StatementWord blanks, PlatformText *out);
+unsigned int json_file_put(const JsonForm *form, const JsonTree *tree, StatementWord blanks, Reddo2dShadow *out);
 // the JSON `made` onto `out` with the blanks that the lines of `statements` give it
 void json_blanks_put(StatementWord statements, StatementWord made, const char *marks, VerbaLinea *out);
 
-// The file `file` of the text of `args` onto its output. A member of its root has the bytes of the text that the file has
-// no place for (json_text_kept.c). The answer is REDDO2D_READ, or a refusal
+// The file `file` of the text of `args` onto its output. A member of its root has the bytes of the text that the file
+// has no place for (json_text_kept.c). The answer is REDDO2D_READ, or a refusal
 unsigned int json_kept_put(const Reddo2dJsonTextCfg *args, StatementWord file);
 // The import of a file with that member. 1 goes into `taken` where the text has the bytes of the member, and nothing
 // goes out with 0. The answer is that of the import

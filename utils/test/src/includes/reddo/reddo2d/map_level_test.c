@@ -64,13 +64,13 @@ static const char s_hero[] = "template :\n"
                              "end\n";
 
 // the bytes of `text` into `out` of CHECK_TEXT bytes with a 0 after them, and then the end of `text`
-static void text_kept(PlatformText *text, char *out)
+static void text_kept(Reddo2dShadow *text, char *out)
 {
-    const unsigned long long size = platform_text_size(text);
+    const unsigned long long size = reddo2d_shadow_size(text);
     const unsigned long long kept = (size < CHECK_TEXT) ? size : 0ULL;
-    const int whole = platform_text_read(text, 0ULL, out, kept);
+    const int whole = reddo2d_shadow_read(text, 0ULL, out, kept);
     out[whole ? kept : 0ULL] = '\0';
-    platform_text_ended(text);
+    reddo2d_shadow_ended(text);
 }
 
 static unsigned int length_of(const char *text)
@@ -111,13 +111,13 @@ static int map_file(void *context, const char *path, char **bytes, embed_word *s
 // the map `map` as a project into s_text, and as its file into s_file: the answer
 static unsigned int leveled(const char *map)
 {
-    PlatformText text;
-    PlatformText notes;
-    PlatformText file;
+    Reddo2dShadow text;
+    Reddo2dShadow notes;
+    Reddo2dShadow file;
     unsigned int root = 0u;
-    platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&notes, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&file, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&text, g_program_owner);
+    reddo2d_shadow_begun(&notes, g_program_owner);
+    reddo2d_shadow_begun(&file, g_program_owner);
     unsigned int answer = EMBED_CALL(reddo2d_map_level.put, Reddo2dMapLevelCfg, .file = map_file, .text = map,
                                      .length = length_of(map), .name = "2 rooms", .text_out = &text,
                                      .notes_out = &notes, .owner = g_view_owner, .line_out = &s_line);

@@ -15,6 +15,7 @@
 #include "locus_carcerum/locus_carcerum.h"
 #include "platform/platform.h"
 #include "reddo2d.h"
+#include "shadow.h"
 
 typedef struct Reddo2dSpineCfg Reddo2dSpineCfg;
 
@@ -128,11 +129,11 @@ struct Reddo2dSpineCfg
     const char *text;
     unsigned int length;
     const char *name;
-    PlatformText *text_out;
+    Reddo2dShadow *text_out;
     const CellOwner *owner;
     unsigned int *line_out;
-    PlatformText *notes_out;
-    PlatformText *parts;
+    Reddo2dShadow *notes_out;
+    Reddo2dShadow *parts;
     unsigned int *late_out;
     unsigned int *boxed_out;
     char *images_out;
@@ -141,7 +142,7 @@ struct Reddo2dSpineCfg
     const char *images;
     char *path_out;
     unsigned int *byte_out;
-    PlatformText *errors_out;
+    Reddo2dShadow *errors_out;
     Reddo2dImportRecord *record;
     unsigned int *written_out;
     unsigned int *kept_out;

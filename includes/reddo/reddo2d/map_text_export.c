@@ -519,31 +519,31 @@ static unsigned int export_text_put(MapTextExport *export, const Reddo2dMapTextC
 // answer is REDDO2D_READ, or REDDO2D_NO_CELL
 static unsigned int export_blanks_put(const Reddo2dMapTextCfg *args, unsigned long long from, unsigned int blanks)
 {
-    PlatformText laid;
-    const char *const made = platform_text_bytes(args->text_out);
+    Reddo2dShadow laid;
+    const char *const made = reddo2d_shadow_bytes(args->text_out);
     if (made == EMBED_NULL)
     {
         return REDDO2D_NO_CELL;
     }
-    platform_text_begun(&laid, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&laid, args->owner);
     // the file is below REDDO2D_FILE_BYTES, its bound
     const StatementWord statements = {args->text + blanks, args->length - blanks};
-    map_blanks_put(statements, (StatementWord){made + from, (unsigned int)(platform_text_size(args->text_out) - from)},
+    map_blanks_put(statements, (StatementWord){made + from, (unsigned int)(reddo2d_shadow_size(args->text_out) - from)},
                    &laid.line);
-    const char *const bytes = platform_text_bytes(&laid);
+    const char *const bytes = reddo2d_shadow_bytes(&laid);
     if (bytes != EMBED_NULL)
     {
-        platform_text_cut(args->text_out, from);
+        reddo2d_shadow_cut(args->text_out, from);
         // the text is below REDDO2D_FILE_BYTES, which a size holds
-        (void)mmgr_line_put_n(&args->text_out->line, bytes, (embed_word)platform_text_size(&laid));
+        (void)mmgr_line_put_n(&args->text_out->line, bytes, (embed_word)reddo2d_shadow_size(&laid));
     }
-    platform_text_ended(&laid);
+    reddo2d_shadow_ended(&laid);
     return (bytes != EMBED_NULL) ? REDDO2D_READ : REDDO2D_NO_CELL;
 }
 
 unsigned int map_text_export(const Reddo2dMapTextCfg *args)
 {
-    const unsigned long long from = (args->out == EMBED_NULL) ? platform_text_size(args->text_out) : 0ULL;
+    const unsigned long long from = (args->out == EMBED_NULL) ? reddo2d_shadow_size(args->text_out) : 0ULL;
     Reddo2dRules rules;
     void *cell = EMBED_NULL;
     unsigned int refused_at = 0u;

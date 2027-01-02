@@ -518,7 +518,7 @@ static void import_fields_put(const SpriteForm *form, SpriteView *view, SpriteVa
 // The chunk of the type `type` in `view` as a statement onto `text`. 1 where the export of that statement gives each
 // byte of the chunk `whole`, or 0
 static int import_chunk_tried(const SpriteForm *form, unsigned int type, SpriteView *view, const SpriteView *whole,
-                              PlatformText *text)
+                              Reddo2dShadow *text)
 {
     char code[8];
     VerbaLinea line = mmgr_line_over(code, EMBED_SIZEOF(code));
@@ -534,21 +534,21 @@ static int import_chunk_tried(const SpriteForm *form, unsigned int type, SpriteV
     mmgr_line_put(&text->line, record->name);
     import_fields_put(form, view, &values, 2u, &text->line);
     mmgr_line_ch(&text->line, '\n');
-    const char *const bytes = (!view->failed && mmgr_line_ok(&text->line)) ? platform_text_bytes(text) : EMBED_NULL;
+    const char *const bytes = (!view->failed && mmgr_line_ok(&text->line)) ? reddo2d_shadow_bytes(text) : EMBED_NULL;
     if (bytes == EMBED_NULL)
     {
         return 0;
     }
-    PlatformText again;
-    platform_text_begun(&again, REDDO2D_FILE_BYTES, platform_owner_place(form->owner), PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow again;
+    reddo2d_shadow_begun(&again, form->owner);
     // the text is below REDDO2D_FILE_BYTES, its bound
-    SpriteCursor cursor = {.text = bytes, .length = (unsigned int)platform_text_size(text)};
+    SpriteCursor cursor = {.text = bytes, .length = (unsigned int)reddo2d_shadow_size(text)};
     const int made = sprite_chunk_exported(form, &cursor, &again) == REDDO2D_READ;
-    const char *const back = made ? platform_text_bytes(&again) : EMBED_NULL;
+    const char *const back = made ? reddo2d_shadow_bytes(&again) : EMBED_NULL;
     const int same =
-        (back != EMBED_NULL) && (platform_text_size(&again) == whole->length) &&
+        (back != EMBED_NULL) && (reddo2d_shadow_size(&again) == whole->length) &&
         (EMBED_CALL(memor.cmp, MemoriaCfg, .src = back, .other = whole->bytes, .bytes = whole->length) == 0);
-    platform_text_ended(&again);
+    reddo2d_shadow_ended(&again);
     return same;
 }
 
@@ -559,15 +559,15 @@ static void import_chunk_put(const SpriteForm *form, const Reddo2dSpriteTextCfg 
     SpriteView head = {whole->bytes, whole->length, 4u, 0};
     const unsigned int type = (unsigned int)import_number(&head, 2u);
     SpriteView inside = head;
-    PlatformText text;
-    platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow text;
+    reddo2d_shadow_begun(&text, args->owner);
     VerbaLinea *const out = &args->text_out->line;
     const int kept = import_chunk_tried(form, type, &inside, whole, &text);
-    const char *const bytes = kept ? platform_text_bytes(&text) : EMBED_NULL;
+    const char *const bytes = kept ? reddo2d_shadow_bytes(&text) : EMBED_NULL;
     if (bytes != EMBED_NULL)
     {
         // the text is below REDDO2D_FILE_BYTES, which a size holds
-        (void)mmgr_line_put_n(out, bytes, (embed_word)platform_text_size(&text));
+        (void)mmgr_line_put_n(out, bytes, (embed_word)reddo2d_shadow_size(&text));
     }
     else
     {
@@ -592,7 +592,7 @@ static void import_chunk_put(const SpriteForm *form, const Reddo2dSpriteTextCfg 
             mmgr_line_ch(&args->notes_out->line, '\n');
         }
     }
-    platform_text_ended(&text);
+    reddo2d_shadow_ended(&text);
 }
 
 // The frame that is next in `file` with its chunks onto the text of `args`. The answer is REDDO2D_READ, or a refusal
@@ -647,24 +647,24 @@ static unsigned int import_frame_put(const SpriteForm *form, const Reddo2dSprite
 // a note where the export of the text that `args` has does not give each byte of its file
 static unsigned int import_trip_noted(const Reddo2dSpriteTextCfg *args, unsigned long long from)
 {
-    const char *const text = platform_text_bytes(args->text_out);
+    const char *const text = reddo2d_shadow_bytes(args->text_out);
     if (text == EMBED_NULL)
     {
         return REDDO2D_NO_CELL;
     }
-    PlatformText again;
+    Reddo2dShadow again;
     unsigned int line = 0u;
-    platform_text_begun(&again, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&again, args->owner);
     // the text is below REDDO2D_FILE_BYTES, its bound
-    const unsigned int length = (unsigned int)(platform_text_size(args->text_out) - from);
+    const unsigned int length = (unsigned int)(reddo2d_shadow_size(args->text_out) - from);
     const unsigned int answer =
         EMBED_CALL(reddo2d_sprite_text_exported, Reddo2dSpriteTextCfg, .text = text + from, .length = length,
                    .text_out = &again, .owner = args->owner, .line_out = &line);
-    const char *const bytes = platform_text_bytes(&again);
+    const char *const bytes = reddo2d_shadow_bytes(&again);
     const int same = (answer == REDDO2D_READ) && (bytes != EMBED_NULL) &&
-                     (platform_text_size(&again) == args->length) &&
+                     (reddo2d_shadow_size(&again) == args->length) &&
                      (EMBED_CALL(memor.cmp, MemoriaCfg, .src = bytes, .other = args->text, .bytes = args->length) == 0);
-    platform_text_ended(&again);
+    reddo2d_shadow_ended(&again);
     if (!same)
     {
         mmgr_line_put(&args->notes_out->line, "0: ");
@@ -712,7 +712,7 @@ static unsigned int import_file_put(SpriteForm *form, const Reddo2dSpriteTextCfg
 
 unsigned int reddo2d_sprite_text_imported(const Reddo2dSpriteTextCfg *args)
 {
-    const unsigned long long from = platform_text_size(args->text_out);
+    const unsigned long long from = reddo2d_shadow_size(args->text_out);
     Reddo2dRules rules;
     void *cell = EMBED_NULL;
     unsigned int at = 0u;

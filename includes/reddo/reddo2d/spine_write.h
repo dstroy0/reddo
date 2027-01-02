@@ -14,6 +14,7 @@
 #include "locus_carcerum/locus_carcerum.h"
 #include "platform/platform.h"
 #include "rules.h"
+#include "shadow.h"
 #include "skeleton.h"
 
 typedef struct Reddo2dSpineWriteCfg Reddo2dSpineWriteCfg;
@@ -63,7 +64,7 @@ struct Reddo2dSpineWriteCfg
 {
     const Reddo2dSkeleton *skeleton_read;
     const Reddo2dRules *rules_read;
-    PlatformText *text_out;
+    Reddo2dShadow *text_out;
     const CellOwner *owner;
     unsigned int *line_out;
     int pretty;
@@ -71,7 +72,7 @@ struct Reddo2dSpineWriteCfg
     int essential;
     int whole;
     const Reddo2dRules *newest_read;
-    PlatformText *notes_out;
+    Reddo2dShadow *notes_out;
 };
 
 typedef struct

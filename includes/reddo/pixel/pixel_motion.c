@@ -547,7 +547,7 @@ PixelSprite *pixel_fli_read(const unsigned char *bytes, unsigned long long lengt
 }
 
 // the row of places as runs of FLI: a count of one repeated byte
-static void fli_row_put(PlatformText *out, const embed_u32 *row, unsigned int width)
+static void fli_row_put(Reddo2dShadow *out, const embed_u32 *row, unsigned int width)
 {
     pixel_number_put(out, 0u, 1u);
     unsigned int x = 0u;
@@ -564,7 +564,7 @@ static void fli_row_put(PlatformText *out, const embed_u32 *row, unsigned int wi
 }
 
 // The frame `frame` of the sprite in places of its palette, with its colors before the first. 1, or 0 with no cell
-static int fli_frame_put(PlatformText *out, const PixelSprite *indexed, const PixelExport *how, unsigned int frame)
+static int fli_frame_put(Reddo2dShadow *out, const PixelSprite *indexed, const PixelExport *how, unsigned int frame)
 {
     PixelPlain *const sized = pixel_frame_plain(indexed, PIXEL_NONE, frame, how->scale);
     if (sized == EMBED_NULL)
@@ -576,7 +576,7 @@ static int fli_frame_put(PlatformText *out, const PixelSprite *indexed, const Pi
     {
         sized->pixels[at] = pixel_color_word(indexed, sized->pixels[at]);
     }
-    const unsigned long long start = platform_text_size(out);
+    const unsigned long long start = reddo2d_shadow_size(out);
     const int colors = frame == how->from;
     pixel_number_put(out, 0u, 4u);
     pixel_number_put(out, FLI_FRAME_MARK, 2u);
@@ -594,7 +594,7 @@ static int fli_frame_put(PlatformText *out, const PixelSprite *indexed, const Pi
             pixel_number_put(out, RED_OF(color) | (GREEN_OF(color) << 8u) | (BLUE_OF(color) << 16u), 3u);
         }
     }
-    const unsigned long long chunk = platform_text_size(out);
+    const unsigned long long chunk = reddo2d_shadow_size(out);
     pixel_number_put(out, 0u, 4u);
     pixel_number_put(out, FLI_RUNS, 2u);
     for (unsigned int y = 0u; y < sized->height; y += 1u)
@@ -602,11 +602,11 @@ static int fli_frame_put(PlatformText *out, const PixelSprite *indexed, const Pi
         fli_row_put(out, sized->pixels + ((embed_word)y * sized->width), sized->width);
     }
     pixel_cell_free(sized);
-    return pixel_number_set(out, chunk, platform_text_size(out) - chunk, 4u) &&
-           pixel_number_set(out, start, platform_text_size(out) - start, 4u);
+    return pixel_number_set(out, chunk, reddo2d_shadow_size(out) - chunk, 4u) &&
+           pixel_number_set(out, start, reddo2d_shadow_size(out) - start, 4u);
 }
 
-int pixel_fli_written(const PixelSprite *sprite, const PixelExport *how, PlatformText *out)
+int pixel_fli_written(const PixelSprite *sprite, const PixelExport *how, Reddo2dShadow *out)
 {
     if (((sprite->width * how->scale) > PIXEL_SIDE) || ((sprite->height * how->scale) > PIXEL_SIDE))
     {
@@ -632,5 +632,5 @@ int pixel_fli_written(const PixelSprite *sprite, const PixelExport *how, Platfor
         whole = fli_frame_put(out, indexed, how, frame);
     }
     pixel_sprite_free(indexed);
-    return whole && pixel_number_set(out, 0ULL, platform_text_size(out), 4u);
+    return whole && pixel_number_set(out, 0ULL, reddo2d_shadow_size(out), 4u);
 }

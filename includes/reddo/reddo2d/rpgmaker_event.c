@@ -74,21 +74,21 @@ static void unruled_noted(RpgEvents *events)
 // or a question that has no lines
 static int js_put(RpgEvents *events, StatementWord script, unsigned int asks, unsigned int step)
 {
-    PlatformText supp;
-    PlatformText lines;
-    platform_text_begun(&supp, REDDO2D_FILE_BYTES, platform_owner_place(events->args->owner), PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&lines, REDDO2D_FILE_BYTES, platform_owner_place(events->args->owner), PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow supp;
+    Reddo2dShadow lines;
+    reddo2d_shadow_begun(&supp, events->args->owner);
+    reddo2d_shadow_begun(&lines, events->args->owner);
     const unsigned int answer =
         EMBED_CALL(reddo2d_rpgmaker_js.there, Reddo2dRpgmakerJsCfg, .text = script.text, .length = script.length,
                    .asks = asks, .quoted = (step != 0u) ? 1u : 0u, .map = events->args->map, .side = events->args->side,
                    .text_out = &lines, .supp_out = &supp, .used = events->args->used, .owner = events->args->owner);
-    const char *const made = (answer == REDDO2D_READ) ? platform_text_bytes(&lines) : EMBED_NULL;
+    const char *const made = (answer == REDDO2D_READ) ? reddo2d_shadow_bytes(&lines) : EMBED_NULL;
     if (made != EMBED_NULL)
     {
-        (void)mmgr_line_put_n(events->out, made, platform_text_size(&lines));
+        (void)mmgr_line_put_n(events->out, made, reddo2d_shadow_size(&lines));
     }
-    const char *const codes = (answer == REDDO2D_READ) ? platform_text_bytes(&supp) : EMBED_NULL;
-    if ((codes != EMBED_NULL) && (platform_text_size(&supp) != 0u) && (events->args->supp_out != EMBED_NULL))
+    const char *const codes = (answer == REDDO2D_READ) ? reddo2d_shadow_bytes(&supp) : EMBED_NULL;
+    if ((codes != EMBED_NULL) && (reddo2d_shadow_size(&supp) != 0u) && (events->args->supp_out != EMBED_NULL))
     {
         VerbaLinea *const out = &events->args->supp_out->line;
         mmgr_line_put(out, "script ");
@@ -101,14 +101,14 @@ static int js_put(RpgEvents *events, StatementWord script, unsigned int asks, un
             mmgr_line_decimal(out, step, 1u);
         }
         mmgr_line_ch(out, '\n');
-        (void)mmgr_line_put_n(out, codes, platform_text_size(&supp));
+        (void)mmgr_line_put_n(out, codes, reddo2d_shadow_size(&supp));
     }
-    platform_text_ended(&supp);
+    reddo2d_shadow_ended(&supp);
     // a part that the ruleset does not have leaves the script to the rules of the events
     events->answer = ((answer != REDDO2D_READ) && (answer != REDDO2D_UNKNOWN)) ? answer : events->answer;
     // a question with no line of its own goes to the rule of its branch
-    const int asked = (asks != 0u) && ((made == EMBED_NULL) || (platform_text_size(&lines) == 0u));
-    platform_text_ended(&lines);
+    const int asked = (asks != 0u) && ((made == EMBED_NULL) || (reddo2d_shadow_size(&lines) == 0u));
+    reddo2d_shadow_ended(&lines);
     return (answer == REDDO2D_READ) && !asked;
 }
 
@@ -220,8 +220,8 @@ static void message_read(RpgEvents *events, unsigned int command, unsigned int e
 // script of MZ joins them with a line end, and they are one text here too. The answer is 1, or 0 for no lines
 static int script_put(RpgEvents *events, unsigned int command, unsigned int end)
 {
-    PlatformText whole;
-    platform_text_begun(&whole, REDDO2D_FILE_BYTES, platform_owner_place(events->args->owner), PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow whole;
+    reddo2d_shadow_begun(&whole, events->args->owner);
     unsigned int next = command;
     do
     {
@@ -230,11 +230,11 @@ static int script_put(RpgEvents *events, unsigned int command, unsigned int end)
         (void)mmgr_line_put_n(&whole.line, line.text, line.length);
         next = events->tree->nodes[next].next;
     } while ((next < end) && (rpg_value_whole(events, next, "code", 0) == EVENT_SCRIPT_LINE));
-    const char *const text = platform_text_bytes(&whole);
+    const char *const text = reddo2d_shadow_bytes(&whole);
     // the script is below REDDO2D_FILE_BYTES
-    const int put =
-        (text != EMBED_NULL) && js_put(events, (StatementWord){text, (unsigned int)platform_text_size(&whole)}, 0u, 0u);
-    platform_text_ended(&whole);
+    const int put = (text != EMBED_NULL) &&
+                    js_put(events, (StatementWord){text, (unsigned int)reddo2d_shadow_size(&whole)}, 0u, 0u);
+    reddo2d_shadow_ended(&whole);
     return put;
 }
 
@@ -491,19 +491,19 @@ unsigned int rpg_events_begun(const Reddo2dRpgmakerEventCfg *args, RpgEvents *ev
         g_platform_guard->buf_release(walk->cell, args->owner);
         return answer;
     }
-    platform_text_begun(&events->later, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&events->later, args->owner);
     return REDDO2D_READ;
 }
 
 unsigned int rpg_events_ended(RpgEvents *events, RpgWalk *walk)
 {
     const CellOwner *const owner = events->args->owner;
-    const char *const bytes = platform_text_bytes(&events->later);
+    const char *const bytes = reddo2d_shadow_bytes(&events->later);
     if (bytes != EMBED_NULL)
     {
-        (void)mmgr_line_put_n(events->out, bytes, platform_text_size(&events->later));
+        (void)mmgr_line_put_n(events->out, bytes, reddo2d_shadow_size(&events->later));
     }
-    platform_text_ended(&events->later);
+    reddo2d_shadow_ended(&events->later);
     rpg_patterns_ended(events);
     json_text_built_ended(&walk->built, owner);
     g_platform_guard->buf_release(walk->cell, owner);

@@ -210,12 +210,12 @@ static void scene_bytes_put(const GridMap *map, double number, unsigned int size
 }
 
 // The base64 of `text` as bytes onto those of the map. 1, or 0 with no cell
-static int scene_base64_put(const GridMap *map, PlatformText *text)
+static int scene_base64_put(const GridMap *map, Reddo2dShadow *text)
 {
-    const embed_word size = (embed_word)platform_text_size(text);
+    const embed_word size = (embed_word)reddo2d_shadow_size(text);
     // each four characters give three bytes at most
     const embed_word room = ((size / 4u) + 1u) * 3u;
-    const char *const from = platform_text_bytes(text);
+    const char *const from = reddo2d_shadow_bytes(text);
     unsigned char *const cell = (unsigned char *)g_platform_guard->temporary_buf_alloc(room, map->args->owner);
     if ((from == EMBED_NULL) || (cell == EMBED_NULL))
     {
@@ -249,8 +249,8 @@ static int scene_data_put(const GridMap *map, AtlasWalk *walk)
     const unsigned int size =
         statement_word_is(walk->words[1], "PackedByteArray") || statement_word_is(walk->words[1], "PoolByteArray") ? 1u
                                                                                                                    : 4u;
-    PlatformText text;
-    platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(map->args->owner), PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow text;
+    reddo2d_shadow_begun(&text, map->args->owner);
     unsigned int from = 2u;
     int more = 1;
     while (more)
@@ -271,8 +271,8 @@ static int scene_data_put(const GridMap *map, AtlasWalk *walk)
         from = 1u;
         more = body && atlas_walk_next(walk) && (walk->inside >= own);
     }
-    const int put = (platform_text_size(&text) == 0ULL) || scene_base64_put(map, &text);
-    platform_text_ended(&text);
+    const int put = (reddo2d_shadow_size(&text) == 0ULL) || scene_base64_put(map, &text);
+    reddo2d_shadow_ended(&text);
     return put;
 }
 
@@ -355,9 +355,9 @@ static int scene_inner_read(GridMap *map, SceneNode *node, AtlasWalk *walk)
     if (grid_member(walk, "tile_data"))
     {
         // the bytes are below REDDO2D_FILE_BYTES, the bound of their text
-        layer->first = (unsigned int)platform_text_size(map->bytes);
+        layer->first = (unsigned int)reddo2d_shadow_size(map->bytes);
         const int put = scene_data_put(map, walk);
-        layer->count = (unsigned int)platform_text_size(map->bytes) - layer->first;
+        layer->count = (unsigned int)reddo2d_shadow_size(map->bytes) - layer->first;
         layer->format = GRID_DATA_LONG;
         return put;
     }
@@ -399,9 +399,9 @@ static int scene_node_read(GridMap *map, SceneNode *node, AtlasWalk *walk)
         if (layer != EMBED_NULL)
         {
             // the bytes are below REDDO2D_FILE_BYTES, the bound of their text
-            layer->first = (unsigned int)platform_text_size(map->bytes);
+            layer->first = (unsigned int)reddo2d_shadow_size(map->bytes);
             const int put = scene_data_put(map, walk);
-            layer->count = (unsigned int)platform_text_size(map->bytes) - layer->first;
+            layer->count = (unsigned int)reddo2d_shadow_size(map->bytes) - layer->first;
             layer->format = fresh ? GRID_DATA_LAYER : 0u;
             return put;
         }
@@ -551,7 +551,7 @@ static int scene_signed(embed_u32 number)
 
 int grid_cells_read(GridMap *map)
 {
-    const unsigned char *const bytes = (const unsigned char *)platform_text_bytes(map->bytes);
+    const unsigned char *const bytes = (const unsigned char *)reddo2d_shadow_bytes(map->bytes);
     map->cells_count = 0u;
     if (bytes == EMBED_NULL)
     {

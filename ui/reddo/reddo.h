@@ -20,6 +20,7 @@
 #ifndef REDDO_H
 #define REDDO_H
 #include "../../includes/reddo/reddo2d/psd_import.h"
+#include "../../includes/reddo/reddo2d/shadow.h"
 #include "../../includes/reddo/window/pace.h"
 #include "../../includes/reddo/window/sent.h"
 #include "base/pool/pool.h"
@@ -304,25 +305,8 @@ unsigned int reddo_asset_read(const char *path, const char **bytes, unsigned lon
 // the `size` bytes at `bytes` that reddo_asset_read gave, let go. A write of the same file comes after this
 void reddo_asset_read_ended(const char *bytes, unsigned long long size);
 
-// An output that goes into a shadow file. A reader then has its bytes where they lie, with no cell for them. `file` is
-// there while the output goes out, and `bytes` after it
-typedef struct
-{
-    char path[PATH_MAX_LEN];
-    PlatformFile *file;
-    const char *bytes;
-    unsigned long long size;
-} ReddoShadow;
-
-// The shadow `shadow` made, and the line that its bytes go through. EMBED_NULL is the answer where the system makes no
-// file (reddo_asset_shadow.c)
-VerbaLinea *reddo_shadow_begun(ReddoShadow *shadow);
-// The bytes that went out, into `bytes` and `size` of `shadow`. 1, or 0 where the system did not take all of them
-int reddo_shadow_read(ReddoShadow *shadow);
-// The shadow let go and its file removed. A shadow with zeros, or one that is over, needs nothing
-void reddo_shadow_ended(ReddoShadow *shadow);
 // Each note `<line>: <text>` of `notes` said for the file at `path`. A line of 0 names no line
-void reddo_asset_notes_said(const char *path, PlatformText *notes);
+void reddo_asset_notes_said(const char *path, Reddo2dShadow *notes);
 // The path `path` cut into its folder, `.` for none, and the name of its file. The two texts have PATH_MAX_LEN and
 // REDDO2D_CHAIN_BYTES bytes. 1, or 0 for a path past its bound
 int reddo_asset_path_cut(const char *path, char *folder, char *name);
@@ -375,7 +359,7 @@ int reddo_map_text_read(const char *path, char **bytes, embed_word *size);
 int reddo_asset_tiled_json(const char *path);
 // The `length` bytes at `bytes`, the text of a JSON file of Tiled, as a map text onto `text`, with its notes and the
 // line of a refusal. The answer is REDDO2D_READ, or a refusal
-unsigned int reddo_asset_tiled_put(const char *bytes, unsigned int length, PlatformText *text, PlatformText *notes,
+unsigned int reddo_asset_tiled_put(const char *bytes, unsigned int length, Reddo2dShadow *text, Reddo2dShadow *notes,
                                    unsigned int *line);
 
 // The word `clean`: `reddo clean <skeleton|pattern|folder>...` does Clean Up of each skeleton and saves it. The answer

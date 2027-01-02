@@ -126,11 +126,11 @@ typedef struct
     unsigned int keys_count;
     const CellOwner *owner;
     unsigned int node;
-    PlatformText *notes;
+    Reddo2dShadow *notes;
     SpineUnknown *unknown;
     unsigned int unknown_count;
     unsigned int *boxed;
-    PlatformText *parts;
+    Reddo2dShadow *parts;
     const Reddo2dRules *rules;
 } SpineImport;
 

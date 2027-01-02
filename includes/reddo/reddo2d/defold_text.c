@@ -254,18 +254,17 @@ static void read_fields(DefoldRead *read, unsigned int depth);
 
 // The text of the format inside the string of `whole`, as statements at `depth` onto `body`. The answer is 1 where the
 // statements give that string again, and 0 for a string with no such text
-static int read_nested(const DefoldRead *read, StatementWord whole, unsigned int depth, PlatformText *body)
+static int read_nested(const DefoldRead *read, StatementWord whole, unsigned int depth, Reddo2dShadow *body)
 {
-    PlatformText inside;
-    PlatformText again;
-    const int place = platform_owner_place(read->form->owner);
-    platform_text_begun(&inside, REDDO2D_FILE_BYTES, place, PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&again, REDDO2D_FILE_BYTES, place, PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow inside;
+    Reddo2dShadow again;
+    reddo2d_shadow_begun(&inside, read->form->owner);
+    reddo2d_shadow_begun(&again, read->form->owner);
     int is = defold_unescaped(&inside.line, whole) && (depth < DEFOLD_DEPTH);
-    const char *const text = is ? platform_text_bytes(&inside) : EMBED_NULL;
+    const char *const text = is ? reddo2d_shadow_bytes(&inside) : EMBED_NULL;
     // the text is below REDDO2D_FILE_BYTES, its bound
     const StatementWord file = {(text != EMBED_NULL) ? text : "",
-                                (text != EMBED_NULL) ? (unsigned int)platform_text_size(&inside) : 0u};
+                                (text != EMBED_NULL) ? (unsigned int)reddo2d_shadow_size(&inside) : 0u};
     is = is && (file.length > 1u) && (file.text[file.length - 1u] == '\n');
     if (is)
     {
@@ -274,7 +273,7 @@ static int read_nested(const DefoldRead *read, StatementWord whole, unsigned int
         read_fields(&own, depth);
         is = (own.answer == REDDO2D_READ) && (own.kind == DEFOLD_TOKEN_END);
     }
-    const char *const statements = is ? platform_text_bytes(body) : EMBED_NULL;
+    const char *const statements = is ? reddo2d_shadow_bytes(body) : EMBED_NULL;
     if (statements != EMBED_NULL)
     {
         DefoldMake *const make =
@@ -284,44 +283,44 @@ static int read_nested(const DefoldRead *read, StatementWord whole, unsigned int
         {
             *make = (DefoldMake){.form = read->form,
                                  // the text is below REDDO2D_FILE_BYTES, its bound
-                                 .text = {statements, (unsigned int)platform_text_size(body)},
+                                 .text = {statements, (unsigned int)reddo2d_shadow_size(body)},
                                  .out = &again.line,
                                  .end = "\n"};
             make_fields(make, 0u);
-            const char *const back = (make->answer == REDDO2D_READ) ? platform_text_bytes(&again) : EMBED_NULL;
-            is = (back != EMBED_NULL) && (platform_text_size(&again) == file.length) &&
+            const char *const back = (make->answer == REDDO2D_READ) ? reddo2d_shadow_bytes(&again) : EMBED_NULL;
+            is = (back != EMBED_NULL) && (reddo2d_shadow_size(&again) == file.length) &&
                  (EMBED_CALL(memor.cmp, MemoriaCfg, .src = back, .other = file.text, .bytes = file.length) == 0);
             g_platform_guard->buf_release(make, read->form->owner);
         }
     }
-    platform_text_ended(&again);
-    platform_text_ended(&inside);
+    reddo2d_shadow_ended(&again);
+    reddo2d_shadow_ended(&inside);
     return is && (statements != EMBED_NULL);
 }
 
 // The string at the word of `read` with its pieces, after the name `name` of its field, with its line end
 static void read_string(DefoldRead *read, StatementWord name, unsigned int depth)
 {
-    PlatformText whole;
-    PlatformText body;
+    Reddo2dShadow whole;
+    Reddo2dShadow body;
     const DefoldRead first = *read;
     unsigned int count = 0u;
     int broken = 1;
-    platform_text_begun(&whole, REDDO2D_FILE_BYTES, platform_owner_place(read->form->owner), PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&body, REDDO2D_FILE_BYTES, platform_owner_place(read->form->owner), PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&whole, read->form->owner);
+    reddo2d_shadow_begun(&body, read->form->owner);
     while (read->kind == DEFOLD_TOKEN_TEXT)
     {
         const unsigned int piece = defold_piece(read->word, 0u);
         // each piece but the last one ends with a line end, and it has no other
-        broken = broken && (piece == read->word.length) && ((count == 0u) || (platform_text_size(&whole) != 0ULL));
+        broken = broken && (piece == read->word.length) && ((count == 0u) || (reddo2d_shadow_size(&whole) != 0ULL));
         (void)mmgr_line_put_n(&whole.line, read->word.text, read->word.length);
         count += 1u;
         read_next(read);
     }
-    const char *const bytes = platform_text_bytes(&whole);
+    const char *const bytes = reddo2d_shadow_bytes(&whole);
     // the text is below REDDO2D_FILE_BYTES, its bound
     const StatementWord joined = {(bytes != EMBED_NULL) ? bytes : "",
-                                  (bytes != EMBED_NULL) ? (unsigned int)platform_text_size(&whole) : 0u};
+                                  (bytes != EMBED_NULL) ? (unsigned int)reddo2d_shadow_size(&whole) : 0u};
     // the pieces of the editor are one more than the line ends of the string
     unsigned int pieces = 1u;
     for (unsigned int at = defold_piece(joined, 0u); at < joined.length; at += defold_piece(joined, at))
@@ -335,13 +334,13 @@ static void read_string(DefoldRead *read, StatementWord name, unsigned int depth
                        read_nested(read, joined, depth + 1u, &body);
     if (nested)
     {
-        const char *const statements = platform_text_bytes(&body);
+        const char *const statements = reddo2d_shadow_bytes(&body);
         mmgr_line_put(read->out,
                       (count == 1u) ? (" " DEFOLD_PACKED " " JSON_BODY) : (" " DEFOLD_MESSAGE " " JSON_BODY));
         mmgr_line_put(read->out, read->end);
         // the text is below REDDO2D_FILE_BYTES, which a size holds
         (void)mmgr_line_put_n(read->out, (statements != EMBED_NULL) ? statements : "",
-                              (statements != EMBED_NULL) ? (embed_word)platform_text_size(&body) : 0u);
+                              (statements != EMBED_NULL) ? (embed_word)reddo2d_shadow_size(&body) : 0u);
         read_line(read, depth, JSON_END);
     }
     else if (count == 1u)
@@ -365,8 +364,8 @@ static void read_string(DefoldRead *read, StatementWord name, unsigned int depth
         }
         read_line(read, depth, JSON_END);
     }
-    platform_text_ended(&body);
-    platform_text_ended(&whole);
+    reddo2d_shadow_ended(&body);
+    reddo2d_shadow_ended(&whole);
 }
 
 // the message at the word of `read`, its open bracket, after the word `word` of its statement
@@ -610,29 +609,28 @@ static void make_pieces(DefoldMake *make)
 // else it has a piece for each of its lines
 static void make_nested(DefoldMake *make, int packed)
 {
-    PlatformText inside;
-    PlatformText escaped;
+    Reddo2dShadow inside;
+    Reddo2dShadow escaped;
     VerbaLinea *const out = make->out;
     const char *const end = make->end;
-    const int place = platform_owner_place(make->form->owner);
-    platform_text_begun(&inside, REDDO2D_FILE_BYTES, place, PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&escaped, REDDO2D_FILE_BYTES, place, PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&inside, make->form->owner);
+    reddo2d_shadow_begun(&escaped, make->form->owner);
     make->out = &inside.line;
     make->end = "\n";
     make_fields(make, 0u);
     make_refused(make, make_is(make, 0u, JSON_END) ? REDDO2D_READ : REDDO2D_BLOCK);
     make->out = out;
     make->end = end;
-    const char *const text = platform_text_bytes(&inside);
+    const char *const text = reddo2d_shadow_bytes(&inside);
     if (text != EMBED_NULL)
     {
         // the text is below REDDO2D_FILE_BYTES, its bound
-        defold_escaped(&escaped.line, (StatementWord){text, (unsigned int)platform_text_size(&inside)});
+        defold_escaped(&escaped.line, (StatementWord){text, (unsigned int)reddo2d_shadow_size(&inside)});
     }
-    const char *const bytes = platform_text_bytes(&escaped);
+    const char *const bytes = reddo2d_shadow_bytes(&escaped);
     // the text is below REDDO2D_FILE_BYTES, its bound
     const StatementWord whole = {(bytes != EMBED_NULL) ? bytes : "",
-                                 (bytes != EMBED_NULL) ? (unsigned int)platform_text_size(&escaped) : 0u};
+                                 (bytes != EMBED_NULL) ? (unsigned int)reddo2d_shadow_size(&escaped) : 0u};
     unsigned int at = 0u;
     mmgr_line_ch(out, '"');
     while (at < whole.length)
@@ -650,8 +648,8 @@ static void make_nested(DefoldMake *make, int packed)
         }
     }
     mmgr_line_ch(out, '"');
-    platform_text_ended(&escaped);
-    platform_text_ended(&inside);
+    reddo2d_shadow_ended(&escaped);
+    reddo2d_shadow_ended(&inside);
     make_refused(make, ((text == EMBED_NULL) || (bytes == EMBED_NULL)) ? REDDO2D_NO_CELL : REDDO2D_READ);
 }
 
@@ -773,7 +771,7 @@ static void make_fields(DefoldMake *make, unsigned int level)
 
 // The statements `text` as a file onto `out` with the line end `end`. The line of a refusal goes into `line`. The
 // answer is that of the export
-static unsigned int make_file(const DefoldForm *form, StatementWord text, const char *end, PlatformText *out,
+static unsigned int make_file(const DefoldForm *form, StatementWord text, const char *end, Reddo2dShadow *out,
                               unsigned int *line)
 {
     DefoldMake *const make = (DefoldMake *)g_platform_guard->temporary_buf_alloc(EMBED_SIZEOF(DefoldMake), form->owner);
@@ -816,26 +814,25 @@ static unsigned int defold_form(DefoldForm *form, Reddo2dRules *rules, void **ce
 static unsigned int read_checked_put(const Reddo2dDefoldTextCfg *args, const DefoldForm *form, StatementWord body,
                                      const char *end)
 {
-    PlatformText made;
-    PlatformText blanks;
+    Reddo2dShadow made;
+    Reddo2dShadow blanks;
     unsigned int line = 0u;
-    const int place = platform_owner_place(args->owner);
-    platform_text_begun(&made, REDDO2D_FILE_BYTES, place, PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&blanks, REDDO2D_FILE_BYTES, place, PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&made, args->owner);
+    reddo2d_shadow_begun(&blanks, args->owner);
     const unsigned int answer = make_file(form, body, end, &made, &line);
-    const char *const bytes = (answer == REDDO2D_READ) ? platform_text_bytes(&made) : EMBED_NULL;
+    const char *const bytes = (answer == REDDO2D_READ) ? reddo2d_shadow_bytes(&made) : EMBED_NULL;
     // the text is below REDDO2D_FILE_BYTES, its bound
     const StatementWord own = {(bytes != EMBED_NULL) ? bytes : "",
-                               (bytes != EMBED_NULL) ? (unsigned int)platform_text_size(&made) : 0u};
+                               (bytes != EMBED_NULL) ? (unsigned int)reddo2d_shadow_size(&made) : 0u};
     const StatementWord file = {args->text, args->length};
     const int alike = json_blanks_found(file, own, DEFOLD_MARKS, &blanks.line) && mmgr_line_ok(&blanks.line);
-    const char *const lines = (alike && (platform_text_size(&blanks) != 0ULL)) ? platform_text_bytes(&blanks) : "";
+    const char *const lines = (alike && (reddo2d_shadow_size(&blanks) != 0ULL)) ? reddo2d_shadow_bytes(&blanks) : "";
     VerbaLinea *const out = &args->text_out->line;
     mmgr_line_put(out, JSON_FORMAT " " DEFOLD_FORMAT);
     mmgr_line_put(out, end);
     // the texts are below REDDO2D_FILE_BYTES, which a size holds
     (void)mmgr_line_put_n(out, (lines != EMBED_NULL) ? lines : "",
-                          (alike && (lines != EMBED_NULL)) ? (embed_word)platform_text_size(&blanks) : 0u);
+                          (alike && (lines != EMBED_NULL)) ? (embed_word)reddo2d_shadow_size(&blanks) : 0u);
     (void)mmgr_line_put_n(out, body.text, body.length);
     // the statements for the blanks are not there where the two files have other words, and the file is then not the
     // same
@@ -846,8 +843,8 @@ static unsigned int read_checked_put(const Reddo2dDefoldTextCfg *args, const Def
         mmgr_line_put(&args->notes_out->line, command_line_message("reddo2d.note.bytes-differ"));
         mmgr_line_ch(&args->notes_out->line, '\n');
     }
-    platform_text_ended(&blanks);
-    platform_text_ended(&made);
+    reddo2d_shadow_ended(&blanks);
+    reddo2d_shadow_ended(&made);
     return mmgr_line_ok(out) ? REDDO2D_READ : REDDO2D_TOO_LARGE;
 }
 
@@ -858,7 +855,7 @@ unsigned int reddo2d_defold_text_imported(const Reddo2dDefoldTextCfg *args)
     const char *const end = ((first != 0u) && (first < file.length) && (file.text[first - 1u] == '\r')) ? "\r\n" : "\n";
     DefoldForm form;
     Reddo2dRules rules;
-    PlatformText text;
+    Reddo2dShadow text;
     void *cell = EMBED_NULL;
     *args->line_out = 0u;
     unsigned int answer = defold_form(&form, &rules, &cell, args->owner);
@@ -866,7 +863,7 @@ unsigned int reddo2d_defold_text_imported(const Reddo2dDefoldTextCfg *args)
     {
         return answer;
     }
-    platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&text, args->owner);
     DefoldRead read = {.form = &form, .file = file, .out = &text.line, .end = end};
     read_next(&read);
     read_fields(&read, 0u);
@@ -877,15 +874,15 @@ unsigned int reddo2d_defold_text_imported(const Reddo2dDefoldTextCfg *args)
         const Reddo2dXml whole = {.text = args->text, .length = args->length};
         *args->line_out = EMBED_CALL(reddo2d_xml.line, Reddo2dXmlCfg, .xml_read = &whole, .at = read.from);
     }
-    const unsigned long long size = platform_text_size(&text);
-    const char *const bytes = ((answer == REDDO2D_READ) && (size != 0ULL)) ? platform_text_bytes(&text) : "";
+    const unsigned long long size = reddo2d_shadow_size(&text);
+    const char *const bytes = ((answer == REDDO2D_READ) && (size != 0ULL)) ? reddo2d_shadow_bytes(&text) : "";
     answer = ((answer == REDDO2D_READ) && (bytes == EMBED_NULL)) ? REDDO2D_NO_CELL : answer;
     if (answer == REDDO2D_READ)
     {
         // the text is below REDDO2D_FILE_BYTES, its bound
         answer = read_checked_put(args, &form, (StatementWord){bytes, (unsigned int)size}, end);
     }
-    platform_text_ended(&text);
+    reddo2d_shadow_ended(&text);
     g_platform_guard->buf_release(cell, args->owner);
     return answer;
 }
@@ -926,16 +923,16 @@ unsigned int reddo2d_defold_text_exported(const Reddo2dDefoldTextCfg *args)
         lines += 1u;
     }
     const StatementWord blanks = {args->text + line.next, at - line.next};
-    PlatformText made;
-    platform_text_begun(&made, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
-    PlatformText *const out = (blanks.length != 0u) ? &made : args->text_out;
+    Reddo2dShadow made;
+    reddo2d_shadow_begun(&made, args->owner);
+    Reddo2dShadow *const out = (blanks.length != 0u) ? &made : args->text_out;
     answer = make_file(&form, (StatementWord){args->text + at, args->length - at}, returned ? "\r\n" : "\n", out,
                        args->line_out);
     *args->line_out = (answer != REDDO2D_READ) ? (*args->line_out + lines) : 0u;
     if ((answer == REDDO2D_READ) && (blanks.length != 0u))
     {
-        const unsigned long long size = platform_text_size(&made);
-        const char *const bytes = (size != 0ULL) ? platform_text_bytes(&made) : "";
+        const unsigned long long size = reddo2d_shadow_size(&made);
+        const char *const bytes = (size != 0ULL) ? reddo2d_shadow_bytes(&made) : "";
         answer = (bytes == EMBED_NULL) ? REDDO2D_NO_CELL : answer;
         if (bytes != EMBED_NULL)
         {
@@ -944,7 +941,7 @@ unsigned int reddo2d_defold_text_exported(const Reddo2dDefoldTextCfg *args)
             answer = mmgr_line_ok(&args->text_out->line) ? REDDO2D_READ : REDDO2D_TOO_LARGE;
         }
     }
-    platform_text_ended(&made);
+    reddo2d_shadow_ended(&made);
     g_platform_guard->buf_release(cell, args->owner);
     return answer;
 }

@@ -1072,7 +1072,7 @@ unsigned int reddo2d_map_level_put(const Reddo2dMapLevelCfg *args)
     level->sources[0].cfg = (Reddo2dMapRoomCfg){.text = args->text, .length = args->length, .owner = args->owner};
     level->sources[0].path = (StatementWord){"", 0u};
     level->sources_count = 1u;
-    platform_text_begun(&level->words, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&level->words, args->owner);
     // a program with no words can not read a map
     unsigned int answer = map_words_ready() ? level_walked(level, 0) : REDDO2D_UNKNOWN;
     answer = ((answer == REDDO2D_READ) && (level->objects_count > REDDO2D_MAP_OBJECTS)) ? REDDO2D_TOO_LARGE : answer;

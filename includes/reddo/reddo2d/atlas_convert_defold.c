@@ -502,7 +502,7 @@ unsigned int reddo2d_atlas_defold_converted(const Reddo2dAtlasConvertCfg *args)
     }
     if (atlas.answer == REDDO2D_READ)
     {
-        EMBED_CALL(reddo2d_atlas.written, Reddo2dAtlasCfg, .atlas_read = &atlas.atlas, .text_out = args->text_out,
+        EMBED_CALL(reddo2d_atlas.written, Reddo2dAtlasCfg, .atlas_read = &atlas.atlas, .out = &args->text_out->line,
                    .form = REDDO2D_ATLAS_PRETTY);
         atlas.answer = mmgr_line_ok(&args->text_out->line) ? REDDO2D_READ : REDDO2D_TOO_LARGE;
     }

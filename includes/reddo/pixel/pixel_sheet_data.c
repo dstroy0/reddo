@@ -454,7 +454,7 @@ int pixel_sheet_data_written(const PixelSprite *sprite, const PixelSheet *sheet,
     {
         return 0;
     }
-    PlatformText counted;
+    Reddo2dShadow counted;
     pixel_out_begun(&counted);
     SheetData data = {.sprite = sprite,
                       .sheet = sheet,
@@ -465,8 +465,8 @@ int pixel_sheet_data_written(const PixelSprite *sprite, const PixelSheet *sheet,
                       .rules = &rules,
                       .texts = &counted.line};
     root_put(&data);
-    const unsigned long long size = platform_text_size(&counted);
-    platform_text_ended(&counted);
+    const unsigned long long size = reddo2d_shadow_size(&counted);
+    reddo2d_shadow_ended(&counted);
     char *const bytes = (char *)pixel_work(size + 1ULL);
     JsonNode *const nodes = (JsonNode *)pixel_work((unsigned long long)data.tree.count * EMBED_SIZEOF(JsonNode));
     int whole = (bytes != EMBED_NULL) && (nodes != EMBED_NULL);
@@ -479,7 +479,7 @@ int pixel_sheet_data_written(const PixelSprite *sprite, const PixelSheet *sheet,
         root_put(&data);
         json_tree_ruled(&data.tree, &rules);
         const JsonForm form = {.rules = &rules, .owner = PIXEL_OWNER, .variant = DATA_FORM_ASEPRITE, .tail = 1u};
-        PlatformText out;
+        Reddo2dShadow out;
         pixel_out_begun(&out);
         json_tree_put(&form, &data.tree, &out, 0ULL);
         whole = pixel_out_filed(&out, sheet->data);

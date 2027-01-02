@@ -27,7 +27,7 @@ typedef struct
 {
     const JsonForm *form;
     const JsonTree *tree;
-    PlatformText *text;
+    Reddo2dShadow *text;
     VerbaLinea *out;
     unsigned long long limit;
     unsigned int wrap;
@@ -153,7 +153,7 @@ static void brace_object(const JsonBrace *write, unsigned int at, unsigned int d
         brace_string(write, nodes[child].key);
         mmgr_line_put(write->out, (!tiled && (write->form->variant <= BRACE_TAB)) ? ": " : ":");
         brace_node(write, child, depth + 1u);
-        if ((write->limit != 0ULL) && (platform_text_size(write->text) > write->limit))
+        if ((write->limit != 0ULL) && (reddo2d_shadow_size(write->text) > write->limit))
         {
             return;
         }
@@ -203,7 +203,7 @@ static void brace_node(const JsonBrace *write, unsigned int at, unsigned int dep
         brace_item(write, which, depth, nodes[child].kind == JSON_OBJECT);
         brace_node(write, child, depth + 1u);
         which += 1u;
-        if ((write->limit != 0ULL) && (platform_text_size(write->text) > write->limit))
+        if ((write->limit != 0ULL) && (reddo2d_shadow_size(write->text) > write->limit))
         {
             return;
         }
@@ -223,7 +223,7 @@ static unsigned int brace_count(const JsonTree *tree, unsigned int at, const cha
     return read ? (unsigned int)number : other;
 }
 
-void json_brace_put(const JsonForm *form, const JsonTree *tree, PlatformText *out, unsigned long long limit)
+void json_brace_put(const JsonForm *form, const JsonTree *tree, Reddo2dShadow *out, unsigned long long limit)
 {
     const unsigned int infinite = json_child(tree, 0u, "infinite");
     const int chunked = (infinite != REDDO2D_NONE) && json_word_is(tree->nodes[infinite].text, "true");

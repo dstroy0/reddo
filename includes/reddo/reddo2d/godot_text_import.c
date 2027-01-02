@@ -710,7 +710,7 @@ static void read_section(GodotRead *read)
 
 // The file of `args` as statements onto `text`. The version of its format goes into `version`. The answer is
 // REDDO2D_READ, or a refusal whose line goes into the `line_out` of `args`
-static unsigned int read_file(const Reddo2dGodotTextCfg *args, const char *end, PlatformText *text)
+static unsigned int read_file(const Reddo2dGodotTextCfg *args, const char *end, Reddo2dShadow *text)
 {
     GodotRead read = {.walk = {.file = {args->text, args->length}}, .out = &text->line, .end = end};
     GodotWalk *const walk = &read.walk;
@@ -786,10 +786,10 @@ static const GodotRuleset s_rulesets[] = {{"godot1", "1"},       {"godot1_line",
 // The statements `text` as the file of the ruleset at `place`, and its differences from the file of `args` onto
 // `blanks`. Their count goes into `tried`. The answer is REDDO2D_READ, or a refusal
 static unsigned int read_tried(const Reddo2dGodotTextCfg *args, StatementWord text, const char *end, unsigned int place,
-                               PlatformText *blanks, GodotTry *tried)
+                               Reddo2dShadow *blanks, GodotTry *tried)
 {
     Reddo2dRules rules;
-    PlatformText made;
+    Reddo2dShadow made;
     void *cell = EMBED_NULL;
     unsigned int line = 0u;
     unsigned int answer = EMBED_CALL(reddo2d_rules.bundled, Reddo2dRulesCfg, .name = s_rulesets[place].name,
@@ -798,19 +798,19 @@ static unsigned int read_tried(const Reddo2dGodotTextCfg *args, StatementWord te
     {
         return answer;
     }
-    platform_text_begun(&made, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&made, args->owner);
     answer = godot_file_put(text, &rules, end, &made, args->root_out, &line);
-    const char *const bytes = (answer == REDDO2D_READ) ? platform_text_bytes(&made) : EMBED_NULL;
+    const char *const bytes = (answer == REDDO2D_READ) ? reddo2d_shadow_bytes(&made) : EMBED_NULL;
     *tried = (GodotTry){.ruleset = place};
     if (bytes != EMBED_NULL)
     {
         // the text is below REDDO2D_FILE_BYTES, its bound
         tried->same = json_blanks_found((StatementWord){args->text, args->length},
-                                        (StatementWord){bytes, (unsigned int)platform_text_size(&made)}, GODOT_MARKS,
+                                        (StatementWord){bytes, (unsigned int)reddo2d_shadow_size(&made)}, GODOT_MARKS,
                                         &blanks->line) &&
                       mmgr_line_ok(&blanks->line);
-        const unsigned long long size = tried->same ? platform_text_size(blanks) : 0ULL;
-        const char *const lines = (size != 0ULL) ? platform_text_bytes(blanks) : "";
+        const unsigned long long size = tried->same ? reddo2d_shadow_size(blanks) : 0ULL;
+        const char *const lines = (size != 0ULL) ? reddo2d_shadow_bytes(blanks) : "";
         // the text is below REDDO2D_FILE_BYTES, its bound
         const StatementWord whole = {(lines != EMBED_NULL) ? lines : "",
                                      (lines != EMBED_NULL) ? (unsigned int)size : 0u};
@@ -819,29 +819,29 @@ static unsigned int read_tried(const Reddo2dGodotTextCfg *args, StatementWord te
             tried->count += 1u;
         }
     }
-    platform_text_ended(&made);
+    reddo2d_shadow_ended(&made);
     g_platform_guard->buf_release(cell, args->owner);
     return ((answer == REDDO2D_READ) && (bytes == EMBED_NULL)) ? REDDO2D_NO_CELL : answer;
 }
 
 // The statements of `text` with their format and their blanks onto the output of `args`. `version` is that of the file.
 // The answer is REDDO2D_READ, or a refusal
-static unsigned int read_checked_put(const Reddo2dGodotTextCfg *args, PlatformText *text, const char *end,
+static unsigned int read_checked_put(const Reddo2dGodotTextCfg *args, Reddo2dShadow *text, const char *end,
                                      StatementWord version)
 {
-    const char *const bytes = platform_text_bytes(text);
+    const char *const bytes = reddo2d_shadow_bytes(text);
     if (bytes == EMBED_NULL)
     {
         return REDDO2D_NO_CELL;
     }
     // the text is below REDDO2D_FILE_BYTES, its bound
-    const StatementWord body = {bytes, (unsigned int)platform_text_size(text)};
-    PlatformText blanks[GODOT_RULESETS];
+    const StatementWord body = {bytes, (unsigned int)reddo2d_shadow_size(text)};
+    Reddo2dShadow blanks[GODOT_RULESETS];
     GodotTry best = {.ruleset = GODOT_RULESETS - 1u};
     unsigned int answer = REDDO2D_READ;
     for (unsigned int at = 0u; at < GODOT_RULESETS; at += 1u)
     {
-        platform_text_begun(&blanks[at], REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+        reddo2d_shadow_begun(&blanks[at], args->owner);
     }
     for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < GODOT_RULESETS); at += 1u)
     {
@@ -859,16 +859,16 @@ static unsigned int read_checked_put(const Reddo2dGodotTextCfg *args, PlatformTe
     mmgr_line_put(out, end);
     if (best.count != 0u)
     {
-        const char *const lines = platform_text_bytes(&blanks[best.ruleset]);
+        const char *const lines = reddo2d_shadow_bytes(&blanks[best.ruleset]);
         // the text is below REDDO2D_FILE_BYTES, which a size holds
         (void)mmgr_line_put_n(out, (lines != EMBED_NULL) ? lines : "",
-                              (lines != EMBED_NULL) ? (embed_word)platform_text_size(&blanks[best.ruleset]) : 0u);
+                              (lines != EMBED_NULL) ? (embed_word)reddo2d_shadow_size(&blanks[best.ruleset]) : 0u);
         answer = (lines != EMBED_NULL) ? answer : REDDO2D_NO_CELL;
     }
     (void)mmgr_line_put_n(out, body.text, body.length);
     for (unsigned int at = 0u; at < GODOT_RULESETS; at += 1u)
     {
-        platform_text_ended(&blanks[at]);
+        reddo2d_shadow_ended(&blanks[at]);
     }
     return ((answer == REDDO2D_READ) && !mmgr_line_ok(out)) ? REDDO2D_TOO_LARGE : answer;
 }
@@ -877,23 +877,23 @@ static unsigned int read_checked_put(const Reddo2dGodotTextCfg *args, PlatformTe
 // is REDDO2D_READ, or REDDO2D_NO_CELL
 static unsigned int read_trip_noted(const Reddo2dGodotTextCfg *args, unsigned long long from)
 {
-    PlatformText again;
+    Reddo2dShadow again;
     unsigned int line = 0u;
     unsigned int root = 0u;
-    const char *const text = platform_text_bytes(args->text_out);
+    const char *const text = reddo2d_shadow_bytes(args->text_out);
     if (text == EMBED_NULL)
     {
         return REDDO2D_NO_CELL;
     }
-    platform_text_begun(&again, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&again, args->owner);
     // the text is below REDDO2D_FILE_BYTES, its bound
     const unsigned int answer =
         EMBED_CALL(reddo2d_godot_text_exported, Reddo2dGodotTextCfg, .text = text + from,
-                   .length = (unsigned int)(platform_text_size(args->text_out) - from), .text_out = &again,
+                   .length = (unsigned int)(reddo2d_shadow_size(args->text_out) - from), .text_out = &again,
                    .owner = args->owner, .root_out = &root, .line_out = &line);
-    const char *const bytes = platform_text_bytes(&again);
+    const char *const bytes = reddo2d_shadow_bytes(&again);
     const int same = (answer == REDDO2D_READ) && (bytes != EMBED_NULL) &&
-                     (platform_text_size(&again) == args->length) &&
+                     (reddo2d_shadow_size(&again) == args->length) &&
                      (EMBED_CALL(memor.cmp, MemoriaCfg, .src = bytes, .other = args->text, .bytes = args->length) == 0);
     if (!same && (args->notes_out != EMBED_NULL))
     {
@@ -901,20 +901,20 @@ static unsigned int read_trip_noted(const Reddo2dGodotTextCfg *args, unsigned lo
         mmgr_line_put(&args->notes_out->line, command_line_message("reddo2d.note.bytes-differ"));
         mmgr_line_ch(&args->notes_out->line, '\n');
     }
-    platform_text_ended(&again);
+    reddo2d_shadow_ended(&again);
     return REDDO2D_READ;
 }
 
 unsigned int reddo2d_godot_text_imported(const Reddo2dGodotTextCfg *args)
 {
     const StatementWord file = {args->text, args->length};
-    const unsigned long long from = platform_text_size(args->text_out);
+    const unsigned long long from = reddo2d_shadow_size(args->text_out);
     const unsigned int first = read_span(file, 0u, "\n", 1);
     const char *const end = ((first != 0u) && (first < file.length) && (file.text[first - 1u] == '\r')) ? "\r\n" : "\n";
-    PlatformText text;
-    platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow text;
+    reddo2d_shadow_begun(&text, args->owner);
     unsigned int answer = read_file(args, end, &text);
     answer = (answer == REDDO2D_READ) ? read_checked_put(args, &text, end, read_version(file)) : answer;
-    platform_text_ended(&text);
+    reddo2d_shadow_ended(&text);
     return (answer == REDDO2D_READ) ? read_trip_noted(args, from) : answer;
 }

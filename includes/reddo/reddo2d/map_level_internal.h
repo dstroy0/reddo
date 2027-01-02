@@ -145,7 +145,7 @@ typedef struct
     Room reader;
     LevelSource sources[LEVEL_SOURCES];
     unsigned int sources_count;
-    PlatformText words;
+    Reddo2dShadow words;
     LevelTileset *tilesets;
     unsigned int tilesets_count;
     LevelLayer *layers;

@@ -808,22 +808,22 @@ static int part_has(StatementWord part, const char *word)
 static int part_called(RpgEvents *events, StatementWord part, VerbaLinea *out)
 {
     JsScript script;
-    PlatformText lines;
+    Reddo2dShadow lines;
     if (!script_collapsed(part, events->args->owner, &script))
     {
         events->answer = REDDO2D_NO_CELL;
         return 0;
     }
-    platform_text_begun(&lines, REDDO2D_FILE_BYTES, platform_owner_place(events->args->owner), PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&lines, events->args->owner);
     const unsigned int before = events->lines;
     const int called = script_there(events, "script", 0, &script, &lines.line) == REDDO2D_READ;
     events->lines = called ? events->lines : before;
-    const char *const bytes = (called && (script.length != 0u)) ? platform_text_bytes(&lines) : EMBED_NULL;
+    const char *const bytes = (called && (script.length != 0u)) ? reddo2d_shadow_bytes(&lines) : EMBED_NULL;
     if (bytes != EMBED_NULL)
     {
-        (void)mmgr_line_put_n(out, bytes, platform_text_size(&lines));
+        (void)mmgr_line_put_n(out, bytes, reddo2d_shadow_size(&lines));
     }
-    platform_text_ended(&lines);
+    reddo2d_shadow_ended(&lines);
     g_platform_guard->buf_release(script.codes, events->args->owner);
     return called;
 }
@@ -900,13 +900,13 @@ static unsigned int js_there(const Reddo2dRpgmakerJsCfg *args)
     const char *const name = asks ? "ask" : "script";
     const StatementWord given = {args->text, args->length};
     JsScript script;
-    PlatformText lines;
-    PlatformText said;
-    PlatformText again;
+    Reddo2dShadow lines;
+    Reddo2dShadow said;
+    Reddo2dShadow again;
     answer = script_collapsed(given, args->owner, &script) ? REDDO2D_READ : REDDO2D_NO_CELL;
-    platform_text_begun(&lines, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&said, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&again, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&lines, args->owner);
+    reddo2d_shadow_begun(&said, args->owner);
+    reddo2d_shadow_begun(&again, args->owner);
     // a statement of a `.supp` has no quote inside it, and a text of reddo has an entity for each
     const int plain =
         EMBED_CALL(cellul.chr, CatenaFinitaCfg, .src = args->text, .cap = args->length, .byte = '"') == EMBED_NULL;
@@ -926,18 +926,18 @@ static unsigned int js_there(const Reddo2dRpgmakerJsCfg *args)
         }
         answer = plain ? answer : REDDO2D_UNKNOWN;
     }
-    const char *const made = (answer == REDDO2D_READ) ? platform_text_bytes(&lines) : EMBED_NULL;
-    const char *const quotes = (answer == REDDO2D_READ) ? platform_text_bytes(&said) : EMBED_NULL;
+    const char *const made = (answer == REDDO2D_READ) ? reddo2d_shadow_bytes(&lines) : EMBED_NULL;
+    const char *const quotes = (answer == REDDO2D_READ) ? reddo2d_shadow_bytes(&said) : EMBED_NULL;
     // each text is below REDDO2D_FILE_BYTES
     const StatementWord game = {(made != EMBED_NULL) ? made : "",
-                                (made != EMBED_NULL) ? (unsigned int)platform_text_size(&lines) : 0u};
-    const unsigned int quoted = (quotes != EMBED_NULL) ? (unsigned int)platform_text_size(&said) : 0u;
+                                (made != EMBED_NULL) ? (unsigned int)reddo2d_shadow_size(&lines) : 0u};
+    const unsigned int quoted = (quotes != EMBED_NULL) ? (unsigned int)reddo2d_shadow_size(&said) : 0u;
     answer = (answer == REDDO2D_READ) ? lines_back(&events, name, asks, game, quotes, quoted, &again.line) : answer;
-    const char *const back = (answer == REDDO2D_READ) ? platform_text_bytes(&again) : EMBED_NULL;
+    const char *const back = (answer == REDDO2D_READ) ? reddo2d_shadow_bytes(&again) : EMBED_NULL;
     JsScript formed = {EMBED_NULL, 0u, EMBED_NULL, 0u};
     // the script is below REDDO2D_FILE_BYTES
     const StatementWord whole = {(back != EMBED_NULL) ? back : "",
-                                 (back != EMBED_NULL) ? (unsigned int)platform_text_size(&again) : 0u};
+                                 (back != EMBED_NULL) ? (unsigned int)reddo2d_shadow_size(&again) : 0u};
     const int room = (answer == REDDO2D_READ) && script_collapsed(whole, args->owner, &formed);
     answer = ((answer == REDDO2D_READ) && !room) ? REDDO2D_NO_CELL : answer;
     const int same =
@@ -953,9 +953,9 @@ static unsigned int js_there(const Reddo2dRpgmakerJsCfg *args)
         codes_put(&script, &formed, &args->supp_out->line);
     }
     g_platform_guard->buf_release(formed.codes, args->owner);
-    platform_text_ended(&again);
-    platform_text_ended(&said);
-    platform_text_ended(&lines);
+    reddo2d_shadow_ended(&again);
+    reddo2d_shadow_ended(&said);
+    reddo2d_shadow_ended(&lines);
     g_platform_guard->buf_release(script.codes, args->owner);
     g_platform_guard->buf_release(cell, args->owner);
     return answer;
@@ -985,21 +985,21 @@ unsigned int reddo2d_rpgmaker_js_back(const Reddo2dRpgmakerJsCfg *args)
     {
         return answer;
     }
-    PlatformText plain;
-    platform_text_begun(&plain, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow plain;
+    reddo2d_shadow_begun(&plain, args->owner);
     answer = lines_back(&events, (args->asks != 0u) ? "ask" : "script", args->asks != 0u,
                         (StatementWord){args->text, args->length}, args->supp, args->supp_length, &plain.line);
-    const char *const bytes = (answer == REDDO2D_READ) ? platform_text_bytes(&plain) : EMBED_NULL;
+    const char *const bytes = (answer == REDDO2D_READ) ? reddo2d_shadow_bytes(&plain) : EMBED_NULL;
     // the script is below REDDO2D_FILE_BYTES
     const StatementWord script = {(bytes != EMBED_NULL) ? bytes : "",
-                                  (bytes != EMBED_NULL) ? (unsigned int)platform_text_size(&plain) : 0u};
+                                  (bytes != EMBED_NULL) ? (unsigned int)reddo2d_shadow_size(&plain) : 0u};
     JsScript formed = {EMBED_NULL, 0u, EMBED_NULL, 0u};
     const int room = (answer == REDDO2D_READ) && script_collapsed(script, args->owner, &formed);
     answer = ((answer == REDDO2D_READ) && !room) ? REDDO2D_NO_CELL : answer;
     answer =
         (answer == REDDO2D_READ) ? codes_back(&formed, args->supp, args->supp_length, &args->text_out->line) : answer;
     g_platform_guard->buf_release(formed.codes, args->owner);
-    platform_text_ended(&plain);
+    reddo2d_shadow_ended(&plain);
     g_platform_guard->buf_release(cell, args->owner);
     return answer;
 }

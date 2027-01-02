@@ -10,9 +10,9 @@
 #include "platform/platform.h"
 
 static Reddo2dRpgmakerUsed s_used;
-static PlatformText s_lines;
-static PlatformText s_supp;
-static PlatformText s_back;
+static Reddo2dShadow s_lines;
+static Reddo2dShadow s_supp;
+static Reddo2dShadow s_back;
 
 static unsigned int length_of(const char *text)
 {
@@ -20,16 +20,16 @@ static unsigned int length_of(const char *text)
     return (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = text, .cap = 1u << 16u);
 }
 
-static const char *bytes_of(PlatformText *text)
+static const char *bytes_of(Reddo2dShadow *text)
 {
-    const char *const bytes = platform_text_bytes(text);
+    const char *const bytes = reddo2d_shadow_bytes(text);
     return (bytes != EMBED_NULL) ? bytes : "";
 }
 
-static void text_begun(PlatformText *text)
+static void text_begun(Reddo2dShadow *text)
 {
-    platform_text_ended(text);
-    platform_text_begun(text, 1u << 20u, platform_owner_place(g_view_owner), PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_ended(text);
+    reddo2d_shadow_begun(text, g_view_owner);
 }
 
 static int same(const char *one, const char *other)
@@ -233,9 +233,9 @@ int program_main(int word_count, char **words)
     codes_checked();
     statements_checked();
     refusals_checked();
-    platform_text_ended(&s_lines);
-    platform_text_ended(&s_supp);
-    platform_text_ended(&s_back);
+    reddo2d_shadow_ended(&s_lines);
+    reddo2d_shadow_ended(&s_supp);
+    reddo2d_shadow_ended(&s_back);
     check_that(mmgr_owner_in_use(g_view_owner) == before, "each cell goes back");
     return check_ended();
 }

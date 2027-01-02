@@ -41,9 +41,9 @@ static const MinimalCase s_cases[] = {
 };
 
 // the `length` bytes at `text` put on `out`, begun here. The answer is that of the call, with its line into `line`
-static unsigned int minimal_put(const char *text, embed_word length, PlatformText *out, unsigned int *line)
+static unsigned int minimal_put(const char *text, embed_word length, Reddo2dShadow *out, unsigned int *line)
 {
-    platform_text_begun(out, CHECK_BYTES, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(out, g_program_owner);
     return EMBED_CALL(reddo2d_json_minimal.put, Reddo2dJsonMinimalCfg, .text = text, .length = length, .text_out = out,
                       .line_out = line);
 }
@@ -53,15 +53,15 @@ static void cases_checked(void)
     for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_cases) / EMBED_SIZEOF(s_cases[0])); at += 1u)
     {
         const MinimalCase *const one = &s_cases[at];
-        PlatformText out;
+        Reddo2dShadow out;
         unsigned int line = 99u;
         const embed_word length = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = one->text, .cap = 256u);
         const unsigned int answer = minimal_put(one->text, length, &out, &line);
         if (one->json != EMBED_NULL)
         {
             const embed_word size = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = one->json, .cap = 256u);
-            check_that((answer == REDDO2D_READ) && (line == 0u) && (platform_text_size(&out) == size) &&
-                           (EMBED_CALL(memor.cmp, MemoriaCfg, .src = platform_text_bytes(&out), .other = one->json,
+            check_that((answer == REDDO2D_READ) && (line == 0u) && (reddo2d_shadow_size(&out) == size) &&
+                           (EMBED_CALL(memor.cmp, MemoriaCfg, .src = reddo2d_shadow_bytes(&out), .other = one->json,
                                        .bytes = size) == 0),
                        one->what);
         }
@@ -69,20 +69,20 @@ static void cases_checked(void)
         {
             check_that((answer == one->answer) && (line == one->line), one->what);
         }
-        platform_text_ended(&out);
+        reddo2d_shadow_ended(&out);
     }
 }
 
 static void bounds_checked(void)
 {
-    PlatformText out;
+    Reddo2dShadow out;
     unsigned int line = 0u;
     char deep[65];
     EMBED_CALL(memor.set, MemoriaCfg, .dst = deep, .val = '[', .bytes = EMBED_SIZEOF(deep));
     check_that(minimal_put(deep, EMBED_SIZEOF(deep), &out, &line) == REDDO2D_RANGE, "a text of 65 levels refuses");
-    platform_text_ended(&out);
+    reddo2d_shadow_ended(&out);
     check_that((minimal_put("{a:b\0c}", 7u, &out, &line) == REDDO2D_MARKUP) && (line == 1u), "a 0 byte refuses");
-    platform_text_ended(&out);
+    reddo2d_shadow_ended(&out);
 }
 
 int program_main(int argument_count, char **argument_values)

@@ -784,12 +784,12 @@ unsigned int reddo2d_map_godot_converted(const Reddo2dAtlasConvertCfg *args)
     map->layers = (GridLayer *)(void *)tables;
     map->sets = (GridSet *)(void *)(tables + layers);
     map->images = (char (*)[GRID_PATH])(void *)(tables + layers + sets);
-    PlatformText bytes;
-    platform_text_begun(&bytes, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow bytes;
+    reddo2d_shadow_begun(&bytes, args->owner);
     map->bytes = &bytes;
     unsigned int answer = grid_scene_read(map);
     // a cell takes 8 bytes of the data at least, and both records are below 32 bytes
-    const embed_word cells = ((embed_word)platform_text_size(&bytes) / 8u) + 1u;
+    const embed_word cells = ((embed_word)reddo2d_shadow_size(&bytes) / 8u) + 1u;
     void *rows = EMBED_NULL;
     if ((answer == REDDO2D_READ) && (map->layers_count != 0u))
     {
@@ -812,7 +812,7 @@ unsigned int reddo2d_map_godot_converted(const Reddo2dAtlasConvertCfg *args)
     {
         g_platform_guard->buf_release(rows, args->owner);
     }
-    platform_text_ended(&bytes);
+    reddo2d_shadow_ended(&bytes);
     g_platform_guard->buf_release(tables, args->owner);
     return answer;
 }

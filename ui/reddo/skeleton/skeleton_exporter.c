@@ -470,10 +470,10 @@ void reddo_skeleton_exporter_straightened(const ReddoSkeletonExporterCfg *args)
 }
 
 // The first lines of the warnings `notes` kept for the dialog, EXPORTER_WARNINGS of them at most, each of them whole
-static void exporter_warnings_kept(PlatformText *notes)
+static void exporter_warnings_kept(Reddo2dShadow *notes)
 {
-    const char *const bytes = platform_text_bytes(notes);
-    const embed_word size = (bytes != EMBED_NULL) ? (embed_word)platform_text_size(notes) : 0u;
+    const char *const bytes = reddo2d_shadow_bytes(notes);
+    const embed_word size = (bytes != EMBED_NULL) ? (embed_word)reddo2d_shadow_size(notes) : 0u;
     embed_word kept = 0u;
     s_exporter.warnings_count = 0u;
     while ((kept < size) && (s_exporter.warnings_count < EXPORTER_WARNINGS))
@@ -513,8 +513,8 @@ static void exporter_exported(const Reddo2dSkeleton *skeleton, const Reddo2dPose
     }
     char name[REDDO2D_CHAIN_BYTES];
     const int named = EMBED_CALL(reddo_path_stemmed, ReddoPathCfg, .path = exporter->path, .name_out = name);
-    PlatformText notes;
-    platform_text_begun(&notes, EXPORTER_NOTES, platform_owner_place(EXPORTER_OWNER), PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow notes;
+    reddo2d_shadow_begun(&notes, EXPORTER_OWNER);
     exporter->answer =
         EMBED_CALL(reddo2d_export.ran, Reddo2dExportCfg, .skeleton_read = skeleton, .folder = exporter->folder,
                    .text = exporter->paged ? platform_text_bytes(&exporter->page) : EMBED_NULL,
@@ -525,7 +525,7 @@ static void exporter_exported(const Reddo2dSkeleton *skeleton, const Reddo2dPose
                    .pins = exporter->pins_count, .pose_read = pose, .sheet = &exporter->sheet, .owner = EXPORTER_OWNER,
                    .line_out = &exporter->line, .step_out = &exporter->step, .notes_out = &notes);
     exporter_warnings_kept(&notes);
-    platform_text_ended(&notes);
+    reddo2d_shadow_ended(&notes);
 }
 
 // The pack or the unpack of the task. Its answer goes into the state, with the path of a refusal

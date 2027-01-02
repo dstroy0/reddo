@@ -67,7 +67,7 @@ void godot_plain_put(VerbaLinea *out, StatementWord word);
 // The statements `text`, a text with no `format` and no `blank`, as the file of the ruleset `rules` onto `out`. What
 // the file is goes into `root`, and the line of a refusal into `line`. `end` is the line end of the file. The answer is
 // that of the export
-unsigned int godot_file_put(StatementWord text, const Reddo2dRules *rules, const char *end, PlatformText *out,
+unsigned int godot_file_put(StatementWord text, const Reddo2dRules *rules, const char *end, Reddo2dShadow *out,
                             unsigned int *root, unsigned int *line);
 
 #endif

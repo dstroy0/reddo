@@ -114,10 +114,10 @@ static int export_refused(const char *path, const Reddo2dSheet *sheet, unsigned 
 
 // Each warning of the export on the text `notes` said for the file at `path`, a line each. A warning is a line
 // `<line>: <text>` (export.h)
-static void export_warned(const char *path, PlatformText *notes)
+static void export_warned(const char *path, Reddo2dShadow *notes)
 {
-    const char *const bytes = platform_text_bytes(notes);
-    const embed_word size = (bytes != EMBED_NULL) ? (embed_word)platform_text_size(notes) : 0u;
+    const char *const bytes = reddo2d_shadow_bytes(notes);
+    const embed_word size = (bytes != EMBED_NULL) ? (embed_word)reddo2d_shadow_size(notes) : 0u;
     embed_word at = 0u;
     while (at < size)
     {
@@ -209,8 +209,8 @@ static int export_written(const char *path, const char *out, const Reddo2dExport
     unsigned int step = REDDO2D_SHEET_SKELETON;
     char name[REDDO2D_CHAIN_BYTES];
     const int named = EMBED_CALL(reddo_path_stemmed, ReddoPathCfg, .path = path, .name_out = name);
-    PlatformText notes;
-    platform_text_begun(&notes, REDDO_EXPORT_NOTES, platform_owner_place(REDDO_EXPORT_OWNER), PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow notes;
+    reddo2d_shadow_begun(&notes, REDDO_EXPORT_OWNER);
     // the text is below REDDO2D_FILE_BYTES, as the read checks, and fits an unsigned int
     answer = (answer == REDDO2D_READ)
                  ? EMBED_CALL(reddo2d_export.ran, Reddo2dExportCfg, .text = text, .length = (unsigned int)got,
@@ -219,7 +219,7 @@ static int export_written(const char *path, const char *out, const Reddo2dExport
                               .owner = REDDO_EXPORT_OWNER, .line_out = &line, .step_out = &step, .notes_out = &notes)
                  : answer;
     export_warned(path, &notes);
-    platform_text_ended(&notes);
+    reddo2d_shadow_ended(&notes);
     if (text != EMBED_NULL)
     {
         g_platform_guard->buf_release(text, REDDO_EXPORT_OWNER);

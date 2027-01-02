@@ -95,22 +95,22 @@ static unsigned int length_of(const char *text)
 }
 
 // The text `text` copied into `out` of CHECK_TEXT bytes, terminated, and then ended. A longer one gives an empty text
-static void text_kept(PlatformText *text, char *out)
+static void text_kept(Reddo2dShadow *text, char *out)
 {
-    const unsigned long long size = platform_text_size(text);
+    const unsigned long long size = reddo2d_shadow_size(text);
     const unsigned long long kept = (size < CHECK_TEXT) ? size : 0ULL;
-    const int whole = platform_text_read(text, 0ULL, out, kept);
+    const int whole = reddo2d_shadow_read(text, 0ULL, out, kept);
     out[whole ? kept : 0ULL] = '\0';
-    platform_text_ended(text);
+    reddo2d_shadow_ended(text);
 }
 
 // the file `file` as a map text into s_text, with its notes into s_notes: the answer
 static unsigned int imported(const char *file)
 {
-    PlatformText text;
-    PlatformText notes;
-    platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&notes, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow text;
+    Reddo2dShadow notes;
+    reddo2d_shadow_begun(&text, g_program_owner);
+    reddo2d_shadow_begun(&notes, g_program_owner);
     const unsigned int answer = EMBED_CALL(reddo2d_map_text.imported, Reddo2dMapTextCfg, .text = file,
                                            .length = length_of(file), .program = s_program, .text_out = &text,
                                            .notes_out = &notes, .owner = g_view_owner, .line_out = &s_line);
@@ -122,10 +122,10 @@ static unsigned int imported(const char *file)
 // the map text `from` as a file of Tiled into s_back, with its notes into s_notes: the answer
 static unsigned int exported(const char *from)
 {
-    PlatformText text;
-    PlatformText notes;
-    platform_text_begun(&notes, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow text;
+    Reddo2dShadow notes;
+    reddo2d_shadow_begun(&notes, g_program_owner);
+    reddo2d_shadow_begun(&text, g_program_owner);
     const unsigned int answer =
         EMBED_CALL(reddo2d_map_text.exported, Reddo2dMapTextCfg, .text = from, .length = length_of(from),
                    .program = s_program, .version = s_version, .keeps = s_keeps, .text_out = &text, .notes_out = &notes,
@@ -530,24 +530,22 @@ static void texts_checked(void)
                "and each has a note with its line");
 }
 
-// whether the import of `text` gives `file` through a line, or its export with `exports`
-static int gives(const char *text, const char *file, int exports)
+// whether the export of `text` gives `file` through a line
+static int gives(const char *text, const char *file)
 {
     const Reddo2dMapTextCfg own = {.text = text,
                                    .length = length_of(text),
                                    .file = file,
                                    .file_length = length_of(file),
                                    .owner = g_program_owner};
-    return exports ? reddo2d_map_text.export_gives(&own) : reddo2d_map_text.import_gives(&own);
+    return reddo2d_map_text.export_gives(&own);
 }
 
 static void gives_checked(void)
 {
-    check_that((imported(s_map) == REDDO2D_READ) && gives(s_map, s_text, 0) && gives(s_text, s_map, 1),
-               "an output through a line has the bytes of one in memory, both ways");
-    check_that(!gives(s_map, "map\n", 0) && !gives(s_text, "<?xml", 1) && !gives(s_text, s_packed, 1),
-               "and another file is not what it gives");
-    check_that(!gives(s_returns, s_text, 0), "the line ends of Windows need the whole file");
+    check_that((imported(s_map) == REDDO2D_READ) && gives(s_text, s_map),
+               "an export through a line has the bytes of its file");
+    check_that(!gives(s_text, "<?xml") && !gives(s_text, s_packed), "and another file is not what it gives");
 }
 
 static void refusals_checked(void)

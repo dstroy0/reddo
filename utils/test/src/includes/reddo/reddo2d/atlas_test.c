@@ -159,7 +159,7 @@ static void written_checked(void)
 {
     PlatformText text;
     platform_text_begun(&text, 1ULL << 20u, platform_place_g_program_owner, PLATFORM_TIER_TEMPORARY);
-    EMBED_CALL(reddo2d_atlas.written, Reddo2dAtlasCfg, .atlas_read = &s_atlas, .text_out = &text);
+    EMBED_CALL(reddo2d_atlas.written, Reddo2dAtlasCfg, .atlas_read = &s_atlas, .out = &text.line);
     const unsigned long long size = platform_text_size(&text);
     const char *const bytes = platform_text_bytes(&text);
     unsigned int line = 0u;
@@ -189,7 +189,7 @@ static int formed(const Reddo2dAtlas *atlas, unsigned int form, const char *text
 {
     PlatformText made;
     platform_text_begun(&made, 1ULL << 16u, platform_place_g_program_owner, PLATFORM_TIER_TEMPORARY);
-    EMBED_CALL(reddo2d_atlas.written, Reddo2dAtlasCfg, .atlas_read = atlas, .text_out = &made, .form = form);
+    EMBED_CALL(reddo2d_atlas.written, Reddo2dAtlasCfg, .atlas_read = atlas, .out = &made.line, .form = form);
     const char *const bytes = platform_text_bytes(&made);
     const int right = (bytes != EMBED_NULL) && (platform_text_size(&made) == length_of(text)) &&
                       (EMBED_CALL(memor.cmp, MemoriaCfg, .src = bytes, .other = text, .bytes = length_of(text)) == 0);
@@ -250,7 +250,7 @@ static void decimal_checked(void)
                "a whole pivot past the range of 16.16 keeps its whole part alone");
     PlatformText text;
     platform_text_begun(&text, 1ULL << 20u, platform_place_g_program_owner, PLATFORM_TIER_TEMPORARY);
-    EMBED_CALL(reddo2d_atlas.written, Reddo2dAtlasCfg, .atlas_read = &atlas, .text_out = &text);
+    EMBED_CALL(reddo2d_atlas.written, Reddo2dAtlasCfg, .atlas_read = &atlas, .out = &text.line);
     const char *const bytes = platform_text_bytes(&text);
     const unsigned int answer = (bytes != EMBED_NULL) ? read_of(bytes, &again, regions, &line) : REDDO2D_NO_CELL;
     platform_text_ended(&text);
@@ -326,7 +326,7 @@ static void pairs_checked(void)
                "a caller with no table takes no pair");
     PlatformText text;
     platform_text_begun(&text, 1ULL << 20u, platform_place_g_program_owner, PLATFORM_TIER_TEMPORARY);
-    EMBED_CALL(reddo2d_atlas.written, Reddo2dAtlasCfg, .atlas_read = &atlas, .text_out = &text);
+    EMBED_CALL(reddo2d_atlas.written, Reddo2dAtlasCfg, .atlas_read = &atlas, .out = &text.line);
     const char *const bytes = platform_text_bytes(&text);
     const unsigned int answer = (bytes != EMBED_NULL) ? read_of(bytes, &again, again_regions, &line) : REDDO2D_NO_CELL;
     platform_text_ended(&text);

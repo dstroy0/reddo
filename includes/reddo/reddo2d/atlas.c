@@ -468,7 +468,7 @@ static void atlas_page_put(VerbaLinea *line, unsigned int form, const Reddo2dAtl
 void reddo2d_atlas_written(const Reddo2dAtlasCfg *args)
 {
     const Reddo2dAtlas *const atlas = args->atlas_read;
-    VerbaLinea *const line = &args->text_out->line;
+    VerbaLinea *const line = args->out;
     for (unsigned int page = 0u; page < atlas->pages_count; page += 1u)
     {
         const int legacy = args->form == REDDO2D_ATLAS_LEGACY;

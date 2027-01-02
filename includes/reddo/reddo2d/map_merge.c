@@ -441,16 +441,16 @@ static unsigned int merge_compared(Merge *merge)
 
 // The level of `merge` as the map that its conversion makes, with what each part of it is from. `made` takes the text.
 // The answer is REDDO2D_READ, or a refusal
-static unsigned int merge_made(Merge *merge, PlatformText *made)
+static unsigned int merge_made(Merge *merge, Reddo2dShadow *made)
 {
     Convert *const convert = merge->convert;
     const Convert begun = *convert;
-    PlatformText counted;
+    Reddo2dShadow counted;
     // the first conversion counts the parts
-    platform_text_begun(&counted, REDDO2D_FILE_BYTES, platform_owner_place(merge->args->owner), PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&counted, merge->args->owner);
     convert->out = &counted.line;
     unsigned int answer = convert_level_put(convert, merge->level);
-    platform_text_ended(&counted);
+    reddo2d_shadow_ended(&counted);
     merge->trace_count = convert->trace_count;
     *convert = begun;
     if (answer != REDDO2D_READ)
@@ -474,7 +474,7 @@ static unsigned int merge_made(Merge *merge, PlatformText *made)
 static unsigned int merge_level(const Reddo2dMapMergeCfg *args, const Convert *convert, unsigned int level,
                                 MergeTree *out, StatementWord text)
 {
-    PlatformText made;
+    Reddo2dShadow made;
     Merge merge;
     Convert own = *convert;
     EMBED_CALL(memor.set, MemoriaCfg, .dst = &merge, .val = 0, .bytes = EMBED_SIZEOF(merge));
@@ -482,13 +482,13 @@ static unsigned int merge_level(const Reddo2dMapMergeCfg *args, const Convert *c
     merge.out = out;
     merge.convert = &own;
     merge.level = level;
-    platform_text_begun(&made, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&made, args->owner);
     unsigned int answer = merge_made(&merge, &made);
-    const char *const bytes = (answer == REDDO2D_READ) ? platform_text_bytes(&made) : EMBED_NULL;
+    const char *const bytes = (answer == REDDO2D_READ) ? reddo2d_shadow_bytes(&made) : EMBED_NULL;
     answer = ((answer == REDDO2D_READ) && (bytes == EMBED_NULL)) ? REDDO2D_NO_CELL : answer;
     // the map is below REDDO2D_FILE_BYTES, its bound
     answer = (answer == REDDO2D_READ)
-                 ? merge_map_begun(&merge.own, bytes, (unsigned int)platform_text_size(&made), args->owner)
+                 ? merge_map_begun(&merge.own, bytes, (unsigned int)reddo2d_shadow_size(&made), args->owner)
                  : answer;
     answer = (answer == REDDO2D_READ) ? merge_map_begun(&merge.given, text.text, text.length, args->owner) : answer;
     if ((answer == REDDO2D_READ) && merge.given.infinite)
@@ -506,7 +506,7 @@ static unsigned int merge_level(const Reddo2dMapMergeCfg *args, const Convert *c
     {
         g_platform_guard->buf_release(merge.trace, args->owner);
     }
-    platform_text_ended(&made);
+    reddo2d_shadow_ended(&made);
     return answer;
 }
 
@@ -523,16 +523,16 @@ static int merge_edit_order(const void *left, const void *right)
 static void merge_tree_begun(MergeTree *out, const CellOwner *owner)
 {
     EMBED_CALL(memor.set, MemoriaCfg, .dst = out, .val = 0, .bytes = EMBED_SIZEOF(*out));
-    platform_text_begun(&out->edits, REDDO2D_FILE_BYTES, platform_owner_place(owner), PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&out->parts, REDDO2D_FILE_BYTES, platform_owner_place(owner), PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&out->words, REDDO2D_FILE_BYTES, platform_owner_place(owner), PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&out->edits, owner);
+    reddo2d_shadow_begun(&out->parts, owner);
+    reddo2d_shadow_begun(&out->words, owner);
 }
 
 static void merge_tree_ended(MergeTree *out)
 {
-    platform_text_ended(&out->words);
-    platform_text_ended(&out->parts);
-    platform_text_ended(&out->edits);
+    reddo2d_shadow_ended(&out->words);
+    reddo2d_shadow_ended(&out->parts);
+    reddo2d_shadow_ended(&out->edits);
 }
 
 // The work on the new tree: the first tree, and its edits in the order of their nodes with the place of the next one.
@@ -625,13 +625,13 @@ static unsigned int merge_node_put(MergeMake *make, unsigned int node)
 }
 
 // The file of the tree of `built` with the edits of `out` onto `file`. The answer is REDDO2D_READ, or a refusal
-static unsigned int merge_file_put(MergeTree *out, const JsonBuilt *built, PlatformText *file, const CellOwner *owner)
+static unsigned int merge_file_put(MergeTree *out, const JsonBuilt *built, Reddo2dShadow *file, const CellOwner *owner)
 {
     if (out->edits_count == 0u)
     {
         return json_file_put(&built->form, &built->tree, built->blanks, file);
     }
-    const char *const words = platform_text_bytes(&out->words);
+    const char *const words = reddo2d_shadow_bytes(&out->words);
     const embed_word edits_size = (embed_word)out->edits_count * EMBED_SIZEOF(MergeEdit);
     const embed_word parts_size = (embed_word)out->parts_count * EMBED_SIZEOF(MergePart);
     MergeEdit *const edits = (MergeEdit *)g_platform_guard->temporary_buf_alloc(edits_size, owner);
@@ -640,8 +640,8 @@ static unsigned int merge_file_put(MergeTree *out, const JsonBuilt *built, Platf
     JsonNode *nodes = EMBED_NULL;
     unsigned int answer = REDDO2D_NO_CELL;
     if ((words != EMBED_NULL) && (edits != EMBED_NULL) && (scratch != EMBED_NULL) && (parts != EMBED_NULL) &&
-        platform_text_read(&out->edits, 0ULL, (char *)edits, edits_size) &&
-        platform_text_read(&out->parts, 0ULL, (char *)parts, parts_size))
+        reddo2d_shadow_read(&out->edits, 0ULL, (char *)edits, edits_size) &&
+        reddo2d_shadow_read(&out->parts, 0ULL, (char *)parts, parts_size))
     {
         (void)EMBED_CALL(memor.sort, MemoriaCfg, .dst = edits, .bytes = EMBED_SIZEOF(MergeEdit), .scratch = scratch,
                          .count = out->edits_count, .order = merge_edit_order);
@@ -688,7 +688,7 @@ static unsigned int merge_apart(const Reddo2dMapMergeCfg *args, const Convert *c
     char path[REDDO2D_MAP_PATH_BYTES];
     ConvertFile file;
     MergeTree out;
-    PlatformText whole;
+    Reddo2dShadow whole;
     const StatementWord source = convert_text(convert, level, MAP_WORD_EXTERNAL_REL_PATH);
     VerbaLinea line = mmgr_line_over(path, EMBED_SIZEOF(path));
     (void)mmgr_line_put_n(&line, source.text, source.length);
@@ -702,24 +702,24 @@ static unsigned int merge_apart(const Reddo2dMapMergeCfg *args, const Convert *c
         return REDDO2D_UNKNOWN;
     }
     Reddo2dMapConvertCfg cfg = *convert->args;
-    cfg.text = platform_text_bytes(&file.text);
+    cfg.text = reddo2d_shadow_bytes(&file.text);
     // the text is below REDDO2D_FILE_BYTES, its bound
-    cfg.length = (unsigned int)platform_text_size(&file.text);
+    cfg.length = (unsigned int)reddo2d_shadow_size(&file.text);
     Convert own = *convert;
     own.args = &cfg;
     own.tree = &file.built.tree;
     own.rules = &file.built.rules;
     own.defs = convert;
     merge_tree_begun(&out, args->owner);
-    platform_text_begun(&whole, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&whole, args->owner);
     unsigned int answer = (text.length != 0u) ? merge_level(args, &own, 0u, &out, text) : REDDO2D_READ;
     answer = (answer == REDDO2D_READ) ? merge_file_put(&out, &file.built, &whole, args->owner) : answer;
-    const char *const result = (answer == REDDO2D_READ) ? platform_text_bytes(&whole) : EMBED_NULL;
+    const char *const result = (answer == REDDO2D_READ) ? reddo2d_shadow_bytes(&whole) : EMBED_NULL;
     answer = ((answer == REDDO2D_READ) && (result == EMBED_NULL)) ? REDDO2D_NO_CELL : answer;
     const int given = (answer != REDDO2D_READ) || (args->level == EMBED_NULL) ||
-                      args->level(args->context, path, result, (unsigned int)platform_text_size(&whole));
+                      args->level(args->context, path, result, (unsigned int)reddo2d_shadow_size(&whole));
     *changes += out.edits_count;
-    platform_text_ended(&whole);
+    reddo2d_shadow_ended(&whole);
     merge_tree_ended(&out);
     convert_file_ended(convert, &file);
     return given ? answer : REDDO2D_UNWRITTEN;

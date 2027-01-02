@@ -22,11 +22,11 @@ static double s_cell[1u << 22u];
 static Reddo2dGame s_game;
 static Reddo2dWorld s_world;
 static Reddo2dRpgmakerUsed s_used;
-static PlatformText s_text;
-static PlatformText s_lines;
-static PlatformText s_notes;
-static PlatformText s_supp;
-static PlatformText s_whole;
+static Reddo2dShadow s_text;
+static Reddo2dShadow s_lines;
+static Reddo2dShadow s_notes;
+static Reddo2dShadow s_supp;
+static Reddo2dShadow s_whole;
 static unsigned int s_line;
 
 static unsigned int length_of(const char *text)
@@ -35,16 +35,16 @@ static unsigned int length_of(const char *text)
     return (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = text, .cap = 1u << 24u);
 }
 
-static const char *bytes_of(PlatformText *text)
+static const char *bytes_of(Reddo2dShadow *text)
 {
-    const char *const bytes = platform_text_bytes(text);
+    const char *const bytes = reddo2d_shadow_bytes(text);
     return (bytes != EMBED_NULL) ? bytes : "";
 }
 
-static void text_begun(PlatformText *text)
+static void text_begun(Reddo2dShadow *text)
 {
-    platform_text_ended(text);
-    platform_text_begun(text, REDDO2D_FILE_BYTES, platform_owner_place(g_view_owner), PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_ended(text);
+    reddo2d_shadow_begun(text, g_view_owner);
 }
 
 // whether the lines of the events have `part`
@@ -79,7 +79,7 @@ static unsigned int lines_of(const char *json)
                               .text_out = &s_lines, .notes_out = &s_notes, .supp_out = &s_supp, .used = &s_used,
                               .owner = g_view_owner, .line_out = &s_line)
                  : answer;
-    (void)platform_text_bytes(&s_lines);
+    (void)reddo2d_shadow_bytes(&s_lines);
     return answer;
 }
 
@@ -878,11 +878,11 @@ int program_main(int word_count, char **words)
             }
             file_checked(words[1], words[at]);
         }
-        platform_text_ended(&s_text);
-        platform_text_ended(&s_lines);
-        platform_text_ended(&s_notes);
-        platform_text_ended(&s_supp);
-        platform_text_ended(&s_whole);
+        reddo2d_shadow_ended(&s_text);
+        reddo2d_shadow_ended(&s_lines);
+        reddo2d_shadow_ended(&s_notes);
+        reddo2d_shadow_ended(&s_supp);
+        reddo2d_shadow_ended(&s_whole);
         return check_ended();
     }
     flow_checked();
@@ -899,10 +899,10 @@ int program_main(int word_count, char **words)
     timer_checked();
     tiles_checked();
     notes_checked();
-    platform_text_ended(&s_text);
-    platform_text_ended(&s_lines);
-    platform_text_ended(&s_notes);
-    platform_text_ended(&s_supp);
-    platform_text_ended(&s_whole);
+    reddo2d_shadow_ended(&s_text);
+    reddo2d_shadow_ended(&s_lines);
+    reddo2d_shadow_ended(&s_notes);
+    reddo2d_shadow_ended(&s_supp);
+    reddo2d_shadow_ended(&s_whole);
     return check_ended();
 }

@@ -116,13 +116,13 @@ static Color image_color(const char *folder, const char *name)
 
 // The text `text` copied into `out` of CHECK_TEXT bytes, terminated, and then ended. A text past those bytes gives an
 // empty one, and each check of it fails
-static void text_kept(PlatformText *text, char *out)
+static void text_kept(Reddo2dShadow *text, char *out)
 {
-    const unsigned long long size = platform_text_size(text);
+    const unsigned long long size = reddo2d_shadow_size(text);
     const unsigned long long kept = (size < CHECK_TEXT) ? size : 0ULL;
-    const int whole = platform_text_read(text, 0ULL, out, kept);
+    const int whole = reddo2d_shadow_read(text, 0ULL, out, kept);
     out[whole ? kept : 0ULL] = '\0';
-    platform_text_ended(text);
+    reddo2d_shadow_ended(text);
 }
 
 // The JSON `json`, the file `name` of `folder`, imported and its atlases cut, as reddo does it. The text goes into
@@ -132,14 +132,14 @@ static unsigned int json_cut(const char *folder, const char *name, const char *j
     char path[PATH_MAX_LEN];
     char images[REDDO2D_CHAIN_BYTES];
     path_joined(folder, name, path);
-    PlatformText text;
-    PlatformText notes;
-    PlatformText parts;
-    PlatformText errors;
-    platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&notes, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&parts, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&errors, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow text;
+    Reddo2dShadow notes;
+    Reddo2dShadow parts;
+    Reddo2dShadow errors;
+    reddo2d_shadow_begun(&text, g_program_owner);
+    reddo2d_shadow_begun(&notes, g_program_owner);
+    reddo2d_shadow_begun(&parts, g_program_owner);
+    reddo2d_shadow_begun(&errors, g_program_owner);
     // a JSON of the check is a few hundred bytes
     const unsigned int length = (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = json, .cap = CHECK_TEXT);
     const unsigned int imported = EMBED_CALL(

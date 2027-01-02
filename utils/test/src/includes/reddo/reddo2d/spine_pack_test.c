@@ -27,15 +27,15 @@ static int s_aged;
 
 // The skeleton of the `size` bytes at `text` exported onto `out`, as the binary where `binary` is not 0 and else as the
 // JSON. The answer is the first refusal of the read and the export, with its line into `line`
-static unsigned int exported(const char *text, unsigned int size, int binary, PlatformText *out, unsigned int *line)
+static unsigned int exported(const char *text, unsigned int size, int binary, Reddo2dShadow *out, unsigned int *line)
 {
     Reddo2dSkeleton skeleton;
     void *cell = EMBED_NULL;
     unsigned int answer = skeleton_read_back(text, size, &skeleton, &cell, line);
     if (answer == REDDO2D_READ)
     {
-        PlatformText notes;
-        platform_text_begun(&notes, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+        Reddo2dShadow notes;
+        reddo2d_shadow_begun(&notes, g_program_owner);
         const Reddo2dSpineWriteCfg write = {.skeleton_read = &skeleton,
                                             .rules_read = &s_rules,
                                             .text_out = out,
@@ -45,7 +45,7 @@ static unsigned int exported(const char *text, unsigned int size, int binary, Pl
                                             .owner = g_view_owner,
                                             .line_out = line};
         answer = binary ? reddo2d_spine_write.packed(&write) : reddo2d_spine_write.written(&write);
-        platform_text_ended(&notes);
+        reddo2d_shadow_ended(&notes);
     }
     if (cell != EMBED_NULL)
     {
@@ -56,25 +56,25 @@ static unsigned int exported(const char *text, unsigned int size, int binary, Pl
 
 // The text `from` exported onto `file` as above, and that file imported onto `text`. The files go into the folder of
 // the check under the name `name` with the mark `mark`. The answer is the first refusal
-static unsigned int tripped(PlatformText *from, int binary, PlatformText *file, PlatformText *text, const char *name,
+static unsigned int tripped(Reddo2dShadow *from, int binary, Reddo2dShadow *file, Reddo2dShadow *text, const char *name,
                             const char *mark)
 {
     unsigned int line = 0u;
     char path[PATH_MAX_LEN];
     // a text of the check is far below 4 GiB
     unsigned int answer =
-        exported(platform_text_bytes(from), (unsigned int)platform_text_size(from), binary, file, &line);
+        exported(reddo2d_shadow_bytes(from), (unsigned int)reddo2d_shadow_size(from), binary, file, &line);
     if (answer != REDDO2D_READ)
     {
         return answer;
     }
     path_marked(name, mark, binary ? ".skel" : ".json", path);
-    (void)platform_file_written(path, platform_text_bytes(file), platform_text_size(file));
-    answer = EMBED_CALL(reddo2d_spine.imported, Reddo2dSpineCfg, .text = platform_text_bytes(file),
-                        .length = (unsigned int)platform_text_size(file), .name = name, .text_out = text,
+    (void)platform_file_written(path, reddo2d_shadow_bytes(file), reddo2d_shadow_size(file));
+    answer = EMBED_CALL(reddo2d_spine.imported, Reddo2dSpineCfg, .text = reddo2d_shadow_bytes(file),
+                        .length = (unsigned int)reddo2d_shadow_size(file), .name = name, .text_out = text,
                         .owner = g_view_owner, .line_out = &line);
     path_marked(name, mark, binary ? ".skel.skeleton" : ".json.skeleton", path);
-    (void)platform_file_written(path, platform_text_bytes(text), platform_text_size(text));
+    (void)platform_file_written(path, reddo2d_shadow_bytes(text), reddo2d_shadow_size(text));
     return answer;
 }
 
@@ -115,13 +115,13 @@ static unsigned int line_shared(const char *text, unsigned int size, unsigned in
 
 // Whether two texts hold the same lines. The lines of the sliders and of the keys of events can differ, and so can
 // those that a JSON does not have
-static int lines_same(PlatformText *one, PlatformText *other)
+static int lines_same(Reddo2dShadow *one, Reddo2dShadow *other)
 {
     // the read of a line takes an unsigned int, and a text of the check is far below 4 GiB
-    const unsigned int size = (unsigned int)platform_text_size(one);
-    const unsigned int other_size = (unsigned int)platform_text_size(other);
-    const char *const text = platform_text_bytes(one);
-    const char *const other_text = platform_text_bytes(other);
+    const unsigned int size = (unsigned int)reddo2d_shadow_size(one);
+    const unsigned int other_size = (unsigned int)reddo2d_shadow_size(other);
+    const char *const text = reddo2d_shadow_bytes(one);
+    const char *const other_text = reddo2d_shadow_bytes(other);
     unsigned int at = line_shared(text, size, 0u);
     unsigned int other_at = line_shared(other_text, other_size, 0u);
     int same = 1;
@@ -152,12 +152,12 @@ static int lines_same(PlatformText *one, PlatformText *other)
 }
 
 // The trips of the text `from` as the skeleton `name`: the JSON, the binary, and the binary of the text of the binary
-static void trips_checked(PlatformText *from, const char *name)
+static void trips_checked(Reddo2dShadow *from, const char *name)
 {
-    PlatformText texts[6];
+    Reddo2dShadow texts[6];
     for (unsigned int at = 0u; at < 6u; at += 1u)
     {
-        platform_text_begun(&texts[at], CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+        reddo2d_shadow_begun(&texts[at], g_program_owner);
     }
     unsigned int answers[3] = {REDDO2D_UNREAD, REDDO2D_UNREAD, REDDO2D_UNREAD};
     answers[0] = tripped(from, 0, &texts[0], &texts[1], name, "");
@@ -165,12 +165,12 @@ static void trips_checked(PlatformText *from, const char *name)
     if (answers[1] == REDDO2D_READ)
     {
         answers[2] = tripped(&texts[3], 1, &texts[4], &texts[5], name, "-again");
-        platform_text_reset(&texts[5]);
-        PlatformText json;
-        platform_text_begun(&json, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+        reddo2d_shadow_reset(&texts[5]);
+        Reddo2dShadow json;
+        reddo2d_shadow_begun(&json, g_program_owner);
         const unsigned int shown = tripped(&texts[3], 0, &json, &texts[5], name, "-shown");
         answers[2] = (answers[2] == REDDO2D_READ) ? shown : answers[2];
-        platform_text_ended(&json);
+        reddo2d_shadow_ended(&json);
     }
     const int whole = (answers[0] == REDDO2D_READ) && (answers[1] == REDDO2D_READ) && (answers[2] == REDDO2D_READ);
     trip_checked(whole, name, " goes out and comes back, with the answers", answers);
@@ -178,18 +178,18 @@ static void trips_checked(PlatformText *from, const char *name)
     trip_checked(whole && texts_same(&texts[2], &texts[4]), name, ": the two binaries are the same bytes", answers);
     for (unsigned int at = 0u; at < 6u; at += 1u)
     {
-        platform_text_ended(&texts[at]);
+        reddo2d_shadow_ended(&texts[at]);
     }
 }
 
 // the trips of the skeleton `skeleton` as `name`
 static void whole_checked(const char *skeleton, const char *name)
 {
-    PlatformText from;
-    platform_text_begun(&from, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow from;
+    reddo2d_shadow_begun(&from, g_program_owner);
     mmgr_line_put(&from.line, skeleton);
     trips_checked(&from, name);
-    platform_text_ended(&from);
+    reddo2d_shadow_ended(&from);
 }
 
 // the trips of each of the `count` samples `samples` that is there
@@ -211,8 +211,8 @@ static void samples_checked(const CheckSample *samples, unsigned int count)
             continue;
         }
         s_file[size] = '\0';
-        PlatformText from;
-        platform_text_begun(&from, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+        Reddo2dShadow from;
+        reddo2d_shadow_begun(&from, g_program_owner);
         unsigned int refused = 0u;
         // a file of the check is below CHECK_FILE bytes
         const unsigned int answer =
@@ -223,7 +223,7 @@ static void samples_checked(const CheckSample *samples, unsigned int count)
         {
             trips_checked(&from, sample->name);
         }
-        platform_text_ended(&from);
+        reddo2d_shadow_ended(&from);
     }
 }
 
@@ -242,11 +242,11 @@ static int line_order(const void *left, const void *right)
 }
 
 // The lines of `text` into `lines`, or their count alone where `lines` is EMBED_NULL. The answer is their count
-static unsigned int lines_taken(PlatformText *text, StatementLine *lines)
+static unsigned int lines_taken(Reddo2dShadow *text, StatementLine *lines)
 {
-    const char *const bytes = platform_text_bytes(text);
+    const char *const bytes = reddo2d_shadow_bytes(text);
     // a text of the check is far below 4 GiB
-    const unsigned int size = (unsigned int)platform_text_size(text);
+    const unsigned int size = (unsigned int)reddo2d_shadow_size(text);
     unsigned int count = 0u;
     unsigned int at = 0u;
     while (at < size)
@@ -295,7 +295,7 @@ static int words_same(StatementLine one, StatementLine other)
 }
 
 // whether two texts hold the same lines in any order
-static int lines_held(PlatformText *one, PlatformText *other)
+static int lines_held(Reddo2dShadow *one, Reddo2dShadow *other)
 {
     const unsigned int count = lines_taken(one, EMBED_NULL);
     if ((count == 0u) || (lines_taken(other, EMBED_NULL) != count))
@@ -363,10 +363,10 @@ static void binaries_checked(const CheckBinary *binaries, unsigned int count)
         {
             continue;
         }
-        PlatformText texts[3];
+        Reddo2dShadow texts[3];
         for (unsigned int text = 0u; text < 3u; text += 1u)
         {
-            platform_text_begun(&texts[text], CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+            reddo2d_shadow_begun(&texts[text], g_program_owner);
         }
         unsigned int line = 0u;
         unsigned int answers[3] = {REDDO2D_UNREAD, REDDO2D_UNREAD, REDDO2D_READ};
@@ -376,7 +376,7 @@ static void binaries_checked(const CheckBinary *binaries, unsigned int count)
                        .name = binaries[at].name, .text_out = &texts[0], .owner = g_view_owner, .line_out = &line);
         char path[PATH_MAX_LEN];
         path_marked(binaries[at].name, "-first", ".skeleton", path);
-        (void)platform_file_written(path, platform_text_bytes(&texts[0]), platform_text_size(&texts[0]));
+        (void)platform_file_written(path, reddo2d_shadow_bytes(&texts[0]), reddo2d_shadow_size(&texts[0]));
         answers[1] = (answers[0] == REDDO2D_READ) ? tripped(&texts[0], 1, &texts[1], &texts[2], binaries[at].name, "")
                                                   : answers[1];
         trip_checked((answers[1] == REDDO2D_READ) && lines_held(&texts[0], &texts[2]), binaries[at].name,
@@ -388,14 +388,14 @@ static void binaries_checked(const CheckBinary *binaries, unsigned int count)
         const int own = EMBED_CALL(memor.cmp, MemoriaCfg, .src = binaries[at].path + EMBED_SIZEOF(s_folder) - 1u,
                                    .other = s_rules.version, .bytes = version) == 0;
         // the size of a sample is below CHECK_FILE
-        const int whole = (platform_text_size(&texts[1]) == size) &&
-                          (EMBED_CALL(memor.cmp, MemoriaCfg, .src = platform_text_bytes(&texts[1]), .other = s_file,
+        const int whole = (reddo2d_shadow_size(&texts[1]) == size) &&
+                          (EMBED_CALL(memor.cmp, MemoriaCfg, .src = reddo2d_shadow_bytes(&texts[1]), .other = s_file,
                                       .bytes = (embed_word)size) == 0);
         trip_checked(!own || whole, binaries[at].name,
                      ": the export of a sample in its own version has each byte of it", answers);
         for (unsigned int text = 0u; text < 3u; text += 1u)
         {
-            platform_text_ended(&texts[text]);
+            reddo2d_shadow_ended(&texts[text]);
         }
     }
 }
@@ -496,18 +496,18 @@ static unsigned int s_line;
 // The bytes of the skeleton `text` onto s_file, with their count into `size`. The answer is that of the export
 static unsigned int packed(const char *text, embed_word *size)
 {
-    PlatformText file;
-    platform_text_begun(&file, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow file;
+    reddo2d_shadow_begun(&file, g_program_owner);
     unsigned int line = 0u;
     // a text of the check is a few hundred bytes at most
     const unsigned int length = (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = text, .cap = 4096u);
     const unsigned int answer = exported(text, length, 1, &file, &line);
     s_line = line;
-    const unsigned long long count = platform_text_size(&file);
-    const int held = (count < CHECK_FILE) && platform_text_read(&file, 0ULL, s_file, count);
+    const unsigned long long count = reddo2d_shadow_size(&file);
+    const int held = (count < CHECK_FILE) && reddo2d_shadow_read(&file, 0ULL, s_file, count);
     // the count is below CHECK_FILE
     *size = held ? (embed_word)count : 0u;
-    platform_text_ended(&file);
+    reddo2d_shadow_ended(&file);
     return answer;
 }
 
@@ -574,11 +574,11 @@ static void essential_checked(void)
     check_that(fewer && !file_has(size, s_images, EMBED_SIZEOF(s_images) - 1u) &&
                    !file_has(size, s_color, EMBED_SIZEOF(s_color)),
                "a binary with no nonessential values has neither");
-    PlatformText from;
-    platform_text_begun(&from, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow from;
+    reddo2d_shadow_begun(&from, g_program_owner);
     mmgr_line_put(&from.line, s_skeleton);
     trips_checked(&from, "essential");
-    platform_text_ended(&from);
+    reddo2d_shadow_ended(&from);
     s_essential = 0;
 }
 

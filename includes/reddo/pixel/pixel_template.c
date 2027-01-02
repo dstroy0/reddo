@@ -96,7 +96,7 @@ static void part_put(VerbaLinea *out, const BundledFile *file, unsigned int line
 }
 
 int pixel_part_written(unsigned int type, const PixelPlain *image, const char *title, unsigned int scale,
-                       PlatformText *out)
+                       Reddo2dShadow *out)
 {
     // the files of the folder in the order of their names
     const unsigned int place = (type == PIXEL_TYPE_SVG) ? 1u : 0u;

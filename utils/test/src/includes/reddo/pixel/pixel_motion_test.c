@@ -290,19 +290,19 @@ static void fli_colors_checked(void)
 static void written_checked(void)
 {
     PixelSprite *const sprite = sprite_begun(300u, 2u, PIXEL_RGB, STUDIO_PENCIL);
-    PlatformText out;
+    Reddo2dShadow out;
     pixel_out_begun(&out);
     check_that(!pixel_fli_written(sprite, &(PixelExport){.scale = 300u, .layer = PIXEL_NONE}, &out),
                "an FLC has no side of 90000 pixels");
-    platform_text_ended(&out);
+    reddo2d_shadow_ended(&out);
     dragged(BUTTON_FORE, 0, 0, 299, 0, 0u);
     pixel_out_begun(&out);
     check_that(pixel_fli_written(studio_sprite(&s_studio), &(PixelExport){.scale = 1u, .layer = PIXEL_NONE}, &out),
                "a row longer than one run goes out");
-    unsigned long long length = platform_text_size(&out);
+    unsigned long long length = reddo2d_shadow_size(&out);
     unsigned char *const bytes = (unsigned char *)pixel_cell(length + 8ULL);
-    (void)platform_text_read(&out, 0ULL, bytes, length);
-    platform_text_ended(&out);
+    (void)reddo2d_shadow_read(&out, 0ULL, bytes, length);
+    reddo2d_shadow_ended(&out);
     check_that(opened(pixel_fli_read(bytes, length)) && (flat_at(0u, 0, 0) == RED) && (flat_at(0u, 299, 0) == RED),
                "and comes back whole");
     pixel_cell_free(bytes);

@@ -68,7 +68,7 @@ static unsigned int level_sorted(const Level *level, void *records, unsigned int
 // REDDO2D_NO_CELL
 unsigned int level_defined(Level *level)
 {
-    const char *const names = platform_text_bytes(&level->words);
+    const char *const names = reddo2d_shadow_bytes(&level->words);
     if (names == EMBED_NULL)
     {
         return REDDO2D_NO_CELL;
@@ -174,7 +174,7 @@ void level_ended(Level *level)
     const CellOwner *const owner = level->args->owner;
     void *const cells[] = {level->uses, level->definitions, level->fields, level->types,
                            level->ids,  level->objects,     level->layers, level->tilesets};
-    platform_text_ended(&level->words);
+    reddo2d_shadow_ended(&level->words);
     for (unsigned int at = 0u; at < (EMBED_SIZEOF(cells) / EMBED_SIZEOF(cells[0])); at += 1u)
     {
         if (cells[at] != EMBED_NULL)

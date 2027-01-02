@@ -678,7 +678,7 @@ static int palette_strip_written(const PixelSprite *sprite, const char *path)
     return written;
 }
 
-static void palette_act_put(PlatformText *out, const PixelSprite *sprite)
+static void palette_act_put(Reddo2dShadow *out, const PixelSprite *sprite)
 {
     for (unsigned int at = 0u; at < PIXEL_COLORS; at += 1u)
     {
@@ -736,7 +736,7 @@ int pixel_palette_written(const PixelSprite *sprite, const char *path)
     {
         return 0;
     }
-    PlatformText out;
+    Reddo2dShadow out;
     pixel_out_begun(&out);
     if (type == PIXEL_TYPE_ACT)
     {

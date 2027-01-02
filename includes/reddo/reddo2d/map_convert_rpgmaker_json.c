@@ -87,7 +87,7 @@ static int rpg_tileset_read(RpgMap *map, AtlasWalk *walk)
 
 // The file `name` of the folder of the map as its text into `text`. The answer is REDDO2D_READ, or REDDO2D_NO_IMAGE for
 // a file that is not there or that does not read
-static unsigned int rpg_file(const RpgMap *map, const char *name, PlatformText *text)
+static unsigned int rpg_file(const RpgMap *map, const char *name, Reddo2dShadow *text)
 {
     char *bytes = EMBED_NULL;
     unsigned int length = 0u;
@@ -108,12 +108,12 @@ static unsigned int rpg_file(const RpgMap *map, const char *name, PlatformText *
 // tileset that is not there, or REDDO2D_TEXT_LONG
 static unsigned int rpg_tilesets_read(RpgMap *map)
 {
-    PlatformText text;
-    platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(map->args->owner), PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow text;
+    reddo2d_shadow_begun(&text, map->args->owner);
     unsigned int answer = rpg_file(map, "Tilesets.json", &text);
-    const char *const bytes = (answer == REDDO2D_READ) ? platform_text_bytes(&text) : EMBED_NULL;
+    const char *const bytes = (answer == REDDO2D_READ) ? reddo2d_shadow_bytes(&text) : EMBED_NULL;
     // the text is below REDDO2D_FILE_BYTES, its bound
-    AtlasWalk walk = {.text = {bytes, (bytes != EMBED_NULL) ? (unsigned int)platform_text_size(&text) : 0u}};
+    AtlasWalk walk = {.text = {bytes, (bytes != EMBED_NULL) ? (unsigned int)reddo2d_shadow_size(&text) : 0u}};
     unsigned int items = 0u;
     answer = REDDO2D_NO_IMAGE;
     while (atlas_walk_next(&walk))
@@ -126,19 +126,19 @@ static unsigned int rpg_tilesets_read(RpgMap *map)
             answer = is ? (rpg_tileset_read(map, &walk) ? REDDO2D_READ : REDDO2D_TEXT_LONG) : answer;
         }
     }
-    platform_text_ended(&text);
+    reddo2d_shadow_ended(&text);
     return answer;
 }
 
 // the side of a tile of the project, which `System.json` of MZ can have
 static unsigned int rpg_side(const RpgMap *map)
 {
-    PlatformText text;
-    platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(map->args->owner), PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow text;
+    reddo2d_shadow_begun(&text, map->args->owner);
     const char *const bytes =
-        (rpg_file(map, "System.json", &text) == REDDO2D_READ) ? platform_text_bytes(&text) : EMBED_NULL;
+        (rpg_file(map, "System.json", &text) == REDDO2D_READ) ? reddo2d_shadow_bytes(&text) : EMBED_NULL;
     // the text is below REDDO2D_FILE_BYTES, its bound
-    AtlasWalk walk = {.text = {bytes, (bytes != EMBED_NULL) ? (unsigned int)platform_text_size(&text) : 0u}};
+    AtlasWalk walk = {.text = {bytes, (bytes != EMBED_NULL) ? (unsigned int)reddo2d_shadow_size(&text) : 0u}};
     unsigned int side = map->side;
     while (atlas_walk_next(&walk))
     {
@@ -147,7 +147,7 @@ static unsigned int rpg_side(const RpgMap *map)
         side = set ? rpg_member(&walk, 1u, "tileSize", side) : side;
         side = (walk.depth == 0u) ? rpg_member(&walk, 2u, "tileSize", side) : side;
     }
-    platform_text_ended(&text);
+    reddo2d_shadow_ended(&text);
     return side;
 }
 

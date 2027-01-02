@@ -134,19 +134,18 @@ static void layout_put(const SpineLayout *layout, unsigned int node, unsigned in
 
 unsigned int spine_write_laid(const Reddo2dSpineWriteCfg *args)
 {
-    const unsigned long long size = platform_text_size(args->text_out);
-    // the JSON grows across many writes, and so it takes the movable tier, as the JSON of a binary does (spine.c)
-    PlatformText json;
-    // the place of an owner is a row of the list of owners, which an unsigned int holds
-    platform_text_begun(&json, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    const unsigned long long size = reddo2d_shadow_size(args->text_out);
+    // the JSON goes into a shadow file, as the JSON of a binary does (spine.c)
+    Reddo2dShadow json;
+    reddo2d_shadow_begun(&json, args->owner);
     Reddo2dSpineWriteCfg whole = *args;
     whole.text_out = &json;
     whole.data_format = REDDO2D_DATA_JSON;
     whole.pretty = 0;
     unsigned int answer = reddo2d_spine_written(&whole);
-    const char *const text = (answer == REDDO2D_READ) ? platform_text_bytes(&json) : EMBED_NULL;
+    const char *const text = (answer == REDDO2D_READ) ? reddo2d_shadow_bytes(&json) : EMBED_NULL;
     // the text is REDDO2D_FILE_BYTES at most, which an unsigned int holds
-    const unsigned int length = (unsigned int)platform_text_size(&json);
+    const unsigned int length = (unsigned int)reddo2d_shadow_size(&json);
     const unsigned int bound = (text != EMBED_NULL) ? cfg_json_tokens_counted(text, length) : 0u;
     // the tokens are no more than the bytes of the text, and so their bytes fit a size
     CfgJsonToken *const tokens = (text != EMBED_NULL)
@@ -183,8 +182,8 @@ unsigned int spine_write_laid(const Reddo2dSpineWriteCfg *args)
     }
     if (answer != REDDO2D_READ)
     {
-        platform_text_cut(args->text_out, size);
+        reddo2d_shadow_cut(args->text_out, size);
     }
-    platform_text_ended(&json);
+    reddo2d_shadow_ended(&json);
     return answer;
 }

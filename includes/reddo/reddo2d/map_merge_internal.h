@@ -65,9 +65,9 @@ typedef struct
 // The edits of one tree: their records and their parts as bytes, the words of the parts, and the count of each
 typedef struct
 {
-    PlatformText edits;
-    PlatformText parts;
-    PlatformText words;
+    Reddo2dShadow edits;
+    Reddo2dShadow parts;
+    Reddo2dShadow words;
     unsigned int edits_count;
     unsigned int parts_count;
 } MergeTree;

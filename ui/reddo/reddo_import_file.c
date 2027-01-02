@@ -62,7 +62,7 @@ static const char s_images[] = "./images/";
 // file with no end, and the bytes of the file.
 //
 // The texts are the skeleton, the notes, the images that the skeleton names, and the refusals of the cut (spine.h).
-// Each of them grows across many writes, and so each takes the movable tier, as a text of a run does.
+// Each of them goes into a shadow file (shadow.h).
 //
 // Then come the folder of the art, and the line and the byte of a refusal. Then come whether the version is after 4.3,
 // and whether the head has its place and its size. Then comes the record of the import. Then come the settings of
@@ -76,10 +76,10 @@ typedef struct
     char name[REDDO2D_CHAIN_BYTES];
     char *bytes;
     unsigned long long size;
-    PlatformText text;
-    PlatformText notes;
-    PlatformText parts;
-    PlatformText errors;
+    Reddo2dShadow text;
+    Reddo2dShadow notes;
+    Reddo2dShadow parts;
+    Reddo2dShadow errors;
     char images[REDDO2D_CHAIN_BYTES];
     unsigned int line;
     unsigned int byte;
@@ -184,20 +184,20 @@ static embed_word reddo_import_line_length(const char *text, embed_word size, em
 
 // Each note of the import on the text `notes` shown for the file `path`, and the text emptied. A note is a line
 // `<line>: <text>` (spine.h)
-static void reddo_import_notes_put(const char *path, PlatformText *notes)
+static void reddo_import_notes_put(const char *path, Reddo2dShadow *notes)
 {
     // the notes come from the pool, and with no room for their copy this one refusal goes out in place of them
-    const char *const bytes = platform_text_bytes(notes);
+    const char *const bytes = reddo2d_shadow_bytes(notes);
     if (bytes == EMBED_NULL)
     {
         const char *const reason = EMBED_CALL(reddo2d_answer.reason, Reddo2dAnswerCfg, .answer = REDDO2D_NO_CELL);
         reddo_import_note_put(path, "0", 1u, reason,
                               EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = reason, .cap = ERR_MSG_MAX_LEN));
-        platform_text_reset(notes);
+        reddo2d_shadow_reset(notes);
         return;
     }
     // the notes are below REDDO2D_FILE_BYTES, which a size holds
-    const embed_word size = (embed_word)platform_text_size(notes);
+    const embed_word size = (embed_word)reddo2d_shadow_size(notes);
     embed_word at = 0u;
     while (at < size)
     {
@@ -210,7 +210,7 @@ static void reddo_import_notes_put(const char *path, PlatformText *notes)
         reddo_import_note_put(path, note, digits, note + start, length - start);
         at += length + 1u;
     }
-    platform_text_reset(notes);
+    reddo2d_shadow_reset(notes);
 }
 
 // Each refusal of the cut shown, a line each. `answer` is the first one, at the file `path` and the line `line`. It
@@ -218,9 +218,9 @@ static void reddo_import_notes_put(const char *path, PlatformText *notes)
 static void reddo_import_errors_put(Reddo *reddo, ReddoImport *import, const char *path, unsigned int line,
                                     unsigned int answer)
 {
-    const char *const bytes = platform_text_bytes(&import->errors);
+    const char *const bytes = reddo2d_shadow_bytes(&import->errors);
     // the refusals are below REDDO2D_FILE_BYTES, which a size holds
-    const embed_word size = (bytes != EMBED_NULL) ? (embed_word)platform_text_size(&import->errors) : 0u;
+    const embed_word size = (bytes != EMBED_NULL) ? (embed_word)reddo2d_shadow_size(&import->errors) : 0u;
     if (size == 0u)
     {
         (void)reddo_import_refused(reddo, (path[0] != '\0') ? path : import->source, line, 0u, answer);
@@ -314,7 +314,7 @@ static unsigned int reddo_import_found(ReddoImport *import)
                                                    .values = (const char *const[]){reason, import->source},
                                                    .count = 2u});
             reddo_import_note_put(binary, "0", 1u, instead, mmgr_line_finish(&line));
-            platform_text_cut(&import->notes, 0ULL);
+            reddo2d_shadow_cut(&import->notes, 0ULL);
             // the read of a version gave these bytes, and thus they are there
             g_platform_guard->buf_release(import->bytes, g_reddo_owner);
             answer = reddo_import_read(import);
@@ -437,7 +437,7 @@ typedef struct
 
 // The import of `layers`, into the skeleton of `into` where that is not EMBED_NULL. Its lines go onto `out`. 1, or 0
 // for a refusal
-static int reddo_import_layers_made(ReddoImportLayers *layers, const ReddoSkeletonLinesCfg *into, PlatformText *out)
+static int reddo_import_layers_made(ReddoImportLayers *layers, const ReddoSkeletonLinesCfg *into, Reddo2dShadow *out)
 {
     ReddoImport *const import = layers->import;
     // Explicit cast reads the bytes of the file with no sign
@@ -468,7 +468,17 @@ static int reddo_import_layers_made(ReddoImportLayers *layers, const ReddoSkelet
 // the lines of the import at the context for the open skeleton
 static int reddo_import_layers_given(const ReddoSkeletonLinesCfg *args)
 {
-    return reddo_import_layers_made((ReddoImportLayers *)args->context, args, args->lines_out);
+    Reddo2dShadow lines;
+    reddo2d_shadow_begun(&lines, g_skeleton_owner);
+    const int made = reddo_import_layers_made((ReddoImportLayers *)args->context, args, &lines);
+    const char *const bytes = made ? reddo2d_shadow_bytes(&lines) : EMBED_NULL;
+    if (bytes != EMBED_NULL)
+    {
+        // the lines are below REDDO2D_FILE_BYTES, which a size holds
+        (void)mmgr_line_put_n(&args->lines_out->line, bytes, (embed_word)reddo2d_shadow_size(&lines));
+    }
+    reddo2d_shadow_ended(&lines);
+    return bytes != EMBED_NULL;
 }
 
 // The layers of the PSD file of `import` put as images, and the skeleton into its text or into the open skeleton. The
@@ -579,14 +589,14 @@ static int reddo_import_put(Reddo *reddo, ReddoImport *import, char *opened)
     char other[PATH_MAX_LEN];
     const int fits = reddo_import_joined(file, "", "", import->name, s_skeleton_end) &&
                      reddo_import_joined(relative, import->beside, "", file, "");
-    const char *const bytes = fits ? platform_text_bytes(&import->text) : EMBED_NULL;
+    const char *const bytes = fits ? reddo2d_shadow_bytes(&import->text) : EMBED_NULL;
     const unsigned int kept = import->record.kept;
     const unsigned int answer =
         !fits ? REDDO2D_TEXT_LONG
         : (bytes == EMBED_NULL)
             ? REDDO2D_NO_CELL
             : EMBED_CALL(reddo2d_import_record.put, Reddo2dImportRecordCfg, .record = &import->record, .bytes = bytes,
-                         .size = platform_text_size(&import->text), .path = file, .owner = g_skeleton_owner,
+                         .size = reddo2d_shadow_size(&import->text), .path = file, .owner = g_skeleton_owner,
                          .path_out = put);
     if (answer != REDDO2D_READ)
     {
@@ -682,15 +692,15 @@ static int reddo_import_file(Reddo *reddo, const char *path, const Reddo2dPsdSet
     {
         return reddo_import_refused(reddo, path, 0u, 0u, REDDO2D_TEXT_LONG);
     }
-    PlatformText *const texts[REDDO_IMPORT_TEXTS] = {&import.text, &import.notes, &import.parts, &import.errors};
+    Reddo2dShadow *const texts[REDDO_IMPORT_TEXTS] = {&import.text, &import.notes, &import.parts, &import.errors};
     for (unsigned int at = 0u; at < REDDO_IMPORT_TEXTS; at += 1u)
     {
-        platform_text_begun(texts[at], REDDO2D_FILE_BYTES, platform_place_g_skeleton_owner, PLATFORM_TIER_MOVABLE);
+        reddo2d_shadow_begun(texts[at], g_skeleton_owner);
     }
     const int whole = reddo_import_done(reddo, &import, opened);
     for (unsigned int at = REDDO_IMPORT_TEXTS; at > 0u; at -= 1u)
     {
-        platform_text_ended(texts[at - 1u]);
+        reddo2d_shadow_ended(texts[at - 1u]);
     }
     if (import.bytes != EMBED_NULL)
     {
@@ -713,22 +723,22 @@ int reddo_import_text(Reddo *reddo, const char *path, PlatformText *text_out)
     {
         return reddo_import_refused(reddo, path, 0u, 0u, REDDO2D_TEXT_LONG);
     }
-    PlatformText *const texts[REDDO_IMPORT_TEXTS] = {&import.text, &import.notes, &import.parts, &import.errors};
+    Reddo2dShadow *const texts[REDDO_IMPORT_TEXTS] = {&import.text, &import.notes, &import.parts, &import.errors};
     for (unsigned int at = 0u; at < REDDO_IMPORT_TEXTS; at += 1u)
     {
-        platform_text_begun(texts[at], REDDO2D_FILE_BYTES, platform_place_g_skeleton_owner, PLATFORM_TIER_MOVABLE);
+        reddo2d_shadow_begun(texts[at], g_skeleton_owner);
     }
     const unsigned int answer = reddo_import_found(&import);
-    const char *const bytes = (answer == REDDO2D_READ) ? platform_text_bytes(&import.text) : EMBED_NULL;
+    const char *const bytes = (answer == REDDO2D_READ) ? reddo2d_shadow_bytes(&import.text) : EMBED_NULL;
     const unsigned int given = ((answer == REDDO2D_READ) && (bytes == EMBED_NULL)) ? REDDO2D_NO_CELL : answer;
     if (bytes != EMBED_NULL)
     {
         // the text is under REDDO2D_FILE_BYTES, which an embed_word holds
-        (void)mmgr_line_put_n(&text_out->line, bytes, (embed_word)platform_text_size(&import.text));
+        (void)mmgr_line_put_n(&text_out->line, bytes, (embed_word)reddo2d_shadow_size(&import.text));
     }
     for (unsigned int at = REDDO_IMPORT_TEXTS; at > 0u; at -= 1u)
     {
-        platform_text_ended(texts[at - 1u]);
+        reddo2d_shadow_ended(texts[at - 1u]);
     }
     if (import.bytes != EMBED_NULL)
     {

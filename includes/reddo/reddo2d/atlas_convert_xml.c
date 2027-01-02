@@ -123,26 +123,26 @@ unsigned int atlas_texture_begun(VerbaLinea *out, StatementWord image, double wi
     return answer;
 }
 
-void atlas_images_begun(const Reddo2dAtlasConvertCfg *args, PlatformText *text)
+void atlas_images_begun(const Reddo2dAtlasConvertCfg *args, Reddo2dShadow *text)
 {
-    platform_text_begun(text, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(text, args->owner);
     mmgr_line_put(&text->line, "format texturepacker tail 1\natlas :\n");
 }
 
-unsigned int atlas_images_ended(const Reddo2dAtlasConvertCfg *args, PlatformText *text, unsigned int answer)
+unsigned int atlas_images_ended(const Reddo2dAtlasConvertCfg *args, Reddo2dShadow *text, unsigned int answer)
 {
     mmgr_line_put(&text->line, "end\n");
-    const char *const made = platform_text_bytes(text);
+    const char *const made = reddo2d_shadow_bytes(text);
     unsigned int given = ((answer == REDDO2D_READ) && (made == EMBED_NULL)) ? REDDO2D_NO_CELL : answer;
     if (given == REDDO2D_READ)
     {
         Reddo2dAtlasConvertCfg json = *args;
         json.text = made;
         // the text is below REDDO2D_FILE_BYTES, its bound
-        json.length = (unsigned int)platform_text_size(text);
+        json.length = (unsigned int)reddo2d_shadow_size(text);
         given = reddo2d_atlas_converted(&json);
     }
-    platform_text_ended(text);
+    reddo2d_shadow_ended(text);
     return given;
 }
 
@@ -236,7 +236,7 @@ static unsigned int xml_meta_put(const XmlAtlas *atlas, const StatementWord *wor
 
 unsigned int reddo2d_atlas_xml_converted(const Reddo2dAtlasConvertCfg *args)
 {
-    PlatformText text;
+    Reddo2dShadow text;
     atlas_images_begun(args, &text);
     XmlAtlas atlas = {.out = &text.line, .pivoted = {"", 0u}};
     unsigned int answer = REDDO2D_READ;

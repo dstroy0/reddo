@@ -105,13 +105,13 @@ int reddo_levels_exported(const char *path, const char *folder, const char *byte
     }
     for (unsigned int level = 0u; named && (answer == REDDO2D_READ) && (level < count); level += 1u)
     {
-        PlatformText map;
-        PlatformText notes;
-        PlatformText file;
+        Reddo2dShadow map;
+        Reddo2dShadow notes;
+        Reddo2dShadow file;
         char name[REDDO2D_CHAIN_BYTES];
-        platform_text_begun(&map, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
-        platform_text_begun(&notes, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
-        platform_text_begun(&file, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
+        reddo2d_shadow_begun(&map, g_reddo_owner);
+        reddo2d_shadow_begun(&notes, g_reddo_owner);
+        reddo2d_shadow_begun(&file, g_reddo_owner);
         answer =
             EMBED_CALL(reddo2d_map_convert.level, Reddo2dMapConvertCfg, .text = bytes, .length = length, .level = level,
                        .text_out = &map, .notes_out = &notes, .name_out = name, .count_out = &count,
@@ -119,25 +119,26 @@ int reddo_levels_exported(const char *path, const char *folder, const char *byte
                        .values = values, .context = &files, .owner = g_reddo_owner, .line_out = &line);
         // a level with no file to read has a note, and the others go on
         const int left = answer == REDDO2D_UNKNOWN;
-        const char *text = (answer == REDDO2D_READ) ? platform_text_bytes(&map) : EMBED_NULL;
+        const char *text = (answer == REDDO2D_READ) ? reddo2d_shadow_bytes(&map) : EMBED_NULL;
         answer = ((answer == REDDO2D_READ) && (text == EMBED_NULL)) ? REDDO2D_NO_CELL : answer;
         if (answer == REDDO2D_READ)
         {
             unsigned int root = 0u;
             // the map is below REDDO2D_FILE_BYTES, its bound
-            answer = EMBED_CALL(reddo2d_map_text.exported, Reddo2dMapTextCfg, .text = text,
-                                .length = (unsigned int)platform_text_size(&map), .version = version, .text_out = &file,
-                                .notes_out = &notes, .owner = g_reddo_owner, .root_out = &root, .line_out = &line);
-            text = (answer == REDDO2D_READ) ? platform_text_bytes(&file) : EMBED_NULL;
+            answer =
+                EMBED_CALL(reddo2d_map_text.exported, Reddo2dMapTextCfg, .text = text,
+                           .length = (unsigned int)reddo2d_shadow_size(&map), .version = version, .text_out = &file,
+                           .notes_out = &notes, .owner = g_reddo_owner, .root_out = &root, .line_out = &line);
+            text = (answer == REDDO2D_READ) ? reddo2d_shadow_bytes(&file) : EMBED_NULL;
             answer = ((answer == REDDO2D_READ) && (text == EMBED_NULL)) ? REDDO2D_NO_CELL : answer;
         }
         reddo_asset_notes_said(path, &notes);
-        answer = (answer == REDDO2D_READ) ? level_file_written(folder, name, ".tmx", text, platform_text_size(&file))
+        answer = (answer == REDDO2D_READ) ? level_file_written(folder, name, ".tmx", text, reddo2d_shadow_size(&file))
                                           : answer;
         answer = left ? REDDO2D_READ : answer;
-        platform_text_ended(&file);
-        platform_text_ended(&notes);
-        platform_text_ended(&map);
+        reddo2d_shadow_ended(&file);
+        reddo2d_shadow_ended(&notes);
+        reddo2d_shadow_ended(&map);
     }
     answer = named ? answer : REDDO2D_TEXT_LONG;
     return (answer == REDDO2D_READ) || reddo_file_refused(path, line, answer);

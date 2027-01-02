@@ -297,16 +297,16 @@ static unsigned int binary_statement_put(VerbaLinea *out, const Reddo2dRules *ru
 }
 
 // The block `type` with the bytes `body` onto the file of `args`. The answer is REDDO2D_READ, or REDDO2D_NO_CELL
-static unsigned int binary_block_ended(const Reddo2dFontTextCfg *args, unsigned int type, PlatformText *body)
+static unsigned int binary_block_ended(const Reddo2dFontTextCfg *args, unsigned int type, Reddo2dShadow *body)
 {
     VerbaLinea *const out = &args->text_out->line;
     // the body is below REDDO2D_FILE_BYTES, its bound
-    const unsigned int size = (unsigned int)platform_text_size(body);
-    const char *const bytes = (size != 0u) ? platform_text_bytes(body) : "";
+    const unsigned int size = (unsigned int)reddo2d_shadow_size(body);
+    const char *const bytes = (size != 0u) ? reddo2d_shadow_bytes(body) : "";
     binary_bytes_put(out, type, 1u);
     binary_bytes_put(out, size, 4u);
     (void)mmgr_line_put_n(out, (bytes != EMBED_NULL) ? bytes : "", (bytes != EMBED_NULL) ? size : 0u);
-    platform_text_reset(body);
+    reddo2d_shadow_reset(body);
     return (bytes != EMBED_NULL) ? REDDO2D_READ : REDDO2D_NO_CELL;
 }
 
@@ -314,7 +314,7 @@ unsigned int font_binary_export(const Reddo2dFontTextCfg *args, const Reddo2dRul
 {
     static const char s_head[FONT_HEAD] = {'B', 'M', 'F', (char)FONT_BINARY_VERSION};
     StatementWord words[REDDO2D_WORDS];
-    PlatformText body;
+    Reddo2dShadow body;
     // the type of the open block, 0 for none, and the count of its records
     unsigned int open = 0u;
     unsigned int records = 0u;
@@ -322,7 +322,7 @@ unsigned int font_binary_export(const Reddo2dFontTextCfg *args, const Reddo2dRul
     unsigned int at = 0u;
     int headed = 0;
     unsigned int answer = REDDO2D_READ;
-    platform_text_begun(&body, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&body, args->owner);
     (void)mmgr_line_put_n(&args->text_out->line, s_head, FONT_HEAD);
     while ((answer == REDDO2D_READ) && (at < args->length))
     {
@@ -373,7 +373,7 @@ unsigned int font_binary_export(const Reddo2dFontTextCfg *args, const Reddo2dRul
         }
     }
     answer = ((answer == REDDO2D_READ) && (open != 0u)) ? binary_block_ended(args, open, &body) : answer;
-    platform_text_ended(&body);
+    reddo2d_shadow_ended(&body);
     *args->line_out = (answer != REDDO2D_READ) ? number : 0u;
     return answer;
 }

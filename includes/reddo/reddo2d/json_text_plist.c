@@ -31,7 +31,7 @@ typedef struct
 {
     const JsonForm *form;
     const JsonTree *tree;
-    PlatformText *text;
+    Reddo2dShadow *text;
     VerbaLinea *out;
     unsigned long long limit;
     const char *unit;
@@ -248,7 +248,7 @@ static void plist_node(const PlistWrite *write, unsigned int at, unsigned int de
         }
     }
     unsigned int child = at + 1u;
-    while ((child < node->next) && ((write->limit == 0ULL) || (platform_text_size(write->text) <= write->limit)))
+    while ((child < node->next) && ((write->limit == 0ULL) || (reddo2d_shadow_size(write->text) <= write->limit)))
     {
         plist_line(write, depth + 1u);
         if (object)
@@ -265,7 +265,7 @@ static void plist_node(const PlistWrite *write, unsigned int at, unsigned int de
     mmgr_line_ch(write->out, '>');
 }
 
-void json_plist_put(const JsonForm *form, const JsonTree *tree, PlatformText *out, unsigned long long limit)
+void json_plist_put(const JsonForm *form, const JsonTree *tree, Reddo2dShadow *out, unsigned long long limit)
 {
     static const char *const s_heads[PLIST_VARIANTS] = {
         PLIST_HEAD("UTF-8", "Apple Computer"), PLIST_HEAD("UTF-8", "Apple"), PLIST_HEAD("utf-8", "Apple Computer")};

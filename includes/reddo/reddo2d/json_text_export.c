@@ -993,21 +993,21 @@ unsigned int json_text_built(const Reddo2dJsonTextCfg *args, JsonBuilt *built)
     return answer;
 }
 
-unsigned int json_file_put(const JsonForm *form, const JsonTree *tree, StatementWord blanks, PlatformText *out)
+unsigned int json_file_put(const JsonForm *form, const JsonTree *tree, StatementWord blanks, Reddo2dShadow *out)
 {
     if (blanks.length == 0u)
     {
         json_tree_put(form, tree, out, 0ULL);
         return mmgr_line_ok(&out->line) ? REDDO2D_READ : REDDO2D_TOO_LARGE;
     }
-    PlatformText made;
-    platform_text_begun(&made, REDDO2D_FILE_BYTES, platform_owner_place(form->owner), PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow made;
+    reddo2d_shadow_begun(&made, form->owner);
     json_tree_put(form, tree, &made, 0ULL);
-    const char *const bytes = mmgr_line_ok(&made.line) ? platform_text_bytes(&made) : EMBED_NULL;
+    const char *const bytes = mmgr_line_ok(&made.line) ? reddo2d_shadow_bytes(&made) : EMBED_NULL;
     if (bytes != EMBED_NULL)
     {
         // the text is below REDDO2D_FILE_BYTES, its bound
-        const StatementWord whole = {bytes, (unsigned int)platform_text_size(&made)};
+        const StatementWord whole = {bytes, (unsigned int)reddo2d_shadow_size(&made)};
         if (form->rules->print[REDDO2D_PRINT_SHEET] == JSON_SHEET_PLIST)
         {
             map_blanks_put(blanks, whole, &out->line);
@@ -1017,7 +1017,7 @@ unsigned int json_file_put(const JsonForm *form, const JsonTree *tree, Statement
             json_blanks_put(blanks, whole, JSON_MARKS, &out->line);
         }
     }
-    platform_text_ended(&made);
+    reddo2d_shadow_ended(&made);
     return (bytes == EMBED_NULL) ? REDDO2D_NO_CELL : (mmgr_line_ok(&out->line) ? REDDO2D_READ : REDDO2D_TOO_LARGE);
 }
 
@@ -1027,18 +1027,18 @@ unsigned int reddo2d_json_text_exported(const Reddo2dJsonTextCfg *args)
     unsigned int answer = json_text_built(args, &built);
     if (answer == REDDO2D_READ)
     {
-        PlatformText file;
-        platform_text_begun(&file, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+        Reddo2dShadow file;
+        reddo2d_shadow_begun(&file, args->owner);
         answer = json_file_put(&built.form, &built.tree, built.blanks, args->keeps ? &file : args->text_out);
         json_text_built_ended(&built, args->owner);
         if (args->keeps && (answer == REDDO2D_READ))
         {
-            const char *const bytes = platform_text_bytes(&file);
+            const char *const bytes = reddo2d_shadow_bytes(&file);
             // the file is below REDDO2D_FILE_BYTES, its bound
-            const StatementWord own = {bytes, (unsigned int)platform_text_size(&file)};
+            const StatementWord own = {bytes, (unsigned int)reddo2d_shadow_size(&file)};
             answer = (bytes != EMBED_NULL) ? json_kept_put(args, own) : REDDO2D_NO_CELL;
         }
-        platform_text_ended(&file);
+        reddo2d_shadow_ended(&file);
     }
     return answer;
 }

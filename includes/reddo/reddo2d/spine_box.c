@@ -103,13 +103,13 @@ static unsigned int spine_box_put(const Reddo2dSkeleton *skeleton, Reddo2dPose *
 unsigned int reddo2d_spine_boxed(const Reddo2dSpineCfg *args)
 {
     *args->line_out = 0u;
-    const char *const text = platform_text_bytes(args->text_out);
+    const char *const text = reddo2d_shadow_bytes(args->text_out);
     if (text == EMBED_NULL)
     {
         return REDDO2D_NO_CELL;
     }
     // the text of an import is REDDO2D_FILE_BYTES at most, which an unsigned int holds
-    const unsigned int length = (unsigned int)platform_text_size(args->text_out);
+    const unsigned int length = (unsigned int)reddo2d_shadow_size(args->text_out);
     Reddo2dSkeletonCounts counts;
     const unsigned int counted =
         EMBED_CALL(reddo2d_skeleton.counted, Reddo2dSkeletonCfg, .text = text, .length = length, .counts_out = &counts);

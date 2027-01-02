@@ -612,7 +612,7 @@ unsigned int reddo2d_spine_written(const Reddo2dSpineWriteCfg *args)
         return spine_write_laid(args);
     }
     const Reddo2dSkeleton *const skeleton = args->skeleton_read;
-    const unsigned long long size = platform_text_size(args->text_out);
+    const unsigned long long size = reddo2d_shadow_size(args->text_out);
     const unsigned int bones = skeleton->count.bones;
     const unsigned int slots = skeleton->count.slots;
     const unsigned int most = (bones > slots) ? bones : slots;
@@ -669,7 +669,7 @@ unsigned int reddo2d_spine_written(const Reddo2dSpineWriteCfg *args)
     const unsigned int answer = whole ? write.answer : REDDO2D_TOO_LARGE;
     if (answer != REDDO2D_READ)
     {
-        platform_text_cut(args->text_out, size);
+        reddo2d_shadow_cut(args->text_out, size);
     }
     return answer;
 }

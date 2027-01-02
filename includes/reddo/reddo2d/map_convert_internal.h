@@ -53,7 +53,7 @@ typedef struct
 // a file of the project as its tree. Its words lie in `text`, and thus the text stays as long as they do
 typedef struct
 {
-    PlatformText text;
+    Reddo2dShadow text;
     JsonBuilt built;
     int read;
 } ConvertFile;
@@ -124,7 +124,7 @@ struct Convert
     const JsonTree *tree;
     const Reddo2dRules *rules;
     VerbaLinea *out;
-    PlatformText *notes;
+    Reddo2dShadow *notes;
     ConvertTileset tilesets[MAP_CARRY_TILESETS];
     unsigned int tilesets_count;
     unsigned int grid;

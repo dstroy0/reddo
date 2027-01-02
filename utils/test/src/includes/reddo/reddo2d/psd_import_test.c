@@ -6,6 +6,7 @@
 #include "../../../../../../includes/reddo/reddo2d/answer.h"
 #include "../../../../../../includes/reddo/reddo2d/png_art.h"
 #include "../../../../../../includes/reddo/reddo2d/psd_import.h"
+#include "../../../../../../includes/reddo/reddo2d/shadow.h"
 #include "../../../../../../includes/reddo/reddo2d/sheet.h"
 #include "../../../../../../includes/reddo/reddo2d/skeleton_line.h"
 #include "../../../check/check.h"
@@ -209,9 +210,9 @@ static const char *s_source;
 // the file of the check imported as the skeleton `hero`, with its text into s_text. The answer of the import
 static unsigned int file_imported(void)
 {
-    PlatformText text;
+    Reddo2dShadow text;
     Reddo2dImportRecord record;
-    platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_place_g_view_owner, PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&text, g_view_owner);
     unsigned int answer =
         EMBED_CALL(reddo2d_import_record.begun, Reddo2dImportRecordCfg, .record = &record, .folder = s_root,
                    .name = "hero", .kind = "psd", .source = "hero.psd", .bytes = s_file, .size = s_size,
@@ -229,10 +230,10 @@ static unsigned int file_imported(void)
                           .path = (answer == REDDO2D_READ) ? path_of("hero.import") : EMBED_NULL,
                           .owner = g_view_owner) == REDDO2D_READ,
                "the record of the import ends");
-    const char *const bytes = platform_text_bytes(&text);
+    const char *const bytes = reddo2d_shadow_bytes(&text);
     EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = s_text, .src = (bytes != EMBED_NULL) ? bytes : "",
                .cap = EMBED_SIZEOF(s_text));
-    platform_text_ended(&text);
+    reddo2d_shadow_ended(&text);
     return answer;
 }
 

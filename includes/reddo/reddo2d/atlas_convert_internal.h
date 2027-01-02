@@ -82,9 +82,9 @@ unsigned int atlas_page_put(VerbaLinea *out, StatementWord image, double width, 
 // line `end`. The answer is as above
 unsigned int atlas_texture_begun(VerbaLinea *out, StatementWord image, double width, double height);
 // The start of the text into `text`, for the calls above
-void atlas_images_begun(const Reddo2dAtlasConvertCfg *args, PlatformText *text);
+void atlas_images_begun(const Reddo2dAtlasConvertCfg *args, Reddo2dShadow *text);
 // The end of `text`, and its conversion as `args` asks, where `answer` is REDDO2D_READ. The answer is that of the
 // conversion, or `answer`
-unsigned int atlas_images_ended(const Reddo2dAtlasConvertCfg *args, PlatformText *text, unsigned int answer);
+unsigned int atlas_images_ended(const Reddo2dAtlasConvertCfg *args, Reddo2dShadow *text, unsigned int answer);
 
 #endif

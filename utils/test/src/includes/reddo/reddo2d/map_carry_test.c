@@ -96,13 +96,13 @@ static const CheckFile s_files[] = {
                                      "48 sequence.xorigin 24 sequence.yorigin 60 :\n  frame name tree-1\nend\n"}};
 
 // the bytes of `text` into `out` of CHECK_TEXT bytes with a 0 after them, and then the end of `text`
-static void text_kept(PlatformText *text, char *out)
+static void text_kept(Reddo2dShadow *text, char *out)
 {
-    const unsigned long long size = platform_text_size(text);
+    const unsigned long long size = reddo2d_shadow_size(text);
     const unsigned long long kept = (size < CHECK_TEXT) ? size : 0ULL;
-    const int whole = platform_text_read(text, 0ULL, out, kept);
+    const int whole = reddo2d_shadow_read(text, 0ULL, out, kept);
     out[whole ? kept : 0ULL] = '\0';
-    platform_text_ended(text);
+    reddo2d_shadow_ended(text);
 }
 
 static unsigned int length_of(const char *text)
@@ -124,9 +124,9 @@ static const char *place_of(const char *text, const char *part)
 // the text `text` as the file of GameMaker into `out`: 1, or 0 for a refusal
 static int exported(const char *text, char *out)
 {
-    PlatformText file;
+    Reddo2dShadow file;
     unsigned int root = 0u;
-    platform_text_begun(&file, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&file, g_program_owner);
     const unsigned int answer =
         EMBED_CALL(reddo2d_json_text.exported, Reddo2dJsonTextCfg, .text = text, .length = length_of(text),
                    .program = REDDO2D_JSON_GAMEMAKER, .text_out = &file, .owner = g_view_owner, .root_out = &root,
@@ -161,10 +161,10 @@ static int project_file(void *context, const char *path, char **bytes, embed_wor
 // the room `text` as a map of Tiled into s_map: 1, or 0 for a refusal
 static int there(const char *text)
 {
-    PlatformText map;
-    PlatformText notes;
-    platform_text_begun(&map, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&notes, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow map;
+    Reddo2dShadow notes;
+    reddo2d_shadow_begun(&map, g_program_owner);
+    reddo2d_shadow_begun(&notes, g_program_owner);
     const unsigned int answer =
         EMBED_CALL(reddo2d_map_convert.level, Reddo2dMapConvertCfg, .file = project_file, .text = text,
                    .length = length_of(text), .text_out = &map, .notes_out = &notes, .name_out = s_name,
@@ -177,10 +177,10 @@ static int there(const char *text)
 // the map in s_map as a room into s_back, with its file into s_again: 1, or 0 for a refusal
 static int back(void)
 {
-    PlatformText room;
-    PlatformText notes;
-    platform_text_begun(&room, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&notes, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow room;
+    Reddo2dShadow notes;
+    reddo2d_shadow_begun(&room, g_program_owner);
+    reddo2d_shadow_begun(&notes, g_program_owner);
     const unsigned int answer =
         EMBED_CALL(reddo2d_map_room.put, Reddo2dMapRoomCfg, .text = s_map, .length = length_of(s_map), .name = "start",
                    .text_out = &room, .notes_out = &notes, .owner = g_view_owner, .line_out = &s_line);

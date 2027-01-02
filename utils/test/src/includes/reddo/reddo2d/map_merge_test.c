@@ -61,13 +61,13 @@ typedef struct
 } CheckChange;
 
 // the bytes of `text` into `out` of CHECK_TEXT bytes with a 0 after them, and then the end of `text`
-static void text_kept(PlatformText *text, char *out)
+static void text_kept(Reddo2dShadow *text, char *out)
 {
-    const unsigned long long size = platform_text_size(text);
+    const unsigned long long size = reddo2d_shadow_size(text);
     const unsigned long long kept = (size < CHECK_TEXT) ? size : 0ULL;
-    const int whole = platform_text_read(text, 0ULL, out, kept);
+    const int whole = reddo2d_shadow_read(text, 0ULL, out, kept);
     out[whole ? kept : 0ULL] = '\0';
-    platform_text_ended(text);
+    reddo2d_shadow_ended(text);
 }
 
 static unsigned int length_of(const char *text)
@@ -95,20 +95,20 @@ static int changed_map(void *context, const char *name, char **bytes, embed_word
     char level[REDDO2D_CHAIN_BYTES];
     unsigned int count = 0u;
     unsigned int line = 0u;
-    PlatformText text;
-    PlatformText notes;
+    Reddo2dShadow text;
+    Reddo2dShadow notes;
     (void)name;
     if (change->unread)
     {
         return -1;
     }
-    platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&notes, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&text, g_program_owner);
+    reddo2d_shadow_begun(&notes, g_program_owner);
     const unsigned int answer =
         EMBED_CALL(reddo2d_map_convert.level, Reddo2dMapConvertCfg, .values = "", .text = s_project,
                    .length = length_of(s_project), .text_out = &text, .notes_out = &notes, .name_out = level,
                    .count_out = &count, .owner = g_view_owner, .line_out = &line);
-    platform_text_ended(&notes);
+    reddo2d_shadow_ended(&notes);
     text_kept(&text, s_map);
     const unsigned int length = length_of(s_map);
     const unsigned int from = length_of(change->from);
@@ -134,12 +134,12 @@ static int changed_map(void *context, const char *name, char **bytes, embed_word
 // the project with the map that has `to` in place of `from`, as its file in s_file: the answer
 static unsigned int merged(CheckChange *change)
 {
-    PlatformText file;
-    PlatformText notes;
+    Reddo2dShadow file;
+    Reddo2dShadow notes;
     unsigned int line = 0u;
     s_changes = 0u;
-    platform_text_begun(&file, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&notes, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&file, g_program_owner);
+    reddo2d_shadow_begun(&notes, g_program_owner);
     const unsigned int answer = EMBED_CALL(
         reddo2d_map_merge.merged, Reddo2dMapMergeCfg, .map = (change != EMBED_NULL) ? changed_map : EMBED_NULL,
         .context = change, .text = s_project, .length = length_of(s_project), .text_out = &file, .notes_out = &notes,
@@ -169,10 +169,10 @@ static void note_checked(const char *from, const char *to, const char *note, con
 
 static void same_checked(void)
 {
-    PlatformText file;
+    Reddo2dShadow file;
     unsigned int root = 0u;
     unsigned int line = 0u;
-    platform_text_begun(&file, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&file, g_program_owner);
     const unsigned int answer = EMBED_CALL(
         reddo2d_json_text.exported, Reddo2dJsonTextCfg, .text = s_project, .length = length_of(s_project),
         .program = REDDO2D_JSON_LDTK, .text_out = &file, .owner = g_view_owner, .root_out = &root, .line_out = &line);

@@ -517,7 +517,7 @@ static void binary_images_kept(const Reddo2dSpineCfg *args, SpineBinary *binary)
     }
 }
 
-unsigned int spine_binary_written(const Reddo2dSpineCfg *args, PlatformText *json)
+unsigned int spine_binary_written(const Reddo2dSpineCfg *args, Reddo2dShadow *json)
 {
     // the bytes of the file read with no sign, which each char of the text holds the same
     const unsigned char *const bytes = (const unsigned char *)(const void *)args->text;
@@ -542,7 +542,7 @@ unsigned int spine_binary_written(const Reddo2dSpineCfg *args, PlatformText *jso
     // slider comes later too. The first pass fills the lists, and the second pass writes the JSON again with every name
     for (unsigned int pass = 0u; (answer == REDDO2D_READ) && (pass < SPINE_PASSES); pass += 1u)
     {
-        platform_text_cut(json, 0ULL);
+        reddo2d_shadow_cut(json, 0ULL);
         SpineBinary binary;
         EMBED_CALL(memor.set, MemoriaCfg, .dst = &binary, .val = 0u, .bytes = EMBED_SIZEOF(binary));
         binary.bytes = bytes;

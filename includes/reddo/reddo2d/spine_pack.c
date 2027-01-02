@@ -404,10 +404,10 @@ static void pack_file(SpinePack *pack)
 }
 
 // The JSON of `pack` as the binary onto `text_out`, through the passes. The answer is REDDO2D_READ, or a refusal
-static unsigned int pack_passed(SpinePack *pack, const Reddo2dSkeleton *skeleton, PlatformText *text_out,
+static unsigned int pack_passed(SpinePack *pack, const Reddo2dSkeleton *skeleton, Reddo2dShadow *text_out,
                                 SpinePackCells *cells)
 {
-    const unsigned long long size = platform_text_size(text_out);
+    const unsigned long long size = reddo2d_shadow_size(text_out);
     for (unsigned int pass = SPINE_PACK_COUNTED; (pack->answer == REDDO2D_READ) && (pass <= SPINE_PACK_WRITTEN);
          pass += 1u)
     {
@@ -425,7 +425,7 @@ static unsigned int pack_passed(SpinePack *pack, const Reddo2dSkeleton *skeleton
             pack->answer = pack_strings_sorted(pack);
             pack->answer = (pack->answer == REDDO2D_READ) ? pack_table_laid(pack, skeleton, cells) : pack->answer;
         }
-        platform_text_cut(text_out, size);
+        reddo2d_shadow_cut(text_out, size);
         pack->pass = pass;
         pack->flags = 0u;
         if (pack->answer == REDDO2D_READ)
@@ -478,28 +478,27 @@ static unsigned int pack_json(const Reddo2dSpineWriteCfg *args, const char *text
 
 unsigned int reddo2d_spine_packed(const Reddo2dSpineWriteCfg *args)
 {
-    const unsigned long long size = platform_text_size(args->text_out);
-    // the JSON grows across many writes, and so it takes the movable tier, as the JSON of a binary does (spine.c)
-    PlatformText json;
-    // the place of an owner is a row of the list of owners, which an unsigned int holds
-    platform_text_begun(&json, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    const unsigned long long size = reddo2d_shadow_size(args->text_out);
+    // the JSON goes into a shadow file, as the JSON of a binary does (spine.c)
+    Reddo2dShadow json;
+    reddo2d_shadow_begun(&json, args->owner);
     Reddo2dSpineWriteCfg write = *args;
     write.text_out = &json;
     write.data_format = REDDO2D_DATA_JSON;
     write.pretty = 0;
     write.whole = 1;
     unsigned int answer = reddo2d_spine_written(&write);
-    const char *const bytes = (answer == REDDO2D_READ) ? platform_text_bytes(&json) : EMBED_NULL;
+    const char *const bytes = (answer == REDDO2D_READ) ? reddo2d_shadow_bytes(&json) : EMBED_NULL;
     answer = ((answer == REDDO2D_READ) && (bytes == EMBED_NULL)) ? REDDO2D_NO_CELL : answer;
     if (answer == REDDO2D_READ)
     {
         // the text is REDDO2D_FILE_BYTES at most, which an unsigned int holds
-        answer = pack_json(args, bytes, (unsigned int)platform_text_size(&json));
+        answer = pack_json(args, bytes, (unsigned int)reddo2d_shadow_size(&json));
     }
     if (answer != REDDO2D_READ)
     {
-        platform_text_cut(args->text_out, size);
+        reddo2d_shadow_cut(args->text_out, size);
     }
-    platform_text_ended(&json);
+    reddo2d_shadow_ended(&json);
     return answer;
 }

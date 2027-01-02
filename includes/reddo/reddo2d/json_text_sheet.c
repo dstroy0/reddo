@@ -21,7 +21,7 @@ typedef struct
 {
     const JsonForm *form;
     const JsonTree *tree;
-    PlatformText *text;
+    Reddo2dShadow *text;
     VerbaLinea *out;
     unsigned long long limit;
 } JsonSheet;
@@ -29,7 +29,7 @@ typedef struct
 // whether the write is past its bound
 static int sheet_full(const JsonSheet *write)
 {
-    return (write->limit != 0ULL) && (platform_text_size(write->text) > write->limit);
+    return (write->limit != 0ULL) && (reddo2d_shadow_size(write->text) > write->limit);
 }
 
 // a line end, and then `blanks`
@@ -287,7 +287,7 @@ static void sheet_script(const JsonSheet *write, unsigned int at, unsigned int d
     mmgr_line_ch(write->out, object ? '}' : ']');
 }
 
-void json_sheet_put(const JsonForm *form, const JsonTree *tree, PlatformText *out, unsigned long long limit)
+void json_sheet_put(const JsonForm *form, const JsonTree *tree, Reddo2dShadow *out, unsigned long long limit)
 {
     const JsonSheet write = {.form = form, .tree = tree, .text = out, .out = &out->line, .limit = limit};
     if ((form->variant >= SHEET_SCRIPT) || (tree->nodes[0].kind != JSON_OBJECT))

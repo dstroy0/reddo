@@ -207,17 +207,17 @@ static unsigned int coat_noted(unsigned int skin)
 {
     char path[PATH_MAX_LEN];
     path_of("third/", path);
-    PlatformText notes;
-    platform_text_begun(&notes, 256u, platform_owner_place(g_view_owner), PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow notes;
+    reddo2d_shadow_begun(&notes, g_view_owner);
     const unsigned int answer = EMBED_CALL(
         reddo2d_export.rendered, Reddo2dExportCfg, .text = s_coat, .length = (unsigned int)(EMBED_SIZEOF(s_coat) - 1u),
         .folder = s_root, .out = path, .settings_read = &s_settings, .animation = 0u, .skin = skin, .sheet = &s_sheet,
         .owner = g_view_owner, .line_out = &s_line, .step_out = &s_step, .notes_out = &notes);
     // the warnings of the check are a line at most
-    const unsigned int bytes = (unsigned int)platform_text_size(&notes);
-    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = s_file, .src = platform_text_bytes(&notes), .bytes = bytes);
+    const unsigned int bytes = (unsigned int)reddo2d_shadow_size(&notes);
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = s_file, .src = reddo2d_shadow_bytes(&notes), .bytes = bytes);
     s_file[bytes] = 0u;
-    platform_text_ended(&notes);
+    reddo2d_shadow_ended(&notes);
     check_that(answer == REDDO2D_READ, "the skeleton with a skin bone goes out");
     return bytes;
 }

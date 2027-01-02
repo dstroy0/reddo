@@ -579,7 +579,7 @@ PixelSprite *pixel_simple_read(unsigned int type, const unsigned char *bytes, un
 // ---- the write ----
 
 // The rows of the image as blue, green, red and alpha, from the foot up where `up` is 1. 1, or 0 with no cell
-static int rows_put(PlatformText *out, const PixelPlain *image, int up)
+static int rows_put(Reddo2dShadow *out, const PixelPlain *image, int up)
 {
     const unsigned long long bytes = (unsigned long long)image->width * EMBED_SIZEOF(embed_u32);
     char *const row = (char *)pixel_work(bytes);
@@ -594,7 +594,7 @@ static int rows_put(PlatformText *out, const PixelPlain *image, int up)
     return put;
 }
 
-static int bitmap_put(PlatformText *out, const PixelPlain *image)
+static int bitmap_put(Reddo2dShadow *out, const PixelPlain *image)
 {
     // the head has the bytes of the file in 32 bits, and an export at a large scale can go past them
     if (((unsigned long long)image->width * image->height) > PIXEL_PIXELS)
@@ -631,7 +631,7 @@ static int bitmap_put(PlatformText *out, const PixelPlain *image)
     return rows_put(out, image, 1);
 }
 
-static int targa_put(PlatformText *out, const PixelPlain *image)
+static int targa_put(Reddo2dShadow *out, const PixelPlain *image)
 {
     if ((image->width > PIXEL_SIDE) || (image->height > PIXEL_SIDE))
     {
@@ -646,7 +646,7 @@ static int targa_put(PlatformText *out, const PixelPlain *image)
     return rows_put(out, image, 0);
 }
 
-static void paint_row_put(PlatformText *out, const embed_u32 *row, unsigned int width, unsigned int pitch,
+static void paint_row_put(Reddo2dShadow *out, const embed_u32 *row, unsigned int width, unsigned int pitch,
                           unsigned int shift)
 {
     unsigned int x = 0u;
@@ -666,7 +666,7 @@ static void paint_row_put(PlatformText *out, const embed_u32 *row, unsigned int 
     }
 }
 
-static int paint_put(PlatformText *out, const PixelPlain *image)
+static int paint_put(Reddo2dShadow *out, const PixelPlain *image)
 {
     const unsigned int pitch = (image->width + 1u) & ~1u;
     // the pitch is an even number, and its two bytes hold no 65536
@@ -715,7 +715,7 @@ static embed_u64 quite_op(const Color *table, Color color, Color last, unsigned 
            ((embed_u64)BLUE_OF(color) << 24u) | ((embed_u64)ALPHA_OF(color) << 32u);
 }
 
-static int quite_put(PlatformText *out, const PixelPlain *image)
+static int quite_put(Reddo2dShadow *out, const PixelPlain *image)
 {
     unsigned char sides[16] = {0u};
     mmgr_line_put(&out->line, pixel_word(PIXEL_WORDS_MARK, PIXEL_MARK_QOI));
@@ -750,7 +750,7 @@ static int quite_put(PlatformText *out, const PixelPlain *image)
     return 1;
 }
 
-int pixel_simple_written(unsigned int type, const PixelPlain *image, PlatformText *out)
+int pixel_simple_written(unsigned int type, const PixelPlain *image, Reddo2dShadow *out)
 {
     switch (type)
     {

@@ -645,19 +645,19 @@ static unsigned int read_step(RenpyRead *read, unsigned int own)
 // a note where the export of the text of `args` does not give each byte of the file again
 static void read_trip_noted(const Reddo2dRenpyTextCfg *args)
 {
-    PlatformText again;
+    Reddo2dShadow again;
     unsigned int line = 0u;
-    const char *const text = platform_text_bytes(args->text_out);
-    platform_text_begun(&again, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    const char *const text = reddo2d_shadow_bytes(args->text_out);
+    reddo2d_shadow_begun(&again, args->owner);
     const unsigned int answer = (text != EMBED_NULL)
                                     ? EMBED_CALL(reddo2d_renpy_text_exported, Reddo2dRenpyTextCfg, .text = text,
                                                  // the text is below REDDO2D_FILE_BYTES, its bound
-                                                 .length = (unsigned int)platform_text_size(args->text_out),
+                                                 .length = (unsigned int)reddo2d_shadow_size(args->text_out),
                                                  .text_out = &again, .owner = args->owner, .line_out = &line)
                                     : REDDO2D_NO_CELL;
-    const unsigned long long size = platform_text_size(&again);
+    const unsigned long long size = reddo2d_shadow_size(&again);
     const char *const back =
-        (answer == REDDO2D_READ) ? ((size != 0ULL) ? platform_text_bytes(&again) : "") : EMBED_NULL;
+        (answer == REDDO2D_READ) ? ((size != 0ULL) ? reddo2d_shadow_bytes(&again) : "") : EMBED_NULL;
     const int same = (back != EMBED_NULL) && (size == args->length) &&
                      (EMBED_CALL(memor.cmp, MemoriaCfg, .src = back, .other = args->text, .bytes = args->length) == 0);
     if (!same && (args->notes_out != EMBED_NULL))
@@ -666,7 +666,7 @@ static void read_trip_noted(const Reddo2dRenpyTextCfg *args)
         mmgr_line_put(&args->notes_out->line, command_line_message("reddo2d.note.bytes-differ"));
         mmgr_line_ch(&args->notes_out->line, '\n');
     }
-    platform_text_ended(&again);
+    reddo2d_shadow_ended(&again);
 }
 
 // The script of `read` as statements, after the first statement. The mark of UTF-8 is not in it

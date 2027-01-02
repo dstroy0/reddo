@@ -137,16 +137,16 @@ static unsigned int frames_page_put(void *context, unsigned int page, unsigned i
 static unsigned int frames_atlas_put(FramesImport *import, const PixelSprite *sprite, const char *record)
 {
     char name[REDDO2D_CHAIN_BYTES];
-    PlatformText text;
-    platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow text;
+    reddo2d_shadow_begun(&text, g_reddo_owner);
     unsigned int answer =
         EMBED_CALL(pixel_atlas.made, PixelAtlasCfg, .sprite = sprite, .name = import->stem, .page_put = frames_page_put,
                    .context = import, .text_out = &text, .owner = g_reddo_owner);
-    const char *const bytes = (answer == REDDO2D_READ) ? platform_text_bytes(&text) : EMBED_NULL;
+    const char *const bytes = (answer == REDDO2D_READ) ? reddo2d_shadow_bytes(&text) : EMBED_NULL;
     answer = ((answer == REDDO2D_READ) && (bytes == EMBED_NULL)) ? REDDO2D_NO_CELL : answer;
     answer =
-        (answer == REDDO2D_READ) ? frames_put(import, REDDO2D_NONE, bytes, platform_text_size(&text), name) : answer;
-    platform_text_ended(&text);
+        (answer == REDDO2D_READ) ? frames_put(import, REDDO2D_NONE, bytes, reddo2d_shadow_size(&text), name) : answer;
+    reddo2d_shadow_ended(&text);
     const unsigned int ended =
         EMBED_CALL(reddo2d_import_record.ended, Reddo2dImportRecordCfg, .record = &import->record,
                    .path = (answer == REDDO2D_READ) ? record : EMBED_NULL, .owner = g_reddo_owner);

@@ -787,23 +787,23 @@ static int import_form_is(const JsonForm *form, const JsonTree *tree, const char
     int same = 1;
     for (unsigned int look = 0u; same && (look < 2u); look += 1u)
     {
-        PlatformText made;
-        platform_text_begun(&made, REDDO2D_FILE_BYTES, platform_owner_place(form->owner), PLATFORM_TIER_MOVABLE);
+        Reddo2dShadow made;
+        reddo2d_shadow_begun(&made, form->owner);
         json_tree_put(form, tree, &made, (look == 0u) ? IMPORT_LOOK : 0ULL);
-        const char *const bytes = mmgr_line_ok(&made.line) ? platform_text_bytes(&made) : EMBED_NULL;
-        const unsigned long long size = platform_text_size(&made);
+        const char *const bytes = mmgr_line_ok(&made.line) ? reddo2d_shadow_bytes(&made) : EMBED_NULL;
+        const unsigned long long size = reddo2d_shadow_size(&made);
         const unsigned long long part = (look == 0u) ? ((size < IMPORT_LOOK) ? size : IMPORT_LOOK) : size;
         // the part is below REDDO2D_FILE_BYTES, the bound of the text
         same = (bytes != EMBED_NULL) && (part <= length) && ((look == 0u) || (size == length)) &&
                (EMBED_CALL(memor.cmp, MemoriaCfg, .src = bytes, .other = text, .bytes = (embed_word)part) == 0);
-        platform_text_ended(&made);
+        reddo2d_shadow_ended(&made);
     }
     return same;
 }
 
 // The text of the tree by the ruleset of `form` onto `out`, with no record where `plain` is 1. What its root is goes
 // into `root`
-static void import_text_put(const JsonForm *form, const JsonTree *tree, PlatformText *out, int plain,
+static void import_text_put(const JsonForm *form, const JsonTree *tree, Reddo2dShadow *out, int plain,
                             StatementWord blanks, unsigned int *root)
 {
     static const StatementWord s_asset = {"asset", 5u};
@@ -844,43 +844,44 @@ static void import_text_put(const JsonForm *form, const JsonTree *tree, Platform
 
 // Whether the export of the text `text` gives the file of `args` again. With `blanks` the lines for the blanks that are
 // not the same go there, and they are empty for a file with other words
-static int import_trip_is(const Reddo2dJsonTextCfg *args, PlatformText *text, PlatformText *blanks)
+static int import_trip_is(const Reddo2dJsonTextCfg *args, Reddo2dShadow *text, Reddo2dShadow *blanks)
 {
-    const char *const bytes = mmgr_line_ok(&text->line) ? platform_text_bytes(text) : EMBED_NULL;
+    const char *const bytes = mmgr_line_ok(&text->line) ? reddo2d_shadow_bytes(text) : EMBED_NULL;
     if (bytes == EMBED_NULL)
     {
         return 0;
     }
-    PlatformText again;
+    Reddo2dShadow again;
     unsigned int root = 0u;
     unsigned int line = 0u;
-    platform_text_begun(&again, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&again, args->owner);
     // the text is below REDDO2D_FILE_BYTES, its bound
-    const unsigned int answer = EMBED_CALL(
-        reddo2d_json_text_exported, Reddo2dJsonTextCfg, .text = bytes, .length = (unsigned int)platform_text_size(text),
-        .program = args->program, .text_out = &again, .owner = args->owner, .root_out = &root, .line_out = &line);
-    const char *const back = (answer == REDDO2D_READ) ? platform_text_bytes(&again) : EMBED_NULL;
-    const int same = (back != EMBED_NULL) && (platform_text_size(&again) == args->length) &&
+    const unsigned int answer =
+        EMBED_CALL(reddo2d_json_text_exported, Reddo2dJsonTextCfg, .text = bytes,
+                   .length = (unsigned int)reddo2d_shadow_size(text), .program = args->program, .text_out = &again,
+                   .owner = args->owner, .root_out = &root, .line_out = &line);
+    const char *const back = (answer == REDDO2D_READ) ? reddo2d_shadow_bytes(&again) : EMBED_NULL;
+    const int same = (back != EMBED_NULL) && (reddo2d_shadow_size(&again) == args->length) &&
                      (EMBED_CALL(memor.cmp, MemoriaCfg, .src = back, .other = args->text, .bytes = args->length) == 0);
     if (!same && (blanks != EMBED_NULL) && (back != EMBED_NULL))
     {
         // the text is below REDDO2D_FILE_BYTES, its bound
-        const StatementWord made = {back, (unsigned int)platform_text_size(&again)};
+        const StatementWord made = {back, (unsigned int)reddo2d_shadow_size(&again)};
         const StatementWord file = {args->text, args->length};
-        PlatformText found;
-        platform_text_begun(&found, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+        Reddo2dShadow found;
+        reddo2d_shadow_begun(&found, args->owner);
         const int alike = (args->program == REDDO2D_JSON_COCOS)
                               ? map_blanks_found(file, made, &found.line)
                               : json_blanks_found(file, made, JSON_MARKS, &found.line);
-        const char *const lines = (alike && mmgr_line_ok(&found.line)) ? platform_text_bytes(&found) : EMBED_NULL;
+        const char *const lines = (alike && mmgr_line_ok(&found.line)) ? reddo2d_shadow_bytes(&found) : EMBED_NULL;
         if (lines != EMBED_NULL)
         {
             // the text is below REDDO2D_FILE_BYTES, which a size holds
-            (void)mmgr_line_put_n(&blanks->line, lines, (embed_word)platform_text_size(&found));
+            (void)mmgr_line_put_n(&blanks->line, lines, (embed_word)reddo2d_shadow_size(&found));
         }
-        platform_text_ended(&found);
+        reddo2d_shadow_ended(&found);
     }
-    platform_text_ended(&again);
+    reddo2d_shadow_ended(&again);
     return same;
 }
 
@@ -891,33 +892,33 @@ static unsigned int import_checked_put(const Reddo2dJsonTextCfg *args, const Jso
 {
     unsigned int answer = REDDO2D_NO_CELL;
     int same = 0;
-    PlatformText blanks[2];
+    Reddo2dShadow blanks[2];
     for (unsigned int at = 0u; at < 2u; at += 1u)
     {
-        platform_text_begun(&blanks[at], REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+        reddo2d_shadow_begun(&blanks[at], args->owner);
     }
     for (unsigned int way = 0u; !same && (way < 4u); way += 1u)
     {
-        PlatformText text;
+        Reddo2dShadow text;
         const int plain = (way & 1u) != 0u;
         const int blanked = way >= 2u;
-        const char *const lines = blanked ? platform_text_bytes(&blanks[way & 1u]) : EMBED_NULL;
+        const char *const lines = blanked ? reddo2d_shadow_bytes(&blanks[way & 1u]) : EMBED_NULL;
         // the text is below REDDO2D_FILE_BYTES, its bound
         const StatementWord own = {(lines != EMBED_NULL) ? lines : "",
-                                   (lines != EMBED_NULL) ? (unsigned int)platform_text_size(&blanks[way & 1u]) : 0u};
+                                   (lines != EMBED_NULL) ? (unsigned int)reddo2d_shadow_size(&blanks[way & 1u]) : 0u};
         // the last way writes a text in each case
         if (blanked && (own.length == 0u) && !plain)
         {
             continue;
         }
-        platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+        reddo2d_shadow_begun(&text, args->owner);
         import_text_put(form, tree, &text, plain, own, args->root_out);
         same = import_trip_is(args, &text, blanked ? EMBED_NULL : &blanks[way & 1u]);
-        const char *const bytes = mmgr_line_ok(&text.line) ? platform_text_bytes(&text) : EMBED_NULL;
+        const char *const bytes = mmgr_line_ok(&text.line) ? reddo2d_shadow_bytes(&text) : EMBED_NULL;
         if ((same || (way == 3u)) && (bytes != EMBED_NULL))
         {
             // the text is below REDDO2D_FILE_BYTES, which a size holds
-            (void)mmgr_line_put_n(&args->text_out->line, bytes, (embed_word)platform_text_size(&text));
+            (void)mmgr_line_put_n(&args->text_out->line, bytes, (embed_word)reddo2d_shadow_size(&text));
             answer = REDDO2D_READ;
         }
         if (same && (plain != 0) && (args->notes_out != EMBED_NULL))
@@ -932,10 +933,10 @@ static unsigned int import_checked_put(const Reddo2dJsonTextCfg *args, const Jso
             mmgr_line_put(&args->notes_out->line, command_line_message("reddo2d.note.blanks-own"));
             mmgr_line_ch(&args->notes_out->line, '\n');
         }
-        platform_text_ended(&text);
+        reddo2d_shadow_ended(&text);
     }
-    platform_text_ended(&blanks[0]);
-    platform_text_ended(&blanks[1]);
+    reddo2d_shadow_ended(&blanks[0]);
+    reddo2d_shadow_ended(&blanks[1]);
     if (!same && (args->notes_out != EMBED_NULL))
     {
         mmgr_line_put(&args->notes_out->line, "1: ");

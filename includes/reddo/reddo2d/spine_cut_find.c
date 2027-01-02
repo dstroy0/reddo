@@ -148,7 +148,7 @@ static unsigned int spine_atlases_named_cut(SpineCut *cut, SpineAtlasName *names
 {
     const Reddo2dSpineCfg *const args = cut->args;
     // each image comes from an attachment of a file below REDDO2D_FILE_BYTES, and so the bytes of them fit a size
-    const embed_word length = (embed_word)platform_text_size(args->parts);
+    const embed_word length = (embed_word)reddo2d_shadow_size(args->parts);
     if (length == 0u)
     {
         return REDDO2D_READ;
@@ -159,7 +159,7 @@ static unsigned int spine_atlases_named_cut(SpineCut *cut, SpineAtlasName *names
         return REDDO2D_NO_CELL;
     }
     const unsigned int parts =
-        platform_text_read(args->parts, 0ULL, text, length) ? spine_parts_walked(text, length, EMBED_NULL) : 0u;
+        reddo2d_shadow_read(args->parts, 0ULL, text, length) ? spine_parts_walked(text, length, EMBED_NULL) : 0u;
     // each image is an attachment of the skeleton, and thus the bytes of the names fit a size
     const embed_word keys_bytes = (embed_word)parts * EMBED_SIZEOF(Reddo2dNameKey);
     unsigned char *const cell =

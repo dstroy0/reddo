@@ -238,11 +238,11 @@ static unsigned int skeleton_read_back(const char *text, unsigned int size, Redd
 }
 
 // whether two texts hold the same bytes
-static int texts_same(PlatformText *one, PlatformText *other)
+static int texts_same(Reddo2dShadow *one, Reddo2dShadow *other)
 {
-    const unsigned long long size = platform_text_size(one);
-    return (size == platform_text_size(other)) &&
-           (EMBED_CALL(memor.cmp, MemoriaCfg, .src = platform_text_bytes(one), .other = platform_text_bytes(other),
+    const unsigned long long size = reddo2d_shadow_size(one);
+    return (size == reddo2d_shadow_size(other)) &&
+           (EMBED_CALL(memor.cmp, MemoriaCfg, .src = reddo2d_shadow_bytes(one), .other = reddo2d_shadow_bytes(other),
                        .bytes = (embed_word)size) == 0);
 }
 

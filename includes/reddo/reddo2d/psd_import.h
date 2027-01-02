@@ -20,6 +20,7 @@
 #include "import_record.h"
 #include "locus_carcerum/locus_carcerum.h"
 #include "platform/platform.h"
+#include "shadow.h"
 #include "skeleton.h"
 
 typedef struct Reddo2dPsdImportCfg Reddo2dPsdImportCfg;
@@ -78,7 +79,7 @@ struct Reddo2dPsdImportCfg
     const char *images;
     Reddo2dPsdSettings *settings;
     const Reddo2dPsdSettings *settings_read;
-    PlatformText *text_out;
+    Reddo2dShadow *text_out;
     Reddo2dImportRecord *record;
     const CellOwner *owner;
     unsigned int *read_out;

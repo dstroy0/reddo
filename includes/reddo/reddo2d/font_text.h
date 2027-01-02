@@ -14,6 +14,7 @@
 #include "platform/platform.h"
 #include "platform/platform_pool.h"
 #include "reddo2d.h"
+#include "shadow.h"
 
 typedef struct Reddo2dFontTextCfg Reddo2dFontTextCfg;
 
@@ -46,8 +47,8 @@ struct Reddo2dFontTextCfg
     // 1 for an export whose XML file keeps the bytes of its text, as that of a map does (map_text.h)
     int keeps;
     unsigned int length;
-    PlatformText *text_out;
-    PlatformText *notes_out;
+    Reddo2dShadow *text_out;
+    Reddo2dShadow *notes_out;
     const CellOwner *owner;
     unsigned int *line_out;
 };

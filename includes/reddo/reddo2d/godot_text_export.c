@@ -564,7 +564,7 @@ static int make_section(GodotMake *make)
     return filled;
 }
 
-unsigned int godot_file_put(StatementWord text, const Reddo2dRules *rules, const char *end, PlatformText *out,
+unsigned int godot_file_put(StatementWord text, const Reddo2dRules *rules, const char *end, Reddo2dShadow *out,
                             unsigned int *root, unsigned int *line)
 {
     GodotMake make = {.text = text, .rules = rules, .end = end, .out = &out->line};
@@ -657,24 +657,24 @@ unsigned int reddo2d_godot_text_exported(const Reddo2dGodotTextCfg *args)
     }
     const StatementWord blanks = {args->text + first, at - first};
     const StatementWord body = {args->text + at, args->length - at};
-    PlatformText made;
-    platform_text_begun(&made, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
-    PlatformText *const out = (blanks.length != 0u) ? &made : args->text_out;
+    Reddo2dShadow made;
+    reddo2d_shadow_begun(&made, args->owner);
+    Reddo2dShadow *const out = (blanks.length != 0u) ? &made : args->text_out;
     answer = godot_file_put(body, &rules, returned ? "\r\n" : "\n", out, args->root_out, args->line_out);
     *args->line_out = (answer != REDDO2D_READ) ? (*args->line_out + lines) : 0u;
     if ((answer == REDDO2D_READ) && (blanks.length != 0u))
     {
-        const char *const bytes = platform_text_bytes(&made);
+        const char *const bytes = reddo2d_shadow_bytes(&made);
         answer = (bytes == EMBED_NULL) ? REDDO2D_NO_CELL : answer;
         if (bytes != EMBED_NULL)
         {
             // the text is below REDDO2D_FILE_BYTES, its bound
-            json_blanks_put(blanks, (StatementWord){bytes, (unsigned int)platform_text_size(&made)}, GODOT_MARKS,
+            json_blanks_put(blanks, (StatementWord){bytes, (unsigned int)reddo2d_shadow_size(&made)}, GODOT_MARKS,
                             &args->text_out->line);
             answer = mmgr_line_ok(&args->text_out->line) ? REDDO2D_READ : REDDO2D_TOO_LARGE;
         }
     }
-    platform_text_ended(&made);
+    reddo2d_shadow_ended(&made);
     g_platform_guard->buf_release(cell, args->owner);
     return answer;
 }

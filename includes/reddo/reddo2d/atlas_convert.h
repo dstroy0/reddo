@@ -21,6 +21,7 @@
 #include "locus_carcerum/locus_carcerum.h"
 #include "platform/platform.h"
 #include "reddo2d.h"
+#include "shadow.h"
 
 typedef struct Reddo2dAtlasConvertCfg Reddo2dAtlasConvertCfg;
 
@@ -104,9 +105,9 @@ struct Reddo2dAtlasConvertCfg
     // the image that the conversion made. The answer is REDDO2D_READ, or a refusal
     unsigned int (*page_put)(void *context, const Raster *page);
     void *context;
-    PlatformText *text_out;
+    Reddo2dShadow *text_out;
     // the notes for what an atlas does not hold, EMBED_NULL for none
-    PlatformText *notes_out;
+    Reddo2dShadow *notes_out;
     const CellOwner *owner;
     unsigned int *line_out;
 };

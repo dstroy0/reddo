@@ -22,6 +22,7 @@
 #include "platform/platform.h"
 #include "platform/platform_pool.h"
 #include "reddo2d.h"
+#include "shadow.h"
 
 typedef struct Reddo2dMapTextCfg Reddo2dMapTextCfg;
 
@@ -68,14 +69,9 @@ unsigned int reddo2d_map_text_exported(const Reddo2dMapTextCfg *args);
 // The versions that the rulesets of `name` are for, as `tiled` or `tiled_json`, onto `words_out` in their order, with a
 // comma between two of them. 1 where `version` is one of them
 int reddo2d_map_text_versions(const Reddo2dMapTextCfg *args);
-// With `out` the two calls above write through that line in place of `text_out`, which is then EMBED_NULL. No cell has
-// the whole output. They answer REDDO2D_UNKNOWN for what needs all of it: the line ends of Windows, the blanks of a
-// file, and the comment at its end. Such an import puts no statement for the blanks, and such an export keeps no
-// comment
-//
-// 1 where the import of `text` gives the `file_length` bytes at `file`, and the same for the export. Each goes over its
-// output a stage at a time (map_text_ends.c)
-int reddo2d_map_text_import_gives(const Reddo2dMapTextCfg *args);
+// 1 where the export of `text` gives the `file_length` bytes at `file`. It goes over its output a stage at a time
+// through `out`, which the call sets, and it then has no `text_out`. Where the export needs its whole output the answer
+// is 0: for the line ends of Windows and for the blanks of a file (map_text_ends.c)
 int reddo2d_map_text_export_gives(const Reddo2dMapTextCfg *args);
 
 struct Reddo2dMapTextCfg
@@ -87,11 +83,11 @@ struct Reddo2dMapTextCfg
     int keeps;
     const char *name;
     VerbaLinea *words_out;
-    PlatformText *text_out;
+    Reddo2dShadow *text_out;
     VerbaLinea *out;
     const char *file;
     unsigned int file_length;
-    PlatformText *notes_out;
+    Reddo2dShadow *notes_out;
     const CellOwner *owner;
     unsigned int *root_out;
     unsigned int *line_out;
@@ -102,15 +98,13 @@ typedef struct
     unsigned int (*imported)(const Reddo2dMapTextCfg *args);
     unsigned int (*exported)(const Reddo2dMapTextCfg *args);
     int (*versions)(const Reddo2dMapTextCfg *args);
-    int (*import_gives)(const Reddo2dMapTextCfg *args);
     int (*export_gives)(const Reddo2dMapTextCfg *args);
 } Reddo2dMapTextNs;
-EMBED_TABLE_LAYOUT(Reddo2dMapTextNs, imported, exported, versions, import_gives, export_gives);
+EMBED_TABLE_LAYOUT(Reddo2dMapTextNs, imported, exported, versions, export_gives);
 EMBED_TABLE_STORAGE Reddo2dMapTextNs reddo2d_map_text EMBED_UNUSED = {
     .imported = reddo2d_map_text_imported,
     .exported = reddo2d_map_text_exported,
     .versions = reddo2d_map_text_versions,
-    .import_gives = reddo2d_map_text_import_gives,
     .export_gives = reddo2d_map_text_export_gives,
 };
 

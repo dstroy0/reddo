@@ -397,7 +397,7 @@ static unsigned int pct_pages_read(PctAtlas *atlas)
 
 unsigned int reddo2d_atlas_pct_converted(const Reddo2dAtlasConvertCfg *args)
 {
-    PlatformText text;
+    Reddo2dShadow text;
     PctAtlas *const atlas = (PctAtlas *)g_platform_guard->temporary_buf_alloc(EMBED_SIZEOF(PctAtlas), args->owner);
     if (atlas == EMBED_NULL)
     {

@@ -430,15 +430,15 @@ static void sample_binary_checked(const CheckSample *sample, const char *folder,
     {
         return;
     }
-    PlatformText text;
-    platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_TEMPORARY);
+    Reddo2dShadow text;
+    reddo2d_shadow_begun(&text, g_program_owner);
     unsigned int line = 0u;
     // a file of the check is below CHECK_FILE bytes
     const unsigned int imported =
         EMBED_CALL(reddo2d_spine.imported, Reddo2dSpineCfg, .text = s_file, .length = (unsigned int)size,
                    .name = sample->name, .text_out = &text, .owner = g_view_owner, .line_out = &line);
-    const unsigned long long written = platform_text_size(&text);
-    const char *const bytes = platform_text_bytes(&text);
+    const unsigned long long written = reddo2d_shadow_size(&text);
+    const char *const bytes = reddo2d_shadow_bytes(&text);
     path_joined(out, sample->name, "-binary.skeleton", path);
     (void)((bytes != EMBED_NULL) && platform_file_written(path, bytes, written));
     Reddo2dSkeleton skeleton;
@@ -470,7 +470,7 @@ static void sample_binary_checked(const CheckSample *sample, const char *folder,
     mmgr_line_decimal(&shown, read_line, 1u);
     (void)mmgr_line_finish(&shown);
     check_that(same, message);
-    platform_text_ended(&text);
+    reddo2d_shadow_ended(&text);
 }
 
 // Each sample that is there imported into a folder of its own with its atlas and its page. The check writes its text,
@@ -495,16 +495,16 @@ static void samples_checked(void)
             continue;
         }
         s_file[size] = '\0';
-        PlatformText text;
-        platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_TEMPORARY);
+        Reddo2dShadow text;
+        reddo2d_shadow_begun(&text, g_program_owner);
         unsigned int line = 0u;
         char images[REDDO2D_CHAIN_BYTES];
         // a file of the check is below CHECK_FILE bytes
         const unsigned int imported = EMBED_CALL(reddo2d_spine.imported, Reddo2dSpineCfg, .text = s_file,
                                                  .length = (unsigned int)size, .name = sample->name, .text_out = &text,
                                                  .owner = g_view_owner, .line_out = &line, .images_out = images);
-        const unsigned long long written = platform_text_size(&text);
-        const char *const bytes = platform_text_bytes(&text);
+        const unsigned long long written = reddo2d_shadow_size(&text);
+        const char *const bytes = reddo2d_shadow_bytes(&text);
         path_joined(out, sample->name, ".skeleton", path);
         (void)((bytes != EMBED_NULL) && platform_file_written(path, bytes, written));
         char message[256u];
@@ -526,7 +526,7 @@ static void samples_checked(void)
                              .length = (unsigned int)written, .counts_out = &counts);
             sample_binary_checked(sample, from, out, &counts);
         }
-        platform_text_ended(&text);
+        reddo2d_shadow_ended(&text);
     }
 }
 
@@ -695,19 +695,19 @@ static void cut_checked(void)
 // the import
 static unsigned int bytes_imported(const char *file, unsigned int length, const char *name, unsigned int *line)
 {
-    PlatformText text;
-    platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_TEMPORARY);
+    Reddo2dShadow text;
+    reddo2d_shadow_begun(&text, g_program_owner);
     const unsigned int answer = EMBED_CALL(reddo2d_spine.imported, Reddo2dSpineCfg, .text = file, .length = length,
                                            .name = name, .text_out = &text, .owner = g_view_owner, .line_out = line);
-    const unsigned long long size = platform_text_size(&text);
-    const char *const bytes = platform_text_bytes(&text);
+    const unsigned long long size = reddo2d_shadow_size(&text);
+    const char *const bytes = reddo2d_shadow_bytes(&text);
     const unsigned long long kept = (size < (EMBED_SIZEOF(s_file) - 1u)) ? size : 0ULL;
     EMBED_CALL(memor.cpy, MemoriaCfg, .dst = s_file, .src = bytes, .bytes = (bytes != EMBED_NULL) ? kept : 0ULL);
     s_file[(bytes != EMBED_NULL) ? kept : 0ULL] = '\0';
     char out[PATH_MAX_LEN];
     path_joined(s_root, name, ".skeleton", out);
     (void)platform_file_written(out, s_file, (bytes != EMBED_NULL) ? kept : 0ULL);
-    platform_text_ended(&text);
+    reddo2d_shadow_ended(&text);
     return answer;
 }
 

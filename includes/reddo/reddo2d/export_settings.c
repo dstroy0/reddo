@@ -653,24 +653,23 @@ static unsigned int setting_text_read(const Reddo2dExportSettingsCfg *args)
     {
         return answer;
     }
-    // A file of Spine can have the JavaScript form or the Minimal form. Its JSON grows across many writes, and so it
-    // takes the movable tier, as the JSON of an import does
-    PlatformText json;
-    // the place of an owner is a row of the list of owners, which an unsigned int holds
-    platform_text_begun(&json, 2ULL * SETTING_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    // A file of Spine can have the JavaScript form or the Minimal form. Its JSON goes into a
+    // shadow file, as the JSON of an import does
+    Reddo2dShadow json;
+    reddo2d_shadow_begun(&json, args->owner);
     answer = EMBED_CALL(reddo2d_json_minimal.put, Reddo2dJsonMinimalCfg, .text = args->text, .length = args->length,
                         .text_out = &json, .line_out = args->line_out);
-    const char *const bytes = (answer == REDDO2D_READ) ? platform_text_bytes(&json) : EMBED_NULL;
+    const char *const bytes = (answer == REDDO2D_READ) ? reddo2d_shadow_bytes(&json) : EMBED_NULL;
     answer = ((answer == REDDO2D_READ) && (bytes == EMBED_NULL)) ? REDDO2D_NO_CELL : answer;
     if (answer == REDDO2D_READ)
     {
         Reddo2dExportSettingsCfg read = *args;
         read.text = bytes;
         // the text is two times SETTING_FILE_BYTES at most, which an unsigned int holds
-        read.length = (unsigned int)platform_text_size(&json);
+        read.length = (unsigned int)reddo2d_shadow_size(&json);
         answer = setting_json_read(&read);
     }
-    platform_text_ended(&json);
+    reddo2d_shadow_ended(&json);
     return answer;
 }
 

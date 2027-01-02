@@ -20,7 +20,7 @@ typedef struct
     const MapSource *source;
     const Reddo2dRules *rules;
     VerbaLinea *out;
-    PlatformText *notes;
+    Reddo2dShadow *notes;
     const CellOwner *owner;
     unsigned int node;
     unsigned int level;
@@ -483,32 +483,32 @@ static unsigned int import_nodes_put(MapTextImport *import)
 // Whether the export of the text that `args` has from the byte `from` on gives each byte of the file
 static int import_trip_same(const Reddo2dMapTextCfg *args, unsigned long long from)
 {
-    const char *const text = platform_text_bytes(args->text_out);
+    const char *const text = reddo2d_shadow_bytes(args->text_out);
     // the text is below REDDO2D_FILE_BYTES, its bound
     return (text != EMBED_NULL) &&
            EMBED_CALL(reddo2d_map_text_export_gives, Reddo2dMapTextCfg, .text = text + from,
-                      .length = (unsigned int)(platform_text_size(args->text_out) - from), .program = args->program,
+                      .length = (unsigned int)(reddo2d_shadow_size(args->text_out) - from), .program = args->program,
                       .file = args->text, .file_length = args->length, .owner = args->owner);
 }
 
 // The export of the text that `args` has from the byte `from` on, onto `again`. The answer is 1 where it gives each
 // byte of the file
-static int import_trip_is(const Reddo2dMapTextCfg *args, unsigned long long from, PlatformText *again)
+static int import_trip_is(const Reddo2dMapTextCfg *args, unsigned long long from, Reddo2dShadow *again)
 {
     unsigned int line = 0u;
-    const char *const text = platform_text_bytes(args->text_out);
-    platform_text_reset(again);
+    const char *const text = reddo2d_shadow_bytes(args->text_out);
+    reddo2d_shadow_reset(again);
     if (text == EMBED_NULL)
     {
         return 0;
     }
     // the text is below REDDO2D_FILE_BYTES, its bound
-    const unsigned int length = (unsigned int)(platform_text_size(args->text_out) - from);
+    const unsigned int length = (unsigned int)(reddo2d_shadow_size(args->text_out) - from);
     const unsigned int answer =
         EMBED_CALL(reddo2d_map_text_exported, Reddo2dMapTextCfg, .text = text + from, .length = length,
                    .program = args->program, .text_out = again, .owner = args->owner, .line_out = &line);
-    const char *const bytes = platform_text_bytes(again);
-    return (answer == REDDO2D_READ) && (bytes != EMBED_NULL) && (platform_text_size(again) == args->length) &&
+    const char *const bytes = reddo2d_shadow_bytes(again);
+    return (answer == REDDO2D_READ) && (bytes != EMBED_NULL) && (reddo2d_shadow_size(again) == args->length) &&
            (EMBED_CALL(memor.cmp, MemoriaCfg, .src = bytes, .other = args->text, .bytes = args->length) == 0);
 }
 
@@ -516,26 +516,26 @@ static int import_trip_is(const Reddo2dMapTextCfg *args, unsigned long long from
 // A note goes out where the export does not give each byte of it. The answer is REDDO2D_READ, or REDDO2D_NO_CELL
 static unsigned int import_trip_kept(const Reddo2dMapTextCfg *args, unsigned long long from)
 {
-    PlatformText again;
+    Reddo2dShadow again;
     // the export of most files gives each byte again, and then there is nothing to keep
     if (import_trip_same(args, from))
     {
         return REDDO2D_READ;
     }
-    platform_text_begun(&again, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&again, args->owner);
     int same = import_trip_is(args, from, &again);
-    const char *const made = platform_text_bytes(&again);
+    const char *const made = reddo2d_shadow_bytes(&again);
     const unsigned int answer = (made != EMBED_NULL) ? REDDO2D_READ : REDDO2D_NO_CELL;
     if ((answer == REDDO2D_READ) && !same)
     {
-        const unsigned long long whole = platform_text_size(args->text_out);
+        const unsigned long long whole = reddo2d_shadow_size(args->text_out);
         // the export is below REDDO2D_FILE_BYTES, its bound
-        const StatementWord back = {made, (unsigned int)platform_text_size(&again)};
+        const StatementWord back = {made, (unsigned int)reddo2d_shadow_size(&again)};
         same = map_blanks_found((StatementWord){args->text, args->length}, back, &args->text_out->line) &&
                import_trip_is(args, from, &again);
         if (!same)
         {
-            platform_text_cut(args->text_out, whole);
+            reddo2d_shadow_cut(args->text_out, whole);
         }
     }
     if ((answer == REDDO2D_READ) && !same && (args->notes_out != EMBED_NULL))
@@ -544,22 +544,15 @@ static unsigned int import_trip_kept(const Reddo2dMapTextCfg *args, unsigned lon
         mmgr_line_put(&args->notes_out->line, command_line_message("reddo2d.note.bytes-differ"));
         mmgr_line_ch(&args->notes_out->line, '\n');
     }
-    platform_text_ended(&again);
+    reddo2d_shadow_ended(&again);
     return answer;
 }
 
 unsigned int map_text_import(const Reddo2dMapTextCfg *args)
 {
-    const int whole = args->out == EMBED_NULL;
-    const unsigned long long from = whole ? platform_text_size(args->text_out) : 0ULL;
-    Reddo2dKept comment;
+    const unsigned long long from = reddo2d_shadow_size(args->text_out);
     int taken = 0;
-    *args->line_out = 0u;
-    if (!whole && map_kept_split((StatementWord){args->text, args->length}, &comment))
-    {
-        return REDDO2D_UNKNOWN;
-    }
-    const unsigned int kept = (whole && map_words_ready()) ? map_kept_import(args, &taken) : REDDO2D_READ;
+    const unsigned int kept = map_words_ready() ? map_kept_import(args, &taken) : REDDO2D_READ;
     if (taken)
     {
         *args->line_out = 0u;
@@ -581,7 +574,7 @@ unsigned int map_text_import(const Reddo2dMapTextCfg *args)
         MapTextImport import = {.xml = &parse.xml,
                                 .source = &parse.source,
                                 .rules = &rules,
-                                .out = whole ? &args->text_out->line : args->out,
+                                .out = &args->text_out->line,
                                 .notes = args->notes_out,
                                 .owner = args->owner,
                                 .system = MAP_TEXT_SYSTEM};
@@ -605,7 +598,6 @@ unsigned int map_text_import(const Reddo2dMapTextCfg *args)
     {
         g_platform_guard->buf_release(cell, args->owner);
     }
-    answer = ((answer == REDDO2D_READ) && !mmgr_line_ok(whole ? &args->text_out->line : args->out)) ? REDDO2D_TOO_LARGE
-                                                                                                    : answer;
-    return ((answer == REDDO2D_READ) && whole) ? import_trip_kept(args, from) : answer;
+    answer = ((answer == REDDO2D_READ) && !mmgr_line_ok(&args->text_out->line)) ? REDDO2D_TOO_LARGE : answer;
+    return (answer == REDDO2D_READ) ? import_trip_kept(args, from) : answer;
 }

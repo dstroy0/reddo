@@ -55,6 +55,9 @@
 | `reddo import <map> --rtp <folder>` | the map of RPG Maker with the images of [a run-time package](rpgmaker_ruby.md#images-of-the-rtp) in that folder |
 | `reddo import <file> --merge <skeleton>` | the animations of the file, put into that skeleton |
 
+An import or an export of a map writes its text through a file on the disk, in the folder of the settings. Thus a map of
+200 MB takes about 2 MB of memory, and the disk needs room for the text a few times.
+
 The word for the window takes two options of Spine, before the file or after it:
 
 - `--animate-mode` opens a skeleton in animate mode, with its first animation.

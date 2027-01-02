@@ -11,6 +11,7 @@
 #include "embed_dispatch_layout.h"
 #include "platform/platform.h"
 #include "reddo2d.h"
+#include "shadow.h"
 
 typedef struct Reddo2dJsonMinimalCfg Reddo2dJsonMinimalCfg;
 
@@ -27,7 +28,7 @@ struct Reddo2dJsonMinimalCfg
 {
     const char *text;
     embed_word length;
-    PlatformText *text_out;
+    Reddo2dShadow *text_out;
     unsigned int *line_out;
 };
 

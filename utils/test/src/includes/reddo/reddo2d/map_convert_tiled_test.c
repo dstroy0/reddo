@@ -151,13 +151,13 @@ static const char s_script[] = "{\n"
                                "}\n";
 
 // the bytes of `text` into `out` of CHECK_TEXT bytes with a 0 after them, and then the end of `text`
-static void text_kept(PlatformText *text, char *out)
+static void text_kept(Reddo2dShadow *text, char *out)
 {
-    const unsigned long long size = platform_text_size(text);
+    const unsigned long long size = reddo2d_shadow_size(text);
     const unsigned long long kept = (size < CHECK_TEXT) ? size : 0ULL;
-    const int whole = platform_text_read(text, 0ULL, out, kept);
+    const int whole = reddo2d_shadow_read(text, 0ULL, out, kept);
     out[whole ? kept : 0ULL] = '\0';
-    platform_text_ended(text);
+    reddo2d_shadow_ended(text);
 }
 
 static unsigned int length_of(const char *text)
@@ -179,17 +179,17 @@ static int holds(const char *text, const char *part)
 // The file `file` into its text and back with each byte and no note, and that text as a map text into s_map
 static void trip_checked(const char *file, unsigned int root, const char *what)
 {
-    PlatformText text;
-    PlatformText notes;
-    PlatformText back;
-    PlatformText map;
+    Reddo2dShadow text;
+    Reddo2dShadow notes;
+    Reddo2dShadow back;
+    Reddo2dShadow map;
     char name[REDDO2D_CHAIN_BYTES];
     unsigned int roots[2] = {REDDO2D_JSON_ASSET, REDDO2D_JSON_ASSET};
     unsigned int count = 0u;
-    platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&notes, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&back, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&map, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&text, g_program_owner);
+    reddo2d_shadow_begun(&notes, g_program_owner);
+    reddo2d_shadow_begun(&back, g_program_owner);
+    reddo2d_shadow_begun(&map, g_program_owner);
     unsigned int answer =
         EMBED_CALL(reddo2d_json_text.imported, Reddo2dJsonTextCfg, .text = file, .length = length_of(file),
                    .program = REDDO2D_JSON_TILED, .text_out = &text, .notes_out = &notes, .owner = g_view_owner,
@@ -221,9 +221,9 @@ static void part_checked(const char *part, const char *what)
 // the map text in s_map as a JSON file again, which has each byte of `file`
 static void back_checked(const char *file, unsigned int root, const char *what)
 {
-    PlatformText back;
+    Reddo2dShadow back;
     unsigned int own = REDDO2D_JSON_ASSET;
-    platform_text_begun(&back, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&back, g_program_owner);
     const unsigned int answer =
         EMBED_CALL(reddo2d_map_json.put, Reddo2dMapJsonCfg, .text = s_map, .length = length_of(s_map),
                    .text_out = &back, .owner = g_view_owner, .root_out = &own, .line_out = &s_line);
@@ -275,9 +275,9 @@ static void script_checked(void)
 // the JSON file of the map text `text` into the file of this check
 static unsigned int json_of(const char *text)
 {
-    PlatformText json;
+    Reddo2dShadow json;
     unsigned int root = REDDO2D_JSON_ASSET;
-    platform_text_begun(&json, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&json, g_program_owner);
     const unsigned int answer =
         EMBED_CALL(reddo2d_map_json.put, Reddo2dMapJsonCfg, .text = text, .length = length_of(text), .text_out = &json,
                    .owner = g_view_owner, .root_out = &root, .line_out = &s_line);
@@ -288,9 +288,9 @@ static unsigned int json_of(const char *text)
 // the map text `text` as the JSON file of the version `version` into s_file: the answer
 static unsigned int json_versioned(const char *text, const char *version)
 {
-    PlatformText json;
+    Reddo2dShadow json;
     unsigned int root = REDDO2D_JSON_ASSET;
-    platform_text_begun(&json, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&json, g_program_owner);
     const unsigned int answer =
         EMBED_CALL(reddo2d_map_json.put, Reddo2dMapJsonCfg, .text = text, .length = length_of(text), .version = version,
                    .text_out = &json, .owner = g_view_owner, .root_out = &root, .line_out = &s_line);

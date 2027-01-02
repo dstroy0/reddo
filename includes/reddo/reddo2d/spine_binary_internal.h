@@ -135,7 +135,7 @@ void spine_binary_none(SpineBinary *binary);
 unsigned int spine_binary_version(const unsigned char *bytes, unsigned int length);
 // The binary of the call `args` written onto `json` as JSON. The answer is REDDO2D_READ, or a refusal of
 // reddo2d_spine_imported
-unsigned int spine_binary_written(const Reddo2dSpineCfg *args, PlatformText *json);
+unsigned int spine_binary_written(const Reddo2dSpineCfg *args, Reddo2dShadow *json);
 
 // The parts of the file in their order, each written as its members of the JSON
 void spine_binary_records_put(SpineBinary *binary);

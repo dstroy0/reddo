@@ -15,6 +15,7 @@
 #include "platform/platform.h"
 #include "platform/platform_pool.h"
 
+#include "../reddo2d/shadow.h"
 #include "../reddo2d/statement.h"
 #include "program/bundle/bundled_file.h"
 
@@ -22,8 +23,8 @@
 
 #define PIXEL_NAME 64u
 #define PIXEL_TEXT 128u
-// The most pixels of a side of a sprite. A file of Aseprite, of TGA, of PCX or of FLC has two bytes for a side, and they
-// hold no more. Then the most pixels of a frame, and the rows of the tallest image, one with many tiles
+// The most pixels of a side of a sprite. A file of Aseprite, of TGA, of PCX or of FLC has two bytes for a side, and
+// they hold no more. Then the most pixels of a frame, and the rows of the tallest image, one with many tiles
 #define PIXEL_SIDE 65535u
 #define PIXEL_PIXELS 268435456ULL
 #define PIXEL_TALL 1048576u
@@ -341,12 +342,12 @@ void pixel_colors_narrowed(void *to, const embed_u32 *from, embed_word count);
 // digits. A number of `width` bytes, 1 to 8, goes in as a little endian word, and another can go over it at the place
 // `at`. The end of the write gives the text back, and its answer is 1, or 0 where a byte did not go into the file
 #define PIXEL_ZEROS_MOST 128u
-void pixel_out_begun(PlatformText *out);
-int pixel_out_filed(PlatformText *out, const char *path);
-void pixel_number_put(PlatformText *out, embed_u64 number, unsigned int width);
-int pixel_number_set(PlatformText *out, unsigned long long at, embed_u64 number, unsigned int width);
+void pixel_out_begun(Reddo2dShadow *out);
+int pixel_out_filed(Reddo2dShadow *out, const char *path);
+void pixel_number_put(Reddo2dShadow *out, embed_u64 number, unsigned int width);
+int pixel_number_set(Reddo2dShadow *out, unsigned long long at, embed_u64 number, unsigned int width);
 // `count` bytes of 0, PIXEL_ZEROS_MOST at the most
-void pixel_zeros_put(PlatformText *out, unsigned int count);
+void pixel_zeros_put(Reddo2dShadow *out, unsigned int count);
 
 // ---- pixel_rules.c ----
 
@@ -839,7 +840,7 @@ int pixel_flattened(PixelSprite *sprite, const char *name);
 // The bytes of a file of Aseprite as a sprite, or EMBED_NULL. The write puts a sprite onto `out` as such a file: 1, or
 // 0 where it does not fit
 PixelSprite *pixel_ase_read(const unsigned char *bytes, unsigned long long length);
-int pixel_ase_written(const PixelSprite *sprite, PlatformText *out);
+int pixel_ase_written(const PixelSprite *sprite, Reddo2dShadow *out);
 
 // ---- pixel_file.c ----
 
@@ -875,9 +876,9 @@ PixelSprite *pixel_fli_read(const unsigned char *bytes, unsigned long long lengt
 // ---- pixel_apng.c ----
 // the frames of an animated PNG, or EMBED_NULL for a PNG with no animation and for a file with an error
 PixelSprite *pixel_apng_read(const unsigned char *bytes, unsigned long long length);
-int pixel_fli_written(const PixelSprite *sprite, const PixelExport *how, PlatformText *out);
+int pixel_fli_written(const PixelSprite *sprite, const PixelExport *how, Reddo2dShadow *out);
 PixelSprite *pixel_simple_read(unsigned int type, const unsigned char *bytes, unsigned long long length);
-int pixel_simple_written(unsigned int type, const PixelPlain *image, PlatformText *out);
+int pixel_simple_written(unsigned int type, const PixelPlain *image, Reddo2dShadow *out);
 
 // ---- pixel_template.c ----
 
@@ -923,7 +924,7 @@ const BundledFile *bundled_pixel_parts(void);
 unsigned int bundled_pixel_parts_count(void);
 // the picture as SVG or CSS with `scale` for each side of a pixel: 1, or 0 where it does not fit
 int pixel_part_written(unsigned int type, const PixelPlain *image, const char *title, unsigned int scale,
-                       PlatformText *out);
+                       Reddo2dShadow *out);
 
 // ---- pixel_sheet.c ----
 

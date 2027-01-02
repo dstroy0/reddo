@@ -14,7 +14,7 @@ typedef struct
 {
     const JsonForm *form;
     const JsonTree *tree;
-    PlatformText *text;
+    Reddo2dShadow *text;
     VerbaLinea *out;
     unsigned long long limit;
 } JsonWrite;
@@ -521,8 +521,8 @@ static void write_numbers_put(const JsonWrite *write, StatementWord text, unsign
 static void write_packed_put(const JsonWrite *write, StatementWord text, unsigned int layout, unsigned int columns,
                              unsigned int depth)
 {
-    PlatformText runs;
-    platform_text_begun(&runs, REDDO2D_FILE_BYTES, platform_owner_place(write->form->owner), PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow runs;
+    reddo2d_shadow_begun(&runs, write->form->owner);
     StatementWord plain = {text.text, 0u};
     unsigned int plain_count = 0u;
     unsigned int at = 0u;
@@ -566,12 +566,12 @@ static void write_packed_put(const JsonWrite *write, StatementWord text, unsigne
         plain.text = (plain_count == 0u) ? (text.text + from) : plain.text;
         plain_count += run;
     }
-    const char *const bytes = platform_text_bytes(&runs);
+    const char *const bytes = reddo2d_shadow_bytes(&runs);
     // the runs are below REDDO2D_FILE_BYTES, their bound
     const StatementWord made = {(bytes != EMBED_NULL) ? bytes : "",
-                                (bytes != EMBED_NULL) ? (unsigned int)platform_text_size(&runs) : 0u};
+                                (bytes != EMBED_NULL) ? (unsigned int)reddo2d_shadow_size(&runs) : 0u};
     write_numbers_put(write, made, layout, columns, depth);
-    platform_text_ended(&runs);
+    reddo2d_shadow_ended(&runs);
 }
 
 // The characters of the string `text` of a tree as the writer of LDtk counts them, two more for its quotes. An escape
@@ -744,7 +744,7 @@ static void write_body_put(const JsonWrite *write, unsigned int at, unsigned int
         const int more = each->next < node->next;
         mmgr_line_put(write->out, (more || last) ? "," : "");
         mmgr_line_put(write->out, (more && lines.line && lines.pad) ? " " : "");
-        if ((write->limit != 0ULL) && (platform_text_size(write->text) > write->limit))
+        if ((write->limit != 0ULL) && (reddo2d_shadow_size(write->text) > write->limit))
         {
             return;
         }
@@ -856,7 +856,7 @@ static void write_sheet_lines(const JsonWrite *write)
     mmgr_line_ch(write->out, object ? '}' : ']');
 }
 
-void json_tree_put(const JsonForm *form, const JsonTree *tree, PlatformText *out, unsigned long long limit)
+void json_tree_put(const JsonForm *form, const JsonTree *tree, Reddo2dShadow *out, unsigned long long limit)
 {
     const JsonWrite write = {form, tree, out, &out->line, limit};
     mmgr_line_put(&out->line, (form->mark != 0u) ? "\xef\xbb\xbf" : "");

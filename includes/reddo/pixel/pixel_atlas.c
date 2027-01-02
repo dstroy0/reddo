@@ -1,7 +1,8 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-// pixel_atlas.c: the atlas of a sprite (pixel_atlas.h). The pack draws each frame and puts its trim on a page. Then each
-// animation takes a region for each of its frames from the places of the pack. The write of an atlas puts the text out
+// pixel_atlas.c: the atlas of a sprite (pixel_atlas.h). The pack draws each frame and puts its trim on a page. Then
+// each animation takes a region for each of its frames from the places of the pack. The write of an atlas puts the text
+// out
 #include "pixel_atlas.h"
 
 #include "../reddo2d/art_pack.h"
@@ -232,7 +233,7 @@ unsigned int pixel_atlas_made(const PixelAtlasCfg *args)
     }
     if (answer == REDDO2D_READ)
     {
-        EMBED_CALL(reddo2d_atlas.written, Reddo2dAtlasCfg, .atlas_read = &made.atlas, .text_out = args->text_out,
+        EMBED_CALL(reddo2d_atlas.written, Reddo2dAtlasCfg, .atlas_read = &made.atlas, .out = &args->text_out->line,
                    .form = REDDO2D_ATLAS_PRETTY);
         answer = mmgr_line_ok(&args->text_out->line) ? REDDO2D_READ : REDDO2D_TOO_LARGE;
     }

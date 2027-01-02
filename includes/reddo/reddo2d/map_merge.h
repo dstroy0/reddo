@@ -15,6 +15,7 @@
 #include "locus_carcerum/locus_carcerum.h"
 #include "platform/platform.h"
 #include "reddo2d.h"
+#include "shadow.h"
 
 typedef struct Reddo2dMapMergeCfg Reddo2dMapMergeCfg;
 
@@ -39,8 +40,8 @@ struct Reddo2dMapMergeCfg
     void *context;
     const char *text;
     unsigned int length;
-    PlatformText *text_out;
-    PlatformText *notes_out;
+    Reddo2dShadow *text_out;
+    Reddo2dShadow *notes_out;
     unsigned int *changes_out;
     const CellOwner *owner;
     unsigned int *line_out;

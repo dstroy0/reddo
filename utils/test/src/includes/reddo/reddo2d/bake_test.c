@@ -438,7 +438,7 @@ static void between_checked(void)
                "a pivot keeps its fraction, and its whole number is the nearest one");
     PlatformText text;
     platform_text_begun(&text, 65536u, platform_place_g_view_owner, PLATFORM_TIER_MOVABLE);
-    EMBED_CALL(reddo2d_atlas.written, Reddo2dAtlasCfg, .atlas_read = &s_atlas, .text_out = &text);
+    EMBED_CALL(reddo2d_atlas.written, Reddo2dAtlasCfg, .atlas_read = &s_atlas, .out = &text.line);
     const char *const bytes = platform_text_bytes(&text);
     unsigned int line = 0u;
     s_atlas = (Reddo2dAtlas){

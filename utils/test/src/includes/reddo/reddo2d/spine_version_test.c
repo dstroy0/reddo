@@ -24,23 +24,23 @@ static unsigned int s_placed;
 
 // The text `text` copied into `out` of CHECK_TEXT bytes, terminated, and then ended. A text past those bytes gives an
 // empty one, and each check of it fails
-static void text_kept(PlatformText *text, char *out)
+static void text_kept(Reddo2dShadow *text, char *out)
 {
-    const unsigned long long size = platform_text_size(text);
+    const unsigned long long size = reddo2d_shadow_size(text);
     const unsigned long long kept = (size < CHECK_TEXT) ? size : 0ULL;
-    const int whole = platform_text_read(text, 0ULL, out, kept);
+    const int whole = reddo2d_shadow_read(text, 0ULL, out, kept);
     out[whole ? kept : 0ULL] = '\0';
-    platform_text_ended(text);
+    reddo2d_shadow_ended(text);
 }
 
 // The `length` bytes at `file`, a JSON or a binary, imported as the skeleton `name` into s_text, with its notes into
 // s_notes. The line of a refusal goes into `line`. The answer is the answer of the import
 static unsigned int bytes_imported(const char *file, unsigned int length, const char *name, unsigned int *line)
 {
-    PlatformText text;
-    PlatformText notes;
-    platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&notes, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow text;
+    Reddo2dShadow notes;
+    reddo2d_shadow_begun(&text, g_program_owner);
+    reddo2d_shadow_begun(&notes, g_program_owner);
     const unsigned int answer = EMBED_CALL(reddo2d_spine.imported, Reddo2dSpineCfg, .text = file, .length = length,
                                            .name = name, .text_out = &text, .owner = g_view_owner, .line_out = line,
                                            .notes_out = &notes, .late_out = &s_late, .boxed_out = &s_placed);
@@ -53,16 +53,16 @@ static unsigned int bytes_imported(const char *file, unsigned int length, const 
 // of the head goes into `images`, REDDO2D_CHAIN_BYTES bytes
 static unsigned int byte_refused(const void *file, unsigned int length, char *images)
 {
-    PlatformText text;
+    Reddo2dShadow text;
     unsigned int line = 0u;
     unsigned int byte = 1u;
-    platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&text, g_program_owner);
     // the text of the call holds each byte of the file
     const unsigned int answer = EMBED_CALL(
         reddo2d_spine.imported, Reddo2dSpineCfg, .text = (const char *)file, .length = length, .name = "refused",
         .text_out = &text, .owner = g_view_owner, .line_out = &line, .byte_out = &byte, .images_out = images);
-    check_that((answer != REDDO2D_READ) && (platform_text_size(&text) == 0ULL), "a damaged file refuses");
-    platform_text_ended(&text);
+    check_that((answer != REDDO2D_READ) && (reddo2d_shadow_size(&text) == 0ULL), "a damaged file refuses");
+    reddo2d_shadow_ended(&text);
     return byte;
 }
 
@@ -293,10 +293,10 @@ static void versions_checked(void)
 // The JSON `json` imported and then closed by the box of its setup pose. 1 where both read and the text ends in `tail`
 static int box_closed(const char *json, const char *tail)
 {
-    PlatformText text;
+    Reddo2dShadow text;
     unsigned int line = 0u;
     unsigned int placed = 1u;
-    platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&text, g_program_owner);
     const unsigned int length = (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = json, .cap = CHECK_TEXT);
     const unsigned int answer =
         EMBED_CALL(reddo2d_spine.imported, Reddo2dSpineCfg, .text = json, .length = length, .name = "boxed",
@@ -313,19 +313,19 @@ static int box_closed(const char *json, const char *tail)
 // whether the box of the setup pose of the JSON `json` is past its range, and the text of its import stays as it is
 static int box_refused(const char *json)
 {
-    PlatformText text;
+    Reddo2dShadow text;
     unsigned int line = 0u;
     unsigned int placed = 1u;
-    platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&text, g_program_owner);
     const unsigned int length = (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = json, .cap = CHECK_TEXT);
     const unsigned int answer =
         EMBED_CALL(reddo2d_spine.imported, Reddo2dSpineCfg, .text = json, .length = length, .name = "wide",
                    .text_out = &text, .owner = g_view_owner, .line_out = &line, .boxed_out = &placed);
-    const unsigned long long size = platform_text_size(&text);
+    const unsigned long long size = reddo2d_shadow_size(&text);
     const unsigned int closed =
         EMBED_CALL(reddo2d_spine.boxed, Reddo2dSpineCfg, .text_out = &text, .owner = g_view_owner, .line_out = &line);
-    const unsigned long long after = platform_text_size(&text);
-    platform_text_ended(&text);
+    const unsigned long long after = reddo2d_shadow_size(&text);
+    reddo2d_shadow_ended(&text);
     return (answer == REDDO2D_READ) && (closed == REDDO2D_RANGE) && (after == size);
 }
 
@@ -376,14 +376,14 @@ static void head_checked(void)
     check_that(box_refused(CHECK_WIDE("\"scaleX\":1e15", "1e15")) &&
                    box_refused(CHECK_WIDE("\"scaleX\":1e15", "1e15,\"scaleX\":1e15")),
                "a box past the numbers of a skeleton is a refusal, and the text stays");
-    PlatformText text;
-    platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow text;
+    reddo2d_shadow_begun(&text, g_program_owner);
     mmgr_line_put(&text.line, "skeleton broken\nbones\n");
     check_that((EMBED_CALL(reddo2d_spine.boxed, Reddo2dSpineCfg, .text_out = &text, .owner = g_view_owner,
                            .line_out = &line) != REDDO2D_READ) &&
-                   (line == 2u) && (platform_text_size(&text) == EMBED_SIZEOF("skeleton broken\nbones\n") - 1u),
+                   (line == 2u) && (reddo2d_shadow_size(&text) == EMBED_SIZEOF("skeleton broken\nbones\n") - 1u),
                "a text that does not read as a skeleton refuses at its line and stays as it is");
-    platform_text_ended(&text);
+    reddo2d_shadow_ended(&text);
 }
 
 // The folder of the images and the byte of files that do not read

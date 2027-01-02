@@ -474,7 +474,7 @@ static void make_flat(RubyMake *make, unsigned int at)
 static void make_value(RubyMake *make, unsigned int at, unsigned int depth);
 
 // The rows of base64 of a body onto `bytes`
-static void make_rows(RubyMake *make, PlatformText *bytes)
+static void make_rows(RubyMake *make, Reddo2dShadow *bytes)
 {
     unsigned char row[MAKE_ROW];
     while (make_inside(make))
@@ -494,7 +494,7 @@ static void make_rows(RubyMake *make, PlatformText *bytes)
 }
 
 // the lines of a text in a body onto `text`
-static void make_lines(RubyMake *make, PlatformText *text, int crlf)
+static void make_lines(RubyMake *make, Reddo2dShadow *text, int crlf)
 {
     while (make_inside(make))
     {
@@ -553,8 +553,8 @@ static void make_string(RubyMake *make, unsigned int at, int utf8)
         make_refused(make, REDDO2D_WORD_COUNT);
         return;
     }
-    PlatformText text;
-    platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(make->owner), PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow text;
+    reddo2d_shadow_begun(&text, make->owner);
     if (rows)
     {
         make_rows(make, &text);
@@ -563,8 +563,8 @@ static void make_string(RubyMake *make, unsigned int at, int utf8)
     {
         make_lines(make, &text, crlf);
     }
-    const unsigned long long size = platform_text_size(&text);
-    const char *const bytes = (size != 0ULL) ? platform_text_bytes(&text) : "";
+    const unsigned long long size = reddo2d_shadow_size(&text);
+    const char *const bytes = (size != 0ULL) ? reddo2d_shadow_bytes(&text) : "";
     make_refused(make, (bytes != EMBED_NULL) ? REDDO2D_READ : REDDO2D_NO_CELL);
     if (make->answer == REDDO2D_READ)
     {
@@ -585,14 +585,14 @@ static void make_string(RubyMake *make, unsigned int at, int utf8)
             make_encoded(make);
         }
     }
-    platform_text_ended(&text);
+    reddo2d_shadow_ended(&text);
 }
 
 // the bytes of an object that its class wrote, after the name of that class
-static void make_dumped(RubyMake *make, PlatformText *bytes)
+static void make_dumped(RubyMake *make, Reddo2dShadow *bytes)
 {
-    const unsigned long long size = platform_text_size(bytes);
-    const char *const text = (size != 0ULL) ? platform_text_bytes(bytes) : "";
+    const unsigned long long size = reddo2d_shadow_size(bytes);
+    const char *const text = (size != 0ULL) ? reddo2d_shadow_bytes(bytes) : "";
     make_refused(make, (text != EMBED_NULL) ? REDDO2D_READ : REDDO2D_NO_CELL);
     if (make->answer == REDDO2D_READ)
     {
@@ -611,7 +611,7 @@ static void make_uint32(VerbaLinea *out, unsigned int number)
 }
 
 // The table whose class is at `at`, with its sizes after that and its numbers in the body
-static void make_table(RubyMake *make, unsigned int at, PlatformText *bytes)
+static void make_table(RubyMake *make, unsigned int at, Reddo2dShadow *bytes)
 {
     unsigned int size[RUBY_TABLE_SIZES] = {1u, 1u, 1u};
     const unsigned int sides = (make->count > (at + 1u)) ? (make->count - at - 1u) : 0u;
@@ -662,8 +662,8 @@ static void make_dump(RubyMake *make, unsigned int at)
 {
     const int table = make_is(make, at, RUBY_TABLE);
     const int doubles = make_is(make, at, RUBY_DOUBLES);
-    PlatformText bytes;
-    platform_text_begun(&bytes, REDDO2D_FILE_BYTES, platform_owner_place(make->owner), PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow bytes;
+    reddo2d_shadow_begun(&bytes, make->owner);
     make_byte(make, 'u');
     make_class(make, at + 1u);
     if (table)
@@ -684,7 +684,7 @@ static void make_dump(RubyMake *make, unsigned int at)
         make_rows(make, &bytes);
     }
     make_dumped(make, &bytes);
-    platform_text_ended(&bytes);
+    reddo2d_shadow_ended(&bytes);
 }
 
 // The members of an object. The words from `at` on are the first ones, and the statements of the body are the others

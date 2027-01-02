@@ -56,34 +56,34 @@ static void ends_put(VerbaLinea *out, const char *text, unsigned int length, emb
 // The call `call` of a text with the line ends of Windows. The answer is that of the call, or REDDO2D_NO_CELL
 static unsigned int ends_called(const Reddo2dMapTextCfg *args, MapTextCall call)
 {
-    PlatformText plain;
-    PlatformText out;
+    Reddo2dShadow plain;
+    Reddo2dShadow out;
     if (args->out != EMBED_NULL)
     {
         *args->line_out = 0u;
         return REDDO2D_UNKNOWN;
     }
-    platform_text_begun(&plain, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&out, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&plain, args->owner);
+    reddo2d_shadow_begun(&out, args->owner);
     ends_put(&plain.line, args->text, args->length, ENDS_RETURN, "");
-    const char *const text = platform_text_bytes(&plain);
+    const char *const text = reddo2d_shadow_bytes(&plain);
     Reddo2dMapTextCfg own = *args;
     own.text = text;
     // the copy is no longer than the text
-    own.length = (unsigned int)platform_text_size(&plain);
+    own.length = (unsigned int)reddo2d_shadow_size(&plain);
     own.text_out = &out;
     unsigned int answer = (text != EMBED_NULL) ? call(&own) : REDDO2D_NO_CELL;
     if (answer == REDDO2D_READ)
     {
-        const char *const bytes = platform_text_bytes(&out);
+        const char *const bytes = reddo2d_shadow_bytes(&out);
         answer = (bytes != EMBED_NULL) ? REDDO2D_READ : REDDO2D_NO_CELL;
         // the text is below REDDO2D_FILE_BYTES, its bound
         ends_put(&args->text_out->line, (bytes != EMBED_NULL) ? bytes : "",
-                 (bytes != EMBED_NULL) ? (unsigned int)platform_text_size(&out) : 0u, ENDS_FEED, "\r\n");
+                 (bytes != EMBED_NULL) ? (unsigned int)reddo2d_shadow_size(&out) : 0u, ENDS_FEED, "\r\n");
         answer = ((answer == REDDO2D_READ) && !mmgr_line_ok(&args->text_out->line)) ? REDDO2D_TOO_LARGE : answer;
     }
-    platform_text_ended(&out);
-    platform_text_ended(&plain);
+    reddo2d_shadow_ended(&out);
+    reddo2d_shadow_ended(&plain);
     return answer;
 }
 
@@ -112,8 +112,7 @@ static int ends_compared(void *context, const char *bytes, embed_word size)
     return same;
 }
 
-// whether the call `call` of `args` gives each byte of its file
-static int ends_gives(const Reddo2dMapTextCfg *args, MapTextCall call)
+int reddo2d_map_text_export_gives(const Reddo2dMapTextCfg *args)
 {
     char stage[ENDS_STAGE];
     unsigned int line = 0u;
@@ -126,17 +125,8 @@ static int ends_gives(const Reddo2dMapTextCfg *args, MapTextCall call)
     own.text_out = EMBED_NULL;
     own.notes_out = EMBED_NULL;
     own.line_out = &line;
-    return (call(&own) == REDDO2D_READ) && (mmgr_line_flush(&out) != EMBED_FALSE) && (trip.at == args->file_length);
-}
-
-int reddo2d_map_text_import_gives(const Reddo2dMapTextCfg *args)
-{
-    return ends_gives(args, reddo2d_map_text_imported);
-}
-
-int reddo2d_map_text_export_gives(const Reddo2dMapTextCfg *args)
-{
-    return ends_gives(args, reddo2d_map_text_exported);
+    return (reddo2d_map_text_exported(&own) == REDDO2D_READ) && (mmgr_line_flush(&out) != EMBED_FALSE) &&
+           (trip.at == args->file_length);
 }
 
 unsigned int reddo2d_map_text_imported(const Reddo2dMapTextCfg *args)

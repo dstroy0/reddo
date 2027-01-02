@@ -93,12 +93,12 @@ static int holds(const char *text, const char *part)
 }
 
 // the bytes of `text` into `out` of CHECK_TEXT bytes with a 0 after them, and then the end of `text`
-static void text_kept(PlatformText *text, char *out)
+static void text_kept(Reddo2dShadow *text, char *out)
 {
-    const unsigned long long size = platform_text_size(text);
+    const unsigned long long size = reddo2d_shadow_size(text);
     const unsigned long long kept = (size < CHECK_TEXT) ? size : 0ULL;
-    out[platform_text_read(text, 0ULL, out, kept) ? kept : 0ULL] = '\0';
-    platform_text_ended(text);
+    out[reddo2d_shadow_read(text, 0ULL, out, kept) ? kept : 0ULL] = '\0';
+    reddo2d_shadow_ended(text);
 }
 
 // The skeleton of the `length` bytes at `text` into `skeleton`: its cell, which the caller gives back, or EMBED_NULL
@@ -207,11 +207,11 @@ static void armature_checked(void)
     char name[REDDO2D_CHAIN_BYTES];
     unsigned int count = 0u;
     unsigned int line = 0u;
-    PlatformText json;
-    PlatformText notes;
-    PlatformText text;
-    platform_text_begun(&json, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&notes, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow json;
+    Reddo2dShadow notes;
+    Reddo2dShadow text;
+    reddo2d_shadow_begun(&json, g_program_owner);
+    reddo2d_shadow_begun(&notes, g_program_owner);
     const unsigned int answer = EMBED_CALL(
         reddo2d_armature_convert.skeleton, Reddo2dArmatureConvertCfg, .text = s_armature,
         .length = length_of(s_armature), .atlas = s_atlas, .atlas_length = length_of(s_atlas), .text_out = &json,
@@ -223,7 +223,7 @@ static void armature_checked(void)
                "a thing with no match has a note");
     check_that(holds(s_json, "\"events\":[{\"time\":0.4,\"name\":\"step\",\"string\":\"root\"}]"),
                "an event has its time and its bone");
-    platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&text, g_program_owner);
     const unsigned int read =
         EMBED_CALL(reddo2d_spine.imported, Reddo2dSpineCfg, .text = s_json, .length = length_of(s_json), .name = "hero",
                    .text_out = &text, .owner = g_view_owner, .line_out = &line);
@@ -283,14 +283,14 @@ static void bent_checked(void)
     static char s_text[CHECK_TEXT];
     unsigned int count = 0u;
     unsigned int line = 0u;
-    PlatformText json;
-    PlatformText text;
-    platform_text_begun(&json, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow json;
+    Reddo2dShadow text;
+    reddo2d_shadow_begun(&json, g_program_owner);
     (void)EMBED_CALL(reddo2d_armature_convert.skeleton, Reddo2dArmatureConvertCfg, .text = s_bent,
                      .length = length_of(s_bent), .text_out = &json, .name_out = name, .count_out = &count,
                      .owner = g_view_owner, .line_out = &line);
     text_kept(&json, s_json);
-    platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&text, g_program_owner);
     const unsigned int read =
         EMBED_CALL(reddo2d_spine.imported, Reddo2dSpineCfg, .text = s_json, .length = length_of(s_json), .name = "bent",
                    .text_out = &text, .owner = g_view_owner, .line_out = &line);
@@ -320,8 +320,8 @@ static void bent_checked(void)
 static void atlas_checked(void)
 {
     unsigned int line = 0u;
-    PlatformText text;
-    platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow text;
+    reddo2d_shadow_begun(&text, g_program_owner);
     const unsigned int answer =
         EMBED_CALL(reddo2d_armature_convert.atlas, Reddo2dArmatureConvertCfg, .atlas = s_atlas,
                    .atlas_length = length_of(s_atlas), .text_out = &text, .owner = g_view_owner, .line_out = &line);
@@ -408,12 +408,12 @@ static void list_dumped(void)
         void *const cell = (text != EMBED_NULL) ? skeleton_read(text, (unsigned int)bytes, &skeleton) : EMBED_NULL;
         if (cell != EMBED_NULL)
         {
-            PlatformText pose;
-            platform_text_begun(&pose, REDDO2D_FILE_BYTES, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+            Reddo2dShadow pose;
+            reddo2d_shadow_begun(&pose, g_program_owner);
             skeleton_dumped(&skeleton, &pose.line);
-            const char *const made = platform_text_bytes(&pose);
-            read += ((made != EMBED_NULL) && platform_file_written(out, made, platform_text_size(&pose))) ? 1u : 0u;
-            platform_text_ended(&pose);
+            const char *const made = reddo2d_shadow_bytes(&pose);
+            read += ((made != EMBED_NULL) && platform_file_written(out, made, reddo2d_shadow_size(&pose))) ? 1u : 0u;
+            reddo2d_shadow_ended(&pose);
             g_platform_guard->buf_release(cell, g_view_owner);
         }
         if (text != EMBED_NULL)

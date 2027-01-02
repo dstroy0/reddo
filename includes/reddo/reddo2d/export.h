@@ -10,6 +10,7 @@
 #ifndef REDDO2D_EXPORT_H
 #define REDDO2D_EXPORT_H
 #include "export_settings.h"
+#include "shadow.h"
 #include "sheet.h"
 
 typedef struct Reddo2dExportCfg Reddo2dExportCfg;
@@ -78,7 +79,7 @@ typedef struct
 //
 // With `every` at 1, each animation, skin and attachment goes out. Else those with `Export` off stay out (exported.h).
 //
-// The cells come from `owner` on the temporary tier and the movable tier, and go back before the call returns. The
+// The cells come from `owner` on the temporary tier, and go back before the call returns. The
 // answer is REDDO2D_READ, or a refusal of the read, of the art or of the writer of Spine. It is REDDO2D_UNWRITTEN for a
 // file that does not write. Its line goes into `line_out` and its step into `step_out`. The caller gives the refusal
 // its text through `sheet` (reddo2d_sheet.refusal_put)
@@ -95,8 +96,8 @@ unsigned int reddo2d_export_data(const Reddo2dExportCfg *args);
 //
 // All animations and all skins are those with `Export` on. An attachment with `Export` off does not show.
 //
-// Where `notes_out` is not EMBED_NULL, an export with no skin of a skeleton with skin bones puts a warning on it, in the
-// form of reddo2d_export_data.
+// Where `notes_out` is not EMBED_NULL, an export with no skin of a skeleton with skin bones puts a warning on it, in
+// the form of reddo2d_export_data.
 //
 // The current animation is `animation`, and the current skins are `skin` with the `pins` pinned skins at `pins_read`.
 // The current pose is `pose_read`, a pose of the world, and the setup pose where that is EMBED_NULL. The cells come
@@ -166,7 +167,7 @@ struct Reddo2dExportCfg
     int essential;
     unsigned int version;
     unsigned int every;
-    PlatformText *notes_out;
+    Reddo2dShadow *notes_out;
     const char *extension;
     Reddo2dSheet *sheet;
     const CellOwner *owner;

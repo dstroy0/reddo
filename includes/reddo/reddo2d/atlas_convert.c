@@ -281,13 +281,13 @@ static unsigned int convert_page_put(const Reddo2dAtlasConvertCfg *args, const J
 // read, or REDDO2D_UNKNOWN for another count. A name with a colon reads as a key and not as a region
 static unsigned int convert_read(const Reddo2dAtlasConvertCfg *args, unsigned int made)
 {
-    const char *const text = platform_text_bytes(args->text_out);
+    const char *const text = reddo2d_shadow_bytes(args->text_out);
     if (text == EMBED_NULL)
     {
         return REDDO2D_NO_CELL;
     }
     // the bound of the text of an atlas is far inside 32 bits
-    const unsigned int length = (unsigned int)platform_text_size(args->text_out);
+    const unsigned int length = (unsigned int)reddo2d_shadow_size(args->text_out);
     unsigned int pages = 0u;
     unsigned int regions = 0u;
     unsigned int answer = EMBED_CALL(reddo2d_atlas.counted, Reddo2dAtlasCfg, .text = text, .length = length,
@@ -336,7 +336,7 @@ unsigned int reddo2d_atlas_converted(const Reddo2dAtlasConvertCfg *args)
     answer = REDDO2D_TWICE;
     for (unsigned int way = CONVERT_INDEXED; (answer == REDDO2D_TWICE) && (way < CONVERT_WAYS); way += 1u)
     {
-        platform_text_reset(args->text_out);
+        reddo2d_shadow_reset(args->text_out);
         unsigned int end = 0u;
         unsigned int made = 0u;
         unsigned int page = armature_first(tree, 0u, "textures", &end);
@@ -347,7 +347,7 @@ unsigned int reddo2d_atlas_converted(const Reddo2dAtlasConvertCfg *args)
         for (; page < end; page = tree->nodes[page].next)
         {
             // an empty line parts two pages
-            mmgr_line_put(&args->text_out->line, (platform_text_size(args->text_out) != 0ULL) ? "\n" : "");
+            mmgr_line_put(&args->text_out->line, (reddo2d_shadow_size(args->text_out) != 0ULL) ? "\n" : "");
             made += convert_page_put(args, tree, page, meta, way);
         }
         answer = mmgr_line_ok(&args->text_out->line) ? convert_read(args, made) : REDDO2D_TOO_LARGE;

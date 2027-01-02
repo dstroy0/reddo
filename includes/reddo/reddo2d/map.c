@@ -206,54 +206,54 @@ static unsigned int map_text_passed(const Reddo2dMapCfg *args, unsigned int (*re
 {
     if (EMBED_CALL(reddo2d_map_convert.is, Reddo2dMapConvertCfg, .text = args->text, .length = args->length))
     {
-        PlatformText level;
+        Reddo2dShadow level;
         Reddo2dMapProject project;
         const int roomed =
             (args->path != EMBED_NULL) && EMBED_CALL(reddo2d_map_project.found, Reddo2dMapProjectCfg,
                                                      .path = args->path, .project = &project, .owner = args->owner);
         char name[REDDO2D_CHAIN_BYTES];
         unsigned int count = 0u;
-        platform_text_begun(&level, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+        reddo2d_shadow_begun(&level, args->owner);
         unsigned int made =
             EMBED_CALL(reddo2d_map_convert.level, Reddo2dMapConvertCfg, .text = args->text, .length = args->length,
                        .text_out = &level, .name_out = name, .file = roomed ? reddo2d_map_project_file : EMBED_NULL,
                        .context = &project, .before = "../../", .count_out = &count, .owner = args->owner,
                        .line_out = args->line_out);
-        const char *const text = (made == REDDO2D_READ) ? platform_text_bytes(&level) : EMBED_NULL;
+        const char *const text = (made == REDDO2D_READ) ? reddo2d_shadow_bytes(&level) : EMBED_NULL;
         made = ((made == REDDO2D_READ) && (text == EMBED_NULL)) ? REDDO2D_NO_CELL : made;
         if (made == REDDO2D_READ)
         {
             Reddo2dMapCfg first = *args;
             first.text = text;
             // the text is below REDDO2D_FILE_BYTES, its bound
-            first.length = (unsigned int)platform_text_size(&level);
+            first.length = (unsigned int)reddo2d_shadow_size(&level);
             made = map_text_passed(&first, read);
             *args->line_out = 0u;
         }
-        platform_text_ended(&level);
+        reddo2d_shadow_ended(&level);
         return made;
     }
     if (!map_text_is(args))
     {
         return read(args);
     }
-    PlatformText file;
-    platform_text_begun(&file, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow file;
+    reddo2d_shadow_begun(&file, args->owner);
     unsigned int answer =
         EMBED_CALL(reddo2d_map_text.exported, Reddo2dMapTextCfg, .text = args->text, .length = args->length,
                    .text_out = &file, .owner = args->owner, .line_out = args->line_out);
-    const char *const bytes = (answer == REDDO2D_READ) ? platform_text_bytes(&file) : EMBED_NULL;
+    const char *const bytes = (answer == REDDO2D_READ) ? reddo2d_shadow_bytes(&file) : EMBED_NULL;
     answer = ((answer == REDDO2D_READ) && (bytes == EMBED_NULL)) ? REDDO2D_NO_CELL : answer;
     if (answer == REDDO2D_READ)
     {
         Reddo2dMapCfg made = *args;
         made.text = bytes;
         // the text is below REDDO2D_FILE_BYTES, its bound
-        made.length = (unsigned int)platform_text_size(&file);
+        made.length = (unsigned int)reddo2d_shadow_size(&file);
         answer = read(&made);
         *args->line_out = 0u;
     }
-    platform_text_ended(&file);
+    reddo2d_shadow_ended(&file);
     return answer;
 }
 

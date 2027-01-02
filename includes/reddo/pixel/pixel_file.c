@@ -77,22 +77,22 @@ static PixelSprite *picture_read(const char *path)
 // the sprite text of reddo, by way of the bytes of its file of Aseprite
 static PixelSprite *text_read(const unsigned char *bytes, unsigned long long length)
 {
-    PlatformText file;
+    Reddo2dShadow file;
     pixel_out_begun(&file);
     unsigned int line = 0u;
     // a file of the studio is below 2^31 bytes
     const unsigned int answer =
         EMBED_CALL(reddo2d_sprite_text.exported, Reddo2dSpriteTextCfg, .text = (const char *)bytes,
                    .length = (unsigned int)length, .text_out = &file, .owner = PIXEL_OWNER, .line_out = &line);
-    const unsigned long long size = platform_text_size(&file);
+    const unsigned long long size = reddo2d_shadow_size(&file);
     unsigned char *const made = (answer == REDDO2D_READ) ? (unsigned char *)pixel_work(size) : EMBED_NULL;
     PixelSprite *sprite = EMBED_NULL;
-    if ((made != EMBED_NULL) && platform_text_read(&file, 0ULL, made, size))
+    if ((made != EMBED_NULL) && reddo2d_shadow_read(&file, 0ULL, made, size))
     {
         sprite = pixel_ase_read(made, size);
     }
     pixel_cell_free(made);
-    platform_text_ended(&file);
+    reddo2d_shadow_ended(&file);
     return sprite;
 }
 
@@ -187,7 +187,7 @@ static void image_multiplied(PixelPlain *image)
 }
 
 // The answer of a codec that wrote `size` bytes at `made`, or 0 where it did not. The cell goes back
-static int made_put(PlatformText *out, unsigned char *made, int whole, unsigned long long size)
+static int made_put(Reddo2dShadow *out, unsigned char *made, int whole, unsigned long long size)
 {
     // Explicit cast reads the bytes as the characters that a line takes
     const int put = whole && (mmgr_line_put_n(&out->line, (const char *)made, size) == size);
@@ -195,7 +195,7 @@ static int made_put(PlatformText *out, unsigned char *made, int whole, unsigned 
     return put;
 }
 
-static int png_put(PlatformText *out, const Raster *raster)
+static int png_put(Reddo2dShadow *out, const Raster *raster)
 {
     const unsigned long long room =
         EMBED_CALL(formats_png_write.bound, PngWriteCfg, .width = raster->width, .height = raster->height);
@@ -209,13 +209,13 @@ static int png_put(PlatformText *out, const Raster *raster)
 
 int pixel_png_written(const char *path, const Raster *raster)
 {
-    PlatformText out;
+    Reddo2dShadow out;
     pixel_out_begun(&out);
     const int put = png_put(&out, raster);
     return pixel_out_filed(&out, path) && put;
 }
 
-static int gif_put(PlatformText *out, const PixelSprite *sprite, const PixelExport *how)
+static int gif_put(Reddo2dShadow *out, const PixelSprite *sprite, const PixelExport *how)
 {
     const unsigned int width = sprite->width * how->scale;
     const unsigned int height = sprite->height * how->scale;
@@ -252,7 +252,7 @@ static int gif_put(PlatformText *out, const PixelSprite *sprite, const PixelExpo
     return made_put(out, to, whole, size);
 }
 
-static int webp_put(PlatformText *out, const PixelSprite *sprite, const PixelExport *how)
+static int webp_put(Reddo2dShadow *out, const PixelSprite *sprite, const PixelExport *how)
 {
     const unsigned int width = sprite->width * how->scale;
     const unsigned int height = sprite->height * how->scale;
@@ -291,16 +291,16 @@ static int webp_put(PlatformText *out, const PixelSprite *sprite, const PixelExp
     {
         unsigned char head[WEBP_HEAD_BYTES];
         whole = (EMBED_CALL(formats_webp.head, WebpCfg, .width = width, .height = height,
-                            .bytes = platform_text_size(out) - WEBP_HEAD_BYTES, .forever = (int)how->forever,
+                            .bytes = reddo2d_shadow_size(out) - WEBP_HEAD_BYTES, .forever = (int)how->forever,
                             .alpha = 1, .out = head, .room = WEBP_HEAD_BYTES, .size_out = &size) == WEBP_WRITTEN) &&
-                platform_text_rewritten(out, 0ULL, head, WEBP_HEAD_BYTES);
+                reddo2d_shadow_rewritten(out, 0ULL, head, WEBP_HEAD_BYTES);
     }
     return whole;
 }
 
 // One frame of an APNG onto `out`, with the head of the file before the first. The PNG of the frame goes into `cell`
 // after the room that its chunks need
-static int apng_frame_put(PlatformText *out, const PixelSprite *sprite, const PixelExport *how, unsigned int frame,
+static int apng_frame_put(Reddo2dShadow *out, const PixelSprite *sprite, const PixelExport *how, unsigned int frame,
                           unsigned char *cell, unsigned long long room)
 {
     PixelPlain *const image = frame_made(sprite, how, frame);
@@ -333,7 +333,7 @@ static int apng_frame_put(PlatformText *out, const PixelSprite *sprite, const Pi
            (mmgr_line_put_n(&out->line, (const char *)cell + from, size) == size);
 }
 
-static int apng_put(PlatformText *out, const PixelSprite *sprite, const PixelExport *how)
+static int apng_put(Reddo2dShadow *out, const PixelSprite *sprite, const PixelExport *how)
 {
     // the chunks of a frame are at most the PNG, the bytes before it and one more head of a chunk
     const unsigned long long room =
@@ -370,7 +370,7 @@ static int icon_drawn(unsigned int size, Color *pixels)
     return 1;
 }
 
-static int icon_put(PlatformText *out, const PixelPlain *image)
+static int icon_put(Reddo2dShadow *out, const PixelPlain *image)
 {
     const unsigned int size = (image->width > image->height) ? image->width : image->height;
     const unsigned long long room = EMBED_CALL(formats_ico_write.bound, IcoWriteCfg, .sizes = &size, .count = 1u);
@@ -385,7 +385,7 @@ static int icon_put(PlatformText *out, const PixelPlain *image)
     return made_put(out, to, whole, length);
 }
 
-static int jpeg_put(PlatformText *out, PixelPlain *image, unsigned int quality)
+static int jpeg_put(Reddo2dShadow *out, PixelPlain *image, unsigned int quality)
 {
     const unsigned int best = ((quality != 0u) && (quality <= 100u)) ? quality : 95u;
     image_multiplied(image);
@@ -403,7 +403,7 @@ static int jpeg_put(PlatformText *out, PixelPlain *image, unsigned int quality)
 
 // The picture as SVG or CSS, with the name of the file `path` as its title. The runs of one color of a picture at its
 // own size are whole at each scale, and thus the scale goes into their numbers
-static int part_file_put(PlatformText *out, unsigned int type, const PixelPlain *image, unsigned int scale,
+static int part_file_put(Reddo2dShadow *out, unsigned int type, const PixelPlain *image, unsigned int scale,
                          const char *path)
 {
     char title[FILE_PATH];
@@ -417,7 +417,7 @@ static int part_file_put(PlatformText *out, unsigned int type, const PixelPlain 
 }
 
 // One frame put in the format `type` for the file `path`: 1, or 0 where it does not go or the type has no writer
-static int still_put(PlatformText *out, unsigned int type, PixelPlain *image, const PixelExport *how, const char *path)
+static int still_put(Reddo2dShadow *out, unsigned int type, PixelPlain *image, const PixelExport *how, const char *path)
 {
     if ((type == PIXEL_TYPE_SVG) || (type == PIXEL_TYPE_CSS))
     {
@@ -449,24 +449,24 @@ static int path_numbered(char *to, const char *path, unsigned int number)
 }
 
 // the sprite text, by way of the bytes of the file of Aseprite
-static int text_written(const char *path, PlatformText *file)
+static int text_written(const char *path, Reddo2dShadow *file)
 {
-    PlatformText text;
-    PlatformText notes;
+    Reddo2dShadow text;
+    Reddo2dShadow notes;
     pixel_out_begun(&text);
     pixel_out_begun(&notes);
     unsigned int line = 0u;
-    const unsigned long long length = platform_text_size(file);
-    const char *const bytes = platform_text_bytes(file);
+    const unsigned long long length = reddo2d_shadow_size(file);
+    const char *const bytes = reddo2d_shadow_bytes(file);
     // a file of the studio is below 2^31 bytes
     const int whole =
         (bytes != EMBED_NULL) &&
         (EMBED_CALL(reddo2d_sprite_text.imported, Reddo2dSpriteTextCfg, .text = bytes, .length = (unsigned int)length,
                     .text_out = &text, .notes_out = &notes, .owner = PIXEL_OWNER, .line_out = &line) == REDDO2D_READ);
-    platform_text_ended(&notes);
+    reddo2d_shadow_ended(&notes);
     if (!whole)
     {
-        platform_text_ended(&text);
+        reddo2d_shadow_ended(&text);
         return 0;
     }
     return pixel_out_filed(&text, path);
@@ -488,7 +488,7 @@ static int stills_written(const PixelSprite *sprite, unsigned int type, const ch
             written = path_numbered(numbered, path, frame - how->from + 1u);
             place = numbered;
         }
-        PlatformText out;
+        Reddo2dShadow out;
         pixel_out_begun(&out);
         written = written && (image != EMBED_NULL) && still_put(&out, type, image, how, place);
         if (written)
@@ -497,7 +497,7 @@ static int stills_written(const PixelSprite *sprite, unsigned int type, const ch
         }
         else
         {
-            platform_text_ended(&out);
+            reddo2d_shadow_ended(&out);
         }
         pixel_cell_free(image);
     }
@@ -511,7 +511,7 @@ int pixel_file_written(const PixelSprite *sprite, const char *path, const PixelE
     plain.scale = (how->scale != 0u) ? how->scale : 1u;
     plain.to = (how->to < sprite->frames) ? how->to : (sprite->frames - 1u);
     plain.from = (how->from <= plain.to) ? how->from : plain.to;
-    PlatformText out;
+    Reddo2dShadow out;
     pixel_out_begun(&out);
     int put = 0;
     switch (type)
@@ -533,7 +533,7 @@ int pixel_file_written(const PixelSprite *sprite, const char *path, const PixelE
         put = pixel_fli_written(sprite, &plain, &out);
         break;
     default:
-        platform_text_ended(&out);
+        reddo2d_shadow_ended(&out);
         return stills_written(sprite, type, path, &plain);
     }
     if (put && (type != PIXEL_TYPE_SPRITE))
@@ -541,6 +541,6 @@ int pixel_file_written(const PixelSprite *sprite, const char *path, const PixelE
         return pixel_out_filed(&out, path);
     }
     const int written = put && text_written(path, &out);
-    platform_text_ended(&out);
+    reddo2d_shadow_ended(&out);
     return written;
 }

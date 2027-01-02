@@ -259,7 +259,7 @@ static unsigned int atlas_pack_written(const AtlasPack *pack)
     // the place of an owner is a row of the list of owners, which an unsigned int holds
     platform_text_begun(&text, ATLAS_PACK_TEXT, platform_owner_place(pack->args->owner), PLATFORM_TIER_MOVABLE);
     const unsigned int plain = (settings->pretty != 0u) ? REDDO2D_ATLAS_PRETTY : REDDO2D_ATLAS_COMPACT;
-    EMBED_CALL(reddo2d_atlas.written, Reddo2dAtlasCfg, .atlas_read = &pack->atlas, .text_out = &text,
+    EMBED_CALL(reddo2d_atlas.written, Reddo2dAtlasCfg, .atlas_read = &pack->atlas, .out = &text.line,
                .form = (settings->legacy != 0u) ? REDDO2D_ATLAS_LEGACY : plain);
     const char *const bytes = platform_text_bytes(&text);
     const unsigned int answer = (bytes != EMBED_NULL)

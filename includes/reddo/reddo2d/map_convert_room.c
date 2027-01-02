@@ -964,7 +964,7 @@ unsigned int convert_room_put(Convert *convert)
 {
     convert->carried = 1;
     // the first look gives the size of a tile, which goes into the head of the map
-    PlatformText *const notes = convert->notes;
+    Reddo2dShadow *const notes = convert->notes;
     convert->notes = EMBED_NULL;
     unsigned int answer = room_tilesets(convert, 0);
     convert->notes = notes;

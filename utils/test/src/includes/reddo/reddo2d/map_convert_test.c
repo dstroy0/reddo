@@ -56,13 +56,13 @@ static const char s_project[] =
     "end\n";
 
 // the bytes of `text` into `out` of CHECK_TEXT bytes with a 0 after them, and then the end of `text`
-static void text_kept(PlatformText *text, char *out)
+static void text_kept(Reddo2dShadow *text, char *out)
 {
-    const unsigned long long size = platform_text_size(text);
+    const unsigned long long size = reddo2d_shadow_size(text);
     const unsigned long long kept = (size < CHECK_TEXT) ? size : 0ULL;
-    const int whole = platform_text_read(text, 0ULL, out, kept);
+    const int whole = reddo2d_shadow_read(text, 0ULL, out, kept);
     out[whole ? kept : 0ULL] = '\0';
-    platform_text_ended(text);
+    reddo2d_shadow_ended(text);
 }
 
 static unsigned int length_of(const char *text)
@@ -73,10 +73,10 @@ static unsigned int length_of(const char *text)
 // the level `level` of the project `text` as a map text into s_map, with its notes into s_notes: the answer
 static unsigned int converted(const char *text, unsigned int level)
 {
-    PlatformText map;
-    PlatformText notes;
-    platform_text_begun(&map, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&notes, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow map;
+    Reddo2dShadow notes;
+    reddo2d_shadow_begun(&map, g_program_owner);
+    reddo2d_shadow_begun(&notes, g_program_owner);
     const unsigned int answer =
         EMBED_CALL(reddo2d_map_convert.level, Reddo2dMapConvertCfg, .text = text, .length = length_of(text),
                    .level = level, .text_out = &map, .notes_out = &notes, .name_out = s_name, .count_out = &s_count,

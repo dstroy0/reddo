@@ -54,8 +54,8 @@ typedef struct
     const Reddo2dRules *rules;
     const Reddo2dXml *xml;
     JsonTree *tree;
-    PlatformText words;
-    PlatformText spans;
+    Reddo2dShadow words;
+    Reddo2dShadow spans;
     const char *bytes;
     const unsigned int *ends;
     unsigned int at;
@@ -972,7 +972,7 @@ static void json_root_put(MapJson *json)
 // The file of `xml`, whose root is the node `root`, as JSON onto `out` by the ruleset `rules`. The answer is
 // REDDO2D_READ, or a refusal
 static unsigned int json_ruled_put(const Reddo2dXml *xml, unsigned int root, const Reddo2dRules *rules,
-                                   PlatformText *out, const CellOwner *owner)
+                                   Reddo2dShadow *out, const CellOwner *owner)
 {
     JsonTree tree;
     Reddo2dXmlPiece piece;
@@ -987,8 +987,8 @@ static unsigned int json_ruled_put(const Reddo2dXml *xml, unsigned int root, con
     tree.entities = 1;
     json.infinite = json_attribute(&json, root, json_word(&json, TILED_INFINITE), &piece) &&
                     statement_word_is(json_raw(&json, piece), "1");
-    platform_text_begun(&json.words, REDDO2D_FILE_BYTES, platform_owner_place(owner), PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&json.spans, REDDO2D_FILE_BYTES, platform_owner_place(owner), PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&json.words, owner);
+    reddo2d_shadow_begun(&json.spans, owner);
     json_root_put(&json);
     unsigned int answer = json.answer;
     const unsigned int strings = json.at;
@@ -998,11 +998,11 @@ static unsigned int json_ruled_put(const Reddo2dXml *xml, unsigned int root, con
         (unsigned int *)g_platform_guard->temporary_buf_alloc(spans_size + EMBED_SIZEOF(unsigned int), owner);
     JsonNode *const nodes = (JsonNode *)g_platform_guard->temporary_buf_alloc(
         ((embed_word)tree.count + 1u) * EMBED_SIZEOF(JsonNode), owner);
-    const char *const bytes = fits ? platform_text_bytes(&json.words) : EMBED_NULL;
+    const char *const bytes = fits ? reddo2d_shadow_bytes(&json.words) : EMBED_NULL;
     answer = (answer != REDDO2D_READ) ? answer : (fits ? REDDO2D_READ : REDDO2D_TOO_LARGE);
     if ((answer == REDDO2D_READ) &&
         ((ends == EMBED_NULL) || (nodes == EMBED_NULL) || (bytes == EMBED_NULL) ||
-         ((spans_size != 0u) && !platform_text_read(&json.spans, 0ULL, (char *)ends, spans_size))))
+         ((spans_size != 0u) && !reddo2d_shadow_read(&json.spans, 0ULL, (char *)ends, spans_size))))
     {
         answer = REDDO2D_NO_CELL;
     }
@@ -1025,14 +1025,14 @@ static unsigned int json_ruled_put(const Reddo2dXml *xml, unsigned int root, con
             g_platform_guard->buf_release(cells[at], owner);
         }
     }
-    platform_text_ended(&json.spans);
-    platform_text_ended(&json.words);
+    reddo2d_shadow_ended(&json.spans);
+    reddo2d_shadow_ended(&json.words);
     return answer;
 }
 
 // The same by the ruleset of the JSON files of Tiled, or by that of the version `version`. The answer is REDDO2D_READ,
 // or a refusal. It is REDDO2D_UNKNOWN for a ruleset without the words of the XML file
-static unsigned int json_built(const Reddo2dXml *xml, unsigned int root, const char *version, PlatformText *out,
+static unsigned int json_built(const Reddo2dXml *xml, unsigned int root, const char *version, Reddo2dShadow *out,
                                const CellOwner *owner)
 {
     const char *const ruleset = json_text_ruleset(REDDO2D_JSON_TILED, 0u);
@@ -1060,21 +1060,21 @@ static unsigned int json_built(const Reddo2dXml *xml, unsigned int root, const c
 unsigned int reddo2d_map_json_put(const Reddo2dMapJsonCfg *args)
 {
     static const unsigned int s_roots[] = {REDDO2D_JSON_MAP, REDDO2D_JSON_TILESET, REDDO2D_JSON_ASSET};
-    PlatformText file;
+    Reddo2dShadow file;
     unsigned int root = REDDO2D_MAP_TEXT_MAP;
-    platform_text_begun(&file, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&file, args->owner);
     unsigned int answer =
         EMBED_CALL(reddo2d_map_text.exported, Reddo2dMapTextCfg, .text = args->text, .length = args->length,
                    .version = args->version, .text_out = &file, .notes_out = args->notes_out, .owner = args->owner,
                    .root_out = &root, .line_out = args->line_out);
-    const char *const bytes = (answer == REDDO2D_READ) ? platform_text_bytes(&file) : EMBED_NULL;
+    const char *const bytes = (answer == REDDO2D_READ) ? reddo2d_shadow_bytes(&file) : EMBED_NULL;
     answer = ((answer == REDDO2D_READ) && (bytes == EMBED_NULL)) ? REDDO2D_NO_CELL : answer;
     if (answer == REDDO2D_READ)
     {
         MapParse parse;
         *args->root_out = s_roots[(root <= REDDO2D_MAP_TEXT_TEMPLATE) ? root : REDDO2D_MAP_TEXT_MAP];
         // the file is below REDDO2D_FILE_BYTES, its bound
-        answer = map_parsed(bytes, (unsigned int)platform_text_size(&file), &parse, args->owner, args->line_out);
+        answer = map_parsed(bytes, (unsigned int)reddo2d_shadow_size(&file), &parse, args->owner, args->line_out);
         unsigned int first = 0u;
         while ((answer == REDDO2D_READ) && (first < parse.xml.nodes_count) &&
                (parse.xml.nodes[first].kind == REDDO2D_XML_TEXT))
@@ -1085,6 +1085,6 @@ unsigned int reddo2d_map_json_put(const Reddo2dMapJsonCfg *args)
                                           : answer;
         map_parse_ended(&parse, args->owner);
     }
-    platform_text_ended(&file);
+    reddo2d_shadow_ended(&file);
     return answer;
 }

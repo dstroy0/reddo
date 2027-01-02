@@ -40,28 +40,28 @@ int reddo_map_text_read(const char *path, char **bytes, embed_word *size)
     {
         return reddo_file_refused(path, 0u, loaded);
     }
-    PlatformText text;
-    PlatformText notes;
+    Reddo2dShadow text;
+    Reddo2dShadow notes;
     unsigned int line = 0u;
-    platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&notes, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&text, g_reddo_owner);
+    reddo2d_shadow_begun(&notes, g_reddo_owner);
     // the file is below REDDO2D_FILE_BYTES
     unsigned int answer = REDDO2D_READ;
     if (reddo_asset_tiled_json(path))
     {
-        PlatformText json;
+        Reddo2dShadow json;
         unsigned int root = 0u;
-        platform_text_begun(&json, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
+        reddo2d_shadow_begun(&json, g_reddo_owner);
         answer = EMBED_CALL(reddo2d_json_text.imported, Reddo2dJsonTextCfg, .text = file,
                             .length = (unsigned int)length, .program = REDDO2D_JSON_TILED, .text_out = &json,
                             .notes_out = &notes, .owner = g_reddo_owner, .root_out = &root, .line_out = &line);
-        const char *const words = (answer == REDDO2D_READ) ? platform_text_bytes(&json) : EMBED_NULL;
+        const char *const words = (answer == REDDO2D_READ) ? reddo2d_shadow_bytes(&json) : EMBED_NULL;
         answer = ((answer == REDDO2D_READ) && (words == EMBED_NULL)) ? REDDO2D_NO_CELL : answer;
         // the text is below REDDO2D_FILE_BYTES, its bound
         answer = (answer == REDDO2D_READ)
-                     ? reddo_asset_tiled_put(words, (unsigned int)platform_text_size(&json), &text, &notes, &line)
+                     ? reddo_asset_tiled_put(words, (unsigned int)reddo2d_shadow_size(&json), &text, &notes, &line)
                      : answer;
-        platform_text_ended(&json);
+        reddo2d_shadow_ended(&json);
     }
     else
     {
@@ -69,13 +69,13 @@ int reddo_map_text_read(const char *path, char **bytes, embed_word *size)
                             .text_out = &text, .notes_out = &notes, .owner = g_reddo_owner, .line_out = &line);
     }
     reddo_asset_read_ended(file, length);
-    const embed_word taken = (embed_word)platform_text_size(&text);
+    const embed_word taken = (embed_word)reddo2d_shadow_size(&text);
     *bytes = (answer == REDDO2D_READ) ? (char *)g_platform_guard->temporary_buf_alloc(taken + 1u, g_reddo_owner)
                                       : EMBED_NULL;
-    const int read = (*bytes != EMBED_NULL) && platform_text_read(&text, 0ULL, *bytes, taken);
+    const int read = (*bytes != EMBED_NULL) && reddo2d_shadow_read(&text, 0ULL, *bytes, taken);
     *size = taken;
-    platform_text_ended(&notes);
-    platform_text_ended(&text);
+    reddo2d_shadow_ended(&notes);
+    reddo2d_shadow_ended(&text);
     return read || reddo_file_refused(path, line, (answer != REDDO2D_READ) ? answer : REDDO2D_NO_CELL);
 }
 
@@ -145,10 +145,10 @@ int reddo_project_merged(const char *path, const char *folder, const char *maps)
     {
         return reddo_file_refused(path, 0u, answer);
     }
-    PlatformText text;
-    PlatformText notes;
-    platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&notes, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow text;
+    Reddo2dShadow notes;
+    reddo2d_shadow_begun(&text, g_reddo_owner);
+    reddo2d_shadow_begun(&notes, g_reddo_owner);
     const int found = EMBED_CALL(reddo2d_map_project.found, Reddo2dMapProjectCfg, .path = path,
                                  .project = &files.project, .owner = g_reddo_owner, .beside = 1);
     // the file is below REDDO2D_FILE_BYTES
@@ -172,16 +172,16 @@ int reddo_project_merged(const char *path, const char *folder, const char *maps)
         // the point lies inside the name
         name[point - name] = '\0';
     }
-    const char *const result = (answer == REDDO2D_READ) ? platform_text_bytes(&text) : EMBED_NULL;
+    const char *const result = (answer == REDDO2D_READ) ? reddo2d_shadow_bytes(&text) : EMBED_NULL;
     if (answer == REDDO2D_READ)
     {
         // the text is below REDDO2D_FILE_BYTES, its bound
         answer = (result == EMBED_NULL) ? REDDO2D_NO_CELL
                  : (named && merge_path(out, folder, name, ".ldtk"))
-                     ? merge_file_written(out, result, (unsigned int)platform_text_size(&text))
+                     ? merge_file_written(out, result, (unsigned int)reddo2d_shadow_size(&text))
                      : REDDO2D_TEXT_LONG;
     }
-    platform_text_ended(&notes);
-    platform_text_ended(&text);
+    reddo2d_shadow_ended(&notes);
+    reddo2d_shadow_ended(&text);
     return (answer == REDDO2D_READ) || reddo_file_refused(path, line, answer);
 }

@@ -9,6 +9,8 @@
 #include "base/job_ring/job_ring.h"
 #include "platform/platform.h"
 #include "platform/platform_internal.h"
+#include "text/file_paging/file_paging.h"
+#include "verba_scribo/verba_linea.h"
 #include "web_files.h"
 
 // a page of the memory of WebAssembly, and the answer of a growth that the browser refuses
@@ -17,6 +19,9 @@
 #define WEB_NANOSECONDS 1000000.0
 #define WEB_HALF_BITS 32u
 #define WEB_HALF 0xffffffffULL
+
+// the owner of the files that the module writes
+#define WEB_FILES_OWNER g_game_owner
 
 #define WEB_IMPORT(name_) __attribute__((import_module("page"), import_name(name_)))
 
@@ -131,7 +136,7 @@ int platform_file_size(const char *path, unsigned long long *bytes)
 
 int platform_file_modified(const char *path, unsigned long long *microseconds)
 {
-    // a file of a page does not change
+    // a page has no time of a file, and a program asks again for a file that it writes
     *microseconds = 0ULL;
     return EMBED_CALL(web_files.found, WebFilesCfg, .path = path) != EMBED_NULL;
 }
@@ -157,17 +162,64 @@ embed_word platform_program_path(char *path, embed_word room)
     return 0u;
 }
 
+// the bytes of a file of the page where they lie, until the next write into it
 const unsigned char *platform_file_mapped(const char *path, unsigned long long *size)
 {
-    (void)path;
-    *size = 0ULL;
-    return EMBED_NULL;
+    const WebFile *const file = EMBED_CALL(web_files.found, WebFilesCfg, .path = path);
+    *size = (file != EMBED_NULL) ? file->size : 0ULL;
+    return (*size != 0ULL) ? file->bytes : EMBED_NULL;
 }
 
 void platform_file_unmapped(const unsigned char *bytes, unsigned long long size)
 {
     (void)bytes;
     (void)size;
+}
+
+int platform_file_written_at(const char *path, unsigned long long at, const void *data, unsigned long long count)
+{
+    return EMBED_CALL(web_files.written, WebFilesCfg, .path = path, .data = data, .at = at, .size = count,
+                      .owner = WEB_FILES_OWNER);
+}
+
+int platform_file_written(const char *path, const void *data, unsigned long long count)
+{
+    return platform_file_written_at(path, 0ULL, data, count) &&
+           EMBED_CALL(web_files.cut, WebFilesCfg, .path = path, .size = count);
+}
+
+int platform_file_read_at(const char *path, unsigned long long from, void *out, unsigned long long count,
+                          unsigned long long *got)
+{
+    const WebFile *const file = EMBED_CALL(web_files.found, WebFilesCfg, .path = path);
+    const unsigned long long left = ((file != EMBED_NULL) && (from < file->size)) ? (file->size - from) : 0ULL;
+    *got = (left < count) ? left : count;
+    if (*got != 0ULL)
+    {
+        EMBED_CALL(memor.cpy, MemoriaCfg, .dst = out, .src = file->bytes + from, .bytes = *got);
+    }
+    return file != EMBED_NULL;
+}
+
+int platform_file_removed(const char *path)
+{
+    return EMBED_CALL(web_files.removed, WebFilesCfg, .path = path);
+}
+
+// a page is one process, and its shadows are files of the page with a folder of their own
+int file_paging_shadow_named(const FilePagingNameCfg *args)
+{
+    VerbaLinea line = mmgr_line_over(args->path, WEB_FILE_PATH);
+    mmgr_line_put(&line, args->name);
+    mmgr_line_put(&line, "/");
+    mmgr_line_decimal(&line, args->number, 1u);
+    return mmgr_line_finish(&line) != 0u;
+}
+
+void file_paging_shadows_swept(const FilePagingNameCfg *args)
+{
+    // the files of a page go with it
+    (void)args;
 }
 
 int platform_folder_listed(const char *path, PlatformFolderEntry each, void *context)

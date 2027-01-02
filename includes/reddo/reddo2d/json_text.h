@@ -17,6 +17,7 @@
 #include "locus_carcerum/locus_carcerum.h"
 #include "platform/platform.h"
 #include "reddo2d.h"
+#include "shadow.h"
 
 typedef struct Reddo2dJsonTextCfg Reddo2dJsonTextCfg;
 
@@ -64,8 +65,8 @@ struct Reddo2dJsonTextCfg
     unsigned int length;
     unsigned int program;
     int keeps;
-    PlatformText *text_out;
-    PlatformText *notes_out;
+    Reddo2dShadow *text_out;
+    Reddo2dShadow *notes_out;
     const CellOwner *owner;
     unsigned int *root_out;
     unsigned int *line_out;

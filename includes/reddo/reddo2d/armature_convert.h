@@ -16,6 +16,7 @@
 #include "locus_carcerum/locus_carcerum.h"
 #include "platform/platform.h"
 #include "reddo2d.h"
+#include "shadow.h"
 
 typedef struct Reddo2dArmatureConvertCfg Reddo2dArmatureConvertCfg;
 
@@ -42,8 +43,8 @@ struct Reddo2dArmatureConvertCfg
     const char *atlas;
     unsigned int atlas_length;
     unsigned int armature;
-    PlatformText *text_out;
-    PlatformText *notes_out;
+    Reddo2dShadow *text_out;
+    Reddo2dShadow *notes_out;
     char *name_out;
     unsigned int *count_out;
     const CellOwner *owner;

@@ -79,17 +79,17 @@ static unsigned int exported_as(const char *text, embed_word length, unsigned in
     (void)platform_folder_made(folder);
     EMBED_CALL(reddo2d_export_settings.begun, Reddo2dExportSettingsCfg, .settings = &settings, .format = format);
     settings.version = version;
-    PlatformText notes;
-    platform_text_begun(&notes, EMBED_SIZEOF(s_notes) - 1u, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow notes;
+    reddo2d_shadow_begun(&notes, g_program_owner);
     // the text of a sample is far below 4 GiB
     const unsigned int answer =
         EMBED_CALL(reddo2d_export.ran, Reddo2dExportCfg, .text = text, .length = (unsigned int)length, .folder = s_root,
                    .out = folder, .settings_read = &settings, .notes_out = &notes, .sheet = &s_sheet,
                    .owner = g_view_owner, .line_out = &s_line, .step_out = &s_step);
-    const unsigned long long size = platform_text_size(&notes);
-    const int whole = platform_text_read(&notes, 0ULL, s_notes, size);
+    const unsigned long long size = reddo2d_shadow_size(&notes);
+    const int whole = reddo2d_shadow_read(&notes, 0ULL, s_notes, size);
     s_notes[whole ? size : 0ULL] = '\0';
-    platform_text_ended(&notes);
+    reddo2d_shadow_ended(&notes);
     return answer;
 }
 
@@ -134,7 +134,7 @@ static int text_has(const char *text, embed_word room, const char *part)
 }
 
 // The JSON of the last read imported onto `text` as the skeleton `name`. The answer is that of the import
-static unsigned int imported(unsigned long long size, const char *name, PlatformText *text)
+static unsigned int imported(unsigned long long size, const char *name, Reddo2dShadow *text)
 {
     unsigned int line = 0u;
     return EMBED_CALL(reddo2d_spine.imported, Reddo2dSpineCfg, .text = s_file, .length = (unsigned int)size,
@@ -198,11 +198,11 @@ static void versions_checked(void)
         {
             check_that(text_has(s_file, EMBED_SIZEOF(s_file), version->held[part]), version->held[part]);
         }
-        PlatformText text;
-        platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+        Reddo2dShadow text;
+        reddo2d_shadow_begun(&text, g_program_owner);
         check_that((size != 0ULL) && (imported(size, "rig", &text) == REDDO2D_READ),
                    "the import reads the JSON of the version");
-        platform_text_ended(&text);
+        reddo2d_shadow_ended(&text);
     }
 }
 
@@ -309,7 +309,7 @@ typedef struct
 } CheckSample;
 
 // the text `text` written as the file of the sample `name` with the mark `mark`
-static void sample_kept(const char *name, const char *mark, PlatformText *text)
+static void sample_kept(const char *name, const char *mark, Reddo2dShadow *text)
 {
     char relative[64];
     char path[PATH_MAX_LEN];
@@ -320,7 +320,7 @@ static void sample_kept(const char *name, const char *mark, PlatformText *text)
     mmgr_line_put(&line, ".skeleton");
     (void)mmgr_line_finish(&line);
     path_of(relative, path);
-    (void)platform_file_written(path, platform_text_bytes(text), platform_text_size(text));
+    (void)platform_file_written(path, reddo2d_shadow_bytes(text), reddo2d_shadow_size(text));
 }
 
 static void samples_checked(void)
@@ -337,12 +337,12 @@ static void samples_checked(void)
             continue;
         }
         s_file[size] = '\0';
-        PlatformText texts[2];
-        platform_text_begun(&texts[0], CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
-        platform_text_begun(&texts[1], CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+        Reddo2dShadow texts[2];
+        reddo2d_shadow_begun(&texts[0], g_program_owner);
+        reddo2d_shadow_begun(&texts[1], g_program_owner);
         check_that(imported(size, sample->name, &texts[0]) == REDDO2D_READ, sample->path);
-        const char *const first = platform_text_bytes(&texts[0]);
-        const embed_word length = (embed_word)platform_text_size(&texts[0]);
+        const char *const first = reddo2d_shadow_bytes(&texts[0]);
+        const embed_word length = (embed_word)reddo2d_shadow_size(&texts[0]);
         check_that((first != EMBED_NULL) && (exported(first, length, sample->version, "samples") == REDDO2D_READ),
                    "a sample goes out in its own version");
         check_that(s_notes[0] == '\0', (s_notes[0] == '\0') ? "with no warning" : s_notes);
@@ -355,23 +355,23 @@ static void samples_checked(void)
         const unsigned long long again = file_read(relative);
         check_that((again != 0ULL) && (imported(again, sample->name, &texts[1]) == REDDO2D_READ),
                    "the import reads that JSON");
-        const char *const second = platform_text_bytes(&texts[1]);
+        const char *const second = reddo2d_shadow_bytes(&texts[1]);
         sample_kept(sample->name, "-first", &texts[0]);
         sample_kept(sample->name, "-second", &texts[1]);
         const unsigned int answer =
-            exported(second, (embed_word)platform_text_size(&texts[1]), sample->version, "samples");
-        PlatformText last;
-        platform_text_begun(&last, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+            exported(second, (embed_word)reddo2d_shadow_size(&texts[1]), sample->version, "samples");
+        Reddo2dShadow last;
+        reddo2d_shadow_begun(&last, g_program_owner);
         check_that((answer == REDDO2D_READ) && (imported(file_read(relative), sample->name, &last) == REDDO2D_READ),
                    "the text of that import makes the trip too");
-        const int same = EMBED_CALL(memor.cmp, MemoriaCfg, .src = platform_text_bytes(&last), .other = second,
-                                    .bytes = (embed_word)platform_text_size(&last)) == 0;
-        check_that((platform_text_size(&last) == platform_text_size(&texts[1])) && (same || (sample->near != 0u)),
+        const int same = EMBED_CALL(memor.cmp, MemoriaCfg, .src = reddo2d_shadow_bytes(&last), .other = second,
+                                    .bytes = (embed_word)reddo2d_shadow_size(&last)) == 0;
+        check_that((reddo2d_shadow_size(&last) == reddo2d_shadow_size(&texts[1])) && (same || (sample->near != 0u)),
                    "the texts of the two trips are the same");
         sample_kept(sample->name, "-last", &last);
-        platform_text_ended(&last);
-        platform_text_ended(&texts[1]);
-        platform_text_ended(&texts[0]);
+        reddo2d_shadow_ended(&last);
+        reddo2d_shadow_ended(&texts[1]);
+        reddo2d_shadow_ended(&texts[0]);
     }
 }
 
@@ -385,18 +385,18 @@ static void turns_checked(void)
                                   "75},"
                                   "{\"time\":2,\"angle\":20},{\"time\":3,\"angle\":-170}]}}}}}";
     EMBED_CALL(memor.cpy, MemoriaCfg, .dst = s_file, .src = s_turns, .bytes = EMBED_SIZEOF(s_turns));
-    PlatformText text;
-    platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow text;
+    reddo2d_shadow_begun(&text, g_program_owner);
     const unsigned int answer = imported(EMBED_SIZEOF(s_turns) - 1u, "turns", &text);
-    const char *const bytes = platform_text_bytes(&text);
-    const embed_word size = (embed_word)platform_text_size(&text);
+    const char *const bytes = reddo2d_shadow_bytes(&text);
+    const embed_word size = (embed_word)reddo2d_shadow_size(&text);
     check_that(
         (answer == REDDO2D_READ) && (bytes != EMBED_NULL) && text_has(bytes, size, "time 0\nroot.rotate(-10)\n") &&
             text_has(bytes, size, "time 1\nroot.rotate(10 -350) curve bezier 1.25 10 1.75 -20 share 0.25 0 0.75 1\n") &&
             text_has(bytes, size, "time 2\nroot.rotate(-20)\n") &&
             text_has(bytes, size, "time 3\nroot.rotate(-190 170)\n"),
         (bytes != EMBED_NULL) ? bytes : "the keys turn the shorter way round");
-    platform_text_ended(&text);
+    reddo2d_shadow_ended(&text);
 }
 
 static void meshes_checked(void)

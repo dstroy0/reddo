@@ -304,7 +304,7 @@ static unsigned int renpy_written(RenpyAtlas *atlas, unsigned char *cell, unsign
     if (answer == REDDO2D_READ)
     {
         EMBED_CALL(reddo2d_atlas.written, Reddo2dAtlasCfg, .atlas_read = &atlas->atlas,
-                   .text_out = atlas->args->text_out, .form = REDDO2D_ATLAS_PRETTY);
+                   .out = &atlas->args->text_out->line, .form = REDDO2D_ATLAS_PRETTY);
         answer = mmgr_line_ok(&atlas->args->text_out->line) ? REDDO2D_READ : REDDO2D_TOO_LARGE;
     }
     return answer;

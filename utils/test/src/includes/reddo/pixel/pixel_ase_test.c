@@ -13,13 +13,13 @@
 // the sprite as the bytes of a file, in a cell with bytes of 0 after them. The caller frees it
 static unsigned char *bytes_of(const PixelSprite *sprite, unsigned long long *length)
 {
-    PlatformText out;
+    Reddo2dShadow out;
     pixel_out_begun(&out);
     const int written = pixel_ase_written(sprite, &out);
-    *length = written ? platform_text_size(&out) : 0ULL;
+    *length = written ? reddo2d_shadow_size(&out) : 0ULL;
     unsigned char *const bytes = (unsigned char *)pixel_cell(*length + 8ULL);
-    (void)platform_text_read(&out, 0ULL, bytes, *length);
-    platform_text_ended(&out);
+    (void)reddo2d_shadow_read(&out, 0ULL, bytes, *length);
+    reddo2d_shadow_ended(&out);
     return bytes;
 }
 

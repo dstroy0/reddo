@@ -15,6 +15,7 @@
 #include "platform/platform.h"
 #include "platform/platform_pool.h"
 #include "reddo2d.h"
+#include "shadow.h"
 
 typedef struct Reddo2dRubyTextCfg Reddo2dRubyTextCfg;
 
@@ -42,8 +43,8 @@ struct Reddo2dRubyTextCfg
 {
     const char *text;
     unsigned int length;
-    PlatformText *text_out;
-    PlatformText *notes_out;
+    Reddo2dShadow *text_out;
+    Reddo2dShadow *notes_out;
     const CellOwner *owner;
     unsigned int *line_out;
 };

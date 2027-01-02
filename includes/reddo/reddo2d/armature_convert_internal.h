@@ -102,7 +102,7 @@ typedef struct
     const JsonTree *tree;
     const JsonTree *atlas;
     VerbaLinea *out;
-    PlatformText *notes;
+    Reddo2dShadow *notes;
     unsigned int armature;
     unsigned int skin;
     unsigned int comma;

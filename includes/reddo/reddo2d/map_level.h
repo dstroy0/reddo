@@ -12,6 +12,7 @@
 #include "locus_carcerum/locus_carcerum.h"
 #include "platform/platform.h"
 #include "reddo2d.h"
+#include "shadow.h"
 
 typedef struct Reddo2dMapLevelCfg Reddo2dMapLevelCfg;
 
@@ -38,8 +39,8 @@ struct Reddo2dMapLevelCfg
     const char *text;
     unsigned int length;
     const char *name;
-    PlatformText *text_out;
-    PlatformText *notes_out;
+    Reddo2dShadow *text_out;
+    Reddo2dShadow *notes_out;
     const CellOwner *owner;
     unsigned int *line_out;
 };

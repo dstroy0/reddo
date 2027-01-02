@@ -16,7 +16,6 @@
 #define CHECK_TEXT 32768u
 static char s_file[CHECK_TEXT];
 static char s_text[CHECK_TEXT];
-static char s_again[CHECK_TEXT];
 static char s_notes[CHECK_TEXT];
 static unsigned int s_size;
 static unsigned int s_line;
@@ -28,23 +27,23 @@ static unsigned int length_of(const char *text)
 
 // The bytes of `text` into `out` of CHECK_TEXT bytes with a 0 after them, and then the end of `text`. The answer is
 // their count, 0 for more than fit
-static unsigned int text_kept(PlatformText *text, char *out)
+static unsigned int text_kept(Reddo2dShadow *text, char *out)
 {
-    const unsigned long long size = platform_text_size(text);
+    const unsigned long long size = reddo2d_shadow_size(text);
     const unsigned long long kept = (size < CHECK_TEXT) ? size : 0ULL;
-    const int whole = platform_text_read(text, 0ULL, out, kept);
+    const int whole = reddo2d_shadow_read(text, 0ULL, out, kept);
     // the count is below CHECK_TEXT
     const unsigned int count = whole ? (unsigned int)kept : 0u;
     out[count] = '\0';
-    platform_text_ended(text);
+    reddo2d_shadow_ended(text);
     return count;
 }
 
 // the sprite text `text` as a file into s_file, with its size into s_size: the answer
 static unsigned int exported(const char *text)
 {
-    PlatformText file;
-    platform_text_begun(&file, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow file;
+    reddo2d_shadow_begun(&file, g_program_owner);
     const unsigned int answer =
         EMBED_CALL(reddo2d_sprite_text.exported, Reddo2dSpriteTextCfg, .text = text, .length = length_of(text),
                    .text_out = &file, .owner = g_view_owner, .line_out = &s_line);
@@ -55,10 +54,10 @@ static unsigned int exported(const char *text)
 // the `size` bytes of s_file as a text into s_text, with its notes into s_notes: the answer
 static unsigned int imported(unsigned int size)
 {
-    PlatformText text;
-    PlatformText notes;
-    platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&notes, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow text;
+    Reddo2dShadow notes;
+    reddo2d_shadow_begun(&text, g_program_owner);
+    reddo2d_shadow_begun(&notes, g_program_owner);
     const unsigned int answer =
         EMBED_CALL(reddo2d_sprite_text.imported, Reddo2dSpriteTextCfg, .text = s_file, .length = size,
                    .text_out = &text, .notes_out = &notes, .owner = g_view_owner, .line_out = &s_line);

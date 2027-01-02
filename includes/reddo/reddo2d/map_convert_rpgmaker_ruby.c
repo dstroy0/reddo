@@ -345,17 +345,17 @@ unsigned int rpg_ruby_tileset_read(RpgMap *map)
     {
         return REDDO2D_NO_IMAGE;
     }
-    PlatformText text;
-    platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(map->args->owner), PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow text;
+    reddo2d_shadow_begun(&text, map->args->owner);
     unsigned int answer = EMBED_CALL(reddo2d_ruby_text.imported, Reddo2dRubyTextCfg, .text = bytes, .length = length,
                                      .text_out = &text, .owner = map->args->owner, .line_out = &line);
     g_platform_guard->buf_release(bytes, map->args->owner);
-    const char *const made = (answer == REDDO2D_READ) ? platform_text_bytes(&text) : EMBED_NULL;
+    const char *const made = (answer == REDDO2D_READ) ? reddo2d_shadow_bytes(&text) : EMBED_NULL;
     // the text is below REDDO2D_FILE_BYTES, its bound
-    const StatementWord whole = {made, (made != EMBED_NULL) ? (unsigned int)platform_text_size(&text) : 0u};
+    const StatementWord whole = {made, (made != EMBED_NULL) ? (unsigned int)reddo2d_shadow_size(&text) : 0u};
     answer = (made == EMBED_NULL) ? REDDO2D_NO_IMAGE
                                   : ((map->vx != 0u) ? ruby_system_read(map, whole) : ruby_tilesets_read(map, whole));
-    platform_text_ended(&text);
+    reddo2d_shadow_ended(&text);
     if ((answer == REDDO2D_READ) && (map->form == RPG_FORM_XP))
     {
         ruby_autotiles_sized(map);

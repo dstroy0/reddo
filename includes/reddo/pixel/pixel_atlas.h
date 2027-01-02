@@ -21,9 +21,9 @@ typedef struct PixelAtlasCfg PixelAtlasCfg;
 typedef unsigned int (*PixelAtlasPage)(void *context, unsigned int page, unsigned int pages, const Raster *raster,
                                        char *name);
 
-// The atlas of `sprite` onto `text_out`, after each page went to `page_put`. A tag can have the name of the sprite or of
-// a tag before it. Its animation then has a number after the name, as in `walk_2`. A colon in a name becomes a line, and
-// a tag with no name gives no animation. The answer is REDDO2D_READ, the refusal of a page, or one of these:
+// The atlas of `sprite` onto `text_out`, after each page went to `page_put`. A tag can have the name of the sprite or
+// of a tag before it. Its animation then has a number after the name, as in `walk_2`. A colon in a name becomes a line,
+// and a tag with no name gives no animation. The answer is REDDO2D_READ, the refusal of a page, or one of these:
 // - REDDO2D_TOO_LARGE for more than REDDO2D_REGIONS frames, and for a frame that is larger than a page
 // - REDDO2D_TEXT_LONG for a name past its bound
 // - REDDO2D_NO_CELL
@@ -35,7 +35,7 @@ struct PixelAtlasCfg
     const char *name;
     PixelAtlasPage page_put;
     void *context;
-    PlatformText *text_out;
+    Reddo2dShadow *text_out;
     const CellOwner *owner;
 };
 

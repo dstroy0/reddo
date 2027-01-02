@@ -284,19 +284,19 @@ static unsigned int tiles_tileset_put(const TilesMap *map, VerbaLinea *out, unsi
     {
         return REDDO2D_NO_IMAGE;
     }
-    PlatformText text;
+    Reddo2dShadow text;
     unsigned int line = 0u;
-    platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(map->args->owner), PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&text, map->args->owner);
     unsigned int answer =
         EMBED_CALL(reddo2d_defold_text.imported, Reddo2dDefoldTextCfg, .text = bytes,
                    // a file is below REDDO2D_FILE_BYTES
                    .length = (unsigned int)length, .text_out = &text, .owner = map->args->owner, .line_out = &line);
-    const char *const made = (answer == REDDO2D_READ) ? platform_text_bytes(&text) : EMBED_NULL;
+    const char *const made = (answer == REDDO2D_READ) ? reddo2d_shadow_bytes(&text) : EMBED_NULL;
     // a source that does not read gives no tiles, as one that is not there
     answer = (made != EMBED_NULL)
-                 ? tiles_source_put(map, (StatementWord){made, (unsigned int)platform_text_size(&text)}, out, size)
+                 ? tiles_source_put(map, (StatementWord){made, (unsigned int)reddo2d_shadow_size(&text)}, out, size)
                  : REDDO2D_NO_IMAGE;
-    platform_text_ended(&text);
+    reddo2d_shadow_ended(&text);
     g_platform_guard->buf_release(bytes, map->args->owner);
     return answer;
 }
@@ -374,16 +374,16 @@ unsigned int reddo2d_map_defold_converted(const Reddo2dAtlasConvertCfg *args)
     map.layers = (TilesLayer *)(void *)cell;
     embed_u32 *const grid = (embed_u32 *)(void *)(cell + layers);
     tiles_walked(&map);
-    PlatformText tileset;
+    Reddo2dShadow tileset;
     unsigned int size[2] = {0u, 0u};
-    platform_text_begun(&tileset, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&tileset, args->owner);
     unsigned int answer = tiles_tileset_put(&map, &tileset.line, size);
     if ((answer == REDDO2D_READ) && (statement_sorted(map.layers, map.layers_count, EMBED_SIZEOF(TilesLayer),
                                                       tiles_order, args->owner) == REDDO2D_NONE))
     {
         answer = REDDO2D_NO_CELL;
     }
-    const char *const text = (answer == REDDO2D_READ) ? platform_text_bytes(&tileset) : EMBED_NULL;
+    const char *const text = (answer == REDDO2D_READ) ? reddo2d_shadow_bytes(&tileset) : EMBED_NULL;
     answer = ((answer == REDDO2D_READ) && (text == EMBED_NULL)) ? REDDO2D_NO_CELL : answer;
     if (answer == REDDO2D_READ)
     {
@@ -398,7 +398,7 @@ unsigned int reddo2d_map_defold_converted(const Reddo2dAtlasConvertCfg *args)
         }
         mmgr_line_put(out, " infinite 0 :\n");
         // the text is below REDDO2D_FILE_BYTES, which a size holds
-        (void)mmgr_line_put_n(out, text, (embed_word)platform_text_size(&tileset));
+        (void)mmgr_line_put_n(out, text, (embed_word)reddo2d_shadow_size(&tileset));
         for (unsigned int at = 0u; at < map.layers_count; at += 1u)
         {
             tiles_layer_put(&map, &map.layers[at], at + 1u, grid, wide, tall, out);
@@ -406,7 +406,7 @@ unsigned int reddo2d_map_defold_converted(const Reddo2dAtlasConvertCfg *args)
         mmgr_line_put(out, "end\n");
         answer = mmgr_line_ok(out) ? REDDO2D_READ : REDDO2D_TOO_LARGE;
     }
-    platform_text_ended(&tileset);
+    reddo2d_shadow_ended(&tileset);
     g_platform_guard->buf_release(cell, args->owner);
     return answer;
 }

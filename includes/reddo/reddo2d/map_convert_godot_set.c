@@ -639,7 +639,7 @@ static void set_read(SetRead *read)
 }
 
 // The file of the tile set `set` as its text into `text`. 1, or 0 for a file that is not there or that does not read
-static int set_file(const GridMap *map, const GridSet *set, PlatformText *text)
+static int set_file(const GridMap *map, const GridSet *set, Reddo2dShadow *text)
 {
     char path[GRID_PATH];
     char *bytes = EMBED_NULL;
@@ -681,8 +681,8 @@ unsigned int grid_sets_read(GridMap *map)
     for (unsigned int at = 0u; (answer == REDDO2D_READ) && (at < map->sets_count); at += 1u)
     {
         GridSet *const set = &map->sets[at];
-        PlatformText text;
-        platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(map->args->owner), PLATFORM_TIER_MOVABLE);
+        Reddo2dShadow text;
+        reddo2d_shadow_begun(&text, map->args->owner);
         SetRead read = {.map = map,
                         .set = set,
                         .at = at,
@@ -703,16 +703,16 @@ unsigned int grid_sets_read(GridMap *map)
         if (set->external != 0u)
         {
             there = set_file(map, set, &text);
-            read.text.text = there ? platform_text_bytes(&text) : EMBED_NULL;
+            read.text.text = there ? reddo2d_shadow_bytes(&text) : EMBED_NULL;
             // the text is below REDDO2D_FILE_BYTES, its bound
-            read.text.length = (unsigned int)platform_text_size(&text);
+            read.text.length = (unsigned int)reddo2d_shadow_size(&text);
         }
         if (there && (read.text.text != EMBED_NULL))
         {
             set_read(&read);
             answer = read.answer;
         }
-        platform_text_ended(&text);
+        reddo2d_shadow_ended(&text);
     }
     g_platform_guard->buf_release(sources, map->args->owner);
     return answer;

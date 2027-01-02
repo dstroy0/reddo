@@ -172,35 +172,35 @@ void pixel_colors_narrowed(void *to, const embed_u32 *from, embed_word count)
 
 // ---- the bytes of a file that grows ----
 
-void pixel_out_begun(PlatformText *out)
+void pixel_out_begun(Reddo2dShadow *out)
 {
-    platform_text_begun(out, PIXEL_FILE_MOST, platform_owner_place(PIXEL_OWNER), PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(out, PIXEL_OWNER);
 }
 
-int pixel_out_filed(PlatformText *out, const char *path)
+int pixel_out_filed(Reddo2dShadow *out, const char *path)
 {
-    const unsigned long long size = platform_text_size(out);
-    const char *const bytes = mmgr_line_ok(&out->line) ? platform_text_bytes(out) : EMBED_NULL;
+    const unsigned long long size = reddo2d_shadow_size(out);
+    const char *const bytes = mmgr_line_ok(&out->line) ? reddo2d_shadow_bytes(out) : EMBED_NULL;
     const int written = (bytes != EMBED_NULL) && (platform_file_written(path, bytes, size) != 0);
-    platform_text_ended(out);
+    reddo2d_shadow_ended(out);
     return written;
 }
 
-void pixel_number_put(PlatformText *out, embed_u64 number, unsigned int width)
+void pixel_number_put(Reddo2dShadow *out, embed_u64 number, unsigned int width)
 {
     char bytes[8];
     pixel_store(bytes, 0ULL, number);
     (void)mmgr_line_put_n(&out->line, bytes, width);
 }
 
-int pixel_number_set(PlatformText *out, unsigned long long at, embed_u64 number, unsigned int width)
+int pixel_number_set(Reddo2dShadow *out, unsigned long long at, embed_u64 number, unsigned int width)
 {
     char bytes[8];
     pixel_store(bytes, 0ULL, number);
-    return platform_text_rewritten(out, at, bytes, width);
+    return reddo2d_shadow_rewritten(out, at, bytes, width);
 }
 
-void pixel_zeros_put(PlatformText *out, unsigned int count)
+void pixel_zeros_put(Reddo2dShadow *out, unsigned int count)
 {
     static const char s_zeros[PIXEL_ZEROS_MOST] = {0};
     (void)mmgr_line_put_n(&out->line, s_zeros, count);

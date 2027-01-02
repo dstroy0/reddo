@@ -737,7 +737,7 @@ static unsigned int psd_skeleton_made(PsdImport *import, unsigned int images_mos
     psd_origin_read(import);
     answer = psd_images_put(import);
     psd_frames_made(import);
-    const unsigned long long before = platform_text_size(args->text_out);
+    const unsigned long long before = reddo2d_shadow_size(args->text_out);
     answer = (answer == REDDO2D_READ) ? ((import->into != EMBED_NULL) ? psd_merge_put(import, &args->text_out->line)
                                                                       : psd_text_put(import, &args->text_out->line))
                                       : answer;
@@ -747,7 +747,7 @@ static unsigned int psd_skeleton_made(PsdImport *import, unsigned int images_mos
     }
     if (answer != REDDO2D_READ)
     {
-        platform_text_cut(args->text_out, before);
+        reddo2d_shadow_cut(args->text_out, before);
     }
     else if (args->settings_read->clears != 0u)
     {

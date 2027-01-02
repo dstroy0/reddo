@@ -114,7 +114,7 @@ typedef struct
     const Reddo2dMapTextCfg *args;
     const Reddo2dRules *from;
     const Reddo2dRules *to;
-    PlatformText *out;
+    Reddo2dShadow *out;
     StatementWord *words;
     unsigned long long words_room;
     unsigned int used;
@@ -636,7 +636,7 @@ static unsigned int version_element_put(const MapTextVersion *version, const Ver
 static unsigned int version_record_put(MapTextVersion *version, const VersionStatement *statement,
                                        const Reddo2dRuleRecord *to)
 {
-    const unsigned long long from = platform_text_size(version->out);
+    const unsigned long long from = reddo2d_shadow_size(version->out);
     const unsigned int answer = version_element_put(version, statement, to);
     if ((answer != REDDO2D_READ) || !statement->body)
     {
@@ -650,9 +650,9 @@ static unsigned int version_record_put(MapTextVersion *version, const VersionSta
     }
     frame->to = to;
     frame->from = from;
-    frame->head = platform_text_size(version->out);
+    frame->head = reddo2d_shadow_size(version->out);
     mmgr_line_put(&version->out->line, " " MAP_TEXT_BODY "\n");
-    frame->opened = platform_text_size(version->out);
+    frame->opened = reddo2d_shadow_size(version->out);
     return REDDO2D_READ;
 }
 
@@ -663,9 +663,9 @@ static void version_record_ended(const MapTextVersion *version, const VersionFra
     {
         return;
     }
-    if ((platform_text_size(version->out) == frame->opened) && (frame->end > frame->first))
+    if ((reddo2d_shadow_size(version->out) == frame->opened) && (frame->end > frame->first))
     {
-        platform_text_cut(version->out, (frame->to->rules == 0u) ? frame->from : frame->head);
+        reddo2d_shadow_cut(version->out, (frame->to->rules == 0u) ? frame->from : frame->head);
         mmgr_line_put(&version->out->line, (frame->to->rules == 0u) ? "" : "\n");
         return;
     }
@@ -978,7 +978,7 @@ static void version_measured(MapTextVersion *version)
 // The text of `args` by the rulesets `from` and `to` onto `out`. The answer is REDDO2D_READ, or a refusal, whose line
 // goes into `line_out`
 static unsigned int version_put(const Reddo2dMapTextCfg *args, const Reddo2dRules *from, const Reddo2dRules *to,
-                                PlatformText *out)
+                                Reddo2dShadow *out)
 {
     MapTextVersion version;
     EMBED_CALL(memor.set, MemoriaCfg, .dst = &version, .val = 0, .bytes = EMBED_SIZEOF(version));
@@ -1019,25 +1019,25 @@ static unsigned int version_put(const Reddo2dMapTextCfg *args, const Reddo2dRule
 
 // The text `made` of a version as its file. A refusal has the line of the text of `args`, as the
 // caller has that text alone
-static unsigned int version_file_put(const Reddo2dMapTextCfg *args, PlatformText *made)
+static unsigned int version_file_put(const Reddo2dMapTextCfg *args, Reddo2dShadow *made)
 {
-    const char *const bytes = platform_text_bytes(made);
+    const char *const bytes = reddo2d_shadow_bytes(made);
     Reddo2dMapTextCfg own = *args;
     own.version = EMBED_NULL;
     own.text = bytes;
     // the text is below REDDO2D_FILE_BYTES, its bound
-    own.length = (unsigned int)platform_text_size(made);
+    own.length = (unsigned int)reddo2d_shadow_size(made);
     const unsigned int answer = (bytes != EMBED_NULL) ? map_text_export(&own) : REDDO2D_NO_CELL;
     if (answer != REDDO2D_READ)
     {
-        PlatformText none;
-        platform_text_begun(&none, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+        Reddo2dShadow none;
+        reddo2d_shadow_begun(&none, args->owner);
         own.text = args->text;
         own.length = args->length;
         own.text_out = &none;
         own.out = EMBED_NULL;
         (void)map_text_export(&own);
-        platform_text_ended(&none);
+        reddo2d_shadow_ended(&none);
     }
     return answer;
 }
@@ -1047,9 +1047,9 @@ unsigned int map_text_versioned(const Reddo2dMapTextCfg *args)
     Reddo2dRules from;
     Reddo2dRules to;
     void *cells[2] = {EMBED_NULL, EMBED_NULL};
-    PlatformText made;
+    Reddo2dShadow made;
     *args->line_out = 0u;
-    platform_text_begun(&made, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&made, args->owner);
     unsigned int answer = map_text_rules(args->program, EMBED_NULL, &from, &cells[0], args->owner);
     answer =
         (answer == REDDO2D_READ) ? map_text_rules(args->program, args->version, &to, &cells[1], args->owner) : answer;
@@ -1065,7 +1065,7 @@ unsigned int map_text_versioned(const Reddo2dMapTextCfg *args)
         }
     }
     answer = (answer == REDDO2D_READ) ? version_file_put(args, &made) : answer;
-    platform_text_ended(&made);
+    reddo2d_shadow_ended(&made);
     return answer;
 }
 

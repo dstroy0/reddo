@@ -1,7 +1,7 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // export.c: the data export of a skeleton. The skeleton reads into the sheet of the caller, and Clean Up goes over it
-// where the caller asks for that. The writer of Spine makes the data on a text of the movable tier. The files go out
+// where the caller asks for that. The writer of Spine makes the data on a shadow file. The files go out
 // last
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "dopesheet.h"
@@ -51,7 +51,7 @@ static unsigned int export_rules_read(const Reddo2dExportCfg *args, const char *
 
 // The skeleton of the sheet written onto `data` in the form of `args`, by the ruleset of its version. An older version
 // puts its notes on `notes`. The answer is REDDO2D_READ, or a refusal of a ruleset or of the writer
-static unsigned int export_data_made(const Reddo2dExportCfg *args, PlatformText *data, PlatformText *notes)
+static unsigned int export_data_made(const Reddo2dExportCfg *args, Reddo2dShadow *data, Reddo2dShadow *notes)
 {
     Reddo2dRules rules;
     Reddo2dRules newest;
@@ -114,7 +114,7 @@ static unsigned int export_data_made(const Reddo2dExportCfg *args, PlatformText 
 
 // The skeleton of `args` read and exported onto `data`, with its warnings onto `notes`. Its pages and its data go to
 // their files. The cells of the sheet stay for the caller. The answer is REDDO2D_READ or a refusal
-static unsigned int export_sheet_made(const Reddo2dExportCfg *args, PlatformText *data, PlatformText *notes)
+static unsigned int export_sheet_made(const Reddo2dExportCfg *args, Reddo2dShadow *data, Reddo2dShadow *notes)
 {
     Reddo2dSheet *const sheet = args->sheet;
     ExportImages found = {EMBED_NULL, 0u};
@@ -150,11 +150,11 @@ static unsigned int export_sheet_made(const Reddo2dExportCfg *args, PlatformText
     answer = ((answer == REDDO2D_READ) && (args->pack != 0u)) ? export_packed(args, &found) : answer;
     if (answer == REDDO2D_READ)
     {
-        const char *const bytes = platform_text_bytes(data);
+        const char *const bytes = reddo2d_shadow_bytes(data);
         const char *const end = (args->form == REDDO2D_EXPORT_BINARY) ? ".skel" : ".json";
         answer = (bytes != EMBED_NULL) ? export_file_written(args, sheet->skeleton.name,
                                                              (args->extension != EMBED_NULL) ? args->extension : end,
-                                                             bytes, platform_text_size(data))
+                                                             bytes, reddo2d_shadow_size(data))
                                        : REDDO2D_NO_CELL;
     }
     EMBED_CALL(reddo2d_bake.pose_ended, Reddo2dBakeCfg, .pose_bake = &sheet->pose_bake, .owner = args->owner);
@@ -167,20 +167,20 @@ static unsigned int export_sheet_made(const Reddo2dExportCfg *args, PlatformText
 
 unsigned int reddo2d_export_data(const Reddo2dExportCfg *args)
 {
-    PlatformText data;
-    PlatformText notes;
-    platform_text_begun(&data, EXPORT_DATA_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&notes, EXPORT_NOTES_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow data;
+    Reddo2dShadow notes;
+    reddo2d_shadow_begun(&data, args->owner);
+    reddo2d_shadow_begun(&notes, args->owner);
     const unsigned int answer = export_sheet_made(args, &data, &notes);
     EMBED_CALL(reddo2d_sheet.ended, Reddo2dSheetCfg, .sheet = args->sheet, .owner = args->owner);
-    const char *const warnings = (args->notes_out != EMBED_NULL) ? platform_text_bytes(&notes) : EMBED_NULL;
+    const char *const warnings = (args->notes_out != EMBED_NULL) ? reddo2d_shadow_bytes(&notes) : EMBED_NULL;
     if (warnings != EMBED_NULL)
     {
         // the warnings are EXPORT_NOTES_BYTES at most, which a size holds
-        (void)mmgr_line_put_n(&args->notes_out->line, warnings, (embed_word)platform_text_size(&notes));
+        (void)mmgr_line_put_n(&args->notes_out->line, warnings, (embed_word)reddo2d_shadow_size(&notes));
     }
-    platform_text_ended(&notes);
-    platform_text_ended(&data);
+    reddo2d_shadow_ended(&notes);
+    reddo2d_shadow_ended(&data);
     return answer;
 }
 

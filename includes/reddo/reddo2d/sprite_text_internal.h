@@ -1,8 +1,8 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 // sprite_text_internal.h: what the import and the export of a sprite text share. That is the form of the file, the
-// values of a record, and the finds in the ruleset (sprite_text_export.c). The pixel studio writes its files of Aseprite
-// by them too (pixel_ase.c)
+// values of a record, and the finds in the ruleset (sprite_text_export.c). The pixel studio writes its files of
+// Aseprite by them too (pixel_ase.c)
 #ifndef REDDO2D_SPRITE_TEXT_INTERNAL_H
 #define REDDO2D_SPRITE_TEXT_INTERNAL_H
 #include "cellularum_laboro/cellularum_laboro.h"
@@ -104,9 +104,9 @@ int sprite_field_held(const SpriteForm *form, const SpriteValues *values, const 
 unsigned int sprite_number_bytes(unsigned int kind, int *sign);
 // The next statement of `cursor` at a depth of its own as the bytes of its chunk onto `out`. The import takes it to
 // look at one chunk, and the export for each of them. The answer is REDDO2D_READ, or a refusal
-unsigned int sprite_chunk_exported(const SpriteForm *form, SpriteCursor *cursor, PlatformText *out);
+unsigned int sprite_chunk_exported(const SpriteForm *form, SpriteCursor *cursor, Reddo2dShadow *out);
 // the header of a file or of a frame, whose statement is next in `cursor`, as its fields onto `out`: the answer
-unsigned int sprite_head_exported(const SpriteForm *form, SpriteCursor *cursor, const char *at, PlatformText *out,
+unsigned int sprite_head_exported(const SpriteForm *form, SpriteCursor *cursor, const char *at, Reddo2dShadow *out,
                                   SpriteValues *values, int *body);
 
 #endif

@@ -29,8 +29,8 @@ typedef struct
     const char *path;
     char folder[PATH_MAX_LEN];
     char stem[REDDO2D_CHAIN_BYTES];
-    PlatformText atlas;
-    PlatformText notes;
+    Reddo2dShadow atlas;
+    Reddo2dShadow notes;
     Reddo2dImportRecord record;
 } ArmatureImport;
 
@@ -71,14 +71,14 @@ static int armature_atlas_read(ArmatureImport *import)
 }
 
 // The `size` bytes at `bytes` as the file `name` of the folder of the import, through its record: the answer of the put
-static unsigned int armature_file_put(ArmatureImport *import, const char *name, PlatformText *text)
+static unsigned int armature_file_put(ArmatureImport *import, const char *name, Reddo2dShadow *text)
 {
     char put[REDDO2D_ART_PATH];
-    const char *const bytes = platform_text_bytes(text);
+    const char *const bytes = reddo2d_shadow_bytes(text);
     const unsigned int answer =
         (bytes != EMBED_NULL)
             ? EMBED_CALL(reddo2d_import_record.put, Reddo2dImportRecordCfg, .record = &import->record, .bytes = bytes,
-                         .size = platform_text_size(text), .path = name, .owner = g_reddo_owner, .path_out = put)
+                         .size = reddo2d_shadow_size(text), .path = name, .owner = g_reddo_owner, .path_out = put)
             : REDDO2D_NO_CELL;
     if (answer == REDDO2D_READ)
     {
@@ -92,19 +92,19 @@ static unsigned int armature_atlas_put(ArmatureImport *import)
 {
     char name[PATH_MAX_LEN];
     unsigned int line = 0u;
-    const char *const bytes = platform_text_bytes(&import->atlas);
+    const char *const bytes = reddo2d_shadow_bytes(&import->atlas);
     if ((bytes == EMBED_NULL) || !armature_path(name, "", import->stem, ".atlas"))
     {
         return (bytes == EMBED_NULL) ? REDDO2D_NO_CELL : REDDO2D_TEXT_LONG;
     }
-    PlatformText text;
-    platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow text;
+    reddo2d_shadow_begun(&text, g_reddo_owner);
     // the text is below REDDO2D_FILE_BYTES, its bound
     unsigned int answer = EMBED_CALL(reddo2d_armature_convert.atlas, Reddo2dArmatureConvertCfg, .atlas = bytes,
-                                     .atlas_length = (unsigned int)platform_text_size(&import->atlas),
+                                     .atlas_length = (unsigned int)reddo2d_shadow_size(&import->atlas),
                                      .text_out = &text, .owner = g_reddo_owner, .line_out = &line);
     answer = (answer == REDDO2D_READ) ? armature_file_put(import, name, &text) : answer;
-    platform_text_ended(&text);
+    reddo2d_shadow_ended(&text);
     return answer;
 }
 
@@ -144,22 +144,22 @@ static void armature_file_named(const char *name, char *out)
 }
 
 // The JSON of Spine `json` as the text of the skeleton `name`, into the file `<name>.skeleton`: the answer
-static unsigned int armature_skeleton_put(ArmatureImport *import, const char *name, PlatformText *json)
+static unsigned int armature_skeleton_put(ArmatureImport *import, const char *name, Reddo2dShadow *json)
 {
     char file[PATH_MAX_LEN];
     unsigned int line = 0u;
     unsigned int boxed = 0u;
-    const char *const bytes = platform_text_bytes(json);
+    const char *const bytes = reddo2d_shadow_bytes(json);
     if ((bytes == EMBED_NULL) || !armature_path(file, "", name, ".skeleton"))
     {
         return (bytes == EMBED_NULL) ? REDDO2D_NO_CELL : REDDO2D_TEXT_LONG;
     }
-    PlatformText text;
-    platform_text_begun(&text, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow text;
+    reddo2d_shadow_begun(&text, g_reddo_owner);
     // the text is below REDDO2D_FILE_BYTES, its bound
     unsigned int answer =
         EMBED_CALL(reddo2d_spine.imported, Reddo2dSpineCfg, .text = bytes,
-                   .length = (unsigned int)platform_text_size(json), .name = name, .text_out = &text,
+                   .length = (unsigned int)reddo2d_shadow_size(json), .name = name, .text_out = &text,
                    .owner = g_reddo_owner, .line_out = &line, .notes_out = &import->notes, .boxed_out = &boxed);
     if ((answer == REDDO2D_READ) && (boxed == 0u))
     {
@@ -167,16 +167,16 @@ static unsigned int armature_skeleton_put(ArmatureImport *import, const char *na
                             .line_out = &line);
     }
     answer = (answer == REDDO2D_READ) ? armature_file_put(import, file, &text) : answer;
-    platform_text_ended(&text);
+    reddo2d_shadow_ended(&text);
     return answer;
 }
 
 // Each armature of the `length` bytes at `text`, the text of the import, as a skeleton. 1, or 0 with each refusal said
 static int armature_skeletons_put(ArmatureImport *import, const char *text, unsigned int length)
 {
-    const char *const atlas = platform_text_bytes(&import->atlas);
+    const char *const atlas = reddo2d_shadow_bytes(&import->atlas);
     // the text is below REDDO2D_FILE_BYTES, its bound
-    const unsigned int atlas_length = (unsigned int)platform_text_size(&import->atlas);
+    const unsigned int atlas_length = (unsigned int)reddo2d_shadow_size(&import->atlas);
     unsigned int count = 1u;
     int whole = 1;
     for (unsigned int at = 0u; at < count; at += 1u)
@@ -184,8 +184,8 @@ static int armature_skeletons_put(ArmatureImport *import, const char *text, unsi
         char name[REDDO2D_CHAIN_BYTES] = {'\0'};
         char file[REDDO2D_CHAIN_BYTES];
         unsigned int line = 0u;
-        PlatformText json;
-        platform_text_begun(&json, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
+        Reddo2dShadow json;
+        reddo2d_shadow_begun(&json, g_reddo_owner);
         unsigned int answer =
             EMBED_CALL(reddo2d_armature_convert.skeleton, Reddo2dArmatureConvertCfg, .text = text, .length = length,
                        .atlas = (atlas_length != 0u) ? atlas : EMBED_NULL, .atlas_length = atlas_length, .armature = at,
@@ -193,7 +193,7 @@ static int armature_skeletons_put(ArmatureImport *import, const char *text, unsi
                        .owner = g_reddo_owner, .line_out = &line);
         armature_file_named((count > 1u) ? name : import->stem, file);
         answer = (answer == REDDO2D_READ) ? armature_skeleton_put(import, file, &json) : answer;
-        platform_text_ended(&json);
+        reddo2d_shadow_ended(&json);
         whole = ((answer == REDDO2D_READ) || reddo_file_refused(import->path, line, answer)) && whole;
     }
     return whole;
@@ -219,10 +219,10 @@ int reddo_armature_imported(const ReddoArmatureCfg *args)
     {
         return reddo_file_refused(args->path, 0u, REDDO2D_TEXT_LONG);
     }
-    platform_text_begun(&import.atlas, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
-    platform_text_begun(&import.notes, REDDO2D_FILE_BYTES, platform_owner_place(g_reddo_owner), PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&import.atlas, g_reddo_owner);
+    reddo2d_shadow_begun(&import.notes, g_reddo_owner);
     int whole = armature_atlas_read(&import);
-    const int atlased = platform_text_size(&import.atlas) != 0ULL;
+    const int atlased = reddo2d_shadow_size(&import.atlas) != 0ULL;
     unsigned int answer = EMBED_CALL(reddo2d_import_record.begun, Reddo2dImportRecordCfg, .record = &import.record,
                                      .folder = import.folder, .name = import.stem, .kind = "dragonbones",
                                      .source = name, .bytes = args->bytes, .size = args->size, .owner = g_reddo_owner,
@@ -240,7 +240,7 @@ int reddo_armature_imported(const ReddoArmatureCfg *args)
                    .path = (answer == REDDO2D_READ) ? record : EMBED_NULL, .owner = g_reddo_owner);
     answer = (answer == REDDO2D_READ) ? ended : answer;
     reddo_asset_notes_said(args->path, &import.notes);
-    platform_text_ended(&import.notes);
-    platform_text_ended(&import.atlas);
+    reddo2d_shadow_ended(&import.notes);
+    reddo2d_shadow_ended(&import.atlas);
     return ((answer == REDDO2D_READ) || reddo_file_refused(args->path, 0u, answer)) && whole;
 }

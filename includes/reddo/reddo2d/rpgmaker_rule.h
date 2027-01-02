@@ -57,7 +57,7 @@ typedef struct
     const Reddo2dRules *rules;
     const JsonTree *tree;
     VerbaLinea *out;
-    PlatformText later;
+    Reddo2dShadow later;
     unsigned int params;
     int grouped;
     StatementWord group[RPG_GROUPS];

@@ -329,16 +329,16 @@ static void kept_indent_taken(StatementWord *statements, VerbaLinea *indent)
     *statements = is ? (StatementWord){statements->text + next, statements->length - next} : *statements;
 }
 
-int map_kept_bytes(PlatformText *text, StatementWord *bytes_out)
+int map_kept_bytes(Reddo2dShadow *text, StatementWord *bytes_out)
 {
-    const char *const bytes = platform_text_bytes(text);
+    const char *const bytes = reddo2d_shadow_bytes(text);
     // the text is below REDDO2D_FILE_BYTES, its bound
     *bytes_out = (StatementWord){(bytes != EMBED_NULL) ? bytes : "",
-                                 (bytes != EMBED_NULL) ? (unsigned int)platform_text_size(text) : 0u};
+                                 (bytes != EMBED_NULL) ? (unsigned int)reddo2d_shadow_size(text) : 0u};
     return bytes != EMBED_NULL;
 }
 
-void map_kept_noted(PlatformText *notes, const char *id)
+void map_kept_noted(Reddo2dShadow *notes, const char *id)
 {
     if (notes != EMBED_NULL)
     {
@@ -350,30 +350,25 @@ void map_kept_noted(PlatformText *notes, const char *id)
 
 // Whether the text `made` has the bytes of `text`, read a piece at a time. Most texts are those of an import, and one
 // of them then needs no cell for a copy
-static int kept_text_same(PlatformText *made, StatementWord text)
+static int kept_text_same(Reddo2dShadow *made, StatementWord text)
 {
     char piece[KEPT_PIECE];
-    int same = platform_text_size(made) == text.length;
+    int same = reddo2d_shadow_size(made) == text.length;
     for (unsigned int at = 0u; same && (at < text.length); at += KEPT_PIECE)
     {
         const unsigned int bytes = ((text.length - at) < KEPT_PIECE) ? (text.length - at) : KEPT_PIECE;
-        same = platform_text_read(made, at, piece, bytes) &&
+        same = reddo2d_shadow_read(made, at, piece, bytes) &&
                (EMBED_CALL(memor.cmp, MemoriaCfg, .src = piece, .other = text.text + at, .bytes = bytes) == 0);
     }
     return same;
 }
 
-static void kept_text_begun(PlatformText *text, const CellOwner *owner)
+unsigned int map_kept_found(const Reddo2dKeptWay *way, StatementWord text, StatementWord file, Reddo2dShadow *out)
 {
-    platform_text_begun(text, REDDO2D_FILE_BYTES, platform_owner_place(owner), PLATFORM_TIER_MOVABLE);
-}
-
-unsigned int map_kept_found(const Reddo2dKeptWay *way, StatementWord text, StatementWord file, PlatformText *out)
-{
-    PlatformText made;
-    PlatformText laid;
-    kept_text_begun(&made, way->owner);
-    kept_text_begun(&laid, way->owner);
+    Reddo2dShadow made;
+    Reddo2dShadow laid;
+    reddo2d_shadow_begun(&made, way->owner);
+    reddo2d_shadow_begun(&laid, way->owner);
     StatementWord again = {"", 0u};
     StatementWord whole = {"", 0u};
     unsigned int answer = way->imported(way->args, file, &made, EMBED_NULL);
@@ -396,27 +391,27 @@ unsigned int map_kept_found(const Reddo2dKeptWay *way, StatementWord text, State
             kept_found(text, whole, &out->line);
         }
     }
-    platform_text_ended(&laid);
-    platform_text_ended(&made);
+    reddo2d_shadow_ended(&laid);
+    reddo2d_shadow_ended(&made);
     return answer;
 }
 
-unsigned int map_kept_taken(const Reddo2dKeptWay *way, const Reddo2dKept *kept, PlatformText *text_out,
-                            PlatformText *notes_out, int *taken)
+unsigned int map_kept_taken(const Reddo2dKeptWay *way, const Reddo2dKept *kept, Reddo2dShadow *text_out,
+                            Reddo2dShadow *notes_out, int *taken)
 {
-    PlatformText made;
-    PlatformText notes;
-    PlatformText laid;
-    PlatformText whole;
-    PlatformText again;
-    PlatformText unit;
+    Reddo2dShadow made;
+    Reddo2dShadow notes;
+    Reddo2dShadow laid;
+    Reddo2dShadow whole;
+    Reddo2dShadow again;
+    Reddo2dShadow unit;
     *taken = 0;
-    kept_text_begun(&made, way->owner);
-    kept_text_begun(&notes, way->owner);
-    kept_text_begun(&laid, way->owner);
-    kept_text_begun(&whole, way->owner);
-    kept_text_begun(&again, way->owner);
-    kept_text_begun(&unit, way->owner);
+    reddo2d_shadow_begun(&made, way->owner);
+    reddo2d_shadow_begun(&notes, way->owner);
+    reddo2d_shadow_begun(&laid, way->owner);
+    reddo2d_shadow_begun(&whole, way->owner);
+    reddo2d_shadow_begun(&again, way->owner);
+    reddo2d_shadow_begun(&unit, way->owner);
     unsigned int answer = way->imported(way->args, kept->bare, &made, &notes);
     if (answer == REDDO2D_READ)
     {
@@ -425,30 +420,30 @@ unsigned int map_kept_taken(const Reddo2dKeptWay *way, const Reddo2dKept *kept, 
         StatementWord own = {"", 0u};
         StatementWord indent = {"", 0u};
         StatementWord text = {"", 0u};
-        StatementWord told = {"", 0u};
         // with no cell for one of them the lines stay a comment of the file
         int fits = map_kept_bytes(&made, &own) && map_kept_bytes(&unit, &indent);
         kept_indented_put(&laid.line, own, indent);
         fits = fits && map_kept_bytes(&laid, &own) && kept_taken(statements, own, &whole.line) &&
                map_kept_bytes(&whole, &text);
-        *taken = fits && (way->exported(way->args, text, &again) == REDDO2D_READ) &&
-                 kept_text_same(&again, kept->file) && map_kept_bytes(&notes, &told);
+        *taken = fits && (way->exported(way->args, text, &again) == REDDO2D_READ) && kept_text_same(&again, kept->file);
+        const char *const told = *taken ? reddo2d_shadow_bytes(&notes) : EMBED_NULL;
+        *taken = told != EMBED_NULL;
         if (*taken)
         {
             (void)mmgr_line_put_n(&text_out->line, text.text, text.length);
             if (notes_out != EMBED_NULL)
             {
-                (void)mmgr_line_put_n(&notes_out->line, told.text, told.length);
+                (void)mmgr_line_put_n(&notes_out->line, told, (embed_word)reddo2d_shadow_size(&notes));
             }
             answer = mmgr_line_ok(&text_out->line) ? REDDO2D_READ : REDDO2D_TOO_LARGE;
         }
     }
-    platform_text_ended(&unit);
-    platform_text_ended(&again);
-    platform_text_ended(&whole);
-    platform_text_ended(&laid);
-    platform_text_ended(&notes);
-    platform_text_ended(&made);
+    reddo2d_shadow_ended(&unit);
+    reddo2d_shadow_ended(&again);
+    reddo2d_shadow_ended(&whole);
+    reddo2d_shadow_ended(&laid);
+    reddo2d_shadow_ended(&notes);
+    reddo2d_shadow_ended(&made);
     return answer;
 }
 
@@ -463,7 +458,7 @@ void map_kept_comment_put(VerbaLinea *out, StatementWord statements)
 }
 
 // the two calls of a file of XML
-static unsigned int kept_xml_imported(const void *args, StatementWord file, PlatformText *text, PlatformText *notes)
+static unsigned int kept_xml_imported(const void *args, StatementWord file, Reddo2dShadow *text, Reddo2dShadow *notes)
 {
     unsigned int line = 0u;
     Reddo2dMapTextCfg own = *(const Reddo2dMapTextCfg *)args;
@@ -477,7 +472,7 @@ static unsigned int kept_xml_imported(const void *args, StatementWord file, Plat
     return map_text_import(&own);
 }
 
-static unsigned int kept_xml_exported(const void *args, StatementWord text, PlatformText *file)
+static unsigned int kept_xml_exported(const void *args, StatementWord text, Reddo2dShadow *file)
 {
     unsigned int line = 0u;
     Reddo2dMapTextCfg own = *(const Reddo2dMapTextCfg *)args;
@@ -499,11 +494,11 @@ static Reddo2dKeptWay kept_xml(const Reddo2dMapTextCfg *args)
 
 unsigned int map_kept_put(const Reddo2dMapTextCfg *args, unsigned long long from)
 {
-    PlatformText lines;
+    Reddo2dShadow lines;
     const Reddo2dKeptWay way = kept_xml(args);
     StatementWord file = {"", 0u};
     StatementWord kept = {"", 0u};
-    kept_text_begun(&lines, args->owner);
+    reddo2d_shadow_begun(&lines, args->owner);
     unsigned int answer = map_kept_bytes(args->text_out, &file) ? REDDO2D_READ : REDDO2D_NO_CELL;
     if (answer == REDDO2D_READ)
     {
@@ -513,7 +508,7 @@ unsigned int map_kept_put(const Reddo2dMapTextCfg *args, unsigned long long from
     }
     answer = ((answer == REDDO2D_READ) && !map_kept_bytes(&lines, &kept)) ? REDDO2D_NO_CELL : answer;
     map_kept_comment_put(&args->text_out->line, kept);
-    platform_text_ended(&lines);
+    reddo2d_shadow_ended(&lines);
     if (answer == REDDO2D_NO_CELL)
     {
         // the file is whole, and it lacks the comments alone

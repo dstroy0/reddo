@@ -470,21 +470,21 @@ static Reddo2dMapTextCfg font_xml(const Reddo2dFontTextCfg *args)
 // is REDDO2D_READ, or REDDO2D_NO_CELL
 static unsigned int font_trip_noted(const Reddo2dFontTextCfg *args, unsigned long long from)
 {
-    PlatformText again;
+    Reddo2dShadow again;
     unsigned int line = 0u;
-    const char *const text = platform_text_bytes(args->text_out);
+    const char *const text = reddo2d_shadow_bytes(args->text_out);
     if (text == EMBED_NULL)
     {
         return REDDO2D_NO_CELL;
     }
-    platform_text_begun(&again, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    reddo2d_shadow_begun(&again, args->owner);
     // the text is below REDDO2D_FILE_BYTES, its bound
     const unsigned int answer = EMBED_CALL(reddo2d_font_text_exported, Reddo2dFontTextCfg, .text = text + from,
-                                           .length = (unsigned int)(platform_text_size(args->text_out) - from),
+                                           .length = (unsigned int)(reddo2d_shadow_size(args->text_out) - from),
                                            .text_out = &again, .owner = args->owner, .line_out = &line);
-    const char *const bytes = platform_text_bytes(&again);
+    const char *const bytes = reddo2d_shadow_bytes(&again);
     const int same = (answer == REDDO2D_READ) && (bytes != EMBED_NULL) &&
-                     (platform_text_size(&again) == args->length) &&
+                     (reddo2d_shadow_size(&again) == args->length) &&
                      (EMBED_CALL(memor.cmp, MemoriaCfg, .src = bytes, .other = args->text, .bytes = args->length) == 0);
     if (!same && (args->notes_out != EMBED_NULL))
     {
@@ -492,13 +492,13 @@ static unsigned int font_trip_noted(const Reddo2dFontTextCfg *args, unsigned lon
         mmgr_line_put(&args->notes_out->line, command_line_message("reddo2d.note.bytes-differ"));
         mmgr_line_ch(&args->notes_out->line, '\n');
     }
-    platform_text_ended(&again);
+    reddo2d_shadow_ended(&again);
     return REDDO2D_READ;
 }
 
 unsigned int reddo2d_font_text_imported(const Reddo2dFontTextCfg *args)
 {
-    const unsigned long long from = platform_text_size(args->text_out);
+    const unsigned long long from = reddo2d_shadow_size(args->text_out);
     const unsigned int form = font_form(args);
     Reddo2dRules rules;
     void *cell = EMBED_NULL;

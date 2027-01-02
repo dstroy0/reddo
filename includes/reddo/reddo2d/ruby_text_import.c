@@ -1095,18 +1095,18 @@ static void read_text_put(RubyRead *read)
 // a note where the export of the text of `args` does not give each byte of the file again
 static void read_trip_noted(const Reddo2dRubyTextCfg *args, unsigned long long from)
 {
-    PlatformText again;
+    Reddo2dShadow again;
     unsigned int line = 0u;
-    const char *const text = platform_text_bytes(args->text_out);
-    platform_text_begun(&again, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
+    const char *const text = reddo2d_shadow_bytes(args->text_out);
+    reddo2d_shadow_begun(&again, args->owner);
     const unsigned int answer = (text != EMBED_NULL)
                                     ? EMBED_CALL(reddo2d_ruby_text_exported, Reddo2dRubyTextCfg, .text = text + from,
                                                  // the text is below REDDO2D_FILE_BYTES, its bound
-                                                 .length = (unsigned int)(platform_text_size(args->text_out) - from),
+                                                 .length = (unsigned int)(reddo2d_shadow_size(args->text_out) - from),
                                                  .text_out = &again, .owner = args->owner, .line_out = &line)
                                     : REDDO2D_NO_CELL;
-    const char *const back = (answer == REDDO2D_READ) ? platform_text_bytes(&again) : EMBED_NULL;
-    const int same = (back != EMBED_NULL) && (platform_text_size(&again) == args->length) &&
+    const char *const back = (answer == REDDO2D_READ) ? reddo2d_shadow_bytes(&again) : EMBED_NULL;
+    const int same = (back != EMBED_NULL) && (reddo2d_shadow_size(&again) == args->length) &&
                      (EMBED_CALL(memor.cmp, MemoriaCfg, .src = back, .other = args->text, .bytes = args->length) == 0);
     if (!same && (args->notes_out != EMBED_NULL))
     {
@@ -1114,7 +1114,7 @@ static void read_trip_noted(const Reddo2dRubyTextCfg *args, unsigned long long f
         mmgr_line_put(&args->notes_out->line, command_line_message("reddo2d.note.bytes-differ"));
         mmgr_line_ch(&args->notes_out->line, '\n');
     }
-    platform_text_ended(&again);
+    reddo2d_shadow_ended(&again);
 }
 
 unsigned int reddo2d_ruby_text_imported(const Reddo2dRubyTextCfg *args)
@@ -1139,7 +1139,7 @@ unsigned int reddo2d_ruby_text_imported(const Reddo2dRubyTextCfg *args)
     {
         return answer;
     }
-    const unsigned long long from = platform_text_size(args->text_out);
+    const unsigned long long from = reddo2d_shadow_size(args->text_out);
     // each object has a byte of the file at least, and thus the marks fit a size
     const embed_word marks = ((embed_word)read.objects_count + 1u) * EMBED_SIZEOF(unsigned int);
     const embed_word names = RUBY_SYMBOLS * EMBED_SIZEOF(StatementWord);

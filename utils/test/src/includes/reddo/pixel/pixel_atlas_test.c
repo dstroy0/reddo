@@ -68,14 +68,14 @@ static unsigned int page_refused(void *context, unsigned int page, unsigned int 
 
 static unsigned int made(const PixelSprite *sprite, PixelAtlasPage page_put)
 {
-    PlatformText text;
-    platform_text_begun(&text, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    Reddo2dShadow text;
+    reddo2d_shadow_begun(&text, g_program_owner);
     const unsigned int answer = EMBED_CALL(pixel_atlas.made, PixelAtlasCfg, .sprite = sprite, .name = "hero",
                                            .page_put = page_put, .text_out = &text, .owner = g_view_owner);
-    const unsigned long long size = platform_text_size(&text);
-    const int whole = (size < CHECK_TEXT) && platform_text_read(&text, 0ULL, s_text, size);
+    const unsigned long long size = reddo2d_shadow_size(&text);
+    const int whole = (size < CHECK_TEXT) && reddo2d_shadow_read(&text, 0ULL, s_text, size);
     s_text[whole ? size : 0ULL] = '\0';
-    platform_text_ended(&text);
+    reddo2d_shadow_ended(&text);
     return answer;
 }
 
