@@ -204,19 +204,38 @@ static unsigned int image_live(const char *setup, const char *keys, int stroke, 
     return answer;
 }
 
-// a small image with square pixels plays live next to a stroke, and another image does not
+// whether the counts of the check are those of one region that is a picture, with no capsule of its image
+static int image_pictured(unsigned int capsules)
+{
+    return (capsules <= 1u) && (s_counts.pictures == 1u) && (s_counts.vertices == 4u) && (s_counts.weights == 4u) &&
+           (s_counts.texels == 4u) && (s_counts.indexes == 6u) && (s_counts.bones == 1u);
+}
+
+// a small image with square pixels plays live next to a stroke as capsules, and each other image is a picture
 static void images_counted_checked(void)
 {
     unsigned int capsules = 0u;
     Reddo2dLiveCounts artless = {0};
     check_that((image_live("", "path eye count 2 start 1", 1, &capsules) == 1u) && (capsules == 4u),
                "a sequence plays live, with the capsules of its setup image and of each of its images");
-    check_that(image_live("", "path face", 0, &capsules) == 0u, "a skeleton of images alone does not play live");
-    check_that(image_live("", "path gone", 1, &capsules) == 0u, "nor does an image that is not in the art");
-    check_that(image_live("", "path wide", 1, &capsules) == 0u, "nor does an image with a side that is too long");
-    check_that(image_live("", "path face width 6 height 2", 1, &capsules) == 0u, "nor does one with wide pixels");
-    check_that(image_live("", "path face scaleX 2", 1, &capsules) == 0u, "nor does one with two scales");
-    check_that(image_live(" scaleX 2", "path face", 1, &capsules) == 0u, "nor does one on a bone with two scales");
+    check_that(image_live("", "path gone", 1, &capsules) == 0u, "an image that is not in the art does not play live");
+    check_that((image_live("", "path face", 0, &capsules) == 1u) && image_pictured(capsules),
+               "the image of a skeleton with no stroke is a picture of four corners");
+    check_that((image_live("", "path wide", 1, &capsules) == 1u) && image_pictured(capsules),
+               "an image with a side past 64 pixels is a picture too");
+    check_that((image_live("", "path face width 6 height 2", 1, &capsules) == 1u) && image_pictured(capsules),
+               "and so is one with wide pixels");
+    check_that((image_live("", "path face scaleX 2", 1, &capsules) == 1u) && image_pictured(capsules),
+               "and so is one with two scales");
+    check_that((image_live(" scaleX 2", "path face", 1, &capsules) == 1u) && image_pictured(capsules),
+               "and so is one on a bone with two scales");
+    check_that(
+        (EMBED_CALL(reddo2d_live.counted, Reddo2dLiveCfg, .skeleton_read = &s_skeleton, .parts_read = s_parts,
+                    .parts_count = 4u, .rasters = s_rasters, .strokes = 1u, .counts_out = &artless) == 1u) &&
+            (image_live("", "path face", 0, &capsules) == 1u) &&
+            (EMBED_CALL(reddo2d_live.counted, Reddo2dLiveCfg, .skeleton_read = &s_skeleton, .parts_read = s_parts,
+                        .parts_count = 4u, .rasters = s_rasters, .strokes = 1u, .counts_out = &artless) == 0u),
+        "a call for strokes alone takes a skeleton with a stroke, and not one of images alone");
     check_that((image_live(" x 5", "path face x 10", 1, &capsules) == 1u) && (capsules == 4u),
                "an image plays live, with a capsule for each run of pixels of one color");
     check_that(EMBED_CALL(reddo2d_live.counted, Reddo2dLiveCfg, .skeleton_read = &s_skeleton, .counts_out = &artless) ==

@@ -74,8 +74,8 @@ one pixel wide keeps its corners. The outline takes the scale and the turn of th
 Each frame of each sprite of pixels has its outline at each alpha cutoff of the `sprite_renderer` casters. Thus a change
 of the sprite or the mask in the play casts the shape of the new frame. The outlines take one cell at their count when
 the game starts. A `sprite_renderer` caster of a sprite with live limbs casts a shape of eight sides about each
-capsule of the limbs. The sides of each shape touch its capsule. A large image of a mesh
-casts each of its triangles.
+capsule of the limbs. The sides of each shape touch its capsule. A picture of live limbs casts its
+outline at the alpha cutoff, moved as its mesh moves it.
 
 The lights, their points and the sides of the casters of a frame have no bound of count. They take one cell at their
 count. A frame of more than that cell holds takes a larger cell, and the cell before it goes back.

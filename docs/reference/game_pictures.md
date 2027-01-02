@@ -34,7 +34,8 @@ A game has the pictures 1 to 1000. A picture with a greater number goes over one
 | `picture.<n>.erase` | takes the picture away |
 
 A `show` begins each value again. An action of a picture that is not there does nothing. The `<sprite>` is a sprite of
-pixels. A sprite of live limbs shows no picture.
+pixels. A sprite whose skeleton has strokes and plays
+live shows no picture.
 
 ## Places
 

@@ -700,13 +700,17 @@ static void spine_beside_checked(void)
                               "object runner sprite_index hero.hero.move\n");
     const unsigned int answer = play_of();
     check_that(answer == REDDO2D_READ, "a skeleton of Spine with no box and with two atlases beside it plays");
-    const Reddo2dSceneFrame *const frame = (answer == REDDO2D_READ) ? &s_play.scene.frames[0] : EMBED_NULL;
-    const Raster *const page = (frame != EMBED_NULL) ? &s_play.images[frame->image] : EMBED_NULL;
-    check_that((frame != EMBED_NULL) && (frame->width >= 8u) && (frame->height >= 8u) && (frame->left <= -4) &&
-                   (frame->top <= -4) &&
-                   (page->pixels[((frame->source_y + (frame->height / 2u)) * page->width) + frame->source_x + 4u] ==
-                    CHECK_GRAY),
-               "its frame has the box of its setup pose and the image of the atlas that has it");
+    const int live = (answer == REDDO2D_READ) && (s_play.lives[0].counts.pictures == 1u);
+    check_that(live, "it plays live, with its image as a picture");
+    const Reddo2dSprite *const sprite = &s_play.scene.sprites[0];
+    check_that(live && (sprite->left == REDDO2D_FIXED(-4)) && (sprite->top == REDDO2D_FIXED(-4)) &&
+                   (sprite->right == REDDO2D_FIXED(4)) && (sprite->bottom == REDDO2D_FIXED(4)),
+               "its mask is the box of the pixels of its setup pose");
+    const Reddo2dLivePicture *const picture = live ? &s_play.lives[0].pictures[0] : EMBED_NULL;
+    const Raster *const page = live ? &s_play.images[s_play.scene.frames[0].image] : EMBED_NULL;
+    check_that(live && (picture->width == 8u) && (picture->height == 8u) &&
+                   (page->pixels[((picture->y + 4u) * page->width) + picture->x + 4u] == CHECK_GRAY),
+               "its picture has the image of the atlas that has it");
     EMBED_CALL(reddo2d_play.ended, Reddo2dPlayCfg, .play = &s_play, .owner = g_view_owner);
 }
 

@@ -163,7 +163,7 @@ static embed_u32 warp_corners_put(const BakeWarp *warp)
                                           ? REDDO2D_SKELETON_INDEX(skeleton->links[mesh->first_link + offset + each])
                                           : warp->bone;
             const float share = (mesh->weighted != 0u) ? numbers[read + 3u + (3u * each)] : 1.0f;
-            warp->weighed[bone] = 1u;
+            warp->weighed[bone] |= BAKE_WEIGHED_MESH;
             if (warp->live != EMBED_NULL)
             {
                 warp->live->pulls[counts->pulls] = (Reddo2dLivePull){warp->places[bone], warp_fixed(share)};
@@ -202,7 +202,7 @@ static embed_u32 warp_end_put(const BakeWarp *warp, const WarpPlace *place, embe
                 (Reddo2dLiveWeight){warp->places[end.bone[at]], warp_fixed(end.x[at] / share),
                                     warp_fixed(end.y[at] / share), warp_fixed(share)};
         }
-        warp->weighed[end.bone[at]] = 1u;
+        warp->weighed[end.bone[at]] |= BAKE_WEIGHED_MESH;
         counts->weights += 1u;
     }
     if (warp->live != EMBED_NULL)
@@ -224,12 +224,7 @@ static embed_u32 warp_end_put(const BakeWarp *warp, const WarpPlace *place, embe
     return counts->vertices;
 }
 
-int bake_live_large(const Raster *image)
-{
-    return (image->width > REDDO2D_LIVE_SIDE) || (image->height > REDDO2D_LIVE_SIDE);
-}
-
-// The picture of the large image of `warp` counted, and put into the tables where the warp has them. `corners` is the
+// The picture of the image of `warp` counted, and put into the tables where the warp has them. `corners` is the
 // place of the first corner of its mesh, as warp_end_put takes it. A vertex of a mesh is an end that lies whole on it
 static void warp_picture_put(const BakeWarp *warp, embed_u32 corners)
 {
@@ -267,11 +262,48 @@ static void warp_picture_put(const BakeWarp *warp, embed_u32 corners)
     counts->pictures += 1u;
 }
 
+void bake_live_region_put(const BakeWarp *warp, const float *size, const VectorTransform *local)
+{
+    // the corners of the image, across and down, and its two triangles
+    static const embed_u32 s_corner[4][2] = {{0u, 0u}, {1u, 0u}, {1u, 1u}, {0u, 1u}};
+    static const embed_u32 s_index[6] = {0u, 1u, 2u, 2u, 3u, 0u};
+    const Raster *const image = warp->image;
+    Reddo2dLiveCounts *const counts = warp->counts;
+    warp->weighed[warp->bone] |= BAKE_WEIGHED_REGION;
+    if (warp->live != EMBED_NULL)
+    {
+        const Reddo2dLive *const live = warp->live;
+        live->pictures[counts->pictures] =
+            (Reddo2dLivePicture){counts->vertices, counts->texels, 4u,           counts->indexes, 6u,
+                                 warp->page[0],    warp->page[1],  image->width, image->height};
+        for (unsigned int at = 0u; at < 4u; at += 1u)
+        {
+            const embed_u32 *const corner = s_corner[at];
+            const float x = ((float)corner[0] - 0.5f) * size[0];
+            const float y = ((float)corner[1] - 0.5f) * size[1];
+            live->vertices[counts->vertices + at] = (Reddo2dLiveVertex){counts->weights + at, 1u, 0u};
+            live->weights[counts->weights + at] = (Reddo2dLiveWeight){
+                warp->places[warp->bone], warp_fixed((local->scale_x * x) + (local->skew_x * y) + local->move_x),
+                warp_fixed((local->skew_y * x) + (local->scale_y * y) + local->move_y), warp_fixed(1.0f)};
+            // a side of a picture is REDDO2D_LIVE_PICTURE_SIDE texels at most, and 16.16 holds its places
+            live->texels[counts->texels + at] = (Reddo2dLiveTexel){warp_fixed((float)(corner[0] * image->width)),
+                                                                   warp_fixed((float)(corner[1] * image->height))};
+        }
+        EMBED_CALL(memor.cpy, MemoriaCfg, .dst = &live->indexes[counts->indexes], .src = s_index,
+                   .bytes = EMBED_SIZEOF(s_index));
+    }
+    counts->pictures += 1u;
+    counts->vertices += 4u;
+    counts->weights += 4u;
+    counts->texels += 4u;
+    counts->indexes += 6u;
+}
+
 void bake_live_warped(const BakeWarp *warp)
 {
     const Raster *const image = warp->image;
     const embed_u32 corners = warp->bends ? warp_corners_put(warp) : 0u;
-    if (bake_live_large(image))
+    if (warp->pictured)
     {
         warp_picture_put(warp, corners);
         return;

@@ -1,27 +1,25 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-// live.h: the live limbs of a skeleton. A skeleton whose regions are strokes and small images plays live. Its bake
-// paints no frame. It keeps the joints of each frame instead, and the draw puts each stroke through the compositor as a
-// capsule.
+// live.h: the live limbs of a skeleton. A skeleton whose regions are strokes and images plays live. Its bake paints no
+// page of frames. It keeps the joints of each frame instead, and the draw puts each limb through the compositor.
 //
 // A stroke is a `line`, a `quad` or a `cubic` with a pen, a `dot`, or a `circle` with no pen. Each `slot` blends
 // normal, with no dark color. The bake cuts each curve into REDDO2D_LIVE_STEPS capsules once. Each capsule has its ends
 // and its radius in the units of its bone.
 //
-// An image is a PNG file of REDDO2D_LIVE_SIDE pixels a side at most, with pixels as wide as they are tall. The bake
-// cuts each row of it into runs of one color, and each run is a capsule. Thus an image turns, scales and falls with its
-// bone as a stroke does. A skeleton of images with no stroke bakes its frames.
+// An image is a PNG file. Most images are pictures. The pixels of a picture go on the page of the skeleton. The draw
+// gives its triangles to the compositor in each frame, as the runtimes of Spine give a region or a mesh to a renderer.
+// A vertex of a picture is a vertex of its mesh, or a corner of its region.
 //
-// A mesh can move such an image, as hair moves on a head. Its capsules then have vertices at their ends, and a vertex
-// has weights. A weight is a place on a bone with its share of the vertex. Thus the image bends with the bones and
-// keeps the look of its pixels (bake_live_warp.c). Each frame holds the matrix of each bone that a weight
-// names.
+// A small image of REDDO2D_LIVE_SIDE pixels a side at most gives capsules instead, in a skeleton that also has strokes.
+// The bake cuts each row of it into runs of one color, and each run is a capsule. Thus it keeps the look of its pixels.
+// The pixels of such a region must stay as wide as they are tall.
+//
+// A mesh can move an image, as hair moves on a head. Its picture or its capsules then have vertices, and a vertex
+// has weights. A weight is a place on a bone with its share of the vertex. Thus the image bends with the bones
+// (bake_live_warp.c). Each frame holds the matrix of each bone that a weight names.
 //
 // Each frame also holds the offsets that a deform key gives the vertices of a mesh.
-//
-// A larger image of a mesh is a picture. Its pixels go on the page of the skeleton. The draw gives its
-// triangles to the compositor in each frame, as the runtimes of Spine give a mesh to a renderer. A vertex of a picture
-// is a vertex of its mesh. A region with a larger image bakes its frames.
 //
 // A joint is the place of one `slot` in one frame: the matrix of its bone, the scale of its pen, and its light color.
 // The matrix takes a point of the bone to the units of the skeleton, from the root of the frame. The joints of a frame
@@ -213,16 +211,18 @@ typedef struct
     embed_i32 y;
 } Reddo2dLiveTexel;
 
-// A bone that a weight names: its place among the bones of the skeleton, and its body in the ragdoll
+// A bone that a weight names: its place among the bones of the skeleton, and its body in the ragdoll. `meshed` is 1
+// where a mesh names it, and 0 where the picture of a region alone does
 typedef struct
 {
     embed_u32 bone;
     Reddo2dLiveBody body;
+    embed_u32 meshed;
 } Reddo2dLiveBone;
 
-// The counts of the records of each table. `offsets` is the count of the pairs of numbers of the offsets in each frame.
-// `points` is the count of the points of the rig, or the most that the
-// skeleton can have before the bake makes the rig
+// The counts of the records of each table. `alone` is 1 for a skeleton with no stroke, whose images are all
+// pictures. `offsets` is the count of the pairs of numbers of the offsets in each frame. `points` is the count of the
+// points of the rig, or the most that the skeleton can have before the bake makes the rig
 typedef struct
 {
     embed_u32 capsules;
@@ -239,6 +239,7 @@ typedef struct
     embed_u32 pictures;
     embed_u32 texels;
     embed_u32 indexes;
+    embed_u32 alone;
 } Reddo2dLiveCounts;
 
 // The live limbs of a skeleton: its capsules, and the joints and the draw order of each frame, `slots` of each. A
@@ -286,9 +287,9 @@ typedef struct
 } Reddo2dLive;
 
 // Whether `skeleton_read` plays live. Its counts go into `counts_out`, with its slots and no frames. The answer is 1
-// for a skeleton of strokes and small images, and 0 for one that bakes its frames. The images are the `parts_count`
+// for a skeleton of strokes and images, and 0 for one that bakes its frames. The images are the `parts_count`
 // parts at `parts_read`, with the raster of each file at `rasters`. Without them, a region with an image does not play
-// live
+// live. With `strokes` of 1 the answer is 0 for a skeleton with no stroke, whose frames the caller wants as pixels
 unsigned int reddo2d_live_counted(const Reddo2dLiveCfg *args);
 // the bytes of the tables of a live skeleton of the counts `counts_read`
 unsigned long long reddo2d_live_bytes(const Reddo2dLiveCfg *args);
@@ -301,6 +302,7 @@ struct Reddo2dLiveCfg
     const Reddo2dPngPart *parts_read;
     unsigned int parts_count;
     const Raster *const *rasters;
+    unsigned int strokes;
     Reddo2dLiveCounts *counts_out;
     const Reddo2dLiveCounts *counts_read;
     Reddo2dLive *live;

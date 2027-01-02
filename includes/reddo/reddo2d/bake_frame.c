@@ -481,8 +481,8 @@ static unsigned int frame_slots_drawn(Bake *bake, BakeFrame *frame)
         }
         // the region of the image that a sequence shows
         const unsigned int record = (attachment == EMBED_NULL) ? 0u : bake_record_shown(bake, slot);
-        // the capsules of a live skeleton draw its regions and its meshes
-        const int painted = bake->args->live == EMBED_NULL;
+        // the live limbs of a skeleton draw its regions and its meshes, and the box of a mask needs their pixels
+        const int painted = (bake->args->live == EMBED_NULL) || (bake->masks != 0u);
         const int region =
             painted && (type == REDDO2D_ATTACHMENT_REGION) && (bake->regions[record].document != EMBED_NULL);
         const int mesh = painted && ((type == REDDO2D_ATTACHMENT_MESH) || (type == REDDO2D_ATTACHMENT_LINKEDMESH));
@@ -586,6 +586,32 @@ void bake_pose_stepped(Bake *bake, unsigned int animation, double time)
     }
 }
 
+// The box of the pixels of the pose of a live skeleton onto the record `frame`, which has no `boundingbox`. The frame
+// paints for it and goes clear. A game takes the mask of a sprite from the first frame of its animation alone. The
+// answer is REDDO2D_READ, or the refusal of a paint
+static unsigned int frame_mask_boxed(Bake *bake, BakeFrame *frame)
+{
+    // the draw puts its points on a record of its own
+    BakeFrame drawn;
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = &drawn, .val = 0u, .bytes = EMBED_SIZEOF(BakeFrame));
+    bake->masks = 1u;
+    const unsigned int answer = frame_slots_drawn(bake, &drawn);
+    bake->masks = 0u;
+    unsigned int box[4];
+    if (frame_covered(bake, box) != 0u)
+    {
+        frame->has_box = 1u;
+        // a place inside a frame is a whole number that a float holds
+        frame->box[0] = (float)box[0];
+        frame->box[1] = (float)box[1];
+        frame->box[2] = (float)(box[0] + box[2]);
+        frame->box[3] = (float)(box[1] + box[3]);
+        bake_cleared(&bake->frame, box);
+    }
+    frame_reach_ended(bake);
+    return answer;
+}
+
 unsigned int bake_frame_drawn(Bake *bake, unsigned int animation, unsigned int index, double time)
 {
     bake_pose_stepped(bake, animation, time);
@@ -610,7 +636,9 @@ unsigned int bake_frame_drawn(Bake *bake, unsigned int animation, unsigned int i
     {
         bake_live_posed(bake, bake->frames_count);
     }
-    const unsigned int answer = frame_slots_drawn(bake, frame);
+    unsigned int answer = frame_slots_drawn(bake, frame);
+    const int masks = (bake->args->live != EMBED_NULL) && (index == 0u) && (frame->has_box == 0u);
+    answer = ((answer == REDDO2D_READ) && masks) ? frame_mask_boxed(bake, frame) : answer;
     if (answer != REDDO2D_READ)
     {
         return answer;

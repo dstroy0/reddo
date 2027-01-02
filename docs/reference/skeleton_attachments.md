@@ -77,25 +77,34 @@ The first frame has its root at 0, and the last frame goes on to the first.
 The region of each frame holds its root and the root of the next frame in its `root`, in 16.16. An animation with no point
 attachment has no `root`.
 
-A game plays a skeleton live where each region draws strokes or a small image, and each mesh moves a small image. A
+A game plays a skeleton live where each region draws strokes or an image, and each mesh moves an image. A
 stroke is a `line`, `quad` or `cubic` with a `stroke`, a `dot`, or a `circle` with no `stroke`. Each `slot` then blends
 `normal`, with no `dark`. The other attachments are a `boundingbox` or a `point`.
 
-An image that plays live is a PNG file with no side past 64 pixels, and its pixels are square. A sequence of such images
-plays live too. The game draws each run of pixels of one color as a stroke. Thus the image turns, falls and takes light
-with its bone. The ragdoll takes the image as one circle in its middle. A skeleton of images with no stroke plays its
-baked frames.
+An image that plays live is a PNG file, and each image of a sequence plays live too. The game draws it in one of two ways:
 
-A mesh bends such an image by the weights of its vertices, and the image keeps the look of its pixels. Each run of pixels
-is then a stroke inside one triangle of the mesh, and its two ends go with the bones. A linked mesh, a mesh with
-a sequence and a mesh that a key deforms play live too.
+- As a picture: two triangles of a region, or the triangles of its mesh, in each frame. The runtimes of Spine do the same.
+  The draw mixes the pixels of the image as the bake does.
+- As strokes: each run of pixels of one color is a stroke. Thus the image keeps the look of its pixels.
 
-A mesh with a larger image also plays live, up to 4096 pixels a side. The game draws its triangles in each frame, as the
-runtimes of Spine do. It mixes the pixels of the image as the bake does. The large images of one skeleton have 16
-million pixels at most, and a skeleton past that plays its baked frames. It does the same for a mesh with a group of an
-SVG file.
+In a skeleton with no stroke, each image is a picture. In a skeleton with strokes, an image with no side past 64 pixels
+is strokes where its pixels stay square. Each larger image is a picture, and so is an image with wide pixels or two
+scales.
 
-A `dot`, a `circle` or an image must keep its shape in a live skeleton. Thus its bone, and each bone above it, has no shear. Its scale
+A mesh bends an image by the weights of its vertices. A linked mesh, a mesh with a sequence and a mesh that a key deforms
+play live too. The ragdoll takes the image of a region as one circle in its middle.
+
+An image has 4096 pixels a side at most. The pictures of one skeleton have 16 million pixels at most. A skeleton past that
+plays its baked frames. So does a skeleton with a group of an SVG file or with a shape that is no stroke. A picture that
+has a normal map or a mask does the same to its skeleton.
+
+A dialog, a face, a picture of the screen and a light take their pixels from a page. Thus a skeleton of images that one
+of them shows plays its baked frames in the whole game.
+
+The mask of a live sprite is its `boundingbox`. With none, it is the box of the pixels of the first frame of its animation,
+as a baked sprite has it.
+
+A `dot` or a `circle` must keep its shape in a live skeleton. Thus its bone, and each bone above it, has no shear. Its scale
 across is equal to its scale down, in the setup pose and in each key. A coin that turns by its `scaleX` alone does not play live,
 and its baked frames show the ellipse.
 

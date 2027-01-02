@@ -94,6 +94,7 @@ typedef struct
 // place of its first triangle in the triangles of the bake. A linked mesh takes the triangles of its parent. Last come
 // the first of the capsules of a live skeleton and their count.
 //
+// `pictured` is 1 for an image that a live skeleton draws as a picture (live.h).
 // `picture` is the place of the picture of a live skeleton plus 1, or 0 for none. `page_x` and `page_y` are the place
 // of its image on the page of the skeleton (bake_live_picture.c).
 //
@@ -120,6 +121,7 @@ typedef struct
     unsigned int first_triangle;
     unsigned int first_capsule;
     unsigned int capsules;
+    unsigned int pictured;
     unsigned int picture;
     unsigned int page_x;
     unsigned int page_y;
@@ -225,7 +227,8 @@ typedef struct
 // and its measure point to them. The refusal of a paint of a pose bake goes into its own line
 //
 // `keeps` is 1 while the draw of a frame keeps its pixels, and `kept_left` is the bytes that a lane can still keep.
-// `live_page` is the width and the height of the pictures of a live skeleton on its page, 0 for none
+// `live_page` is the width and the height of the pictures of a live skeleton on its page, 0 for none. `masks` is 1
+// while a live skeleton paints for the box of a mask
 typedef struct Bake Bake;
 struct Bake
 {
@@ -271,6 +274,7 @@ struct Bake
     unsigned int keeps;
     unsigned long long kept_left;
     unsigned int live_page[2];
+    unsigned int masks;
 };
 
 // the most bytes of the pixels that the frames of a bake keep from their draw
@@ -403,6 +407,8 @@ void bake_image_placed(const Reddo2dAttachment *attachment, const float *size, c
 unsigned int bake_companions_given(const Reddo2dBakeCfg *args);
 // the groups of the art that the meshes of `args` take as companions, one for each mesh and each kind
 unsigned int bake_companion_groups(const Reddo2dBakeCfg *args);
+// whether the art of `args` has a companion for an image of its skeleton, whatever the call takes
+int bake_companions_named(const Reddo2dBakeCfg *args);
 // the raster of a companion made clear, and each frame of a companion put at the flat normal or at white
 void bake_companions_begun(Bake *bake);
 // The kind and the place of each companion of each attachment. A mesh takes the raster of a part here
@@ -451,6 +457,7 @@ typedef struct
     Reddo2dLiveCounts *counts;
     unsigned char *weighed;
     int bends;
+    int pictured;
     unsigned int page[2];
 } BakeWarp;
 // The capsules of the image of a warp, with the vertices and the weights of their ends. Where `bends` is 1, a deform
@@ -458,8 +465,20 @@ typedef struct
 // large image gives no capsules. It gives a picture at the place `page` of the page of the skeleton, with a vertex for
 // each vertex of the mesh (bake_live_warp.c)
 void bake_live_warped(const BakeWarp *warp);
-// whether a side of `image` is past REDDO2D_LIVE_SIDE, and a mesh that moves it is a picture
-int bake_live_large(const Raster *image);
+// The picture of the image of the region of a warp, with no mesh. Its four corners lie round the middle of the image at
+// the size `size`, through the place `local`, on the bone of the warp. It marks that bone as a bone that no mesh names
+// (bake_live_warp.c)
+void bake_live_region_put(const BakeWarp *warp, const float *size, const VectorTransform *local);
+// Each bone of `skeleton` marked in `uneven`, which has a byte for each of REDDO2D_BONES, where a circle on it can
+// become an ellipse. Then whether a live skeleton draws the image `image` of `attachment` as a picture. It does for
+// each image of a skeleton with no stroke, where `alone` is 1, and for an image past REDDO2D_LIVE_SIDE. It also does
+// for a region whose pixels do not stay square (live.c)
+void bake_live_uneven_marked(const Reddo2dSkeleton *skeleton, unsigned char *uneven);
+int bake_live_pictured(const Reddo2dSkeleton *skeleton, const unsigned char *uneven,
+                       const Reddo2dAttachment *attachment, const Raster *image, unsigned int alone);
+// the mark of a bone that a mesh names, and that of a bone with the picture of a region
+#define BAKE_WEIGHED_MESH 1u
+#define BAKE_WEIGHED_REGION 2u
 // The place of each picture of a live skeleton on its page. The answer is REDDO2D_READ, REDDO2D_NO_CELL, or
 // REDDO2D_TABLE_FULL where no page holds them. Then their pixels put on that page (bake_live_picture.c)
 unsigned int bake_live_pictures_placed(Bake *bake);

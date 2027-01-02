@@ -282,13 +282,14 @@ typedef struct
 // ends are those of its capsules, or the vertices of its picture
 static const Reddo2dLiveVertex *live_end_vertex(const Reddo2dLive *live, const BakeRegion *region, unsigned int end)
 {
+    const int meshed = region->kind == BAKE_MESH_PART;
     const Reddo2dLivePicture *const picture =
-        (region->picture != 0u) ? &live->pictures[region->picture - 1u] : EMBED_NULL;
+        (meshed && (region->picture != 0u)) ? &live->pictures[region->picture - 1u] : EMBED_NULL;
     if (picture != EMBED_NULL)
     {
         return (end < picture->vertices) ? &live->vertices[picture->vertex + end] : EMBED_NULL;
     }
-    if ((region->kind != BAKE_MESH_PART) || (end >= (2u * region->capsules)))
+    if (!meshed || (end >= (2u * region->capsules)))
     {
         return EMBED_NULL;
     }
@@ -376,7 +377,7 @@ static void live_hung_marked(LiveRig *made, const Reddo2dSkeleton *skeleton, con
         {
             const Reddo2dConstraint *const constraint = &skeleton->constraints[each];
             // a physics constraint has one bone, the first of its links
-            const int turns = (constraint->kind == REDDO2D_CONSTRAINT_PHYSICS) &&
+            const int turns = (live->bones[at].meshed != 0u) && (constraint->kind == REDDO2D_CONSTRAINT_PHYSICS) &&
                               (constraint->value[REDDO2D_PHYSICS_ROTATE] > 0.0) &&
                               (REDDO2D_SKELETON_INDEX(skeleton->links[constraint->first_link]) == bone);
             made->hung[bone] |= turns ? 1u : 0u;
@@ -616,12 +617,16 @@ static void live_rig_made(const Bake *bake)
         for (unsigned int at = 0u; at < live->counts.bones; at += 1u)
         {
             const unsigned int tip = made.tip[live->bones[at].bone];
-            const int swings = (tip < REDDO2D_LIVE_POINTS) && ((live->rig->marks[tip] & PHYSICS_MARK_LOOSE) != 0u);
+            const int swings = (live->bones[at].meshed != 0u) && (tip < REDDO2D_LIVE_POINTS) &&
+                               ((live->rig->marks[tip] & PHYSICS_MARK_LOOSE) != 0u);
             live->rig->marks[swings ? tip : 0u] |= swings ? PHYSICS_MARK_HELD : 0u;
         }
         for (unsigned int at = 0u; at < live->counts.bones; at += 1u)
         {
-            live_pin_put(&made, skeleton, live->bones[at].bone);
+            if (live->bones[at].meshed != 0u)
+            {
+                live_pin_put(&made, skeleton, live->bones[at].bone);
+            }
         }
     }
     for (unsigned int slot = 0u; slot < skeleton->count.slots; slot += 1u)
@@ -637,33 +642,48 @@ static void live_rig_made(const Bake *bake)
     EMBED_CALL(reddo2d_live.laid, Reddo2dLiveCfg, .counts_read = &counts, .live = live, .cell = live->capsules);
 }
 
-// The warp of the mesh of the record `at` of `bake`, with no tables and no counts. `deformed` has the marks of the
-// slots with a deform key
+// The warp of the image of the record `at` of `bake`, a region or a mesh, with no tables and no counts. `deformed` has
+// the marks of the slots with a deform key
 static BakeWarp live_warp(const Bake *bake, const unsigned char *deformed, unsigned int at)
 {
     const Reddo2dAttachment *const attachment = bake_attachment_of(bake, at);
+    const int mesh = bake->regions[at].kind == BAKE_MESH_PART;
     return (BakeWarp){.skeleton = bake->skeleton,
-                      .mesh = bake_mesh_held(bake->skeleton, attachment),
+                      .mesh = mesh ? bake_mesh_held(bake->skeleton, attachment) : attachment,
                       .bone = bake->skeleton->slots[attachment->slot].bone,
                       .image = &bake->regions[at].image,
-                      .bends = bake_live_bends(bake->skeleton, deformed, attachment),
+                      .bends = mesh && bake_live_bends(bake->skeleton, deformed, attachment),
+                      .pictured = bake->regions[at].pictured != 0u,
                       .page = {bake->regions[at].page_x, bake->regions[at].page_y}};
 }
 
-// The bones that the meshes of a live skeleton name, in the order of the bones of the skeleton. The place of each goes
-// into `places`
+// The image of the record `at` of `bake`, which a mesh moves or which is a picture, through the warp `warp`
+static void live_image_put(const Bake *bake, unsigned int at, const BakeWarp *warp)
+{
+    const BakeRegion *const region = &bake->regions[at];
+    if (region->kind == BAKE_MESH_PART)
+    {
+        bake_live_warped(warp);
+        return;
+    }
+    const float size[2] = {2.0f * region->reach[0], 2.0f * region->reach[1]};
+    bake_live_region_put(warp, size, &region->local);
+}
+
+// The bones that the meshes and the pictures of a live skeleton name, in the order of the bones of the skeleton. The
+// place of each goes into `places`
 static void live_bones_put(const Bake *bake, const unsigned char *deformed, unsigned int *places)
 {
     Reddo2dLiveCounts counts = {0};
     unsigned char weighed[REDDO2D_BONES] = {0u};
     for (unsigned int at = 0u; at < bake->records; at += 1u)
     {
-        if (bake->regions[at].kind == BAKE_MESH_PART)
+        if ((bake->regions[at].kind == BAKE_MESH_PART) || (bake->regions[at].pictured != 0u))
         {
             BakeWarp warp = live_warp(bake, deformed, at);
             warp.counts = &counts;
             warp.weighed = weighed;
-            bake_live_warped(&warp);
+            live_image_put(bake, at, &warp);
         }
     }
     unsigned int count = 0u;
@@ -672,7 +692,8 @@ static void live_bones_put(const Bake *bake, const unsigned char *deformed, unsi
         places[bone] = count;
         if (weighed[bone] != 0u)
         {
-            bake->args->live->bones[count] = (Reddo2dLiveBone){.bone = bone};
+            bake->args->live->bones[count] =
+                (Reddo2dLiveBone){.bone = bone, .meshed = ((weighed[bone] & BAKE_WEIGHED_MESH) != 0u) ? 1u : 0u};
             count += 1u;
         }
     }
@@ -731,8 +752,26 @@ static void live_warp_placed(const Bake *bake, BakeRegion *region, unsigned int 
     }
 }
 
+// each record of `bake` marked whose image a live skeleton draws as a picture
+static void live_pictures_marked(const Bake *bake)
+{
+    const Reddo2dBakeCfg *const args = bake->args;
+    unsigned char uneven[REDDO2D_BONES] = {0u};
+    bake_live_uneven_marked(bake->skeleton, uneven);
+    for (unsigned int at = 0u; at < bake->records; at += 1u)
+    {
+        BakeRegion *const region = &bake->regions[at];
+        const int imaged = (region->kind == BAKE_PART) || (region->kind == BAKE_MESH_PART);
+        const int pictured = imaged && bake_live_pictured(bake->skeleton, uneven, bake_attachment_of(bake, at),
+                                                          args->rasters[args->parts_read[region->source].file],
+                                                          args->live->counts.alone);
+        region->pictured = pictured ? 1u : 0u;
+    }
+}
+
 unsigned int bake_live_made(Bake *bake)
 {
+    live_pictures_marked(bake);
     const unsigned int placed = bake_live_pictures_placed(bake);
     if (placed != REDDO2D_READ)
     {
@@ -755,7 +794,7 @@ unsigned int bake_live_made(Bake *bake)
         const Reddo2dAttachment *const attachment = bake_attachment_of(bake, at);
         BakeRegion *const region = &bake->regions[at];
         region->first_capsule = capsules;
-        if (region->kind == BAKE_PART)
+        if ((region->kind == BAKE_PART) && (region->pictured == 0u))
         {
             const float size[2] = {2.0f * region->reach[0], 2.0f * region->reach[1]};
             capsules +=
@@ -768,7 +807,7 @@ unsigned int bake_live_made(Bake *bake)
             capsules += live_shape_made(&live->capsules[capsules], &skeleton->shapes[attachment->first_shape + shape],
                                         &region->local);
         }
-        if (region->kind == BAKE_MESH_PART)
+        if ((region->kind == BAKE_MESH_PART) || (region->pictured != 0u))
         {
             BakeWarp warp = live_warp(bake, deformed, at);
             warp.live = live;
@@ -776,8 +815,8 @@ unsigned int bake_live_made(Bake *bake)
             warp.counts = &warped;
             warp.weighed = weighed;
             warped.capsules = capsules;
-            bake_live_warped(&warp);
-            region->picture = bake_live_large(&region->image) ? warped.pictures : 0u;
+            live_image_put(bake, at, &warp);
+            region->picture = (region->pictured != 0u) ? warped.pictures : 0u;
             capsules = warped.capsules;
         }
         region->capsules = capsules - region->first_capsule;

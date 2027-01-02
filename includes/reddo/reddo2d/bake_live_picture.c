@@ -1,6 +1,6 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-// bake_live_picture.c: the page of the pictures of a live skeleton (live.h). Each large image of a mesh takes a place
+// bake_live_picture.c: the page of the pictures of a live skeleton (live.h). The image of each picture takes a place
 // on the one page of the skeleton by the skyline of the compositor (skyline.h). An image that several attachments show
 // takes one place.
 //
@@ -15,11 +15,13 @@
 #define PICTURE_PAGE_LEAST 128u
 #define PICTURE_PAGE_MOST 16384u
 
-// the large image that the record `at` of a live skeleton moves, EMBED_NULL for none
+// the image of the picture of the record `at` of a live skeleton, EMBED_NULL for none
 static const Raster *picture_image(const Bake *bake, unsigned int at)
 {
     const BakeRegion *const region = &bake->regions[at];
-    return ((region->kind == BAKE_MESH_PART) && bake_live_large(&region->image)) ? &region->image : EMBED_NULL;
+    // the region of a part holds the size of its image alone
+    const Reddo2dBakeCfg *const args = bake->args;
+    return (region->pictured == 0u) ? EMBED_NULL : args->rasters[args->parts_read[region->source].file];
 }
 
 // the first record before `at` with the same image as `image`, REDDO2D_NONE for none

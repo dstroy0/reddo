@@ -177,9 +177,13 @@ typedef struct
 // for each alpha cutoff of those objects, with their count.
 //
 // The outlines follow, one for each frame at each cutoff. The outline of the frame `f` at the cutoff `c` is the
-// outline `c * frames_count + f`. A frame of a sprite of live limbs has no outline. The points of the outlines come
-// next, in pixels from the origin of the sprite, with their count. The outlines and their points lie in one cell, which
-// the play gives back at its end.
+// outline `c * frames_count + f`. A frame of a sprite of live limbs has no outline. Each picture of its skeleton has
+// one instead, in texels from the top left of the picture. The picture `p` of the sprite `s` at the cutoff `c` has the
+// outline `c * pictures_count + picture_first[s] + p` of `picture_outlines`.
+//
+// The points of the outlines come next, in pixels from the origin of the sprite, with their count. Then comes the room
+// of the points of one picture in their places, and of the part of each point. All lie in one cell, which the play
+// gives back at its end.
 //
 // Then come a bit for each sprite and a bit for each atlas, 1 where the last draw showed it. The count of the layers of
 // tiles that the last draw showed comes next. A thing with no pixel in the view does not show.
@@ -248,6 +252,11 @@ typedef struct
     embed_u32 cutoffs[REDDO2D_OBJECTS];
     unsigned int cutoffs_count;
     Reddo2dSceneOutline *outlines;
+    Reddo2dSceneOutline *picture_outlines;
+    unsigned int picture_first[REDDO2D_SPRITES];
+    unsigned int pictures_count;
+    float (*outline_placed)[2];
+    float *outline_part;
     embed_i32 (*outline_points)[2];
     unsigned int outline_points_count;
     void *outline_cell;

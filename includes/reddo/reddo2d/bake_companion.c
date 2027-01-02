@@ -85,6 +85,18 @@ unsigned int bake_companions_given(const Reddo2dBakeCfg *args)
     return given;
 }
 
+int bake_companions_named(const Reddo2dBakeCfg *args)
+{
+    const Reddo2dSkeleton *const skeleton = args->skeleton_read;
+    unsigned int given = 0u;
+    unsigned int groups = 0u;
+    for (unsigned int at = 0u; (given == 0u) && (at < skeleton->count.attachments); at += 1u)
+    {
+        given = companions_counted(args, &skeleton->attachments[at], &groups);
+    }
+    return given != 0u;
+}
+
 unsigned int bake_companion_groups(const Reddo2dBakeCfg *args)
 {
     const Reddo2dSkeleton *const skeleton = args->skeleton_read;

@@ -1,14 +1,20 @@
 // reddo - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
-// live_picture_test.c: the check that a large image on a mesh looks the same live as in baked frames. Two games show
-// one mesh of nine vertices on two bones, with a picture of 160 pixels a side. The skeleton of the first game also has
-// a dot, and thus it plays live. The second one has images alone, and it plays its baked frames.
+// live_picture_test.c: the check that an image looks the same live as in baked frames. Two games show one skeleton. The
+// skeleton of the first game plays live. That of the second one also has a filled shape far outside the view. Such a
+// shape has no live limbs, and thus the game plays its baked frames.
 //
-// Each game draws at the scales 1 and 3. The check counts the pixels that differ past a small step. It writes the two
-// pictures of each scale next to the games, where a person can look at them
+// One skeleton has a mesh of nine vertices on two bones, with a picture of 160 pixels a side. Another one has regions
+// with a large image and a small one, on a bone with a shear. In the last games a lamp throws the shadow of the regions
+// on a gray ground.
+//
+// The check counts the pixels that differ past a small step. It also compares the masks of the two sprites. It writes
+// the two pictures of each pair next to the games, where a person can look at them. With words, it draws the game that
+// they name instead (harness_look.py)
 #include "../../../../../../includes/reddo/reddo2d/answer.h"
 #include "../../../../../../includes/reddo/reddo2d/png_write.h"
 #include "../../../../../../includes/reddo/reddo2d/runner.h"
+#include "../../../../../../includes/reddo/reddo2d/statement.h"
 #include "../../../check/check.h"
 #include "platform/platform.h"
 
@@ -23,7 +29,7 @@
 static Reddo2dRunner s_runner;
 static Color s_picture[LOOK_SIDE * LOOK_SIDE];
 static Color s_kept[LOOK_WIDTH * LOOK_HEIGHT * LOOK_SCALE * LOOK_SCALE];
-static unsigned char s_png[8u << 20u];
+static unsigned char s_png[32u << 20u];
 static char s_folder[PATH_MAX_LEN];
 
 static const char s_bones[] = "x -120\ny -100\nsize 240 200\nfps 2\nimages art\n"
@@ -39,7 +45,17 @@ static const char s_mesh[] = "skin default\n"
                              "vertices 2 root 2 0 0.5 root.top 0 9 0.5\n"
                              "vertices 2 root 72 5 0.5 root.top 70 8 0.5\n"
                              "vertices 1 root -68 70 1\nvertices 1 root 0 74 1\nvertices 1 root 70 68 1\nend\n";
-// the dot lies far outside the view
+// two regions on a bone with a shear: the large image at a turn and two scales, and a small one
+static const char s_sheared[] = "x -120\ny -100\nsize 240 200\nfps 2\nimages art\n"
+                                "bone root rotation 7\nbone root.top x 3 y -10 rotation 24 shearX 12 scaleY 0.9\n"
+                                "slot root.top.body attachment look\nslot root.top.mark attachment mark\n";
+static const char s_regions[] = "skin default\n"
+                                "attachment root.top.body.look region path rings x 4 y 3 rotation 15 scaleX 0.7 scaleY "
+                                "1.1 width 160 height 160\n"
+                                "attachment root.top.mark.mark region path dots x 60 y -40 rotation -30 width 24 "
+                                "height 24\n";
+// the filled shape and the dot lie far outside the view
+static const char s_filled[] = "attachment root.dot.dot region\nrect 400 0 4 4 color ff0000ff\nend\n";
 static const char s_dot[] = "attachment root.dot.dot region\ndot 400 0 color ff0000ff stroke 2\nend\n";
 
 // the file `name` of the folder of the check written with the texts at `parts`, whose last one is EMBED_NULL
@@ -60,6 +76,16 @@ static void text_written(const char *name, const char *const *parts)
     check_that((length != 0u) && platform_file_written(path, text, length), name);
 }
 
+// the raster `raster` written as the PNG file `path`
+static void raster_put(const char *path, const Raster *raster)
+{
+    unsigned long long size = 0ULL;
+    const unsigned int answer = EMBED_CALL(reddo2d_png.written, Reddo2dPngCfg, .width = raster->width,
+                                           .height = raster->height, .raster = raster, .out = s_png,
+                                           .room = EMBED_SIZEOF(s_png), .size_out = &size, .owner = g_view_owner);
+    check_that((answer == REDDO2D_READ) && platform_file_written(path, s_png, size), path);
+}
+
 // the raster `raster` written as the PNG file `name` of the folder of the check
 static void raster_written(const char *name, const Raster *raster)
 {
@@ -68,11 +94,7 @@ static void raster_written(const char *name, const Raster *raster)
     mmgr_line_put(&line, s_folder);
     mmgr_line_put(&line, name);
     (void)mmgr_line_finish(&line);
-    unsigned long long size = 0ULL;
-    const unsigned int answer = EMBED_CALL(reddo2d_png.written, Reddo2dPngCfg, .width = raster->width,
-                                           .height = raster->height, .raster = raster, .out = s_png,
-                                           .room = EMBED_SIZEOF(s_png), .size_out = &size, .owner = g_view_owner);
-    check_that((answer == REDDO2D_READ) && platform_file_written(path, s_png, size), name);
+    raster_put(path, raster);
 }
 
 // The picture: a disc of rings and lines of ink on a ramp of colors. Its rim goes clear over a few pixels
@@ -94,21 +116,36 @@ static void picture_made(void)
     }
 }
 
-// the game `path` begun at the whole scale `scale`, and its first picture drawn: 1, or 0 where it does not begin
-static int game_drawn(const char *path, unsigned int scale)
+// A game to draw: its path, the sides of its view, the whole scale, and the steps before the picture
+typedef struct
+{
+    const char *path;
+    unsigned int width;
+    unsigned int height;
+    unsigned int scale;
+    unsigned int steps;
+} LookGame;
+
+// the game `game` begun, stepped and drawn: 1, or 0 where it does not begin
+static int game_looked(const LookGame *game)
 {
     const char *refused = "";
     unsigned int line = 0u;
-    char full[PATH_MAX_LEN];
-    VerbaLinea name = mmgr_line_over(full, EMBED_SIZEOF(full));
-    mmgr_line_put(&name, s_folder);
-    mmgr_line_put(&name, path);
-    (void)mmgr_line_finish(&name);
-    const unsigned int answer =
-        EMBED_CALL(reddo2d_runner.begun, Reddo2dRunnerCfg, .runner = &s_runner, .path = full, .owner = g_view_owner,
-                   .width = LOOK_WIDTH * scale, .height = LOOK_HEIGHT * scale, .width_max = 1280u, .height_max = 720u,
-                   .path_out = &refused, .line_out = &line);
-    check_that(answer == REDDO2D_READ, EMBED_CALL(reddo2d_answer.reason, Reddo2dAnswerCfg, .answer = answer));
+    const unsigned int width = game->width * game->scale;
+    const unsigned int height = game->height * game->scale;
+    const unsigned int answer = EMBED_CALL(
+        reddo2d_runner.begun, Reddo2dRunnerCfg, .runner = &s_runner, .path = game->path, .owner = g_view_owner,
+        .width = width, .height = height, .width_max = (width > 1280u) ? width : 1280u,
+        .height_max = (height > 720u) ? height : 720u, .path_out = &refused, .line_out = &line);
+    char said[PATH_MAX_LEN + 128u];
+    VerbaLinea reason = mmgr_line_over(said, EMBED_SIZEOF(said));
+    mmgr_line_put(&reason, EMBED_CALL(reddo2d_answer.reason, Reddo2dAnswerCfg, .answer = answer));
+    mmgr_line_put(&reason, " ");
+    mmgr_line_put(&reason, refused);
+    mmgr_line_put(&reason, ":");
+    mmgr_line_decimal(&reason, line, 1u);
+    (void)mmgr_line_finish(&reason);
+    check_that(answer == REDDO2D_READ, said);
     if (answer != REDDO2D_READ)
     {
         return 0;
@@ -116,11 +153,34 @@ static int game_drawn(const char *path, unsigned int scale)
     CompositorRect box = {0, 0, 0, 0};
     CompositorRect made = {0, 0, 0, 0};
     EMBED_CALL(reddo2d_runner.held, Reddo2dRunnerCfg, .runner = &s_runner);
-    (void)EMBED_CALL(reddo2d_runner.stepped, Reddo2dRunnerCfg, .runner = &s_runner);
+    for (unsigned int step = 0u; step < game->steps; step += 1u)
+    {
+        (void)EMBED_CALL(reddo2d_runner.stepped, Reddo2dRunnerCfg, .runner = &s_runner);
+    }
     // a side of the view is below 32768 pixels
     EMBED_CALL(reddo2d_runner.drawn, Reddo2dRunnerCfg, .runner = &s_runner,
                .clip = {0, 0, (int)s_runner.view.width, (int)s_runner.view.height}, .box_out = &box, .made_out = &made);
-    return (s_runner.shown->width == (LOOK_WIDTH * scale)) && (s_runner.shown->height == (LOOK_HEIGHT * scale));
+    return (s_runner.shown->width == width) && (s_runner.shown->height == height);
+}
+
+// the game `path` of the folder of the check drawn at the whole scale `scale`: 1, or 0 where it does not begin
+static int game_drawn(const char *path, unsigned int scale)
+{
+    char full[PATH_MAX_LEN];
+    VerbaLinea name = mmgr_line_over(full, EMBED_SIZEOF(full));
+    mmgr_line_put(&name, s_folder);
+    mmgr_line_put(&name, path);
+    (void)mmgr_line_finish(&name);
+    return game_looked(&(LookGame){full, LOOK_WIDTH, LOOK_HEIGHT, scale, 1u});
+}
+
+// the whole number of `word`, 0 for a word that is none
+static unsigned int word_number(const char *word)
+{
+    double number = 0.0;
+    const StatementWord text = {word, EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = word, .cap = 16u)};
+    // a side, a scale or a count of steps is far inside an unsigned int
+    return (statement_number(text, &number) == REDDO2D_READ) ? (unsigned int)number : 0u;
 }
 
 // the greatest step between two channels of the pixels `one` and `other`
@@ -136,28 +196,46 @@ static int pixel_step(Color one, Color other)
     return most;
 }
 
-// The two games drawn at the scale `scale`, and the pixels of the second one that differ from those of the first. The
-// two pictures go to the files `live` and `baked`
-static void looks_compared(unsigned int scale, const char *live, const char *baked)
+// Two games of one skeleton, the first live and the second baked. `pictures` is the count of the pictures of the first
+// one. Their pictures go to the files `one` and `other`. One pixel of `least` can be apart
+typedef struct
 {
+    const char *live;
+    const char *baked;
+    unsigned int pictures;
+    unsigned int scale;
+    const char *one;
+    const char *other;
+    unsigned int least;
+} LookPair;
+
+// the two games of `pair` drawn, and the pixels of the second one that differ from those of the first
+static void looks_compared(const LookPair *pair)
+{
+    const unsigned int scale = pair->scale;
     const embed_word pixels = (embed_word)LOOK_WIDTH * LOOK_HEIGHT * scale * scale;
-    const int first = game_drawn("/live.game", scale);
-    check_that(first && (s_runner.play.lives[0].counts.pictures == 1u), "the skeleton with a dot plays live");
+    const int first = game_drawn(pair->live, scale);
+    const Reddo2dSprite mask = s_runner.play.scene.sprites[0];
+    check_that(first && (s_runner.play.lives[0].counts.pictures == pair->pictures), "the first skeleton plays live");
     if (!first)
     {
         return;
     }
-    raster_written(live, s_runner.shown);
+    raster_written(pair->one, s_runner.shown);
     EMBED_CALL(memor.cpy, MemoriaCfg, .dst = s_kept, .src = s_runner.shown->pixels,
                .bytes = pixels * EMBED_SIZEOF(Color));
     EMBED_CALL(reddo2d_runner.ended, Reddo2dRunnerCfg, .runner = &s_runner);
-    const int second = game_drawn("/baked.game", scale);
-    check_that(second && (s_runner.play.lives[0].frames == 0u), "the skeleton of images alone plays its baked frames");
+    const int second = game_drawn(pair->baked, scale);
+    check_that(second && (s_runner.play.lives[0].frames == 0u), "the skeleton with a filled shape plays its frames");
     if (!second)
     {
         return;
     }
-    raster_written(baked, s_runner.shown);
+    raster_written(pair->other, s_runner.shown);
+    const Reddo2dSprite *const other_mask = &s_runner.play.scene.sprites[0];
+    check_that((mask.left == other_mask->left) && (mask.top == other_mask->top) && (mask.right == other_mask->right) &&
+                   (mask.bottom == other_mask->bottom) && ((mask.right - mask.left) > REDDO2D_FIXED(60)),
+               "the two sprites have the same mask, the box of the pixels");
     unsigned int shown = 0u;
     unsigned int apart = 0u;
     int most = 0;
@@ -182,32 +260,90 @@ static void looks_compared(unsigned int scale, const char *live, const char *bak
     mmgr_line_decimal_signed(&line, most);
     mmgr_line_put(&line, " at most");
     (void)mmgr_line_finish(&line);
-    // the two draws round a place apart, and a pixel on the edge of a triangle can then go the other way
-    check_that((shown > (pixels / 4u)) && ((apart * 200u) < shown), text);
+    // A pixel is in a triangle or not, and the bake gives the rim of an image a share of a pixel. Thus the rim of an
+    // image with no clear border is apart. A shadow is apart on its edges, as its outline goes by whole pixels
+    check_that((shown > (pixels / 4u)) && ((apart * pair->least) < shown), text);
 }
 
 int program_main(int word_count, char **words)
 {
-    (void)word_count;
-    (void)words;
     (void)pool_made(POOL_BYTES);
+    if (word_count == 7)
+    {
+        // a game of the caller, for a person to look at: its path, the PNG file, the sides, the scale and the steps
+        const LookGame game = {words[1], word_number(words[3]), word_number(words[4]), word_number(words[5]),
+                               word_number(words[6])};
+        check_that(game_looked(&game), "the game draws");
+        raster_put(words[2], s_runner.shown);
+        return check_ended();
+    }
     check_folder("live_picture", s_folder);
     char art[PATH_MAX_LEN];
     check_folder("live_picture/art", art);
     picture_made();
     raster_written("/art/rings.png", &(Raster){.width = LOOK_SIDE, .height = LOOK_SIDE, .pixels = s_picture});
+    static Color s_dots[24u * 24u];
+    for (unsigned int at = 0u; at < (24u * 24u); at += 1u)
+    {
+        const unsigned int cell = ((at % 24u) / 4u) + ((at / 24u) / 4u);
+        s_dots[at] = ((cell % 2u) == 0u) ? 0xffe0c040u : 0xff203060u;
+    }
+    raster_written("/art/dots.png", &(Raster){.width = 24u, .height = 24u, .pixels = s_dots});
+    static const char s_end[] = "end\nanimation still\ntime 0\nend\n";
+    static const char s_slot[] = "slot root.dot attachment dot\n";
     text_written("/live.skeleton",
-                 (const char *const[]){"skeleton look\n", s_bones, "slot root.dot attachment dot\n", s_mesh, s_dot,
-                                       "end\nanimation still\ntime 0\nend\n", EMBED_NULL});
-    text_written("/baked.skeleton", (const char *const[]){"skeleton look\n", s_bones, s_mesh,
-                                                          "end\nanimation still\ntime 0\nend\n", EMBED_NULL});
-    text_written("/live.game", (const char *const[]){
-                                   "game look\nview 240 200\natlas look live.skeleton\n",
-                                   "object hero sprite_index look.look.still\ninstance hero 120 100\n", EMBED_NULL});
-    text_written("/baked.game", (const char *const[]){
-                                    "game look\nview 240 200\natlas look baked.skeleton\n",
-                                    "object hero sprite_index look.look.still\ninstance hero 120 100\n", EMBED_NULL});
-    looks_compared(1u, "/live_1.png", "/baked_1.png");
-    looks_compared(LOOK_SCALE, "/live_3.png", "/baked_3.png");
+                 (const char *const[]){"skeleton look\n", s_bones, s_slot, s_mesh, s_dot, s_end, EMBED_NULL});
+    text_written("/alone.skeleton", (const char *const[]){"skeleton look\n", s_bones, s_mesh, s_end, EMBED_NULL});
+    text_written("/baked.skeleton",
+                 (const char *const[]){"skeleton look\n", s_bones, s_slot, s_mesh, s_filled, s_end, EMBED_NULL});
+    text_written("/regions.skeleton",
+                 (const char *const[]){"skeleton look\n", s_sheared, s_regions, s_end, EMBED_NULL});
+    text_written("/regions_baked.skeleton",
+                 (const char *const[]){"skeleton look\n", s_sheared, s_slot, s_regions, s_filled, s_end, EMBED_NULL});
+    static const char *const s_games[5][2] = {{"/live.game", "live.skeleton"},
+                                              {"/alone.game", "alone.skeleton"},
+                                              {"/baked.game", "baked.skeleton"},
+                                              {"/regions.game", "regions.skeleton"},
+                                              {"/regions_baked.game", "regions_baked.skeleton"}};
+    for (unsigned int at = 0u; at < 5u; at += 1u)
+    {
+        text_written(s_games[at][0],
+                     (const char *const[]){"game look\nview 240 200\natlas look ", s_games[at][1],
+                                           "\nobject hero sprite_index look.look.still\ninstance hero 120 100\n",
+                                           EMBED_NULL});
+    }
+    text_written("/ground.skeleton",
+                 (const char *const[]){"skeleton ground\nx -120\ny -100\nsize 240 200\nfps 2\nbone root\n"
+                                       "slot root.body attachment flat\nskin default\n"
+                                       "attachment root.body.flat region\nrect -120 -100 240 200 color a0a0a0ff\nend\n",
+                                       s_end, EMBED_NULL});
+    static const char *const s_lit[2][2] = {{"/lit.game", "regions.skeleton"},
+                                            {"/lit_baked.game", "regions_baked.skeleton"}};
+    for (unsigned int at = 0u; at < 2u; at += 1u)
+    {
+        text_written(s_lit[at][0],
+                     (const char *const[]){"game look\nview 240 200\natlas look ", s_lit[at][1],
+                                           "\natlas ground ground.skeleton\n"
+                                           "light dim global color ffffff intensity 0.3\n"
+                                           "light lamp spot color ffffff intensity 1 inner_radius 200 outer_radius 400 "
+                                           "inner_angle 360 outer_angle 360 shadow_strength 1\n"
+                                           "object sun visible false light lamp\n"
+                                           "object floor sprite_index ground.ground.still depth 9\n"
+                                           "object hero sprite_index look.look.still shadow_caster sprite_renderer\n"
+                                           "instance sun 6 8\ninstance floor 120 100\ninstance hero 120 100\n",
+                                           EMBED_NULL});
+    }
+    static const LookPair s_pairs[7] = {
+        {"/live.game", "/baked.game", 1u, 1u, "/live_1.png", "/baked_1.png", 100u},
+        {"/live.game", "/baked.game", 1u, LOOK_SCALE, "/live_3.png", "/baked_3.png", 100u},
+        {"/alone.game", "/baked.game", 1u, 1u, "/alone_1.png", "/baked_1.png", 100u},
+        {"/alone.game", "/baked.game", 1u, LOOK_SCALE, "/alone_3.png", "/baked_3.png", 100u},
+        {"/regions.game", "/regions_baked.game", 2u, 1u, "/regions_1.png", "/regions_baked_1.png", 100u},
+        {"/regions.game", "/regions_baked.game", 2u, LOOK_SCALE, "/regions_3.png", "/regions_baked_3.png", 100u},
+        {"/lit.game", "/lit_baked.game", 2u, 1u, "/lit_1.png", "/lit_baked_1.png", 50u}};
+    for (unsigned int at = 0u; at < 7u; at += 1u)
+    {
+        looks_compared(&s_pairs[at]);
+    }
     return check_ended();
 }

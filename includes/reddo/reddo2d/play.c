@@ -672,12 +672,48 @@ unsigned int play_sheet_baked(Reddo2dPlay *play, unsigned int file, const char *
     return (answer == REDDO2D_READ) ? answer : play_refused(play, of_art ? art : path, refused_line, answer);
 }
 
+// whether the sprite `sprite` is one of the atlas `atlas`: a name, a dot, and the name of its region
+static int play_sprite_of(const char *sprite, const char *atlas)
+{
+    const embed_word length = EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = atlas, .cap = REDDO2D_CHAIN_BYTES - 1u);
+    return (length != 0u) && (sprite[length] == '.') &&
+           (EMBED_CALL(memor.cmp, MemoriaCfg, .src = sprite, .other = atlas, .bytes = length) == 0);
+}
+
+// Whether the game of `play` shows the pixels of a sprite of the atlas `file`. The look of its dialogs, a face, a
+// picture, and the sprite and the cookie of a light show them. Those take a frame from a page, and live limbs have none
+static int play_atlas_flat(const Reddo2dPlay *play, unsigned int file)
+{
+    const Reddo2dGame *const game = &play->game;
+    const char *const atlas = game->atlases[file].name;
+    int flat = 0;
+    for (unsigned int at = 0u; at < REDDO2D_DIALOG_SPRITES; at += 1u)
+    {
+        flat = flat || play_sprite_of(game->dialog.sprite[at], atlas);
+    }
+    for (unsigned int light = 0u; light < game->count.lights; light += 1u)
+    {
+        flat = flat || play_sprite_of(game->lights[light].sprite, atlas) ||
+               play_sprite_of(game->lights[light].cookie, atlas);
+    }
+    for (unsigned int at = 0u; !flat && (at < game->count.rules); at += 1u)
+    {
+        const Reddo2dRule *const rule = &game->rules[at];
+        const int faced = (rule->event == REDDO2D_EVENT_CUTSCENE) && (rule->flow == REDDO2D_FLOW_TEXT);
+        const int shows = (rule->action.verb == REDDO2D_VERB_PICTURE) && (rule->action.place == REDDO2D_PICTURE_SHOW);
+        flat = (faced && play_sprite_of(rule->condition[0].name, atlas)) ||
+               (shows && play_sprite_of(rule->action.name, atlas));
+    }
+    return flat;
+}
+
 // The skeleton at `path` baked into the atlas `file` of the play, with its pages. The answer is REDDO2D_READ, or a
 // refusal of its sheet at its file, the skeleton or its art
 static unsigned int play_skeleton_baked(Reddo2dPlay *play, unsigned int file, const char *path, const CellOwner *owner)
 {
     play->baked[file] = 1u;
-    unsigned int answer = play_sheet_baked(play, file, path, 1u, 1u, play->pages[file], EMBED_NULL, owner);
+    const unsigned int live = play_atlas_flat(play, file) ? REDDO2D_SHEET_LIVE_STROKES : REDDO2D_SHEET_LIVE;
+    unsigned int answer = play_sheet_baked(play, file, path, 1u, live, play->pages[file], EMBED_NULL, owner);
     if (answer != REDDO2D_READ)
     {
         return answer;

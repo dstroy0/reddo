@@ -57,6 +57,7 @@ import harness_mp4  # noqa: E402
 import harness_mpeg4  # noqa: E402
 import harness_music  # noqa: E402
 import harness_pixel  # noqa: E402
+import harness_look  # noqa: E402
 import harness_pace  # noqa: E402
 import harness_sounds  # noqa: E402
 import harness_spine  # noqa: E402
@@ -681,6 +682,7 @@ def register(sub):
     p.add_argument("--display", default="\\\\.\\DISPLAY3", help="the display's device name")
     p.set_defaults(fn=cmd_lights)
     harness_sounds.add(reddo2d)
+    harness_look.add(reddo2d)
     harness_pace.add(reddo2d)
     p = reddo2d.add_parser("close", help="the demo opened in the editor of the main program, and its window closed by the "
                            "button of its caption")

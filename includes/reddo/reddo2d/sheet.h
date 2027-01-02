@@ -15,6 +15,11 @@
 
 typedef struct Reddo2dSheetCfg Reddo2dSheetCfg;
 
+// What a call wants of the live limbs: none, those of each skeleton that plays live, or those of a skeleton with
+// strokes alone. The last gives the pixels of each frame of a skeleton of images
+#define REDDO2D_SHEET_LIVE 1u
+#define REDDO2D_SHEET_LIVE_STROKES 2u
+
 // The steps of a sheet that a refusal comes from: the read of the skeleton, the read of its art, and the bake. A line
 // of the read or of the bake is a line of the skeleton. A line of the art is a line of the SVG file of `images`
 #define REDDO2D_SHEET_SKELETON 0u

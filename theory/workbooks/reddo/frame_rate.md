@@ -99,6 +99,27 @@ frames.
 
 The fighters have no such image. The intro stays at 144.0 frames in a second.
 
+## A skeleton of images alone
+
+Such a skeleton plays live too, with each image as a picture. The void knight of `examples/art/warriors/rigged` has 267
+regions and 108 animations. Its baked frames do not fit the pool of 770 MB, and the play refuses them. Its live limbs
+play.
+
+The check `live_picture_test.c` also draws two regions on a bone with a shear, live and from baked frames.
+
+| The pair | The scale | The pixels of the image | The pixels more than 3 of 255 apart |
+|---|---|---|---|
+| The mesh alone | 1 | 15086 | 0 |
+| The mesh alone | 3 | 135732 | 0 |
+| The regions | 1 | 13297 | 74 |
+| The regions | 3 | 119553 | 228 |
+
+The pixels apart are the rim of an image with no clear border. The bake gives the rim a share of a pixel, and a triangle
+takes a pixel whole, as a renderer of Spine does.
+
+The mask of a sprite is the box of the pixels of its first frame. The bake paints that one frame of each animation for
+it, and it keeps no pixel.
+
 ## Hair on a chain
 
 | The chain of the hair | In a calm move | In a kick and a lunge |

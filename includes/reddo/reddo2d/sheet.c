@@ -117,9 +117,11 @@ static unsigned int sheet_live_laid(const Reddo2dSheetCfg *args, unsigned int fr
 {
     Reddo2dSheet *const sheet = args->sheet;
     Reddo2dLiveCounts counts = {0};
-    if ((args->live == 0u) || (EMBED_CALL(reddo2d_live.counted, Reddo2dLiveCfg, .skeleton_read = &sheet->skeleton,
-                                          .parts_read = sheet->art.parts, .parts_count = sheet->art.parts_count,
-                                          .rasters = sheet->art.raster_list, .counts_out = &counts) == 0u))
+    if ((args->live == 0u) ||
+        (EMBED_CALL(reddo2d_live.counted, Reddo2dLiveCfg, .skeleton_read = &sheet->skeleton,
+                    .parts_read = sheet->art.parts, .parts_count = sheet->art.parts_count,
+                    .rasters = sheet->art.raster_list, .strokes = (args->live == REDDO2D_SHEET_LIVE_STROKES) ? 1u : 0u,
+                    .counts_out = &counts) == 0u))
     {
         return REDDO2D_READ;
     }
