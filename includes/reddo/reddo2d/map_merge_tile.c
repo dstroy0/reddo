@@ -26,7 +26,8 @@ static unsigned int cells_read(const MergeMap *map, unsigned int line, embed_u32
         own = statement_line(map->cfg.text, map->cfg.length, own.next);
         const int row =
             (own.length != 0u) && (EMBED_CALL(cellul.digit, CatenaFinitaCfg, .src = own.text, .at = 0u) != EMBED_FALSE);
-        if ((begun && !row) || statement_begins(own, "layer") || statement_begins(own, "objectgroup"))
+        if ((begun && !row) || statement_begins(own, map_word_at(MAP_WORD_LAYER)) ||
+            statement_begins(own, map_word_at(MAP_WORD_OBJECTGROUP)))
         {
             break;
         }
@@ -68,7 +69,7 @@ static unsigned int tile_index(const ConvertTileset *tileset, embed_u32 gid)
 static int tile_fits(const Merge *merge, const ConvertTrace *trace, embed_u32 gid)
 {
     const ConvertTileset *const tileset = (gid != REDDO2D_NONE) ? merge_tileset(merge, gid) : EMBED_NULL;
-    const StatementWord name = convert_text(merge->convert, trace->layer, "name");
+    const StatementWord name = convert_text(merge->convert, trace->layer, MAP_WORD_NAME);
     if ((tileset == EMBED_NULL) || (tileset != convert_tileset(merge->convert, trace->layer)))
     {
         merge_noted(merge, name, "reddo2d.note.layer-one-tileset");
@@ -95,58 +96,60 @@ static unsigned int tile_numbers(const Merge *merge, unsigned int node, const ch
 static void tile_put(Merge *merge, const ConvertTrace *trace, unsigned int like, int fresh, embed_u32 gid, double x,
                      double y)
 {
-    static const StatementWord s_keys[] = {{"px", 2u}, {"src", 3u}, {"f", 1u}, {"t", 1u}, {"d", 1u}, {"a", 1u}};
+    const StatementWords *const keys = map_words(MAP_WORDS_TILE_MEMBERS);
     const Convert *const convert = merge->convert;
     const JsonNode *const nodes = convert->tree->nodes;
     const ConvertTileset *const tileset = merge_tileset(merge, gid);
-    const unsigned int size = convert_count(convert, trace->layer, "tilewidth");
-    const unsigned int columns = convert_count(convert, trace->layer, "width");
+    const unsigned int size = convert_count(convert, trace->layer, MAP_WORD_TILEWIDTH);
+    const unsigned int columns = convert_count(convert, trace->layer, MAP_WORD_WIDTH);
     const unsigned int index = tile_index(tileset, gid);
     const unsigned int step = tileset->size + tileset->spacing;
     const unsigned int flips =
         (((gid & REDDO2D_MAP_FLIP_ACROSS) != 0u) ? 1u : 0u) | (((gid & REDDO2D_MAP_FLIP_DOWN) != 0u) ? 2u : 0u);
-    const int ruled = json_word_is(convert_text(convert, trace->layer, "type"), "Tiles") == 0;
+    const int ruled =
+        json_word_is(convert_text(convert, trace->layer, MAP_WORD_TYPE), map_word_at(MAP_WORD_TYPE_TILES)) == 0;
     const double cell =
         (size != 0u) ? (((double)(unsigned int)(y / size) * columns) + (double)(unsigned int)(x / size)) : 0.0;
     const StatementWord none = {"", 0u};
     // a layer with no tile yet has no other one to be like, and the members are then those of the document
-    const unsigned int members = (like != REDDO2D_NONE) ? nodes[like].count : 6u;
+    const unsigned int members = (like != REDDO2D_NONE) ? nodes[like].count : keys->count;
     unsigned int child = like + 1u;
     merge_open(merge, JSON_OBJECT, none);
     for (unsigned int at = 0u; at < members; at += 1u)
     {
-        const StatementWord key = (like != REDDO2D_NONE) ? nodes[child].key : s_keys[at];
-        if (json_word_is(key, "px"))
+        const StatementWord key = (like != REDDO2D_NONE) ? nodes[child].key : convert_word(keys->words[at]);
+        if (json_word_is(key, map_word_at(MAP_WORD_PX)))
         {
             merge_pair(merge, key, x, y);
         }
-        else if (json_word_is(key, "src"))
+        else if (json_word_is(key, map_word_at(MAP_WORD_SRC)))
         {
             // the numbers of a tileset are below 32 bits
             merge_pair(merge, key, (double)(tileset->margin + ((index % tileset->columns) * step)),
                        (double)(tileset->margin + ((index / tileset->columns) * step)));
         }
-        else if (json_word_is(key, "f") || json_word_is(key, "t"))
+        else if (json_word_is(key, map_word_at(MAP_WORD_F)) || json_word_is(key, map_word_at(MAP_WORD_T)))
         {
-            merge_number(merge, key, json_word_is(key, "f") ? (double)flips : (double)index);
+            merge_number(merge, key, json_word_is(key, map_word_at(MAP_WORD_F)) ? (double)flips : (double)index);
         }
-        else if (json_word_is(key, "d"))
+        else if (json_word_is(key, map_word_at(MAP_WORD_D)))
         {
             // an early version has the tile there too, after the cell
             const unsigned int count = tile_numbers(merge, like, "d");
             // a tile that stays on its place keeps its cell, as a rule can draw past its own cell
-            const int stays = !fresh && merge_near(convert_number(convert, like, "at", 0u, 0.0), x) &&
-                              merge_near(convert_number(convert, like, "at", 1u, 0.0), y);
+            const int stays = !fresh && merge_near(convert_number(convert, like, MAP_WORD_AT, 0u, 0.0), x) &&
+                              merge_near(convert_number(convert, like, MAP_WORD_AT, 1u, 0.0), y);
             const unsigned int which = ruled ? 1u : 0u;
             unsigned int begun = 0u;
             VerbaLinea *const line = merge_words(merge, &begun);
             if (ruled)
             {
-                mmgr_line_general(line, (like != REDDO2D_NONE) ? convert_number(convert, like, "d", 0u, 0.0) : 0.0, 15u,
-                                  0u, EMBED_FALSE);
+                mmgr_line_general(line,
+                                  (like != REDDO2D_NONE) ? convert_number(convert, like, MAP_WORD_D, 0u, 0.0) : 0.0,
+                                  15u, 0u, EMBED_FALSE);
                 mmgr_line_ch(line, ',');
             }
-            mmgr_line_general(line, stays ? convert_number(convert, like, "d", which, cell) : cell, 15u, 0u,
+            mmgr_line_general(line, stays ? convert_number(convert, like, MAP_WORD_D, which, cell) : cell, 15u, 0u,
                               EMBED_FALSE);
             if (count > (which + 1u))
             {
@@ -155,13 +158,13 @@ static void tile_put(Merge *merge, const ConvertTrace *trace, unsigned int like,
             }
             merge_words_ended(merge, JSON_NUMBERS, key, begun);
         }
-        else if (json_word_is(key, "a") && (fresh || (like == REDDO2D_NONE)))
+        else if (json_word_is(key, map_word_at(MAP_WORD_A)) && (fresh || (like == REDDO2D_NONE)))
         {
             merge_number(merge, key, 1.0);
         }
-        else if (json_word_is(key, "coordId") || json_word_is(key, "tileId"))
+        else if (json_word_is(key, map_word_at(MAP_WORD_COORD_ID)) || json_word_is(key, map_word_at(MAP_WORD_TILE_ID)))
         {
-            merge_number(merge, key, json_word_is(key, "coordId") ? cell : (double)index);
+            merge_number(merge, key, json_word_is(key, map_word_at(MAP_WORD_COORD_ID)) ? cell : (double)index);
         }
         else
         {
@@ -193,9 +196,10 @@ static void tile_added(Merge *merge, const ConvertTrace *trace, embed_u32 gid, d
     {
         last = each;
     }
-    if ((last == REDDO2D_NONE) && !json_word_is(convert_text(merge->convert, trace->layer, "type"), "Tiles"))
+    if ((last == REDDO2D_NONE) &&
+        !json_word_is(convert_text(merge->convert, trace->layer, MAP_WORD_TYPE), map_word_at(MAP_WORD_TYPE_TILES)))
     {
-        merge_noted(merge, convert_text(merge->convert, trace->layer, "name"), "reddo2d.note.layer-rules");
+        merge_noted(merge, convert_text(merge->convert, trace->layer, MAP_WORD_NAME), "reddo2d.note.layer-rules");
         return;
     }
     merge_edit(merge, trace->node, MERGE_NEW);
@@ -217,7 +221,7 @@ static int value_of(const Merge *merge, const ConvertTrace *trace, embed_u32 gid
     }
     if ((gid == REDDO2D_NONE) || (merge_tileset(merge, gid) != tileset))
     {
-        merge_noted(merge, convert_text(convert, trace->layer, "name"), "reddo2d.note.layer-values");
+        merge_noted(merge, convert_text(convert, trace->layer, MAP_WORD_NAME), "reddo2d.note.layer-values");
         return 0;
     }
     unsigned int node = tileset->values + 1u;
@@ -225,7 +229,7 @@ static int value_of(const Merge *merge, const ConvertTrace *trace, embed_u32 gid
     {
         node = defs->tree->nodes[node].next;
     }
-    *value = convert_text(defs, node, "value");
+    *value = convert_text(defs, node, MAP_WORD_VALUE);
     return 1;
 }
 
@@ -239,8 +243,8 @@ static void values_put(Merge *merge, const ConvertTrace *trace, const embed_u32 
     unsigned int place = 0u;
     merge_edit(merge, trace->node, MERGE_PLACE);
     VerbaLinea *const line = merge_words(merge, &begun);
-    const unsigned int count =
-        convert_count(merge->convert, trace->layer, "width") * convert_count(merge->convert, trace->layer, "height");
+    const unsigned int count = convert_count(merge->convert, trace->layer, MAP_WORD_WIDTH) *
+                               convert_count(merge->convert, trace->layer, MAP_WORD_HEIGHT);
     for (StatementWord word = json_number_next(node->text, &at); word.length != 0u;
          word = json_number_next(node->text, &at))
     {
@@ -306,10 +310,10 @@ unsigned int merge_cells(Merge *merge, const ConvertTrace *trace, const MergeEnt
         return answer;
     }
     // the sizes of the first map are those of the conversion, and those of the other one have their bound here
-    const unsigned int columns = (unsigned int)room_number(&one, "width", 0.0);
-    const unsigned int rows = (unsigned int)room_number(&one, "height", 0.0);
-    const double wide = room_number(&other, "width", 0.0);
-    const double high = room_number(&other, "height", 0.0);
+    const unsigned int columns = (unsigned int)room_number(&one, MAP_WORD_WIDTH, 0.0);
+    const unsigned int rows = (unsigned int)room_number(&one, MAP_WORD_HEIGHT, 0.0);
+    const double wide = room_number(&other, MAP_WORD_WIDTH, 0.0);
+    const double high = room_number(&other, MAP_WORD_HEIGHT, 0.0);
     if ((wide < 1.0) || (high < 1.0) || ((wide * high) > (double)REDDO2D_MAP_PLACES))
     {
         return REDDO2D_TOO_LARGE;
@@ -360,10 +364,10 @@ static int tile_object(const MergeMap *map, const MergeEntry *entry, double *gid
     {
         return 0;
     }
-    *gid = room_number(&statement, "gid", 0.0);
-    *x = room_number(&statement, "x", 0.0);
+    *gid = room_number(&statement, MAP_WORD_GID, 0.0);
+    *x = room_number(&statement, MAP_WORD_X, 0.0);
     // an object of a tile has its place at its bottom left
-    *y = room_number(&statement, "y", 0.0) - room_number(&statement, "height", 0.0);
+    *y = room_number(&statement, MAP_WORD_Y, 0.0) - room_number(&statement, MAP_WORD_HEIGHT, 0.0);
     return (*gid >= 0.0) && (*gid <= 4294967295.0);
 }
 
@@ -371,9 +375,9 @@ static int tile_object(const MergeMap *map, const MergeEntry *entry, double *gid
 static unsigned int value_place(const Merge *merge, const ConvertTrace *trace, double x, double y)
 {
     const Convert *const convert = merge->convert;
-    const double size = (double)convert_count(convert, trace->layer, "tilewidth");
-    const unsigned int columns = convert_count(convert, trace->layer, "width");
-    const unsigned int rows = convert_count(convert, trace->layer, "height");
+    const double size = (double)convert_count(convert, trace->layer, MAP_WORD_TILEWIDTH);
+    const unsigned int columns = convert_count(convert, trace->layer, MAP_WORD_WIDTH);
+    const unsigned int rows = convert_count(convert, trace->layer, MAP_WORD_HEIGHT);
     // the middle of the tile is in its cell, also after a move that is not on the grid
     const double across = (size > 0.0) ? ((x + (0.5 * size)) / size) : -1.0;
     const double down = (size > 0.0) ? ((y + (0.5 * size)) / size) : -1.0;
@@ -410,7 +414,7 @@ unsigned int merge_value_objects(Merge *merge, const ConvertTrace *trace, const 
     const Convert *const convert = merge->convert;
     const CellOwner *const owner = merge->args->owner;
     const unsigned int count =
-        convert_count(convert, trace->layer, "width") * convert_count(convert, trace->layer, "height");
+        convert_count(convert, trace->layer, MAP_WORD_WIDTH) * convert_count(convert, trace->layer, MAP_WORD_HEIGHT);
     embed_u32 *const gids = (embed_u32 *)g_platform_guard->temporary_buf_alloc(
         (((embed_word)count * 3u) + 1u) * EMBED_SIZEOF(embed_u32), owner);
     if (gids == EMBED_NULL)
@@ -471,7 +475,7 @@ void merge_tile_new(Merge *merge, const ConvertTrace *trace, const MergeEntry *g
     double y = 0.0;
     if (!tile_object(&merge->given, given, &gid, &x, &y) || (gid < 1.0))
     {
-        merge_noted(merge, convert_text(merge->convert, trace->layer, "name"), "reddo2d.note.layer-objects");
+        merge_noted(merge, convert_text(merge->convert, trace->layer, MAP_WORD_NAME), "reddo2d.note.layer-objects");
         return;
     }
     // the read of the object holds the gid

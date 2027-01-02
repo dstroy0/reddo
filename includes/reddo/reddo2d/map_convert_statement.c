@@ -10,46 +10,25 @@
 
 unsigned int convert_words_begun(Convert *convert)
 {
-    static const char s_ruleset[] = "ldtk_tiled";
-    const CellOwner *const owner = convert->args->owner;
-    unsigned int line = 0u;
-    unsigned int answer =
-        EMBED_CALL(reddo2d_rules.bundled, Reddo2dRulesCfg, .name = s_ruleset, .rules = &convert->words, .owner = owner,
-                   .cell_out = &convert->cells[0], .line_out = &line);
-    answer = (answer == REDDO2D_READ)
-                 ? map_text_rules(REDDO2D_MAP_TEXT_TILED, EMBED_NULL, &convert->map, &convert->cells[1], owner)
-                 : answer;
-    const int worded = (answer == REDDO2D_READ) && (convert->words.words_count == CONVERT_TABLES) &&
-                       (convert->words.words[0].count == CONVERT_WORDS);
-    return ((answer == REDDO2D_READ) && !worded) ? REDDO2D_UNKNOWN : answer;
+    // a program that does not have the words can convert nothing
+    return map_words_ready()
+               ? map_text_rules(REDDO2D_MAP_TEXT_TILED, EMBED_NULL, &convert->map, &convert->cell, convert->args->owner)
+               : REDDO2D_UNKNOWN;
 }
 
 void convert_words_ended(Convert *convert)
 {
-    for (unsigned int at = 0u; at < (EMBED_SIZEOF(convert->cells) / EMBED_SIZEOF(convert->cells[0])); at += 1u)
+    if (convert->cell != EMBED_NULL)
     {
-        if (convert->cells[at] != EMBED_NULL)
-        {
-            g_platform_guard->buf_release(convert->cells[at], convert->args->owner);
-            convert->cells[at] = EMBED_NULL;
-        }
+        g_platform_guard->buf_release(convert->cell, convert->args->owner);
+        convert->cell = EMBED_NULL;
     }
 }
 
-const char *convert_word_at(const Convert *convert, unsigned int code)
+unsigned int convert_type(StatementWord type)
 {
-    return convert->words.words[0].words[code];
-}
-
-unsigned int convert_type(const Convert *convert, StatementWord type)
-{
-    const StatementWords *const types = &convert->words.words[CONVERT_TYPES];
-    unsigned int found = 0u;
-    for (unsigned int at = 0u; at < types->count; at += 1u)
-    {
-        found = json_word_is(type, types->words[at]) ? at : found;
-    }
-    return found;
+    const unsigned int code = map_words_code(MAP_WORDS_TYPE, type);
+    return (code != REDDO2D_NONE) ? code : CONVERT_TYPE_STRING;
 }
 
 ConvertGiven convert_counted(unsigned int key, double number)
@@ -67,9 +46,19 @@ ConvertGiven convert_texted(unsigned int key, unsigned int kind, StatementWord t
     return (ConvertGiven){.key = key, .kind = kind, .text = text};
 }
 
-ConvertGiven convert_worded(const Convert *convert, unsigned int key, unsigned int code)
+ConvertGiven convert_worded(unsigned int key, unsigned int code)
 {
-    return convert_texted(key, CONVERT_PLAIN, convert_word(convert_word_at(convert, code)));
+    return convert_texted(key, CONVERT_PLAIN, convert_word(map_word_at(code)));
+}
+
+ConvertGiven convert_long(unsigned int key, double number)
+{
+    return (ConvertGiven){.key = key, .kind = CONVERT_LONG, .number = number};
+}
+
+ConvertGiven convert_away(unsigned int key)
+{
+    return (ConvertGiven){.key = key, .kind = CONVERT_AWAY};
 }
 
 // the value `given` of the row `row`
@@ -79,6 +68,13 @@ static void statement_given_put(const Convert *convert, const Reddo2dRule *row, 
     {
     case CONVERT_NUMBER:
         convert_number_put(convert, row->key, given->number);
+        break;
+    case CONVERT_LONG:
+        // the way back takes the place of a thing from these digits
+        mmgr_line_ch(convert->out, ' ');
+        mmgr_line_put(convert->out, row->key);
+        mmgr_line_ch(convert->out, ' ');
+        mmgr_line_general(convert->out, given->number, 15u, 0u, EMBED_FALSE);
         break;
     case CONVERT_TEXT:
         convert_text_put(convert, row->key, given->text);
@@ -111,7 +107,7 @@ static void statement_given_put(const Convert *convert, const Reddo2dRule *row, 
 // the member of the object at `at` with the key of the row `row`, and nothing for none and for the default of the row
 static void statement_member_put(const Convert *convert, const Reddo2dRule *row, unsigned int at)
 {
-    const StatementWord text = convert_text(convert, at, row->key);
+    const StatementWord text = convert_key_text(convert, at, row->key);
     if (text.length == 0u)
     {
         return;
@@ -127,7 +123,7 @@ static void statement_member_put(const Convert *convert, const Reddo2dRule *row,
     }
     if (row->kind == REDDO2D_RULE_NUMBER)
     {
-        const double number = convert_number(convert, at, row->key, 0u, row->fallback);
+        const double number = convert_key_number(convert, at, row->key, 0u, row->fallback);
         if ((row->defaulted == 0u) || (number != row->fallback))
         {
             convert_number_put(convert, row->key, number);
@@ -143,20 +139,19 @@ static void statement_member_put(const Convert *convert, const Reddo2dRule *row,
 void convert_statement_put(const Convert *convert, unsigned int depth, unsigned int statement, unsigned int at,
                            const ConvertGiven *given, unsigned int count)
 {
-    const Reddo2dRuleRecord *const record = json_record_named(&convert->map, convert_word_at(convert, statement));
+    const Reddo2dRuleRecord *const record = json_record_named(&convert->map, map_word_at(statement));
     for (unsigned int each = 0u; each < depth; each += 1u)
     {
         mmgr_line_put(convert->out, "  ");
     }
-    mmgr_line_put(convert->out, convert_word_at(convert, statement));
+    mmgr_line_put(convert->out, map_word_at(statement));
     for (unsigned int each = 0u; (record != EMBED_NULL) && (each < record->rules); each += 1u)
     {
         const Reddo2dRule *const row = &convert->map.rules[record->first_rule + each];
         const ConvertGiven *own = EMBED_NULL;
         for (unsigned int which = 0u; which < count; which += 1u)
         {
-            own =
-                json_word_is(convert_word(row->key), convert_word_at(convert, given[which].key)) ? &given[which] : own;
+            own = json_word_is(convert_word(row->key), map_word_at(given[which].key)) ? &given[which] : own;
         }
         if (own != EMBED_NULL)
         {
@@ -180,6 +175,36 @@ void convert_end_put(const Convert *convert, unsigned int depth)
     {
         mmgr_line_put(convert->out, "  ");
     }
-    mmgr_line_put(convert->out, convert_word_at(convert, CONVERT_WORD_END));
+    mmgr_line_put(convert->out, map_word_at(MAP_WORD_END));
+    mmgr_line_ch(convert->out, '\n');
+}
+
+void convert_image_put(const Convert *convert, unsigned int depth, StatementWord source, double width, double height)
+{
+    const ConvertGiven given[] = {convert_texted(MAP_WORD_SOURCE, CONVERT_TEXT, source),
+                                  convert_counted(MAP_WORD_WIDTH, width), convert_counted(MAP_WORD_HEIGHT, height)};
+    const unsigned int count = ((width != 0.0) || (height != 0.0)) ? 3u : 1u;
+    convert_statement_put(convert, depth, MAP_WORD_IMAGE, REDDO2D_NONE, given, count);
+    mmgr_line_ch(convert->out, '\n');
+}
+
+void convert_data_begun(const Convert *convert)
+{
+    const ConvertGiven given = convert_worded(MAP_WORD_ENCODING, MAP_WORD_CSV);
+    convert_statement_put(convert, 2u, MAP_WORD_DATA, REDDO2D_NONE, &given, 1u);
+    convert_body_put(convert);
+}
+
+void convert_properties_begun(const Convert *convert, unsigned int depth)
+{
+    convert_statement_put(convert, depth, MAP_WORD_PROPERTIES, REDDO2D_NONE, EMBED_NULL, 0u);
+    convert_body_put(convert);
+}
+
+void convert_property_put(const Convert *convert, unsigned int depth, unsigned int name, unsigned int type,
+                          ConvertGiven value)
+{
+    const ConvertGiven given[] = {convert_worded(MAP_WORD_NAME, name), convert_coded(MAP_WORD_TYPE, type), value};
+    convert_statement_put(convert, depth, MAP_WORD_PROPERTY, REDDO2D_NONE, given, 3u);
     mmgr_line_ch(convert->out, '\n');
 }

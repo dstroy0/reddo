@@ -468,10 +468,10 @@ static void level_customs_put(Level *level, const LevelTileset *tileset)
            (room_statement(level_room(level, tileset->source), next, &statement) == REDDO2D_READ))
     {
         next = statement.next;
-        const int own = (depth == 1u) && room_is(&statement, "tile");
+        const int own = (depth == 1u) && room_is(&statement, MAP_WORD_TILE);
         from = own ? statement.at : from;
-        tile = own ? room_number(&statement, "id", 0.0) : tile;
-        const int ends = room_is(&statement, "end");
+        tile = own ? room_number(&statement, MAP_WORD_ID, 0.0) : tile;
+        const int ends = room_is(&statement, MAP_WORD_END);
         depth = (depth + (statement.body ? 1u : 0u)) - (ends ? 1u : 0u);
         if ((own && !statement.body) || (ends && (depth == 1u) && (from != 0u)))
         {

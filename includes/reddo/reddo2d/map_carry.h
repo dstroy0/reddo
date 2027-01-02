@@ -5,45 +5,23 @@
 //
 // A key of a statement of the room is a property `gamemaker.<key>` with its word. A statement of its body is a property
 // `gamemaker.body.<number>` with its line. Tiled puts the properties of a thing in the order of their names, and thus
-// the number has four digits
+// the number has four digits.
+//
+// The two ways have properties of their own too, whose keys are words of map_words.rrs:
+// - `line` has the words of an object whose members are not those of its record. Its statement has the word `object`
+//   after its name
+// - `blank.<number>` has a line for the blanks of the file (json_text_blank.c)
+// - `image` has the id of a sprite of GameMaker 2.0, and `image.name` the name of the sprite that it belongs to
+// - `object` has the id of the object of an instance there, and `object.type` the type of the object of Tiled that it
+//   belongs to. Another type has no id here
+// - `originx` and `originy` are the origin of the sprite of a tile, with no `gamemaker.` before them
 #ifndef REDDO2D_MAP_CARRY_H
 #define REDDO2D_MAP_CARRY_H
+#include "map_words.h"
 #include "statement.h"
-
-#define MAP_CARRY "gamemaker."
-#define MAP_CARRY_BODY "body."
-// Here are the keys that the two ways give to the properties of their own. The first one has the words of an object
-// whose members are not those of its record. Its statement has the word `object` after its name
-#define MAP_CARRY_LINE "line"
-#define MAP_CARRY_FORMAT "format"
-// the lines for the blanks of the file, each with its number (json_text_blank.c)
-#define MAP_CARRY_BLANK "blank."
-#define MAP_CARRY_NAME "name"
-#define MAP_CARRY_SIZE "size"
-#define MAP_CARRY_LAYER "layer"
-#define MAP_CARRY_DEPTH "depth"
-#define MAP_CARRY_GROUND "ground"
-#define MAP_CARRY_ASSET "asset"
-#define MAP_CARRY_ORDER "order"
-#define MAP_CARRY_ORDER_PATH "order.path"
-#define MAP_CARRY_EMPTY "empty"
-#define MAP_CARRY_TILESET "tileset"
-#define MAP_CARRY_WIDTH "width"
-#define MAP_CARRY_HEIGHT "height"
-// the properties of a tile whose image is a sprite: the origin of the sprite
-#define MAP_ORIGIN_X "originx"
-#define MAP_ORIGIN_Y "originy"
 
 // the tilesets of a map of another program at most, as each image of a project can be one
 #define MAP_CARRY_TILESETS 256u
-
-// The id of a sprite of GameMaker 2.0, and the name of the sprite that it belongs to
-#define MAP_CARRY_IMAGE "image"
-#define MAP_CARRY_IMAGE_NAME "image.name"
-// The id of the object of an instance of GameMaker 2.0, and the type of the object of Tiled that it belongs to. Another
-// type has no id here
-#define MAP_CARRY_OBJECT "object"
-#define MAP_CARRY_OBJECT_TYPE "object.type"
 
 // A sprite with its size and its origin, and the place of an asset in a room: its origin, its scale and its turn
 typedef struct
@@ -88,18 +66,22 @@ typedef struct
     unsigned int length;
     unsigned int at;
     unsigned int blanks;
-    const char *const *skip;
-    const char *const *things;
+    unsigned int skip;
+    unsigned int things;
 } MapCarryCfg;
 
 // Whether the line `line` has the members of an object with no look at its record: `<record> object <name> <value>`
 int map_carry_plain(StatementLine line);
 // the properties of the statement of `args` onto its output: their count. A line as above goes whole, with its body
 unsigned int map_carry_put(const MapCarryCfg *args);
-// a property of the key `key` with the word `value` onto `out` after `blanks` blanks
-void map_carry_word_put(VerbaLinea *out, unsigned int blanks, const char *key, StatementWord value);
-// a property of the key `key` with the number `value` onto `out` after `blanks` blanks
-void map_carry_number_put(VerbaLinea *out, unsigned int blanks, const char *key, double value);
+// A property of the key with the code `key`, a MAP_WORD_*, onto `out` after `blanks` blanks, with the word `value` or
+// with the number `value`
+void map_carry_word_put(VerbaLinea *out, unsigned int blanks, unsigned int key, StatementWord value);
+void map_carry_number_put(VerbaLinea *out, unsigned int blanks, unsigned int key, double value);
+// The start of such a property, whose value the caller puts out up to map_carry_ended. `number` goes after the key, and
+// 0 is none
+void map_carry_begun(VerbaLinea *out, unsigned int blanks, unsigned int key, unsigned int number);
+void map_carry_ended(VerbaLinea *out);
 // The number `number` of an instance onto `out`. GameMaker has a point in each of them
 void map_carry_real_put(VerbaLinea *out, double number);
 // The key of the property of the name `name` into `key`. 1, or 0 for a property with another prefix
@@ -117,7 +99,7 @@ StatementWord map_carry_lines(const char *text, unsigned int length, unsigned in
 // The kind of the record `word`, its name up to a `_`. A record with a second layout of the same type has the name of
 // the first one with an end, as `layer_rows`
 StatementWord map_carry_kind(StatementWord word);
-// whether `word` is one of the words of `list`, which ends at EMBED_NULL
-int map_carry_listed(StatementWord word, const char *const *list);
+// whether `word` is one of the words of the table `table`, a MAP_WORDS_*. MAP_WORDS_TABLES has none
+int map_carry_listed(StatementWord word, unsigned int table);
 
 #endif

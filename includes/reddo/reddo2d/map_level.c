@@ -41,9 +41,11 @@ int level_same(StatementWord one, StatementWord other)
             (EMBED_CALL(memor.cmp, MemoriaCfg, .src = one.text, .other = other.text, .bytes = one.length) == 0));
 }
 
-static StatementWord level_word(const char *text)
+// the word of the code `code`, a MAP_WORD_* (map_words.h)
+static StatementWord level_word(unsigned int code)
 {
-    // a word of this file is short
+    const char *const text = map_word_at(code);
+    // a word of a ruleset is below REDDO2D_CHAIN_BYTES
     return (StatementWord){
         text, (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = text, .cap = REDDO2D_CHAIN_BYTES)};
 }
@@ -139,9 +141,9 @@ static unsigned int level_source(Level *level, unsigned int from, StatementWord 
     return read ? REDDO2D_READ : REDDO2D_UNREAD;
 }
 
-// The first statement of the text `source` with the word `word` from the place `at` on, before the end of its root. 1,
-// or 0 for none
-static int level_found(Level *level, unsigned int source, unsigned int at, const char *word, RoomStatement *statement)
+// The first statement of the text `source` with the word of the code `word` from the place `at` on, before the end of
+// its root. 1, or 0 for none
+static int level_found(Level *level, unsigned int source, unsigned int at, unsigned int word, RoomStatement *statement)
 {
     unsigned int next = at;
     while (next < level->sources[source].cfg.length)
@@ -159,8 +161,8 @@ static int level_found(Level *level, unsigned int source, unsigned int at, const
     return 0;
 }
 
-// the number of the key `key` as a count, 0 for one that is none
-static unsigned int level_count(const RoomStatement *statement, const char *key)
+// the number of the key with the code `key` as a count, 0 for one that is none
+static unsigned int level_count(const RoomStatement *statement, unsigned int key)
 {
     const double number = room_number(statement, key, 0.0);
     // the comparisons come first, and thus the cast holds the number
@@ -170,9 +172,9 @@ static unsigned int level_count(const RoomStatement *statement, const char *key)
 // The size of the image of `tileset`, from the statement `statement`, or from the file where that has none
 static void level_image_sized(Level *level, const RoomStatement *statement, LevelTileset *tileset)
 {
-    tileset->image = room_value(statement, "source");
-    tileset->width = level_count(statement, "width");
-    tileset->height = level_count(statement, "height");
+    tileset->image = room_value(statement, MAP_WORD_SOURCE);
+    tileset->width = level_count(statement, MAP_WORD_WIDTH);
+    tileset->height = level_count(statement, MAP_WORD_HEIGHT);
     if (((tileset->width == 0u) || (tileset->height == 0u)) && (tileset->image.length != 0u) &&
         (level->args->image != EMBED_NULL) && (level_path(level->path, tileset->folder, tileset->image) != 0u) &&
         !level->args->image(level->args->context, level->path, &tileset->width, &tileset->height))
@@ -197,17 +199,17 @@ static void level_tileset_added(Level *level, const LevelTileset *tileset)
 static unsigned int level_tileset_read(Level *level, unsigned int source, const RoomStatement *statement,
                                        unsigned int first, unsigned int *next)
 {
-    const unsigned int across = level_count(statement, "tilewidth");
-    const unsigned int down = level_count(statement, "tileheight");
+    const unsigned int across = level_count(statement, MAP_WORD_TILEWIDTH);
+    const unsigned int down = level_count(statement, MAP_WORD_TILEHEIGHT);
     LevelTileset own = {.first = first,
-                        .count = level_count(statement, "tilecount"),
-                        .columns = level_count(statement, "columns"),
+                        .count = level_count(statement, MAP_WORD_TILECOUNT),
+                        .columns = level_count(statement, MAP_WORD_COLUMNS),
                         .size = across,
-                        .spacing = level_count(statement, "spacing"),
-                        .margin = level_count(statement, "margin"),
+                        .spacing = level_count(statement, MAP_WORD_SPACING),
+                        .margin = level_count(statement, MAP_WORD_MARGIN),
                         .source = source,
                         .at = statement->at,
-                        .name = room_value(statement, "name"),
+                        .name = room_value(statement, MAP_WORD_NAME),
                         .folder = level->sources[source].path};
     unsigned int depth = statement->body ? 1u : 0u;
     unsigned int tile = REDDO2D_NONE;
@@ -222,18 +224,18 @@ static unsigned int level_tileset_read(Level *level, unsigned int source, const 
             return answer;
         }
         *next = inside.next;
-        if (room_is(&inside, "end"))
+        if (room_is(&inside, MAP_WORD_END))
         {
             depth -= 1u;
             continue;
         }
-        tile = ((depth == 1u) && room_is(&inside, "tile")) ? level_count(&inside, "id") : tile;
-        if (room_is(&inside, "image") && (depth <= 2u))
+        tile = ((depth == 1u) && room_is(&inside, MAP_WORD_TILE)) ? level_count(&inside, MAP_WORD_ID) : tile;
+        if (room_is(&inside, MAP_WORD_IMAGE) && (depth <= 2u))
         {
             level_image_sized(level, &inside, &own);
             whole = whole || (depth == 1u);
         }
-        if (room_is(&inside, "image") && (depth == 2u) && (own.width != 0u) && (own.height != 0u))
+        if (room_is(&inside, MAP_WORD_IMAGE) && (depth == 2u) && (own.width != 0u) && (own.height != 0u))
         {
             // an image of its own is a tileset with one tile, of the size of a tile of the map where it is larger
             LevelTileset single = own;
@@ -281,8 +283,8 @@ static unsigned int level_tileset_read(Level *level, unsigned int source, const 
 // The tileset of the statement `statement` of the map. One in a file of its own comes from there
 static unsigned int level_tileset_begun(Level *level, const RoomStatement *statement, unsigned int *next)
 {
-    const unsigned int first = level_count(statement, "firstgid");
-    const StatementWord path = room_value(statement, "source");
+    const unsigned int first = level_count(statement, MAP_WORD_FIRSTGID);
+    const StatementWord path = room_value(statement, MAP_WORD_SOURCE);
     unsigned int source = 0u;
     if (path.length == 0u)
     {
@@ -299,11 +301,12 @@ static unsigned int level_tileset_begun(Level *level, const RoomStatement *state
         return (answer == REDDO2D_UNREAD) ? REDDO2D_READ : answer;
     }
     unsigned int inside = 0u;
-    return level_found(level, source, 0u, "tileset", &root) ? level_tileset_read(level, source, &root, first, &inside)
-                                                            : REDDO2D_NO_HEAD;
+    return level_found(level, source, 0u, MAP_WORD_TILESET, &root)
+               ? level_tileset_read(level, source, &root, first, &inside)
+               : REDDO2D_NO_HEAD;
 }
 
-// The field `name` after the prefix `prefix` with the word `value`, or with `number` where that has no text
+// The field `name` after the prefix `prefix`. The caller gives it its value
 static LevelField *level_field_added(Level *level, unsigned int object, unsigned int kind, const char *prefix,
                                      StatementWord name)
 {
@@ -329,15 +332,27 @@ static LevelField *level_field_added(Level *level, unsigned int object, unsigned
     return field;
 }
 
-static void level_text_added(Level *level, unsigned int object, unsigned int kind, const char *prefix, const char *name,
+// the field of `object` for the part of Tiled with the code `name`, with the word `value`
+static void level_text_added(Level *level, unsigned int object, unsigned int kind, unsigned int name,
                              StatementWord value)
 {
-    level_field_added(level, object, kind, prefix, level_word(name))->value = value;
+    level_field_added(level, object, kind, map_word_at(MAP_WORD_TILED), level_word(name))->value = value;
 }
 
-static void level_number_added(Level *level, unsigned int object, unsigned int kind, const char *name, double number)
+// that field for a mark that is there or not
+static void level_truth_added(Level *level, unsigned int object, unsigned int name, int truth)
 {
-    LevelField *const field = level_field_added(level, object, kind, "", level_word(name));
+    const char *const word = statement_truth_word(truth);
+    level_text_added(level, object, LEVEL_BOOL, name,
+                     (StatementWord){word, (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = word,
+                                                                    .cap = REDDO2D_CHAIN_BYTES)});
+}
+
+// that field with the number `number`
+static void level_number_added(Level *level, unsigned int object, unsigned int name, double number)
+{
+    LevelField *const field =
+        level_field_added(level, object, LEVEL_FLOAT, map_word_at(MAP_WORD_TILED), level_word(name));
     field->numbered = 1;
     field->number = number;
 }
@@ -346,19 +361,13 @@ static void level_number_added(Level *level, unsigned int object, unsigned int k
 // a text, and so is a color with an alpha, which LDtk does not have
 static unsigned int level_kind(const RoomStatement *statement, StatementWord value)
 {
-    static const struct
-    {
-        const char *type;
-        unsigned int kind;
-    } s_kinds[] = {{"int", LEVEL_INT},   {"float", LEVEL_FLOAT}, {"bool", LEVEL_BOOL},
-                   {"file", LEVEL_PATH}, {"color", LEVEL_COLOR}, {"object", LEVEL_REFERENCE}};
-    const StatementWord type = room_value(statement, "type");
-    unsigned int kind = LEVEL_STRING;
+    // the kind of each type of MAP_WORDS_PROPERTY
+    static const unsigned int s_kinds[] = {LEVEL_INT,  LEVEL_FLOAT, LEVEL_BOOL,
+                                           LEVEL_PATH, LEVEL_COLOR, LEVEL_REFERENCE};
+    const unsigned int type = map_words_code(MAP_WORDS_PROPERTY, room_value(statement, MAP_WORD_TYPE));
+    const unsigned int kind =
+        (type < (EMBED_SIZEOF(s_kinds) / EMBED_SIZEOF(s_kinds[0]))) ? s_kinds[type] : LEVEL_STRING;
     double number = 0.0;
-    for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_kinds) / EMBED_SIZEOF(s_kinds[0])); at += 1u)
-    {
-        kind = statement_word_is(type, s_kinds[at].type) ? s_kinds[at].kind : kind;
-    }
     const int reads = statement_number(value, &number) == REDDO2D_READ;
     if ((kind == LEVEL_INT) || (kind == LEVEL_FLOAT) || (kind == LEVEL_REFERENCE))
     {
@@ -366,7 +375,9 @@ static unsigned int level_kind(const RoomStatement *statement, StatementWord val
     }
     if (kind == LEVEL_BOOL)
     {
-        return (statement_word_is(value, "true") || statement_word_is(value, "false")) ? kind : LEVEL_STRING;
+        return (statement_word_is(value, statement_truth_word(1)) || statement_word_is(value, statement_truth_word(0)))
+                   ? kind
+                   : LEVEL_STRING;
     }
     if (kind == LEVEL_COLOR)
     {
@@ -389,13 +400,13 @@ static unsigned int level_properties(Level *level, unsigned int source, unsigned
     while ((answer == REDDO2D_READ) && (next != REDDO2D_NONE) && (next < level->sources[source].cfg.length))
     {
         answer = room_statement(level_room(level, source), next, &inside);
-        if ((answer != REDDO2D_READ) || room_is(&inside, "end"))
+        if ((answer != REDDO2D_READ) || room_is(&inside, MAP_WORD_END))
         {
             break;
         }
         next = inside.next;
-        const int item = room_is(&inside, "item");
-        if (!item && !room_is(&inside, "property"))
+        const int item = room_is(&inside, MAP_WORD_ITEM);
+        if (!item && !room_is(&inside, MAP_WORD_PROPERTY))
         {
             continue;
         }
@@ -403,7 +414,7 @@ static unsigned int level_properties(Level *level, unsigned int source, unsigned
         VerbaLinea count = mmgr_line_over(number, EMBED_SIZEOF(number));
         mmgr_line_decimal(&count, items, 1u);
         const StatementWord index = {number, (unsigned int)mmgr_line_finish(&count)};
-        const StatementWord name = item ? index : room_value(&inside, "name");
+        const StatementWord name = item ? index : room_value(&inside, MAP_WORD_NAME);
         items += item ? 1u : 0u;
         // the place after the body, which comes first as the statement of a line of a text is no member
         unsigned int after = next;
@@ -415,7 +426,7 @@ static unsigned int level_properties(Level *level, unsigned int source, unsigned
             {
                 return answer;
             }
-            deep = (deep + (member.body ? 1u : 0u)) - (room_is(&member, "end") ? 1u : 0u);
+            deep = (deep + (member.body ? 1u : 0u)) - (room_is(&member, MAP_WORD_END) ? 1u : 0u);
             after = member.next;
         }
         // an object with the property has its own value and not that of the template
@@ -425,7 +436,7 @@ static unsigned int level_properties(Level *level, unsigned int source, unsigned
         int known = 0;
         while (!known && (each != REDDO2D_NONE) && room_property_next(level_room(level, 0u), &each, &other, &key))
         {
-            known = level_same(room_value(&other, "name"), name);
+            known = level_same(room_value(&other, MAP_WORD_NAME), name);
         }
         if (known)
         {
@@ -455,12 +466,12 @@ static unsigned int level_properties(Level *level, unsigned int source, unsigned
         }
         else
         {
-            const StatementWord value = inside.body ? lines : room_value(&inside, "value");
+            const StatementWord value = inside.body ? lines : room_value(&inside, MAP_WORD_VALUE);
             const unsigned int kind = inside.body ? LEVEL_STRING : level_kind(&inside, value);
             level_field_added(level, object, kind, level->prefix[depth], name)->value =
                 ((kind == LEVEL_COLOR) && (value.length == 0u)) ? (StatementWord){EMBED_NULL, 0u} : value;
         }
-        const StatementWord custom = room_value(&inside, "propertytype");
+        const StatementWord custom = room_value(&inside, MAP_WORD_PROPERTYTYPE);
         if (custom.length != 0u)
         {
             // the name of the type that the project of Tiled gives to the property
@@ -473,17 +484,16 @@ static unsigned int level_properties(Level *level, unsigned int source, unsigned
             {
                 return REDDO2D_TEXT_LONG;
             }
-            level_text_added(level, object, LEVEL_STRING, part, "propertytype", custom);
+            level_field_added(level, object, LEVEL_STRING, part, level_word(MAP_WORD_PROPERTYTYPE))->value = custom;
         }
         next = after;
     }
     return answer;
 }
 
-// The keys of the statement `statement` that are not in `known` as fields of the level, with the name of the thing
-// before each. `name` is that name
-static unsigned int level_keys(Level *level, const RoomStatement *statement, StatementWord name,
-                               const char *const *known)
+// The keys of the statement `statement` that are not in the table `known` as fields of the level, with the name of the
+// thing before each. `name` is that name
+static unsigned int level_keys(Level *level, const RoomStatement *statement, StatementWord name, unsigned int known)
 {
     VerbaLinea line = mmgr_line_over(level->prefix[0], REDDO2D_CHAIN_BYTES);
     (void)mmgr_line_put_n(&line, name.text, name.length);
@@ -504,7 +514,7 @@ static unsigned int level_keys(Level *level, const RoomStatement *statement, Sta
 }
 
 // The pixels of `number` that LDtk has, whole ones. Another number is a field of the level too
-static double level_offset(Level *level, double number, const char *key)
+static double level_offset(Level *level, double number, unsigned int key)
 {
     const double whole = (double)(long long)((number < 0.0) ? (number - 0.5) : (number + 0.5));
     if (whole != number)
@@ -522,22 +532,19 @@ static double level_offset(Level *level, double number, const char *key)
 static unsigned int level_layer_read(Level *level, const RoomStatement *statement, const LevelLayer *outer,
                                      LevelLayer *layer)
 {
-    static const char *const s_known[] = {"id",        "name",      "width",   "height",  "x",
-                                          "y",         "opacity",   "visible", "offsetx", "offsety",
-                                          "parallaxx", "parallaxy", EMBED_NULL};
-    StatementWord name = room_value(statement, "name");
+    StatementWord name = room_value(statement, MAP_WORD_NAME);
     name = (name.length != 0u) ? name : statement->words[0];
     *layer = (LevelLayer){.at = statement->at,
-                          .columns = level_count(statement, "width"),
-                          .objects = !room_is(statement, "layer"),
-                          .visible = outer->visible && !statement_word_is(room_value(statement, "visible"), "0"),
+                          .columns = level_count(statement, MAP_WORD_WIDTH),
+                          .objects = !room_is(statement, MAP_WORD_LAYER),
+                          .visible = outer->visible && !statement_word_is(room_value(statement, MAP_WORD_VISIBLE), "0"),
                           .name = name,
-                          .opacity = outer->opacity * room_number(statement, "opacity", 1.0),
-                          .x = outer->x + room_number(statement, "offsetx", 0.0),
-                          .y = outer->y + room_number(statement, "offsety", 0.0),
-                          .across = outer->across * room_number(statement, "parallaxx", 1.0),
-                          .down = outer->down * room_number(statement, "parallaxy", 1.0)};
-    const unsigned int answer = level_keys(level, statement, name, s_known);
+                          .opacity = outer->opacity * room_number(statement, MAP_WORD_OPACITY, 1.0),
+                          .x = outer->x + room_number(statement, MAP_WORD_OFFSETX, 0.0),
+                          .y = outer->y + room_number(statement, MAP_WORD_OFFSETY, 0.0),
+                          .across = outer->across * room_number(statement, MAP_WORD_PARALLAXX, 1.0),
+                          .down = outer->down * room_number(statement, MAP_WORD_PARALLAXY, 1.0)};
+    const unsigned int answer = level_keys(level, statement, name, MAP_WORDS_KNOWN_LAYER);
     return (answer == REDDO2D_READ) ? level_properties(level, 0u, room_properties(level_room(level, 0u), statement),
                                                        REDDO2D_NONE, 0u, REDDO2D_NONE)
                                     : answer;
@@ -550,12 +557,12 @@ static embed_u32 level_template_gid(Level *level, unsigned int source, embed_u32
     const embed_u32 bare = gid & REDDO2D_MAP_GID;
     unsigned int file = 0u;
     unsigned int inside = 0u;
-    if (!level_found(level, source, 0u, "tileset", &tileset) ||
-        (level_source(level, source, room_value(&tileset, "source"), &file) != REDDO2D_READ))
+    if (!level_found(level, source, 0u, MAP_WORD_TILESET, &tileset) ||
+        (level_source(level, source, room_value(&tileset, MAP_WORD_SOURCE), &file) != REDDO2D_READ))
     {
         return 0u;
     }
-    const unsigned int first = level_count(&tileset, "firstgid");
+    const unsigned int first = level_count(&tileset, MAP_WORD_FIRSTGID);
     unsigned int found = REDDO2D_NONE;
     for (unsigned int at = 0u; level->write && (at < level->tilesets_count); at += 1u)
     {
@@ -568,7 +575,7 @@ static embed_u32 level_template_gid(Level *level, unsigned int source, embed_u32
         found = LEVEL_OTHER_GID + (level->others * LEVEL_OTHER_STEP);
         level->others += 1u;
         RoomStatement root;
-        if (!level_found(level, file, 0u, "tileset", &root) ||
+        if (!level_found(level, file, 0u, MAP_WORD_TILESET, &root) ||
             (level_tileset_read(level, file, &root, found, &inside) != REDDO2D_READ))
         {
             return 0u;
@@ -580,8 +587,6 @@ static embed_u32 level_template_gid(Level *level, unsigned int source, embed_u32
 // The parts of the body of the object `object` that are no properties, as fields: its shape and its text
 static unsigned int level_shape(Level *level, unsigned int source, const RoomStatement *statement, unsigned int object)
 {
-    static const char *const s_shapes[] = {"ellipse", "capsule", "point"};
-    static const char *const s_lines[] = {"polygon", "polyline"};
     unsigned int depth = statement->body ? 1u : 0u;
     unsigned int next = statement->next;
     while ((depth != 0u) && (next < level->sources[source].cfg.length))
@@ -593,34 +598,29 @@ static unsigned int level_shape(Level *level, unsigned int source, const RoomSta
             return answer;
         }
         next = inside.next;
-        for (unsigned int at = 0u; (depth == 1u) && (at < (EMBED_SIZEOF(s_shapes) / EMBED_SIZEOF(s_shapes[0])));
-             at += 1u)
+        const int shape = (depth == 1u) && (map_words_code(MAP_WORDS_SHAPE, inside.words[0]) != REDDO2D_NONE);
+        if (shape || ((depth == 1u) && (map_words_code(MAP_WORDS_LINE, inside.words[0]) != REDDO2D_NONE)))
         {
-            if (room_is(&inside, s_shapes[at]))
-            {
-                level_text_added(level, object, LEVEL_BOOL, "tiled_", s_shapes[at], level_word("true"));
-            }
+            // the field has the name of the shape
+            const char *const is = statement_truth_word(1);
+            const StatementWord truth = {
+                is, (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = is, .cap = REDDO2D_CHAIN_BYTES)};
+            level_field_added(level, object, shape ? LEVEL_BOOL : LEVEL_STRING, map_word_at(MAP_WORD_TILED),
+                              inside.words[0])
+                ->value = shape ? truth : room_value(&inside, MAP_WORD_POINTS);
         }
-        for (unsigned int at = 0u; (depth == 1u) && (at < (EMBED_SIZEOF(s_lines) / EMBED_SIZEOF(s_lines[0]))); at += 1u)
+        if ((depth == 1u) && room_is(&inside, MAP_WORD_TEXT))
         {
-            if (room_is(&inside, s_lines[at]))
-            {
-                level_text_added(level, object, LEVEL_STRING, "tiled_", s_lines[at], room_value(&inside, "points"));
-            }
-        }
-        if ((depth == 1u) && room_is(&inside, "text"))
-        {
-            const StatementWord lines =
+            const StatementWord rows =
                 map_carry_lines(level->sources[source].cfg.text, level->sources[source].cfg.length, inside.next);
-            level_text_added(level, object, LEVEL_STRING, "tiled_", "text",
-                             inside.body ? lines : (StatementWord){"", 0u});
+            level_text_added(level, object, LEVEL_STRING, MAP_WORD_TEXT, inside.body ? rows : (StatementWord){"", 0u});
             for (unsigned int at = 1u; (at + 1u) < inside.count; at += 2u)
             {
-                level_field_added(level, object, LEVEL_STRING, "tiled_text.", inside.words[at])->value =
-                    inside.words[at + 1u];
+                level_field_added(level, object, LEVEL_STRING, map_word_at(MAP_WORD_TILED_TEXT), inside.words[at])
+                    ->value = inside.words[at + 1u];
             }
         }
-        depth = (depth + (inside.body ? 1u : 0u)) - (room_is(&inside, "end") ? 1u : 0u);
+        depth = (depth + (inside.body ? 1u : 0u)) - (room_is(&inside, MAP_WORD_END) ? 1u : 0u);
     }
     return REDDO2D_READ;
 }
@@ -628,26 +628,15 @@ static unsigned int level_shape(Level *level, unsigned int source, const RoomSta
 // The place of an object with a tile in its box, by the word of its tileset. Tiled has the bottom left for no word
 static void level_aligned(Level *level, const LevelTileset *tileset, LevelObject *object)
 {
-    static const struct
-    {
-        const char *word;
-        double across;
-        double down;
-    } s_words[] = {{"topleft", 0.0, 0.0},    {"top", 0.5, 0.0},    {"topright", 1.0, 0.0},
-                   {"left", 0.0, 0.5},       {"center", 0.5, 0.5}, {"right", 1.0, 0.5},
-                   {"bottomleft", 0.0, 1.0}, {"bottom", 0.5, 1.0}, {"bottomright", 1.0, 1.0}};
     RoomStatement statement;
     double across = 0.0;
     double down = 1.0;
     if (room_statement(level_room(level, tileset->source), tileset->at, &statement) == REDDO2D_READ)
     {
-        const StatementWord word = room_value(&statement, "objectalignment");
-        for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_words) / EMBED_SIZEOF(s_words[0])); at += 1u)
-        {
-            const int is = statement_word_is(word, s_words[at].word);
-            across = is ? s_words[at].across : across;
-            down = is ? s_words[at].down : down;
-        }
+        const unsigned int place = map_words_code(MAP_WORDS_ALIGN, room_value(&statement, MAP_WORD_OBJECTALIGNMENT));
+        // the places go in rows of three, from the top left one on
+        across = (place != REDDO2D_NONE) ? ((double)(place % 3u) / 2.0) : across;
+        down = (place != REDDO2D_NONE) ? ((double)(place / 3u) / 2.0) : down;
     }
     object->x -= across * object->width;
     object->y -= down * object->height;
@@ -659,12 +648,13 @@ static void level_object_tile(Level *level, unsigned int object, embed_u32 gid)
     static const struct
     {
         embed_u32 bit;
-        const char *name;
-    } s_flips[] = {{REDDO2D_MAP_FLIP_ACROSS, "tiled_flip_across"},
-                   {REDDO2D_MAP_FLIP_DOWN, "tiled_flip_down"},
-                   {REDDO2D_MAP_FLIP_DIAGONAL, "tiled_flip_diagonal"}};
+        unsigned int name;
+    } s_flips[] = {{REDDO2D_MAP_FLIP_ACROSS, MAP_WORD_FLIP_ACROSS},
+                   {REDDO2D_MAP_FLIP_DOWN, MAP_WORD_FLIP_DOWN},
+                   {REDDO2D_MAP_FLIP_DIAGONAL, MAP_WORD_FLIP_DIAGONAL}};
     const LevelTileset *const tileset = level->write ? level_tileset(level, gid & REDDO2D_MAP_GID) : EMBED_NULL;
-    LevelField *const field = level_field_added(level, object, LEVEL_TILE, "", level_word("tiled_tile"));
+    LevelField *const field =
+        level_field_added(level, object, LEVEL_TILE, map_word_at(MAP_WORD_TILED), level_word(MAP_WORD_TILE));
     field->numbered = 1;
     field->number = (double)(gid & REDDO2D_MAP_GID);
     if (level->write && (tileset == EMBED_NULL))
@@ -679,7 +669,7 @@ static void level_object_tile(Level *level, unsigned int object, embed_u32 gid)
     {
         if ((gid & s_flips[at].bit) != 0u)
         {
-            level_text_added(level, object, LEVEL_BOOL, "", s_flips[at].name, level_word("true"));
+            level_truth_added(level, object, s_flips[at].name, 1);
         }
     }
 }
@@ -689,19 +679,19 @@ static void level_object_added(Level *level, const LevelObject *object)
 {
     const struct
     {
-        const char *name;
+        unsigned int name;
         double number;
         double least;
-    } numbers[] = {{"tiled_x", object->x, -1e15},
-                   {"tiled_y", object->y, -1e15},
-                   {"tiled_width", object->width, 1.0},
-                   {"tiled_height", object->height, 1.0}};
+    } numbers[] = {{MAP_WORD_X, object->x, -1e15},
+                   {MAP_WORD_Y, object->y, -1e15},
+                   {MAP_WORD_WIDTH, object->width, 1.0},
+                   {MAP_WORD_HEIGHT, object->height, 1.0}};
     for (unsigned int at = 0u; at < (EMBED_SIZEOF(numbers) / EMBED_SIZEOF(numbers[0])); at += 1u)
     {
         // the places of a map are far below 2^53
         if (((double)(long long)numbers[at].number != numbers[at].number) || (numbers[at].number < numbers[at].least))
         {
-            level_number_added(level, level->objects_count, LEVEL_FLOAT, numbers[at].name, numbers[at].number);
+            level_number_added(level, level->objects_count, numbers[at].name, numbers[at].number);
         }
     }
     // the size of a tile comes with the second walk, and the first one thus counts each of the numbers
@@ -717,10 +707,8 @@ static void level_object_added(Level *level, const LevelObject *object)
 // The object of the statement `statement` of the map. What it leaves out comes from its template
 static unsigned int level_object_read(Level *level, const RoomStatement *statement)
 {
-    static const char *const s_known[] = {"id",    "name",   "type",     "class",   "gid",      "x",       "y",
-                                          "width", "height", "rotation", "visible", "template", EMBED_NULL};
     const unsigned int object = level->objects_count;
-    const StatementWord path = room_value(statement, "template");
+    const StatementWord path = room_value(statement, MAP_WORD_TEMPLATE);
     RoomStatement base;
     unsigned int source = 0u;
     unsigned int answer = REDDO2D_READ;
@@ -728,23 +716,23 @@ static unsigned int level_object_read(Level *level, const RoomStatement *stateme
     if (path.length != 0u)
     {
         answer = level_source(level, 0u, path, &source);
-        based = (answer == REDDO2D_READ) && level_found(level, source, 0u, "object", &base);
+        based = (answer == REDDO2D_READ) && level_found(level, source, 0u, MAP_WORD_OBJECT, &base);
         if (level->write && !based)
         {
             level_noted(level, "reddo2d.note.object-template");
         }
         answer = (answer == REDDO2D_UNREAD) ? REDDO2D_READ : answer;
-        level_text_added(level, object, LEVEL_PATH, "tiled_", "template", path);
+        level_text_added(level, object, LEVEL_PATH, MAP_WORD_TEMPLATE, path);
     }
     base = based ? base : *statement;
     if (answer != REDDO2D_READ)
     {
         return answer;
     }
-    const StatementWord words[] = {room_value(statement, "type"), room_value(statement, "class"),
-                                   room_value(&base, "type"),     room_value(&base, "class"),
-                                   room_value(statement, "name"), room_value(&base, "name"),
-                                   level_word("Object")};
+    const StatementWord words[] = {room_value(statement, MAP_WORD_TYPE), room_value(statement, MAP_WORD_CLASS),
+                                   room_value(&base, MAP_WORD_TYPE),     room_value(&base, MAP_WORD_CLASS),
+                                   room_value(statement, MAP_WORD_NAME), room_value(&base, MAP_WORD_NAME),
+                                   level_word(MAP_WORD_TYPE_OBJECT)};
     StatementWord type = {"", 0u};
     for (unsigned int at = 0u; at < (EMBED_SIZEOF(words) / EMBED_SIZEOF(words[0])); at += 1u)
     {
@@ -752,37 +740,38 @@ static unsigned int level_object_read(Level *level, const RoomStatement *stateme
     }
     const StatementWord name = (words[4].length != 0u) ? words[4] : words[5];
     LevelObject own = {.layer = level->layers_count - 1u,
-                       .id = level_count(statement, "id"),
+                       .id = level_count(statement, MAP_WORD_ID),
                        .type = type,
-                       .x = room_number(statement, "x", 0.0),
-                       .y = room_number(statement, "y", 0.0),
-                       .width = room_number(statement, "width", room_number(&base, "width", 0.0)),
-                       .height = room_number(statement, "height", room_number(&base, "height", 0.0))};
-    const double turn = room_number(statement, "rotation", room_number(&base, "rotation", 0.0));
-    const int hidden =
-        statement_word_is(room_value(statement, "visible"), "0") ||
-        ((room_value(statement, "visible").length == 0u) && statement_word_is(room_value(&base, "visible"), "0"));
+                       .x = room_number(statement, MAP_WORD_X, 0.0),
+                       .y = room_number(statement, MAP_WORD_Y, 0.0),
+                       .width = room_number(statement, MAP_WORD_WIDTH, room_number(&base, MAP_WORD_WIDTH, 0.0)),
+                       .height = room_number(statement, MAP_WORD_HEIGHT, room_number(&base, MAP_WORD_HEIGHT, 0.0))};
+    const double turn = room_number(statement, MAP_WORD_ROTATION, room_number(&base, MAP_WORD_ROTATION, 0.0));
+    const int hidden = statement_word_is(room_value(statement, MAP_WORD_VISIBLE), "0") ||
+                       ((room_value(statement, MAP_WORD_VISIBLE).length == 0u) &&
+                        statement_word_is(room_value(&base, MAP_WORD_VISIBLE), "0"));
     if ((name.length != 0u) && !level_same(name, type))
     {
-        level_text_added(level, object, LEVEL_STRING, "tiled_", "name", name);
+        level_text_added(level, object, LEVEL_STRING, MAP_WORD_NAME, name);
     }
     if (turn != 0.0)
     {
-        level_number_added(level, object, LEVEL_FLOAT, "tiled_rotation", turn);
+        level_number_added(level, object, MAP_WORD_ROTATION, turn);
     }
     if (hidden)
     {
-        level_text_added(level, object, LEVEL_BOOL, "tiled_", "visible", level_word("false"));
+        level_truth_added(level, object, MAP_WORD_VISIBLE, 0);
     }
     for (unsigned int at = 1u; (at + 1u) < statement->count; at += 2u)
     {
-        if (!map_carry_listed(statement->words[at], s_known))
+        if (!map_carry_listed(statement->words[at], MAP_WORDS_KNOWN_OBJECT))
         {
-            level_field_added(level, object, LEVEL_STRING, "tiled_", statement->words[at])->value =
+            level_field_added(level, object, LEVEL_STRING, map_word_at(MAP_WORD_TILED), statement->words[at])->value =
                 statement->words[at + 1u];
         }
     }
-    const double gids[2] = {room_number(statement, "gid", 0.0), based ? room_number(&base, "gid", 0.0) : 0.0};
+    const double gids[2] = {room_number(statement, MAP_WORD_GID, 0.0),
+                            based ? room_number(&base, MAP_WORD_GID, 0.0) : 0.0};
     const int held = (gids[0] >= 0.0) && (gids[0] <= 4294967295.0) && (gids[1] >= 0.0) && (gids[1] <= 4294967295.0);
     if (!held)
     {
@@ -841,7 +830,7 @@ static void level_image_read(Level *level, const RoomStatement *statement)
     level_tileset_added(level, &image);
     level_object_tile(level, level->objects_count, image.first);
     level_object_added(level, &(LevelObject){.layer = level->layers_count - 1u,
-                                             .type = level_word("Image"),
+                                             .type = level_word(MAP_WORD_TYPE_IMAGE),
                                              .width = (double)image.width,
                                              .height = (double)image.height});
 }
@@ -849,21 +838,18 @@ static void level_image_read(Level *level, const RoomStatement *statement)
 // the numbers of the map in its first statement: REDDO2D_READ, or a refusal
 static unsigned int level_head(Level *level, const RoomStatement *statement)
 {
-    static const char *const s_known[] = {
-        "version",  "tiledversion", "orientation",  "width",       "height",          "tilewidth", "tileheight",
-        "infinite", "nextlayerid",  "nextobjectid", "renderorder", "backgroundcolor", EMBED_NULL};
-    const StatementWord way = room_value(statement, "orientation");
-    if (!room_is(statement, "map"))
+    const StatementWord way = room_value(statement, MAP_WORD_ORIENTATION);
+    if (!room_is(statement, MAP_WORD_MAP))
     {
         return REDDO2D_NO_HEAD;
     }
-    level->columns = level_count(statement, "width");
-    level->rows = level_count(statement, "height");
-    level->size = level_count(statement, "tilewidth");
-    level->color = room_value(statement, "backgroundcolor");
-    if (((way.length != 0u) && !statement_word_is(way, "orthogonal")) ||
-        statement_word_is(room_value(statement, "infinite"), "1") ||
-        (level->size != level_count(statement, "tileheight")))
+    level->columns = level_count(statement, MAP_WORD_WIDTH);
+    level->rows = level_count(statement, MAP_WORD_HEIGHT);
+    level->size = level_count(statement, MAP_WORD_TILEWIDTH);
+    level->color = room_value(statement, MAP_WORD_BACKGROUNDCOLOR);
+    if (((way.length != 0u) && !statement_word_is(way, map_word_at(MAP_WORD_ORTHOGONAL))) ||
+        statement_word_is(room_value(statement, MAP_WORD_INFINITE), "1") ||
+        (level->size != level_count(statement, MAP_WORD_TILEHEIGHT)))
     {
         return REDDO2D_UNKNOWN;
     }
@@ -871,7 +857,7 @@ static unsigned int level_head(Level *level, const RoomStatement *statement)
     {
         return REDDO2D_NUMBER;
     }
-    const unsigned int answer = level_keys(level, statement, level_word("map"), s_known);
+    const unsigned int answer = level_keys(level, statement, level_word(MAP_WORD_MAP), MAP_WORDS_KNOWN_MAP);
     // the properties of the map are those of the level, with no name before them
     level->prefix[0][0] = '\0';
     return (answer == REDDO2D_READ) ? level_properties(level, 0u, room_properties(level_room(level, 0u), statement),
@@ -905,7 +891,7 @@ static unsigned int level_walked(Level *level, int write)
         level->at = next;
         answer = room_statement(level_room(level, 0u), next, &statement);
         next = statement.next;
-        if ((answer != REDDO2D_READ) || (statement.count == 0u) || (!root && room_is(&statement, "doctype")))
+        if ((answer != REDDO2D_READ) || (statement.count == 0u) || (!root && room_is(&statement, MAP_WORD_DOCTYPE)))
         {
             continue;
         }
@@ -916,23 +902,24 @@ static unsigned int level_walked(Level *level, int write)
             depth = 1u;
             continue;
         }
-        if (room_is(&statement, "end"))
+        if (room_is(&statement, MAP_WORD_END))
         {
             depth -= (depth != 0u) ? 1u : 0u;
             inside = ((inside != REDDO2D_NONE) && (depth < inside)) ? REDDO2D_NONE : inside;
             groups -= ((groups != 0u) && (depth < depths[groups])) ? 1u : 0u;
             continue;
         }
-        const int group = room_is(&statement, "group");
-        const int imaged = room_is(&statement, "imagelayer");
+        const int group = room_is(&statement, MAP_WORD_GROUP);
+        const int imaged = room_is(&statement, MAP_WORD_IMAGELAYER);
         // a layer lies in the map or in a group, and thus not in a layer or in a tile
         const int outer = inside == REDDO2D_NONE;
-        if (outer && room_is(&statement, "tileset"))
+        if (outer && room_is(&statement, MAP_WORD_TILESET))
         {
             answer = level_tileset_begun(level, &statement, &next);
             continue;
         }
-        if (outer && (group || imaged || room_is(&statement, "layer") || room_is(&statement, "objectgroup")))
+        if (outer &&
+            (group || imaged || room_is(&statement, MAP_WORD_LAYER) || room_is(&statement, MAP_WORD_OBJECTGROUP)))
         {
             LevelLayer layer;
             answer = level_layer_read(level, &statement, &level->groups[groups], &layer);
@@ -948,8 +935,8 @@ static unsigned int level_walked(Level *level, int write)
             }
             if (!group && (answer == REDDO2D_READ))
             {
-                layer.x = level_offset(level, layer.x, "offsetx");
-                layer.y = level_offset(level, layer.y, "offsety");
+                layer.x = level_offset(level, layer.x, MAP_WORD_OFFSETX);
+                layer.y = level_offset(level, layer.y, MAP_WORD_OFFSETY);
                 if (level->write)
                 {
                     level->layers[level->layers_count] = layer;
@@ -959,11 +946,11 @@ static unsigned int level_walked(Level *level, int write)
                 inside = statement.body ? (depth + 1u) : inside;
             }
         }
-        else if ((inside != REDDO2D_NONE) && (depth == inside) && room_is(&statement, "object"))
+        else if ((inside != REDDO2D_NONE) && (depth == inside) && room_is(&statement, MAP_WORD_OBJECT))
         {
             answer = level_object_read(level, &statement);
         }
-        else if (image && (depth == inside) && room_is(&statement, "image"))
+        else if (image && (depth == inside) && room_is(&statement, MAP_WORD_IMAGE))
         {
             level_image_read(level, &statement);
         }
@@ -987,8 +974,10 @@ unsigned int level_tiles(Level *level, unsigned int layer, LevelTileTaken taken,
         const int rowed = (line.length != 0u) &&
                           (EMBED_CALL(cellul.digit, CatenaFinitaCfg, .src = line.text, .at = 0u) != EMBED_FALSE);
         // a layer with no data has no rows, and the next layer is not its own
-        if ((begun && !rowed) || statement_begins(line, "layer") || statement_begins(line, "objectgroup") ||
-            statement_begins(line, "imagelayer") || statement_begins(line, "group"))
+        if ((begun && !rowed) || statement_begins(line, map_word_at(MAP_WORD_LAYER)) ||
+            statement_begins(line, map_word_at(MAP_WORD_OBJECTGROUP)) ||
+            statement_begins(line, map_word_at(MAP_WORD_IMAGELAYER)) ||
+            statement_begins(line, map_word_at(MAP_WORD_GROUP)))
         {
             break;
         }
@@ -1083,7 +1072,8 @@ unsigned int reddo2d_map_level_put(const Reddo2dMapLevelCfg *args)
     level->sources[0].path = (StatementWord){"", 0u};
     level->sources_count = 1u;
     platform_text_begun(&level->words, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
-    unsigned int answer = level_walked(level, 0);
+    // a program with no words can not read a map
+    unsigned int answer = map_words_ready() ? level_walked(level, 0) : REDDO2D_UNKNOWN;
     answer = ((answer == REDDO2D_READ) && (level->objects_count > REDDO2D_MAP_OBJECTS)) ? REDDO2D_TOO_LARGE : answer;
     answer = (answer == REDDO2D_READ) ? level_cells_taken(level) : answer;
     answer = (answer == REDDO2D_READ) ? level_walked(level, 1) : answer;

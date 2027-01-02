@@ -122,7 +122,8 @@ static unsigned int room_rows(const Room *room, RoomRows *rows)
         const int row = (line.length != 0u) &&
                         (EMBED_CALL(cellul.digit, CatenaFinitaCfg, .src = line.text, .at = 0u) != EMBED_FALSE);
         // a layer with no body has no rows, and the next layer is not its own
-        if ((begun && !row) || statement_begins(line, "layer") || statement_begins(line, "objectgroup"))
+        if ((begun && !row) || statement_begins(line, map_word_at(MAP_WORD_LAYER)) ||
+            statement_begins(line, map_word_at(MAP_WORD_OBJECTGROUP)))
         {
             break;
         }
@@ -168,28 +169,20 @@ static unsigned int room_rows(const Room *room, RoomRows *rows)
 
 unsigned int room_tiles_put(Room *room, const RoomStatement *statement)
 {
-    static const char *const s_tiles_keys[] = {MAP_CARRY_LAYER,
-                                               MAP_CARRY_DEPTH,
-                                               MAP_CARRY_EMPTY,
-                                               MAP_CARRY_TILESET,
-                                               MAP_CARRY_WIDTH,
-                                               MAP_CARRY_HEIGHT,
-                                               "x",
-                                               "y",
-                                               EMBED_NULL};
     const StatementWord none = {"", 0u};
     const unsigned int properties = room_properties(room, statement);
-    const StatementWord bare = room_carried(room, properties, MAP_CARRY_TILESET);
+    const StatementWord bare = room_carried(room, properties, MAP_WORD_TILESET);
     // a second layout of a layer has a plain list of its tiles
-    const StatementWord own = room_carried(room, properties, MAP_CARRY_LAYER);
-    const int packed = room->packed && ((own.text == EMBED_NULL) || statement_word_is(own, "layer"));
-    const double columns = room_number(statement, "width", 0.0);
-    const double rows = room_number(statement, "height", 0.0);
+    const StatementWord own = room_carried(room, properties, MAP_WORD_LAYER);
+    const int packed =
+        room->packed && ((own.text == EMBED_NULL) || statement_word_is(own, map_word_at(MAP_WORD_LAYER)));
+    const double columns = room_number(statement, MAP_WORD_WIDTH, 0.0);
+    const double rows = room_number(statement, MAP_WORD_HEIGHT, 0.0);
     RoomRows walk = {.from = statement->next,
                      .wide = columns,
-                     .columns = room_carried_number(room, properties, MAP_CARRY_WIDTH, columns),
-                     .rows = room_carried_number(room, properties, MAP_CARRY_HEIGHT, rows),
-                     .empties = room_carried(room, properties, MAP_CARRY_EMPTY)};
+                     .columns = room_carried_number(room, properties, MAP_WORD_WIDTH, columns),
+                     .rows = room_carried_number(room, properties, MAP_WORD_HEIGHT, rows),
+                     .empties = room_carried(room, properties, MAP_WORD_EMPTY)};
     // a layer that is smaller in Tiled now has the size there
     walk.columns = (walk.columns < columns) ? walk.columns : columns;
     walk.rows = (walk.rows < rows) ? walk.rows : rows;
@@ -227,20 +220,24 @@ unsigned int room_tiles_put(Room *room, const RoomStatement *statement)
             continue;
         }
         const StatementWord name = empty ? bare : room->tilesets[at].name;
-        room_layer_begun(room, statement, (own.text != EMBED_NULL) ? EMBED_NULL : "layer", (used > 1u) ? name : none);
+        room_layer_begun(room, statement, (own.text != EMBED_NULL) ? MAP_WORD_NULL : MAP_WORD_LAYER,
+                         (used > 1u) ? name : none);
         room_offset_put(room, statement);
-        room_number_put(room, "height", walk.rows);
-        room_number_put(room, "width", walk.columns);
-        mmgr_line_put(room->out, " tileset ");
+        room_number_put(room, MAP_WORD_HEIGHT, walk.rows);
+        room_number_put(room, MAP_WORD_WIDTH, walk.columns);
+        room_word_put(room, MAP_WORD_TILESET);
+        mmgr_line_ch(room->out, ' ');
         room_text_put(room, name);
-        room_words_put(room, properties, s_tiles_keys, EMBED_NULL);
+        room_words_put(room, properties, MAP_WORDS_BACK_TILES, EMBED_NULL);
         // the tiles are the last member of a layer, and the lines of its body come before them
         mmgr_line_put(room->out, " :\n");
         (void)room_body_put(room, properties, 1);
-        mmgr_line_put(room->out, packed ? "    data.packed :\n" : "    data :\n");
+        room_begun(room, 2u, packed ? MAP_WORD_DATA_PACKED : MAP_WORD_DATA);
+        mmgr_line_put(room->out, " :\n");
         walk.write = 1;
         answer = room_rows(room, &walk);
-        mmgr_line_put(room->out, "    end\n  end\n");
+        room_end_put(room, 2u);
+        room_end_put(room, 1u);
         if (walk.lost != 0u)
         {
             room_noted(room, statement->at, "reddo2d.note.tile-first");
@@ -252,11 +249,6 @@ unsigned int room_tiles_put(Room *room, const RoomStatement *statement)
 // the image of the background is the statement `image` of its body
 unsigned int room_image_put(Room *room, const RoomStatement *statement)
 {
-    static const char *const s_image_keys[] = {
-        MAP_CARRY_LAYER, MAP_CARRY_DEPTH, MAP_CARRY_GROUND, MAP_CARRY_IMAGE, MAP_CARRY_IMAGE_NAME, "x", "y",
-        EMBED_NULL};
-    // a background with no picture has its sprite as a word, where it has one
-    static const char *const s_bare_keys[] = {MAP_CARRY_LAYER, MAP_CARRY_DEPTH, MAP_CARRY_GROUND, "x", "y", EMBED_NULL};
     RoomStatement inside = *statement;
     StatementWord source = {"", 0u};
     unsigned int answer = REDDO2D_READ;
@@ -266,47 +258,62 @@ unsigned int room_image_put(Room *room, const RoomStatement *statement)
     {
         answer = room_statement(room, next, &inside);
         next = inside.next;
-        source = room_is(&inside, "image") ? room_value(&inside, "source") : source;
-        depth = depth + (inside.body ? 1u : 0u) - (room_is(&inside, "end") ? 1u : 0u);
+        source = room_is(&inside, MAP_WORD_IMAGE) ? room_value(&inside, MAP_WORD_SOURCE) : source;
+        depth = depth + (inside.body ? 1u : 0u) - (room_is(&inside, MAP_WORD_END) ? 1u : 0u);
     }
     const unsigned int properties = room_properties(room, statement);
-    const int carried = room_carried(room, properties, MAP_CARRY_LAYER).text != EMBED_NULL;
+    const int carried = room_carried(room, properties, MAP_WORD_LAYER).text != EMBED_NULL;
     if ((answer != REDDO2D_READ) || ((source.length == 0u) && !carried))
     {
         return answer;
     }
     const StatementWord none = {"", 0u};
-    room_layer_begun(room, statement, carried ? EMBED_NULL : "imagelayer", none);
+    room_layer_begun(room, statement, carried ? MAP_WORD_NULL : MAP_WORD_IMAGELAYER, none);
     room_offset_put(room, statement);
-    mmgr_line_put(room->out, statement_word_is(room_value(statement, "repeatx"), "1") ? " htiled true" : "");
-    mmgr_line_put(room->out, statement_word_is(room_value(statement, "repeaty"), "1") ? " vtiled true" : "");
-    mmgr_line_put(room->out, carried ? "" : " stretch false");
+    static const unsigned int s_repeats[][2] = {{MAP_WORD_REPEATX, MAP_WORD_HTILED},
+                                                {MAP_WORD_REPEATY, MAP_WORD_VTILED}};
+    for (unsigned int each = 0u; each < (EMBED_SIZEOF(s_repeats) / EMBED_SIZEOF(s_repeats[0])); each += 1u)
+    {
+        if (statement_word_is(room_value(statement, s_repeats[each][0]), "1"))
+        {
+            room_truth_put(room, s_repeats[each][1], 1);
+        }
+    }
+    if (!carried)
+    {
+        room_truth_put(room, MAP_WORD_STRETCH, 0);
+    }
     if (source.length != 0u)
     {
         // the id of a room of GameMaker 2.0 goes with the sprite that it came with
         const StatementWord name = room_sprite(source);
-        const StatementWord own = room_carried(room, properties, MAP_CARRY_IMAGE_NAME);
+        const StatementWord own = room_carried(room, properties, MAP_WORD_IMAGE_NAME);
         const int same =
             (own.text != EMBED_NULL) && (own.length == name.length) &&
             (EMBED_CALL(memor.cmp, MemoriaCfg, .src = own.text, .other = name.text, .bytes = own.length) == 0);
-        mmgr_line_put(room->out, " image ");
-        room_text_put(room, same ? room_carried(room, properties, MAP_CARRY_IMAGE) : name);
-        const double color = room_color(room_value(statement, "tintcolor"), 4294967295.0);
+        room_word_put(room, MAP_WORD_IMAGE);
+        mmgr_line_ch(room->out, ' ');
+        room_text_put(room, same ? room_carried(room, properties, MAP_WORD_IMAGE) : name);
+        const double color = room_color(room_value(statement, MAP_WORD_TINTCOLOR), 4294967295.0);
         if (carried || (color != 4294967295.0))
         {
-            room_number_put(room, "colour", color);
+            room_number_put(room, MAP_WORD_COLOUR, color);
         }
     }
-    const int ground = room_carried(room, properties, MAP_CARRY_GROUND).text != EMBED_NULL;
+    const int ground = room_carried(room, properties, MAP_WORD_GROUND).text != EMBED_NULL;
     if (ground && (room->color.length != 0u))
     {
-        room_number_put(room, "colour", room_color(room->color, 4278190080.0));
+        room_number_put(room, MAP_WORD_COLOUR, room_color(room->color, 4278190080.0));
     }
     room->grounded = room->grounded || ground;
-    room_words_put(room, properties, (source.length != 0u) ? s_image_keys : s_bare_keys, EMBED_NULL);
+    // a background with no picture has its sprite as a word, where it has one
+    room_words_put(room, properties, (source.length != 0u) ? MAP_WORDS_BACK_IMAGE : MAP_WORDS_BACK_BARE, EMBED_NULL);
     const int body = room_body_put(room, properties, 0) != 0u;
     mmgr_line_put(room->out, body ? " :\n" : "\n");
     (void)room_body_put(room, properties, 1);
-    mmgr_line_put(room->out, body ? "  end\n" : "");
+    if (body)
+    {
+        room_end_put(room, 1u);
+    }
     return REDDO2D_READ;
 }

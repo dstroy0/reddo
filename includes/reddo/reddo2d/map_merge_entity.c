@@ -23,9 +23,6 @@ typedef struct
     int fresh;
 } MergeEntity;
 
-// the property with the id of the entity that an object is from
-#define ENTITY_ID "ldtk.iid"
-
 // The value of the property `name` of the object or of the map whose properties begin at `from`, with EMBED_NULL for
 // its text where there is none
 static StatementWord entity_property(const MergeMap *map, unsigned int from, StatementWord name)
@@ -36,21 +33,15 @@ static StatementWord entity_property(const MergeMap *map, unsigned int from, Sta
     unsigned int next = from;
     while ((found.text == EMBED_NULL) && room_property_next(&map->room, &next, &inside, &key))
     {
-        const StatementWord own = room_value(&inside, "name");
+        const StatementWord own = room_value(&inside, MAP_WORD_NAME);
         const int is = (own.length == name.length) && (EMBED_CALL(memor.cmp, MemoriaCfg, .src = own.text,
                                                                   .other = name.text, .bytes = name.length) == 0);
         // Tiled puts a text of more than one line into the body of its property
         found = !is ? found
                     : (inside.body ? map_carry_lines(map->room.args->text, map->room.args->length, inside.next)
-                                   : room_value(&inside, "value"));
+                                   : room_value(&inside, MAP_WORD_VALUE));
     }
     return found;
-}
-
-// whether the type of a field is the word `word`
-static int field_type_is(StatementWord type, const char *word)
-{
-    return json_word_is(type, word);
 }
 
 // Whether the text `one` of the project and the text `other` of a map are the same value of the type `type`. Tiled can
@@ -58,11 +49,11 @@ static int field_type_is(StatementWord type, const char *word)
 static int field_same(const Merge *merge, StatementWord type, StatementWord one, StatementWord other)
 {
     double numbers[2] = {0.0, 0.0};
-    if (field_type_is(type, "Color"))
+    if ((convert_type(type) == CONVERT_TYPE_COLOR))
     {
         return room_color(one, -1.0) == room_color(other, -2.0);
     }
-    if ((field_type_is(type, "Int") || field_type_is(type, "Float")) &&
+    if (((convert_type(type) == CONVERT_TYPE_INT) || (convert_type(type) == CONVERT_TYPE_FLOAT)) &&
         (statement_number(one, &numbers[0]) == REDDO2D_READ) && (statement_number(other, &numbers[1]) == REDDO2D_READ))
     {
         return merge_near(numbers[0], numbers[1]);
@@ -91,25 +82,31 @@ static int field_same(const Merge *merge, StatementWord type, StatementWord one,
     return same;
 }
 
+// the hex digit of `digit`, a letter in capitals as LDtk writes it
+static void field_digit_put(VerbaLinea *line, embed_u32 digit)
+{
+    // the digit is below 16
+    mmgr_line_ch(line, (char)((digit < 10u) ? ('0' + digit) : ('A' + (digit - 10u))));
+}
+
 // The value `value` of a field of the type `type` as the member `key`. EMBED_NULL for its text is no value. With
 // `editor` it is that of the editor, which has a color as its number
 static void field_value_put(Merge *merge, StatementWord key, StatementWord type, StatementWord value, int editor)
 {
-    static const StatementWord s_null = {"null", 4u};
-    const int number = field_type_is(type, "Int") || field_type_is(type, "Float") || field_type_is(type, "Bool");
+    const int number = (convert_type(type) == CONVERT_TYPE_INT) || (convert_type(type) == CONVERT_TYPE_FLOAT) ||
+                       (convert_type(type) == CONVERT_TYPE_BOOL);
     unsigned int at = 0u;
     if (value.text == EMBED_NULL)
     {
-        merge_value(merge, JSON_VALUE, key, s_null);
+        merge_value(merge, JSON_VALUE, key, convert_word(map_word_at(MAP_WORD_NULL)));
         return;
     }
     VerbaLinea *const line = merge_words(merge, &at);
-    if (field_type_is(type, "Color"))
+    if ((convert_type(type) == CONVERT_TYPE_COLOR))
     {
         // the read gives a color below 32 bits, with the red in its low byte
         const embed_u32 bits = (embed_u32)room_color(value, 0.0);
         const embed_u32 parts[] = {bits & 0xffu, (bits >> 8u) & 0xffu, (bits >> 16u) & 0xffu};
-        static const char s_digits[] = "0123456789ABCDEF";
         if (editor)
         {
             mmgr_line_decimal(line, (parts[0] << 16u) | (parts[1] << 8u) | parts[2], 1u);
@@ -119,8 +116,8 @@ static void field_value_put(Merge *merge, StatementWord key, StatementWord type,
             mmgr_line_ch(line, '#');
             for (unsigned int each = 0u; each < 3u; each += 1u)
             {
-                mmgr_line_ch(line, s_digits[parts[each] >> 4u]);
-                mmgr_line_ch(line, s_digits[parts[each] & 15u]);
+                field_digit_put(line, parts[each] >> 4u);
+                field_digit_put(line, parts[each] & 15u);
             }
         }
         merge_words_ended(merge, editor ? JSON_VALUE : JSON_STRING, key, at);
@@ -142,7 +139,7 @@ static void field_numbers_put(Merge *merge, StatementWord key, StatementWord typ
 {
     unsigned int at = 0u;
     VerbaLinea *const line = merge_words(merge, &at);
-    if (field_type_is(type, "Color"))
+    if ((convert_type(type) == CONVERT_TYPE_COLOR))
     {
         // the read gives a color below 32 bits, and the editor has the red in the high byte
         const embed_u32 bits = (embed_u32)room_color(value, 0.0);
@@ -158,16 +155,10 @@ static void field_numbers_put(Merge *merge, StatementWord key, StatementWord typ
 // The value `value` of a field of the type `type` as the list `key` of the values of its editor
 static void field_editor_put(Merge *merge, StatementWord key, StatementWord type, StatementWord value)
 {
-    static const char *const s_kinds[][2] = {
-        {"Int", "V_Int"}, {"Float", "V_Float"}, {"Bool", "V_Bool"}, {"Color", "V_Int"}};
-    static const StatementWord s_id = {"id", 2u};
-    static const StatementWord s_params = {"params", 6u};
+    const StatementWords *const kinds = map_words(MAP_WORDS_EDITOR);
+    const StatementWord params = convert_word(map_word_at(MAP_WORD_PARAMS));
     const StatementWord none = {"", 0u};
-    const char *kind = "V_String";
-    for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_kinds) / EMBED_SIZEOF(s_kinds[0])); at += 1u)
-    {
-        kind = field_type_is(type, s_kinds[at][0]) ? s_kinds[at][1] : kind;
-    }
+    const unsigned int code = convert_type(type);
     merge_open(merge, JSON_LIST, key);
     if (value.text == EMBED_NULL)
     {
@@ -176,15 +167,17 @@ static void field_editor_put(Merge *merge, StatementWord key, StatementWord type
         return;
     }
     merge_open(merge, JSON_OBJECT, none);
-    merge_value(merge, JSON_STRING, s_id, convert_word(kind));
-    if (field_type_is(type, "Int") || field_type_is(type, "Float") || field_type_is(type, "Color"))
+    merge_value(merge, JSON_STRING, convert_word(map_word_at(MAP_WORD_ID)),
+                convert_word((code < kinds->count) ? kinds->words[code] : ""));
+    if ((convert_type(type) == CONVERT_TYPE_INT) || (convert_type(type) == CONVERT_TYPE_FLOAT) ||
+        (convert_type(type) == CONVERT_TYPE_COLOR))
     {
         // a list of numbers is one value of the tree
-        field_numbers_put(merge, s_params, type, value);
+        field_numbers_put(merge, params, type, value);
     }
     else
     {
-        merge_open(merge, JSON_LIST, s_params);
+        merge_open(merge, JSON_LIST, params);
         field_value_put(merge, none, type, value, 1);
         merge_close(merge);
     }
@@ -197,7 +190,7 @@ static void field_editor_put(Merge *merge, StatementWord key, StatementWord type
 static void field_put(Merge *merge, unsigned int field, StatementWord value, int kept)
 {
     const JsonNode *const nodes = merge->convert->tree->nodes;
-    const StatementWord type = convert_text(merge->convert, field, "type");
+    const StatementWord type = convert_text(merge->convert, field, MAP_WORD_TYPE);
     if (kept)
     {
         merge_copy(merge, field);
@@ -207,11 +200,11 @@ static void field_put(Merge *merge, unsigned int field, StatementWord value, int
     for (unsigned int child = field + 1u; child < nodes[field].next; child = nodes[child].next)
     {
         const StatementWord key = nodes[child].key;
-        if (json_word_is(key, "__value"))
+        if (json_word_is(key, map_word_at(MAP_WORD_OWN_VALUE)))
         {
             field_value_put(merge, key, type, value, 0);
         }
-        else if (json_word_is(key, "realEditorValues"))
+        else if (json_word_is(key, map_word_at(MAP_WORD_EDITOR_VALUES)))
         {
             field_editor_put(merge, key, type, value);
         }
@@ -228,10 +221,11 @@ static void field_put(Merge *merge, unsigned int field, StatementWord value, int
 static StatementWord field_shown(const Merge *merge, unsigned int field)
 {
     const JsonNode *const nodes = merge->convert->tree->nodes;
-    const unsigned int value = convert_member(merge->convert, field, "value");
+    const unsigned int value = convert_member(merge->convert, field, MAP_WORD_VALUE);
     const int shows =
-        (value != REDDO2D_NONE) && ((nodes[value].kind == JSON_STRING) ||
-                                    ((nodes[value].kind == JSON_VALUE) && !json_word_is(nodes[value].text, "null")));
+        (value != REDDO2D_NONE) &&
+        ((nodes[value].kind == JSON_STRING) ||
+         ((nodes[value].kind == JSON_VALUE) && !json_word_is(nodes[value].text, map_word_at(MAP_WORD_NULL))));
     return shows ? nodes[value].text : (StatementWord){EMBED_NULL, 0u};
 }
 
@@ -239,13 +233,12 @@ static StatementWord field_shown(const Merge *merge, unsigned int field)
 static int field_single(const Merge *merge, unsigned int field)
 {
     const JsonNode *const nodes = merge->convert->tree->nodes;
-    const unsigned int value = convert_member(merge->convert, field, "value");
-    const StatementWord type = convert_text(merge->convert, field, "type");
-    static const char s_array[] = "Array";
-    const unsigned int length = EMBED_SIZEOF(s_array) - 1u;
-    const int listed = (type.length > length) &&
-                       (EMBED_CALL(memor.cmp, MemoriaCfg, .src = type.text, .other = s_array, .bytes = length) == 0);
-    const int object = field_type_is(type, "Point") || field_type_is(type, "EntityRef") || field_type_is(type, "Tile");
+    const unsigned int value = convert_member(merge->convert, field, MAP_WORD_VALUE);
+    const StatementWord type = convert_text(merge->convert, field, MAP_WORD_TYPE);
+    const StatementWord array = convert_word(map_word_at(MAP_WORD_ARRAY));
+    const int listed = (type.length > array.length) && (EMBED_CALL(memor.cmp, MemoriaCfg, .src = type.text,
+                                                                   .other = array.text, .bytes = array.length) == 0);
+    const int object = map_words_code(MAP_WORDS_WHOLE, type) != REDDO2D_NONE;
     return !listed && !object &&
            ((value == REDDO2D_NONE) || (nodes[value].kind == JSON_STRING) || (nodes[value].kind == JSON_VALUE));
 }
@@ -255,13 +248,13 @@ static int field_single(const Merge *merge, unsigned int field)
 static int field_changed(const Merge *merge, unsigned int field, unsigned int from, StatementWord *value)
 {
     const StatementWord shown = field_shown(merge, field);
-    *value = entity_property(&merge->given, from, convert_text(merge->convert, field, "name"));
+    *value = entity_property(&merge->given, from, convert_text(merge->convert, field, MAP_WORD_NAME));
     if (!field_single(merge, field) || ((shown.text == EMBED_NULL) && (value->text == EMBED_NULL)))
     {
         return 0;
     }
     return (shown.text == EMBED_NULL) || (value->text == EMBED_NULL) ||
-           !field_same(merge, convert_text(merge->convert, field, "type"), shown, *value);
+           !field_same(merge, convert_text(merge->convert, field, MAP_WORD_TYPE), shown, *value);
 }
 
 // a note for each property at `from` that the list of fields at `list` does not have
@@ -273,12 +266,12 @@ static void fields_noted(const Merge *merge, unsigned int from, unsigned int lis
     unsigned int next = from;
     while (room_property_next(&merge->given.room, &next, &inside, &key))
     {
-        const StatementWord name = room_value(&inside, "name");
-        int known = json_word_is(name, ENTITY_ID);
+        const StatementWord name = room_value(&inside, MAP_WORD_NAME);
+        int known = json_word_is(name, map_word_at(MAP_WORD_ENTITY_IID));
         for (unsigned int field = (list != REDDO2D_NONE) ? (list + 1u) : 0u;
              (list != REDDO2D_NONE) && !known && (field < nodes[list].next); field = nodes[field].next)
         {
-            const StatementWord own = convert_text(merge->convert, field, "name");
+            const StatementWord own = convert_text(merge->convert, field, MAP_WORD_NAME);
             known = field_single(merge, field) && (own.length == name.length) &&
                     (EMBED_CALL(memor.cmp, MemoriaCfg, .src = own.text, .other = name.text, .bytes = own.length) == 0);
         }
@@ -304,8 +297,8 @@ static void entity_id_put(Merge *merge, StatementWord key, const MergeEntity *en
     Blake3 digest;
     unsigned char bytes[BLAKE3_BYTES];
     unsigned int begun = 0u;
-    const StatementWord level = convert_text(merge->convert, merge->level, "iid");
-    const StatementWord name = convert_text(merge->convert, merge->level, "name");
+    const StatementWord level = convert_text(merge->convert, merge->level, MAP_WORD_IID);
+    const StatementWord name = convert_text(merge->convert, merge->level, MAP_WORD_NAME);
     blake3_begun(&digest);
     blake3_taken(&digest, level.text, level.length);
     blake3_taken(&digest, name.text, name.length);
@@ -326,30 +319,33 @@ static int entity_member_put(Merge *merge, const ConvertTrace *trace, const Merg
                              double pivot_x, double pivot_y)
 {
     const Convert *const convert = merge->convert;
-    const double size = (double)convert_count(convert, trace->layer, "tilewidth");
+    const double size = (double)convert_count(convert, trace->layer, MAP_WORD_TILEWIDTH);
     const double x = entity_whole(entity->x + (entity->width * pivot_x));
     const double y = entity_whole(entity->y + (entity->height * pivot_y));
-    if (json_word_is(key, "px"))
+    if (json_word_is(key, map_word_at(MAP_WORD_PX)))
     {
         merge_pair(merge, key, x, y);
     }
-    else if (json_word_is(key, "__grid"))
+    else if (json_word_is(key, map_word_at(MAP_WORD_CELL)))
     {
         // the cell of a pivot at the right or at the bottom is that of the pixel before it, and LDtk cuts the part off
         const double across = (x - ((pivot_x == 1.0) ? 1.0 : 0.0)) / ((size > 0.0) ? size : 1.0);
         const double down = (y - ((pivot_y == 1.0) ? 1.0 : 0.0)) / ((size > 0.0) ? size : 1.0);
         merge_pair(merge, key, (double)(long long)across, (double)(long long)down);
     }
-    else if (json_word_is(key, "width") || json_word_is(key, "height"))
+    else if (json_word_is(key, map_word_at(MAP_WORD_WIDTH)) || json_word_is(key, map_word_at(MAP_WORD_HEIGHT)))
     {
-        merge_number(merge, key, entity_whole(json_word_is(key, "width") ? entity->width : entity->height));
+        merge_number(merge, key,
+                     entity_whole(json_word_is(key, map_word_at(MAP_WORD_WIDTH)) ? entity->width : entity->height));
     }
-    else if (json_word_is(key, "__worldX") || json_word_is(key, "__worldY"))
+    else if (json_word_is(key, map_word_at(MAP_WORD_WORLD_X)) || json_word_is(key, map_word_at(MAP_WORD_WORLD_Y)))
     {
-        const int across = json_word_is(key, "__worldX");
-        merge_number(merge, key, convert_number(convert, merge->level, across ? "x" : "y", 0u, 0.0) + (across ? x : y));
+        const int across = json_word_is(key, map_word_at(MAP_WORD_WORLD_X));
+        merge_number(merge, key,
+                     convert_number(convert, merge->level, across ? MAP_WORD_X : MAP_WORD_Y, 0u, 0.0) +
+                         (across ? x : y));
     }
-    else if (json_word_is(key, "iid") && entity->fresh)
+    else if (json_word_is(key, map_word_at(MAP_WORD_IID)) && entity->fresh)
     {
         entity_id_put(merge, key, entity);
     }
@@ -367,15 +363,16 @@ static void entity_put(Merge *merge, const ConvertTrace *trace, unsigned int nod
     const Convert *const convert = merge->convert;
     const JsonNode *const nodes = convert->tree->nodes;
     const StatementWord none = {"", 0u};
-    const double pivot_x = convert_number(convert, node, "pivot", 0u, 0.0);
-    const double pivot_y = convert_number(convert, node, "pivot", 1u, 0.0);
+    const double pivot_x = convert_number(convert, node, MAP_WORD_PIVOT, 0u, 0.0);
+    const double pivot_y = convert_number(convert, node, MAP_WORD_PIVOT, 1u, 0.0);
     merge_open(merge, JSON_OBJECT, none);
     for (unsigned int child = node + 1u; child < nodes[node].next; child = nodes[child].next)
     {
         const StatementWord key = nodes[child].key;
         // a level of a world in one row has no place there, and its entities have none too
-        const int nothing = (nodes[child].kind == JSON_VALUE) && json_word_is(nodes[child].text, "null");
-        if (json_word_is(key, "fieldInstances") && (nodes[child].kind == JSON_LIST))
+        const int nothing =
+            (nodes[child].kind == JSON_VALUE) && json_word_is(nodes[child].text, map_word_at(MAP_WORD_NULL));
+        if (json_word_is(key, map_word_at(MAP_WORD_FIELD_INSTANCES)) && (nodes[child].kind == JSON_LIST))
         {
             merge_open(merge, JSON_LIST, key);
             for (unsigned int field = child + 1u; field < nodes[child].next; field = nodes[field].next)
@@ -392,7 +389,7 @@ static void entity_put(Merge *merge, const ConvertTrace *trace, unsigned int nod
         }
     }
     merge_close(merge);
-    fields_noted(merge, from, convert_member(convert, node, "fields"));
+    fields_noted(merge, from, convert_member(convert, node, MAP_WORD_FIELDS));
 }
 
 // the numbers of the object at `entry` of the map `map` into `entity`, with its statement into `statement`
@@ -402,10 +399,10 @@ static int entity_read(const MergeMap *map, const MergeEntry *entry, MergeEntity
     {
         return 0;
     }
-    *entity = (MergeEntity){room_number(statement, "x", 0.0),
-                            room_number(statement, "y", 0.0),
-                            room_number(statement, "width", 0.0),
-                            room_number(statement, "height", 0.0),
+    *entity = (MergeEntity){room_number(statement, MAP_WORD_X, 0.0),
+                            room_number(statement, MAP_WORD_Y, 0.0),
+                            room_number(statement, MAP_WORD_WIDTH, 0.0),
+                            room_number(statement, MAP_WORD_HEIGHT, 0.0),
                             entry,
                             0};
     return 1;
@@ -413,8 +410,8 @@ static int entity_read(const MergeMap *map, const MergeEntry *entry, MergeEntity
 
 static StatementWord entity_type(const RoomStatement *statement)
 {
-    const StatementWord type = room_value(statement, "type");
-    return (type.length != 0u) ? type : room_value(statement, "class");
+    const StatementWord type = room_value(statement, MAP_WORD_TYPE);
+    return (type.length != 0u) ? type : room_value(statement, MAP_WORD_CLASS);
 }
 
 void merge_entity(Merge *merge, const ConvertTrace *trace, const MergeEntry *own, const MergeEntry *given)
@@ -436,20 +433,20 @@ void merge_entity(Merge *merge, const ConvertTrace *trace, const MergeEntry *own
     {
         return;
     }
-    const StatementWord name = convert_text(merge->convert, trace->node, "name");
+    const StatementWord name = convert_text(merge->convert, trace->node, MAP_WORD_NAME);
     const StatementWord type = entity_type(&statement);
     if ((type.length != name.length) ||
         (EMBED_CALL(memor.cmp, MemoriaCfg, .src = type.text, .other = name.text, .bytes = name.length) != 0))
     {
         merge_noted(merge, name, "reddo2d.note.entity-type");
     }
-    if (room_number(&statement, "rotation", 0.0) != 0.0)
+    if (room_number(&statement, MAP_WORD_ROTATION, 0.0) != 0.0)
     {
         merge_noted(merge, name, "reddo2d.note.entity-turn");
     }
     const unsigned int from = room_properties(&merge->given.room, &statement);
     const JsonNode *const nodes = merge->convert->tree->nodes;
-    const unsigned int list = convert_member(merge->convert, trace->node, "fields");
+    const unsigned int list = convert_member(merge->convert, trace->node, MAP_WORD_FIELDS);
     int changed = !merge_near(before.x, after.x) || !merge_near(before.y, after.y) ||
                   !merge_near(before.width, after.width) || !merge_near(before.height, after.height);
     for (unsigned int field = (list != REDDO2D_NONE) ? (list + 1u) : 0u;
@@ -463,7 +460,7 @@ void merge_entity(Merge *merge, const ConvertTrace *trace, const MergeEntry *own
         fields_noted(merge, from, list);
         return;
     }
-    if (json_child(merge->convert->tree, trace->node, "px") == REDDO2D_NONE)
+    if (json_child(merge->convert->tree, trace->node, map_word_at(MAP_WORD_PX)) == REDDO2D_NONE)
     {
         merge_noted(merge, name, "reddo2d.note.entity-place");
         return;
@@ -473,16 +470,16 @@ void merge_entity(Merge *merge, const ConvertTrace *trace, const MergeEntry *own
     merge_edit_ended(merge);
 }
 
-// The entity that the member `key` with the text `text` tells, the first one of the level or of its project,
-// REDDO2D_NONE for none
-static unsigned int entity_like(const Merge *merge, const char *key, StatementWord text)
+// The entity that the member with the code `key` and the text `text` tells, the first one of the level or of its
+// project, REDDO2D_NONE for none
+static unsigned int entity_like(const Merge *merge, unsigned int key, StatementWord text)
 {
     const JsonTree *const tree = merge->convert->tree;
     for (unsigned int at = 0u; (text.length != 0u) && (at < tree->count); at += 1u)
     {
         const int entity = (tree->nodes[at].record != EMBED_NULL) &&
                            EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = tree->nodes[at].record->name,
-                                      .other = "object", .cap = REDDO2D_RULE_BYTES);
+                                      .other = map_word_at(MAP_WORD_OBJECT), .cap = REDDO2D_RULE_BYTES);
         if (entity)
         {
             const StatementWord own = convert_text(merge->convert, at, key);
@@ -504,7 +501,7 @@ static unsigned int entity_from(const Merge *merge, StatementWord id)
     if ((id.length < 2u) || (id.text[0] != '#') ||
         (statement_number((StatementWord){id.text + 1, id.length - 1u}, &number) != REDDO2D_READ))
     {
-        return entity_like(merge, "iid", id);
+        return entity_like(merge, MAP_WORD_IID, id);
     }
     unsigned int found = REDDO2D_NONE;
     for (unsigned int at = 0u; at < merge->trace_count; at += 1u)
@@ -521,44 +518,46 @@ static void entity_defined_put(Merge *merge, const ConvertTrace *trace, const Co
                                MergeEntity *entity)
 {
     // the members are those of the document, in the order of the files
-    static const char *const s_keys[] = {"__identifier", "__grid",  "__pivot", "__tags", "__tile", "__smartColor",
-                                         "iid",          "width",   "height",  "defUid", "px",     "fieldInstances",
-                                         "__worldX",     "__worldY"};
+    const StatementWords *const keys = map_words(MAP_WORDS_ENTITY_MEMBERS);
     const StatementWord none = {"", 0u};
-    const double pivot_x = convert_number(defs, definition, "pivotX", 0u, 0.0);
-    const double pivot_y = convert_number(defs, definition, "pivotY", 0u, 0.0);
+    const double pivot_x = convert_number(defs, definition, MAP_WORD_PIVOT_X, 0u, 0.0);
+    const double pivot_y = convert_number(defs, definition, MAP_WORD_PIVOT_Y, 0u, 0.0);
     // an object of Tiled with no size has that of the definition
-    entity->width = (entity->width > 0.0) ? entity->width : convert_number(defs, definition, "width", 0u, 16.0);
-    entity->height = (entity->height > 0.0) ? entity->height : convert_number(defs, definition, "height", 0u, 16.0);
+    entity->width = (entity->width > 0.0) ? entity->width : convert_number(defs, definition, MAP_WORD_WIDTH, 0u, 16.0);
+    entity->height =
+        (entity->height > 0.0) ? entity->height : convert_number(defs, definition, MAP_WORD_HEIGHT, 0u, 16.0);
     merge_open(merge, JSON_OBJECT, none);
-    for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_keys) / EMBED_SIZEOF(s_keys[0])); at += 1u)
+    for (unsigned int at = 0u; at < keys->count; at += 1u)
     {
-        const StatementWord key = convert_word(s_keys[at]);
+        const StatementWord key = convert_word(keys->words[at]);
         if (entity_member_put(merge, trace, entity, key, pivot_x, pivot_y))
         {
             continue;
         }
-        if (json_word_is(key, "__pivot"))
+        if (json_word_is(key, map_word_at(MAP_WORD_OWN_PIVOT)))
         {
             merge_pair(merge, key, pivot_x, pivot_y);
         }
-        else if (json_word_is(key, "__tags") || json_word_is(key, "fieldInstances"))
+        else if (json_word_is(key, map_word_at(MAP_WORD_TAGS)) ||
+                 json_word_is(key, map_word_at(MAP_WORD_FIELD_INSTANCES)))
         {
             merge_open(merge, JSON_LIST, key);
             merge_close(merge);
         }
-        else if (json_word_is(key, "__tile"))
+        else if (json_word_is(key, map_word_at(MAP_WORD_OWN_TILE)))
         {
-            merge_value(merge, JSON_VALUE, key, (StatementWord){"null", 4u});
+            merge_value(merge, JSON_VALUE, key, convert_word(map_word_at(MAP_WORD_NULL)));
         }
-        else if (json_word_is(key, "defUid"))
+        else if (json_word_is(key, map_word_at(MAP_WORD_DEF_UID)))
         {
-            merge_value(merge, JSON_VALUE, key, convert_text(defs, definition, "uid"));
+            merge_value(merge, JSON_VALUE, key, convert_text(defs, definition, MAP_WORD_UID));
         }
         else
         {
             merge_value(merge, JSON_STRING, key,
-                        convert_text(defs, definition, json_word_is(key, "__identifier") ? "identifier" : "color"));
+                        convert_text(defs, definition,
+                                     json_word_is(key, map_word_at(MAP_WORD_OWN_IDENTIFIER)) ? MAP_WORD_IDENTIFIER
+                                                                                             : MAP_WORD_COLOR));
         }
     }
     merge_close(merge);
@@ -568,12 +567,12 @@ static void entity_defined_put(Merge *merge, const ConvertTrace *trace, const Co
 static unsigned int entity_definition(const Convert *defs, StatementWord name)
 {
     const JsonNode *const nodes = defs->tree->nodes;
-    const unsigned int whole = convert_member(defs, 0u, "defs");
-    const unsigned int list = (whole != REDDO2D_NONE) ? convert_member(defs, whole, "entities") : REDDO2D_NONE;
+    const unsigned int whole = convert_member(defs, 0u, MAP_WORD_DEFS);
+    const unsigned int list = (whole != REDDO2D_NONE) ? convert_member(defs, whole, MAP_WORD_ENTITIES) : REDDO2D_NONE;
     for (unsigned int at = (list != REDDO2D_NONE) ? (list + 1u) : 0u; (list != REDDO2D_NONE) && (at < nodes[list].next);
          at = nodes[at].next)
     {
-        const StatementWord own = convert_text(defs, at, "identifier");
+        const StatementWord own = convert_text(defs, at, MAP_WORD_IDENTIFIER);
         if ((own.length == name.length) &&
             (EMBED_CALL(memor.cmp, MemoriaCfg, .src = own.text, .other = name.text, .bytes = name.length) == 0))
         {
@@ -594,19 +593,20 @@ void merge_entity_new(Merge *merge, const ConvertTrace *trace, const MergeEntry 
     entity.fresh = 1;
     const StatementWord type = entity_type(&statement);
     const unsigned int from = room_properties(&merge->given.room, &statement);
-    const StatementWord id = entity_property(&merge->given, from, convert_word(ENTITY_ID));
+    const StatementWord id = entity_property(&merge->given, from, convert_word(map_word_at(MAP_WORD_ENTITY_IID)));
     const unsigned int same = (id.text != EMBED_NULL) ? entity_from(merge, id) : REDDO2D_NONE;
-    const StatementWord own = (same != REDDO2D_NONE) ? convert_text(merge->convert, same, "name") : type;
+    const StatementWord own = (same != REDDO2D_NONE) ? convert_text(merge->convert, same, MAP_WORD_NAME) : type;
     // a copy with another type is no longer like its first one
     const int alike =
         (same != REDDO2D_NONE) && (own.length == type.length) &&
         (EMBED_CALL(memor.cmp, MemoriaCfg, .src = own.text, .other = type.text, .bytes = own.length) == 0);
-    const unsigned int node = alike ? same : entity_like(merge, "name", type);
+    const unsigned int node = alike ? same : entity_like(merge, MAP_WORD_NAME, type);
     const Convert *const defs = (merge->convert->defs != EMBED_NULL) ? merge->convert->defs : merge->convert;
     const unsigned int definition = entity_definition(defs, type);
     if (definition == REDDO2D_NONE)
     {
-        merge_noted(merge, (type.length != 0u) ? type : room_value(&statement, "name"), "reddo2d.note.entity-missing");
+        merge_noted(merge, (type.length != 0u) ? type : room_value(&statement, MAP_WORD_NAME),
+                    "reddo2d.note.entity-missing");
         return;
     }
     merge_edit(merge, trace->node, MERGE_NEW);
@@ -626,7 +626,7 @@ void merge_level_fields(Merge *merge)
 {
     RoomStatement statement;
     const JsonNode *const nodes = merge->convert->tree->nodes;
-    const unsigned int list = convert_member(merge->convert, merge->level, "fieldInstances");
+    const unsigned int list = convert_member(merge->convert, merge->level, MAP_WORD_FIELD_INSTANCES);
     if (room_statement(&merge->given.room, 0u, &statement) != REDDO2D_READ)
     {
         return;

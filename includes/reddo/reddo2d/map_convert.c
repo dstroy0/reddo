@@ -20,7 +20,8 @@
 #define CONVERT_COLORS 1024u
 #define CONVERT_SIZE 16u
 
-unsigned int convert_member(const Convert *convert, unsigned int at, const char *key)
+// the member of the key `key` in the object at `at`, REDDO2D_NONE for none
+static unsigned int convert_key_member(const Convert *convert, unsigned int at, const char *key)
 {
     const JsonNode *const nodes = convert->tree->nodes;
     unsigned int found = REDDO2D_NONE;
@@ -30,7 +31,7 @@ unsigned int convert_member(const Convert *convert, unsigned int at, const char 
         if ((rule != EMBED_NULL) && (rule->kind == REDDO2D_JSON_FLAT) && (nodes[child].kind == JSON_OBJECT))
         {
             // the members of a flat object go with those of the object that holds it
-            found = convert_member(convert, child, key);
+            found = convert_key_member(convert, child, key);
             continue;
         }
         const int is = (rule != EMBED_NULL) && EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = rule->key, .other = key,
@@ -40,18 +41,16 @@ unsigned int convert_member(const Convert *convert, unsigned int at, const char 
     return found;
 }
 
-// the text of the key `key` in the object at `at`, empty for none and for `null`
-StatementWord convert_text(const Convert *convert, unsigned int at, const char *key)
+StatementWord convert_key_text(const Convert *convert, unsigned int at, const char *key)
 {
-    const unsigned int member = convert_member(convert, at, key);
+    const unsigned int member = convert_key_member(convert, at, key);
     const StatementWord none = {"", 0u};
     const JsonNode *const node = (member != REDDO2D_NONE) ? &convert->tree->nodes[member] : EMBED_NULL;
     // a reference is an object whose first member is its name
     const int named = (node != EMBED_NULL) && (node->kind == JSON_OBJECT) && (node->count != 0u) &&
-                      json_word_is(node[1].key, convert_word_at(convert, CONVERT_WORD_NAME)) &&
-                      (node[1].kind == JSON_STRING);
+                      json_word_is(node[1].key, map_word_at(MAP_WORD_NAME)) && (node[1].kind == JSON_STRING);
     const StatementWord text = (node != EMBED_NULL) ? (named ? node[1].text : node->text) : none;
-    return json_word_is(text, convert_word_at(convert, CONVERT_WORD_NULL)) ? none : text;
+    return json_word_is(text, map_word_at(MAP_WORD_NULL)) ? none : text;
 }
 
 StatementWord convert_word(const char *text)
@@ -61,10 +60,9 @@ StatementWord convert_word(const char *text)
         text, (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = text, .cap = REDDO2D_MAP_PATH_BYTES)};
 }
 
-// The number at the place `which` of the key `key` in the object at `at`, `other` for none. A list has more than one
-double convert_number(const Convert *convert, unsigned int at, const char *key, unsigned int which, double other)
+double convert_key_number(const Convert *convert, unsigned int at, const char *key, unsigned int which, double other)
 {
-    const StatementWord text = convert_text(convert, at, key);
+    const StatementWord text = convert_key_text(convert, at, key);
     unsigned int place = 0u;
     StatementWord word = json_number_next(text, &place);
     for (unsigned int each = 0u; each < which; each += 1u)
@@ -75,10 +73,29 @@ double convert_number(const Convert *convert, unsigned int at, const char *key, 
     return ((word.length != 0u) && (statement_number(word, &number) == REDDO2D_READ)) ? number : other;
 }
 
-// the number of the key `key` as a count, 0 for one that is no count
-unsigned int convert_count(const Convert *convert, unsigned int at, const char *key)
+unsigned int convert_member(const Convert *convert, unsigned int at, unsigned int code)
 {
-    const double number = convert_number(convert, at, key, 0u, 0.0);
+    return convert_key_member(convert, at, map_word_at(code));
+}
+
+StatementWord convert_text(const Convert *convert, unsigned int at, unsigned int code)
+{
+    return convert_key_text(convert, at, map_word_at(code));
+}
+
+double convert_number(const Convert *convert, unsigned int at, unsigned int code, unsigned int which, double other)
+{
+    return convert_key_number(convert, at, map_word_at(code), which, other);
+}
+
+int convert_is(const Convert *convert, unsigned int at, unsigned int code, unsigned int word)
+{
+    return json_word_is(convert_text(convert, at, code), map_word_at(word));
+}
+
+unsigned int convert_count(const Convert *convert, unsigned int at, unsigned int code)
+{
+    const double number = convert_number(convert, at, code, 0u, 0.0);
     // the comparisons come first, and thus the cast holds the number
     return ((number >= 0.0) && (number <= 1048576.0)) ? (unsigned int)number : 0u;
 }
@@ -128,51 +145,6 @@ void convert_noted(const Convert *convert, StatementWord name, const char *text)
         mmgr_line_put(&convert->notes->line, command_line_message(text));
         mmgr_line_ch(&convert->notes->line, '\n');
     }
-}
-
-// the member, the text, the number and the count of the key with the code `code` in the object at `at`, as above
-static unsigned int level_member(const Convert *convert, unsigned int at, unsigned int code)
-{
-    return convert_member(convert, at, convert_word_at(convert, code));
-}
-
-static StatementWord level_text(const Convert *convert, unsigned int at, unsigned int code)
-{
-    return convert_text(convert, at, convert_word_at(convert, code));
-}
-
-static double level_number(const Convert *convert, unsigned int at, unsigned int code, unsigned int which, double other)
-{
-    return convert_number(convert, at, convert_word_at(convert, code), which, other);
-}
-
-static unsigned int level_count(const Convert *convert, unsigned int at, unsigned int code)
-{
-    return convert_count(convert, at, convert_word_at(convert, code));
-}
-
-// whether the text of the code `code` in the object at `at` is the word of the code `word`
-static int level_is(const Convert *convert, unsigned int at, unsigned int code, unsigned int word)
-{
-    return json_word_is(level_text(convert, at, code), convert_word_at(convert, word));
-}
-
-// the value `given` of a statement that the conversion leaves out
-static ConvertGiven level_away(unsigned int key)
-{
-    return (ConvertGiven){.key = key, .kind = CONVERT_AWAY};
-}
-
-// the image of a tileset or of a layer at the depth `depth`, with its size, and none for 0
-static void level_image_put(const Convert *convert, unsigned int depth, StatementWord source, double width,
-                            double height)
-{
-    const ConvertGiven given[] = {convert_texted(CONVERT_WORD_SOURCE, CONVERT_TEXT, source),
-                                  convert_counted(CONVERT_WORD_WIDTH, width),
-                                  convert_counted(CONVERT_WORD_HEIGHT, height)};
-    const unsigned int count = ((width != 0.0) || (height != 0.0)) ? 3u : 1u;
-    convert_statement_put(convert, depth, CONVERT_WORD_IMAGE, REDDO2D_NONE, given, count);
-    mmgr_line_ch(convert->out, '\n');
 }
 
 void convert_traced(Convert *convert, unsigned int kind, unsigned int id, const ConvertTrace *from)
@@ -237,7 +209,7 @@ unsigned int convert_value_place(const Convert *convert, const ConvertTileset *t
     unsigned int place = 0u;
     for (unsigned int at = tileset->values + 1u; at < nodes[tileset->values].next; at = nodes[at].next)
     {
-        if (level_number(own, at, CONVERT_WORD_VALUE, 0u, -1.0) == value)
+        if (convert_number(own, at, MAP_WORD_VALUE, 0u, -1.0) == value)
         {
             return place;
         }
@@ -248,7 +220,7 @@ unsigned int convert_value_place(const Convert *convert, const ConvertTileset *t
 
 const ConvertTileset *convert_value_tileset(const Convert *convert, unsigned int at)
 {
-    const double uid = level_number(convert, at, CONVERT_WORD_LAYER_DEF_UID, 0u, -1.0);
+    const double uid = convert_number(convert, at, MAP_WORD_LAYER_DEF_UID, 0u, -1.0);
     const ConvertTileset *found = EMBED_NULL;
     for (unsigned int each = 0u; each < convert->tilesets_count; each += 1u)
     {
@@ -271,22 +243,22 @@ static unsigned int convert_gid_next(const Convert *convert)
 static unsigned int convert_values(Convert *convert)
 {
     const JsonNode *const nodes = convert->tree->nodes;
-    const unsigned int defs = level_member(convert, 0u, CONVERT_WORD_DEFS);
-    const unsigned int list = (defs != REDDO2D_NONE) ? level_member(convert, defs, CONVERT_WORD_LAYERS) : REDDO2D_NONE;
+    const unsigned int defs = convert_member(convert, 0u, MAP_WORD_DEFS);
+    const unsigned int list = (defs != REDDO2D_NONE) ? convert_member(convert, defs, MAP_WORD_LAYERS) : REDDO2D_NONE;
     const int some = (convert->args->values != EMBED_NULL) && (list != REDDO2D_NONE);
     for (unsigned int at = some ? (list + 1u) : 0u; some && (at < nodes[list].next); at = nodes[at].next)
     {
         embed_u32 colors[CONVERT_COLORS];
         char image[REDDO2D_MAP_PATH_BYTES];
-        const unsigned int values = level_member(convert, at, CONVERT_WORD_INT_GRID_VALUES);
-        const unsigned int size = level_count(convert, at, CONVERT_WORD_GRID_SIZE);
+        const unsigned int values = convert_member(convert, at, MAP_WORD_INT_GRID_VALUES);
+        const unsigned int size = convert_count(convert, at, MAP_WORD_GRID_SIZE);
         const unsigned int count =
             ((values != REDDO2D_NONE) && (nodes[values].kind == JSON_LIST)) ? nodes[values].count : 0u;
         if ((count == 0u) || (size == 0u))
         {
             continue;
         }
-        const StatementWord name = level_text(convert, at, CONVERT_WORD_IDENTIFIER);
+        const StatementWord name = convert_text(convert, at, MAP_WORD_IDENTIFIER);
         const unsigned int first = convert_gid_next(convert);
         if ((convert->tilesets_count == MAP_CARRY_TILESETS) || (count > CONVERT_COLORS) ||
             ((first + count) > REDDO2D_MAP_GID))
@@ -296,7 +268,7 @@ static unsigned int convert_values(Convert *convert)
         unsigned int each = 0u;
         for (unsigned int value = values + 1u; value < nodes[values].next; value = nodes[value].next)
         {
-            const StatementWord color = level_text(convert, value, CONVERT_WORD_COLOR);
+            const StatementWord color = convert_text(convert, value, MAP_WORD_COLOR);
             const unsigned int sharp = ((color.length != 0u) && (color.text[0] == '#')) ? 1u : 0u;
             const StatementWord digits = {color.text + sharp, color.length - sharp};
             double number = 0.0;
@@ -309,7 +281,7 @@ static unsigned int convert_values(Convert *convert)
         mmgr_line_put(&line, convert->args->values);
         mmgr_line_ch(&line, '.');
         (void)mmgr_line_put_n(&line, name.text, name.length);
-        mmgr_line_put(&line, convert_word_at(convert, CONVERT_WORD_PNG));
+        mmgr_line_put(&line, map_word_at(MAP_WORD_PNG));
         const StatementWord source = {image, (unsigned int)mmgr_line_finish(&line)};
         const int written = (convert->args->level != 0u) || (convert->args->picture == EMBED_NULL) ||
                             convert->args->picture(convert->args->context, image, colors, count, size);
@@ -318,7 +290,7 @@ static unsigned int convert_values(Convert *convert)
             return REDDO2D_UNWRITTEN;
         }
         convert->tilesets[convert->tilesets_count] =
-            (ConvertTileset){.uid = level_number(convert, at, CONVERT_WORD_UID, 0u, -1.0),
+            (ConvertTileset){.uid = convert_number(convert, at, MAP_WORD_UID, 0u, -1.0),
                              .name = name,
                              .first = first,
                              .size = size,
@@ -326,17 +298,15 @@ static unsigned int convert_values(Convert *convert)
                              .count = count,
                              .values = values};
         convert->tilesets_count += 1u;
-        const ConvertGiven given[] = {convert_counted(CONVERT_WORD_FIRSTGID, (double)first),
-                                      convert_texted(CONVERT_WORD_NAME, CONVERT_TEXT, name),
-                                      convert_worded(convert, CONVERT_WORD_CLASS, CONVERT_WORD_VALUES),
-                                      convert_counted(CONVERT_WORD_TILEWIDTH, (double)size),
-                                      convert_counted(CONVERT_WORD_TILEHEIGHT, (double)size),
-                                      convert_counted(CONVERT_WORD_TILECOUNT, (double)count),
-                                      convert_counted(CONVERT_WORD_COLUMNS, (double)count)};
-        convert_statement_put(convert, 1u, CONVERT_WORD_TILESET, REDDO2D_NONE, given,
+        const ConvertGiven given[] = {
+            convert_counted(MAP_WORD_FIRSTGID, (double)first),  convert_texted(MAP_WORD_NAME, CONVERT_TEXT, name),
+            convert_worded(MAP_WORD_CLASS, MAP_WORD_VALUES),    convert_counted(MAP_WORD_TILEWIDTH, (double)size),
+            convert_counted(MAP_WORD_TILEHEIGHT, (double)size), convert_counted(MAP_WORD_TILECOUNT, (double)count),
+            convert_counted(MAP_WORD_COLUMNS, (double)count)};
+        convert_statement_put(convert, 1u, MAP_WORD_TILESET, REDDO2D_NONE, given,
                               EMBED_SIZEOF(given) / EMBED_SIZEOF(given[0]));
         convert_body_put(convert);
-        level_image_put(convert, 2u, source, (double)size * count, (double)size);
+        convert_image_put(convert, 2u, source, (double)size * count, (double)size);
         convert_end_put(convert, 1u);
     }
     return REDDO2D_READ;
@@ -347,33 +317,32 @@ static unsigned int convert_values(Convert *convert)
 static unsigned int convert_tilesets(Convert *convert)
 {
     const JsonNode *const nodes = convert->tree->nodes;
-    const unsigned int defs = level_member(convert, 0u, CONVERT_WORD_DEFS);
-    const unsigned int list =
-        (defs != REDDO2D_NONE) ? level_member(convert, defs, CONVERT_WORD_TILESETS) : REDDO2D_NONE;
+    const unsigned int defs = convert_member(convert, 0u, MAP_WORD_DEFS);
+    const unsigned int list = (defs != REDDO2D_NONE) ? convert_member(convert, defs, MAP_WORD_TILESETS) : REDDO2D_NONE;
     unsigned int first = 1u;
     for (unsigned int at = (list != REDDO2D_NONE) ? (list + 1u) : 0u; (list != REDDO2D_NONE) && (at < nodes[list].next);
          at = nodes[at].next)
     {
-        const StatementWord name = level_text(convert, at, CONVERT_WORD_NAME);
-        const StatementWord image = level_text(convert, at, CONVERT_WORD_IMAGE);
-        const unsigned int size = level_count(convert, at, CONVERT_WORD_TILEWIDTH);
+        const StatementWord name = convert_text(convert, at, MAP_WORD_NAME);
+        const StatementWord image = convert_text(convert, at, MAP_WORD_IMAGE);
+        const unsigned int size = convert_count(convert, at, MAP_WORD_TILEWIDTH);
         // an early version gives no count of columns and rows, and the size of the image has them
         const unsigned int whole = (size != 0u) ? size : 1u;
-        const unsigned int own_columns = level_count(convert, at, CONVERT_WORD_COLUMNS);
-        const unsigned int own_rows = level_count(convert, at, CONVERT_WORD_ROWS);
+        const unsigned int own_columns = convert_count(convert, at, MAP_WORD_COLUMNS);
+        const unsigned int own_rows = convert_count(convert, at, MAP_WORD_ROWS);
         const unsigned int columns = (own_columns != 0u)
                                          ? own_columns
-                                         : ((level_count(convert, at, CONVERT_WORD_IMAGEWIDTH) + whole - 1u) / whole);
+                                         : ((convert_count(convert, at, MAP_WORD_IMAGEWIDTH) + whole - 1u) / whole);
         const unsigned int rows =
-            (own_rows != 0u) ? own_rows : ((level_count(convert, at, CONVERT_WORD_IMAGEHEIGHT) + whole - 1u) / whole);
+            (own_rows != 0u) ? own_rows : ((convert_count(convert, at, MAP_WORD_IMAGEHEIGHT) + whole - 1u) / whole);
         if ((image.length == 0u) || (size == 0u) || (columns == 0u) || (rows == 0u))
         {
             convert_noted(convert, name, "reddo2d.note.tileset-own-image");
             continue;
         }
-        const unsigned int spacing = level_count(convert, at, CONVERT_WORD_SPACING);
-        const unsigned int margin = level_count(convert, at, CONVERT_WORD_MARGIN);
-        const unsigned int across = level_count(convert, at, CONVERT_WORD_IMAGEWIDTH) + spacing;
+        const unsigned int spacing = convert_count(convert, at, MAP_WORD_SPACING);
+        const unsigned int margin = convert_count(convert, at, MAP_WORD_MARGIN);
+        const unsigned int across = convert_count(convert, at, MAP_WORD_IMAGEWIDTH) + spacing;
         const unsigned int fit = (across > margin) ? ((across - margin) / (size + spacing)) : 0u;
         // a project with no size of the image has its own count alone
         const unsigned int wide = ((fit != 0u) && (fit < columns)) ? fit : columns;
@@ -383,7 +352,7 @@ static unsigned int convert_tilesets(Convert *convert)
             return REDDO2D_TOO_LARGE;
         }
         convert->tilesets[convert->tilesets_count] =
-            (ConvertTileset){level_number(convert, at, CONVERT_WORD_UID, 0u, -1.0), name, first, size, size, 0u, 0u};
+            (ConvertTileset){convert_number(convert, at, MAP_WORD_UID, 0u, -1.0), name, first, size, size, 0u, 0u};
         // the comparison above holds the count
         ConvertTileset *const own = &convert->tilesets[convert->tilesets_count];
         own->count = (unsigned int)tiles;
@@ -392,15 +361,13 @@ static unsigned int convert_tilesets(Convert *convert)
         own->spacing = spacing;
         own->margin = margin;
         convert->tilesets_count += 1u;
-        const ConvertGiven given[] = {convert_counted(CONVERT_WORD_FIRSTGID, (double)first),
-                                      convert_counted(CONVERT_WORD_TILEHEIGHT, (double)size),
-                                      convert_counted(CONVERT_WORD_TILECOUNT, (double)tiles),
-                                      convert_counted(CONVERT_WORD_COLUMNS, (double)wide)};
-        convert_statement_put(convert, 1u, CONVERT_WORD_TILESET, at, given,
-                              EMBED_SIZEOF(given) / EMBED_SIZEOF(given[0]));
+        const ConvertGiven given[] = {
+            convert_counted(MAP_WORD_FIRSTGID, (double)first), convert_counted(MAP_WORD_TILEHEIGHT, (double)size),
+            convert_counted(MAP_WORD_TILECOUNT, (double)tiles), convert_counted(MAP_WORD_COLUMNS, (double)wide)};
+        convert_statement_put(convert, 1u, MAP_WORD_TILESET, at, given, EMBED_SIZEOF(given) / EMBED_SIZEOF(given[0]));
         convert_body_put(convert);
-        level_image_put(convert, 2u, image, level_number(convert, at, CONVERT_WORD_IMAGEWIDTH, 0u, 0.0),
-                        level_number(convert, at, CONVERT_WORD_IMAGEHEIGHT, 0u, 0.0));
+        convert_image_put(convert, 2u, image, convert_number(convert, at, MAP_WORD_IMAGEWIDTH, 0u, 0.0),
+                          convert_number(convert, at, MAP_WORD_IMAGEHEIGHT, 0u, 0.0));
         convert_end_put(convert, 1u);
         // the comparison above holds the gid below REDDO2D_MAP_GID
         first += (unsigned int)tiles;
@@ -410,7 +377,7 @@ static unsigned int convert_tilesets(Convert *convert)
 
 const ConvertTileset *convert_tileset(const Convert *convert, unsigned int at)
 {
-    const double uid = level_number(convert, at, CONVERT_WORD_TILESET, 0u, -1.0);
+    const double uid = convert_number(convert, at, MAP_WORD_TILESET, 0u, -1.0);
     const ConvertTileset *found = EMBED_NULL;
     for (unsigned int each = 0u; each < convert->tilesets_count; each += 1u)
     {
@@ -424,8 +391,8 @@ const ConvertTileset *convert_tileset(const Convert *convert, unsigned int at)
 // gives 0
 static embed_u32 convert_gid(const Convert *convert, unsigned int at, const ConvertTileset *tileset)
 {
-    const unsigned int flips = level_count(convert, at, CONVERT_WORD_FLIP);
-    const unsigned int tile = level_count(convert, at, CONVERT_WORD_TILE);
+    const unsigned int flips = convert_count(convert, at, MAP_WORD_FLIP);
+    const unsigned int tile = convert_count(convert, at, MAP_WORD_TILE);
     const unsigned int column = tile % tileset->columns;
     if (column >= tileset->wide)
     {
@@ -442,60 +409,50 @@ static double convert_parallax(const Convert *convert, unsigned int at, unsigned
 {
     const Convert *const defs = (convert->defs != EMBED_NULL) ? convert->defs : convert;
     const JsonNode *const nodes = defs->tree->nodes;
-    const double uid = level_number(convert, at, CONVERT_WORD_LAYER_DEF_UID, 0u, -1.0);
-    const unsigned int root = level_member(defs, 0u, CONVERT_WORD_DEFS);
-    const unsigned int list = (root != REDDO2D_NONE) ? level_member(defs, root, CONVERT_WORD_LAYERS) : REDDO2D_NONE;
+    const double uid = convert_number(convert, at, MAP_WORD_LAYER_DEF_UID, 0u, -1.0);
+    const unsigned int root = convert_member(defs, 0u, MAP_WORD_DEFS);
+    const unsigned int list = (root != REDDO2D_NONE) ? convert_member(defs, root, MAP_WORD_LAYERS) : REDDO2D_NONE;
     double factor = 0.0;
     for (unsigned int each = (list != REDDO2D_NONE) ? (list + 1u) : 0u;
          (list != REDDO2D_NONE) && (each < nodes[list].next); each = nodes[each].next)
     {
-        factor = (level_number(defs, each, CONVERT_WORD_UID, 0u, -2.0) == uid) ? level_number(defs, each, code, 0u, 0.0)
-                                                                               : factor;
+        factor = (convert_number(defs, each, MAP_WORD_UID, 0u, -2.0) == uid) ? convert_number(defs, each, code, 0u, 0.0)
+                                                                             : factor;
     }
     return 1.0 - factor;
 }
 
 // The head of the layer at `at` as the statement `statement` with its body. `kind` is the code of its class, and
-// CONVERT_WORD_NULL is none. With `hidden` the layer does not show. A group of objects has no size
+// MAP_WORD_NULL is none. With `hidden` the layer does not show. A group of objects has no size
 static void convert_head_put(Convert *convert, unsigned int at, unsigned int statement, unsigned int kind, int hidden)
 {
-    const double across = convert_parallax(convert, at, CONVERT_WORD_PARALLAX_FACTOR_X);
-    const double down = convert_parallax(convert, at, CONVERT_WORD_PARALLAX_FACTOR_Y);
+    const double across = convert_parallax(convert, at, MAP_WORD_PARALLAX_FACTOR_X);
+    const double down = convert_parallax(convert, at, MAP_WORD_PARALLAX_FACTOR_Y);
     ConvertGiven given[7];
     unsigned int count = 0u;
-    given[count++] = convert_counted(CONVERT_WORD_ID, (double)convert->layer);
-    given[count++] = (kind != CONVERT_WORD_NULL) ? convert_worded(convert, CONVERT_WORD_CLASS, kind)
-                                                 : level_away(CONVERT_WORD_CLASS);
-    given[count++] =
-        (across != 1.0) ? convert_counted(CONVERT_WORD_PARALLAXX, across) : level_away(CONVERT_WORD_PARALLAXX);
-    given[count++] = (down != 1.0) ? convert_counted(CONVERT_WORD_PARALLAXY, down) : level_away(CONVERT_WORD_PARALLAXY);
+    given[count++] = convert_counted(MAP_WORD_ID, (double)convert->layer);
+    given[count++] = (kind != MAP_WORD_NULL) ? convert_worded(MAP_WORD_CLASS, kind) : convert_away(MAP_WORD_CLASS);
+    given[count++] = (across != 1.0) ? convert_counted(MAP_WORD_PARALLAXX, across) : convert_away(MAP_WORD_PARALLAXX);
+    given[count++] = (down != 1.0) ? convert_counted(MAP_WORD_PARALLAXY, down) : convert_away(MAP_WORD_PARALLAXY);
     if (hidden)
     {
-        given[count++] = convert_counted(CONVERT_WORD_VISIBLE, 0.0);
+        given[count++] = convert_counted(MAP_WORD_VISIBLE, 0.0);
     }
-    if (statement != CONVERT_WORD_LAYER)
+    if (statement != MAP_WORD_LAYER)
     {
-        given[count++] = level_away(CONVERT_WORD_WIDTH);
-        given[count++] = level_away(CONVERT_WORD_HEIGHT);
+        given[count++] = convert_away(MAP_WORD_WIDTH);
+        given[count++] = convert_away(MAP_WORD_HEIGHT);
     }
     convert->layer += 1u;
     convert_statement_put(convert, 1u, statement, at, given, count);
     convert_body_put(convert);
 }
 
-// the tiles of a layer in rows, which begin here
-static void level_data_begun(const Convert *convert)
-{
-    const ConvertGiven given = convert_worded(convert, CONVERT_WORD_ENCODING, CONVERT_WORD_CSV);
-    convert_statement_put(convert, 2u, CONVERT_WORD_DATA, REDDO2D_NONE, &given, 1u);
-    convert_body_put(convert);
-}
-
 unsigned int convert_place(const Convert *convert, unsigned int at, unsigned int size, unsigned int columns,
                            unsigned int rows)
 {
-    const double x = level_number(convert, at, CONVERT_WORD_AT, 0u, -1.0);
-    const double y = level_number(convert, at, CONVERT_WORD_AT, 1u, -1.0);
+    const double x = convert_number(convert, at, MAP_WORD_AT, 0u, -1.0);
+    const double y = convert_number(convert, at, MAP_WORD_AT, 1u, -1.0);
     if ((size == 0u) || (x < 0.0) || (y < 0.0) || (x >= ((double)columns * size)) || (y >= ((double)rows * size)))
     {
         return REDDO2D_NONE;
@@ -511,14 +468,14 @@ unsigned int convert_place(const Convert *convert, unsigned int at, unsigned int
 // place at its bottom left
 static void convert_tile_object_put(Convert *convert, embed_u32 gid, const ConvertTileset *tileset, double x, double y)
 {
-    const ConvertGiven given[] = {convert_counted(CONVERT_WORD_ID, (double)convert->object),
-                                  convert_counted(CONVERT_WORD_GID, (double)gid),
-                                  convert_counted(CONVERT_WORD_X, x),
-                                  convert_counted(CONVERT_WORD_Y, y + tileset->size),
-                                  convert_counted(CONVERT_WORD_WIDTH, (double)tileset->size),
-                                  convert_counted(CONVERT_WORD_HEIGHT, (double)tileset->size)};
+    const ConvertGiven given[] = {convert_counted(MAP_WORD_ID, (double)convert->object),
+                                  convert_counted(MAP_WORD_GID, (double)gid),
+                                  convert_counted(MAP_WORD_X, x),
+                                  convert_counted(MAP_WORD_Y, y + tileset->size),
+                                  convert_counted(MAP_WORD_WIDTH, (double)tileset->size),
+                                  convert_counted(MAP_WORD_HEIGHT, (double)tileset->size)};
     convert->object += 1u;
-    convert_statement_put(convert, 2u, CONVERT_WORD_OBJECT, REDDO2D_NONE, given,
+    convert_statement_put(convert, 2u, MAP_WORD_OBJECT, REDDO2D_NONE, given,
                           EMBED_SIZEOF(given) / EMBED_SIZEOF(given[0]));
     mmgr_line_ch(convert->out, '\n');
 }
@@ -539,13 +496,13 @@ static void convert_loose_put(Convert *convert, unsigned int at, unsigned int li
         if (!open)
         {
             convert_traced(convert, CONVERT_LOOSE, convert->layer, &(ConvertTrace){.node = list, .layer = at});
-            convert_head_put(convert, at, CONVERT_WORD_OBJECTGROUP, CONVERT_WORD_TILES, 0);
+            convert_head_put(convert, at, MAP_WORD_OBJECTGROUP, MAP_WORD_TILES, 0);
             open = 1;
         }
         convert_traced(convert, CONVERT_TILE, convert->object, &(ConvertTrace){.node = tile, .layer = at});
         convert_tile_object_put(convert, convert_gid(convert, tile, tileset), tileset,
-                                level_number(convert, tile, CONVERT_WORD_AT, 0u, 0.0),
-                                level_number(convert, tile, CONVERT_WORD_AT, 1u, 0.0));
+                                convert_number(convert, tile, MAP_WORD_AT, 0u, 0.0),
+                                convert_number(convert, tile, MAP_WORD_AT, 1u, 0.0));
     }
     if (open)
     {
@@ -559,15 +516,15 @@ static unsigned int convert_tiles_put(Convert *convert, unsigned int at, unsigne
 {
     const JsonNode *const nodes = convert->tree->nodes;
     const ConvertTileset *const tileset = convert_tileset(convert, at);
-    const unsigned int columns = level_count(convert, at, CONVERT_WORD_WIDTH);
-    const unsigned int rows = level_count(convert, at, CONVERT_WORD_HEIGHT);
+    const unsigned int columns = convert_count(convert, at, MAP_WORD_WIDTH);
+    const unsigned int rows = convert_count(convert, at, MAP_WORD_HEIGHT);
     const unsigned long long places = (unsigned long long)columns * rows;
     if ((tileset == EMBED_NULL) || (places == 0ULL))
     {
-        convert_noted(convert, level_text(convert, at, CONVERT_WORD_NAME), "reddo2d.note.layer-tileset");
+        convert_noted(convert, convert_text(convert, at, MAP_WORD_NAME), "reddo2d.note.layer-tileset");
         return REDDO2D_READ;
     }
-    if ((level_count(convert, at, CONVERT_WORD_TILEWIDTH) != convert->grid) || (tileset->size != convert->grid))
+    if ((convert_count(convert, at, MAP_WORD_TILEWIDTH) != convert->grid) || (tileset->size != convert->grid))
     {
         convert_loose_put(convert, at, list, tileset, columns, rows, 1);
         return REDDO2D_READ;
@@ -599,8 +556,8 @@ static unsigned int convert_tiles_put(Convert *convert, unsigned int at, unsigne
         // a layer that lies on another one of its name has the class of a part
         convert_traced(convert, CONVERT_TILES, convert->layer,
                        &(ConvertTrace){.node = list, .layer = at, .part = pass});
-        convert_head_put(convert, at, CONVERT_WORD_LAYER, (pass != 0u) ? CONVERT_WORD_PART : CONVERT_WORD_NULL, 0);
-        level_data_begun(convert);
+        convert_head_put(convert, at, MAP_WORD_LAYER, (pass != 0u) ? MAP_WORD_PART : MAP_WORD_NULL, 0);
+        convert_data_begun(convert);
         for (unsigned int place = 0u; place < places; place += 1u)
         {
             mmgr_line_put(convert->out, ((place % columns) == 0u) ? "      " : " ");
@@ -619,24 +576,24 @@ static unsigned int convert_tiles_put(Convert *convert, unsigned int at, unsigne
 static void convert_values_put(Convert *convert, unsigned int at, unsigned int data, int drawn)
 {
     const ConvertTileset *const tileset = convert_value_tileset(convert, at);
-    const unsigned int columns = level_count(convert, at, CONVERT_WORD_WIDTH);
-    const unsigned int rows = level_count(convert, at, CONVERT_WORD_HEIGHT);
+    const unsigned int columns = convert_count(convert, at, MAP_WORD_WIDTH);
+    const unsigned int rows = convert_count(convert, at, MAP_WORD_HEIGHT);
     const StatementWord text = convert->tree->nodes[data].text;
     if ((tileset == EMBED_NULL) || (columns == 0u))
     {
         if (text.length != 0u)
         {
-            convert_noted(convert, level_text(convert, at, CONVERT_WORD_NAME), "reddo2d.note.grid-values");
+            convert_noted(convert, convert_text(convert, at, MAP_WORD_NAME), "reddo2d.note.grid-values");
         }
         return;
     }
     const int gridded = tileset->size == convert->grid;
     unsigned int place = 0u;
     convert_traced(convert, CONVERT_VALUES, convert->layer, &(ConvertTrace){.node = data, .layer = at});
-    convert_head_put(convert, at, gridded ? CONVERT_WORD_LAYER : CONVERT_WORD_OBJECTGROUP, CONVERT_WORD_VALUES, drawn);
+    convert_head_put(convert, at, gridded ? MAP_WORD_LAYER : MAP_WORD_OBJECTGROUP, MAP_WORD_VALUES, drawn);
     if (gridded)
     {
-        level_data_begun(convert);
+        convert_data_begun(convert);
     }
     for (unsigned int row = 0u; row < rows; row += 1u)
     {
@@ -678,8 +635,7 @@ static void level_properties_begun(const Convert *convert, unsigned int depth, i
         {
             convert_body_put(convert);
         }
-        convert_statement_put(convert, depth, CONVERT_WORD_PROPERTIES, REDDO2D_NONE, EMBED_NULL, 0u);
-        convert_body_put(convert);
+        convert_properties_begun(convert, depth);
     }
 }
 
@@ -689,37 +645,35 @@ static int convert_fields_put(const Convert *convert, unsigned int at, unsigned 
                               StatementWord id)
 {
     const JsonNode *const nodes = convert->tree->nodes;
-    const unsigned int list = level_member(convert, at, code);
+    const unsigned int list = convert_member(convert, at, code);
     int open = id.length != 0u;
     if (open)
     {
         // a copy of the object in Tiled has it too, and thus the way back knows what it is a copy of
-        const ConvertGiven given[] = {convert_worded(convert, CONVERT_WORD_NAME, CONVERT_WORD_ENTITY_IID),
-                                      convert_texted(CONVERT_WORD_VALUE, CONVERT_TEXT, id)};
+        const ConvertGiven given[] = {convert_worded(MAP_WORD_NAME, MAP_WORD_ENTITY_IID),
+                                      convert_texted(MAP_WORD_VALUE, CONVERT_TEXT, id)};
         level_properties_begun(convert, depth, 0);
-        convert_statement_put(convert, depth + 1u, CONVERT_WORD_PROPERTY, REDDO2D_NONE, given, 2u);
+        convert_statement_put(convert, depth + 1u, MAP_WORD_PROPERTY, REDDO2D_NONE, given, 2u);
         mmgr_line_ch(convert->out, '\n');
     }
     for (unsigned int field = (list != REDDO2D_NONE) ? (list + 1u) : 0u;
          (list != REDDO2D_NONE) && (field < nodes[list].next); field = nodes[field].next)
     {
-        const unsigned int value = level_member(convert, field, CONVERT_WORD_VALUE);
-        const int whole = (value != REDDO2D_NONE) &&
-                          ((nodes[value].kind == JSON_VALUE) || (nodes[value].kind == JSON_STRING)) &&
-                          !((nodes[value].kind == JSON_VALUE) &&
-                            json_word_is(nodes[value].text, convert_word_at(convert, CONVERT_WORD_NULL)));
+        const unsigned int value = convert_member(convert, field, MAP_WORD_VALUE);
+        const int whole =
+            (value != REDDO2D_NONE) && ((nodes[value].kind == JSON_VALUE) || (nodes[value].kind == JSON_STRING)) &&
+            !((nodes[value].kind == JSON_VALUE) && json_word_is(nodes[value].text, map_word_at(MAP_WORD_NULL)));
         if (!whole)
         {
             continue;
         }
-        const unsigned int type = convert_type(convert, level_text(convert, field, CONVERT_WORD_TYPE));
+        const unsigned int type = convert_type(convert_text(convert, field, MAP_WORD_TYPE));
         // Tiled takes the first type for a property with none
-        const ConvertGiven given[] = {(type != 0u) ? convert_coded(CONVERT_WORD_TYPE, type)
-                                                   : level_away(CONVERT_WORD_TYPE),
-                                      convert_texted(CONVERT_WORD_VALUE, CONVERT_SHOWN, nodes[value].text)};
+        const ConvertGiven given[] = {(type != 0u) ? convert_coded(MAP_WORD_TYPE, type) : convert_away(MAP_WORD_TYPE),
+                                      convert_texted(MAP_WORD_VALUE, CONVERT_SHOWN, nodes[value].text)};
         level_properties_begun(convert, depth, open);
         open = 1;
-        convert_statement_put(convert, depth + 1u, CONVERT_WORD_PROPERTY, field, given, 2u);
+        convert_statement_put(convert, depth + 1u, MAP_WORD_PROPERTY, field, given, 2u);
         mmgr_line_ch(convert->out, '\n');
     }
     if (open)
@@ -734,12 +688,12 @@ static void convert_objects_put(Convert *convert, unsigned int at, unsigned int 
 {
     const JsonNode *const nodes = convert->tree->nodes;
     convert_traced(convert, CONVERT_ENTITIES, convert->layer, &(ConvertTrace){.node = list, .layer = at});
-    convert_head_put(convert, at, CONVERT_WORD_OBJECTGROUP, CONVERT_WORD_NULL, 0);
+    convert_head_put(convert, at, MAP_WORD_OBJECTGROUP, MAP_WORD_NULL, 0);
     for (unsigned int entity = list + 1u; entity < nodes[list].next; entity = nodes[entity].next)
     {
-        const StatementWord name = level_text(convert, entity, CONVERT_WORD_NAME);
-        const double width = level_number(convert, entity, CONVERT_WORD_WIDTH, 0u, 0.0);
-        const double height = level_number(convert, entity, CONVERT_WORD_HEIGHT, 0u, 0.0);
+        const StatementWord name = convert_text(convert, entity, MAP_WORD_NAME);
+        const double width = convert_number(convert, entity, MAP_WORD_WIDTH, 0u, 0.0);
+        const double height = convert_number(convert, entity, MAP_WORD_HEIGHT, 0u, 0.0);
         convert_traced(convert, CONVERT_ENTITY, convert->object, &(ConvertTrace){.node = entity, .layer = at});
         // a project below 1.0 has no ids, and the number of the object is the id there
         char number[REDDO2D_CHAIN_BYTES];
@@ -747,22 +701,22 @@ static void convert_objects_put(Convert *convert, unsigned int at, unsigned int 
         mmgr_line_ch(&line, '#');
         mmgr_line_decimal(&line, convert->object, 1u);
         const StatementWord numbered = {number, (unsigned int)mmgr_line_finish(&line)};
-        const StatementWord iid = level_text(convert, entity, CONVERT_WORD_IID);
+        const StatementWord iid = convert_text(convert, entity, MAP_WORD_IID);
         const StatementWord id = (convert->args->values == EMBED_NULL) ? convert_word("")
                                  : (iid.length != 0u)                  ? iid
                                                                        : numbered;
         // the place of an entity is that of its pivot, and the place of an object is its top left
-        const double x = level_number(convert, entity, CONVERT_WORD_AT, 0u, 0.0) -
-                         (width * level_number(convert, entity, CONVERT_WORD_PIVOT, 0u, 0.0));
-        const double y = level_number(convert, entity, CONVERT_WORD_AT, 1u, 0.0) -
-                         (height * level_number(convert, entity, CONVERT_WORD_PIVOT, 1u, 0.0));
-        const ConvertGiven given[] = {convert_counted(CONVERT_WORD_ID, (double)convert->object),
-                                      convert_texted(CONVERT_WORD_TYPE, CONVERT_TEXT, name),
-                                      convert_counted(CONVERT_WORD_X, x), convert_counted(CONVERT_WORD_Y, y)};
+        const double x = convert_number(convert, entity, MAP_WORD_AT, 0u, 0.0) -
+                         (width * convert_number(convert, entity, MAP_WORD_PIVOT, 0u, 0.0));
+        const double y = convert_number(convert, entity, MAP_WORD_AT, 1u, 0.0) -
+                         (height * convert_number(convert, entity, MAP_WORD_PIVOT, 1u, 0.0));
+        const ConvertGiven given[] = {convert_counted(MAP_WORD_ID, (double)convert->object),
+                                      convert_texted(MAP_WORD_TYPE, CONVERT_TEXT, name), convert_counted(MAP_WORD_X, x),
+                                      convert_counted(MAP_WORD_Y, y)};
         convert->object += 1u;
-        convert_statement_put(convert, 2u, CONVERT_WORD_OBJECT, entity, given,
+        convert_statement_put(convert, 2u, MAP_WORD_OBJECT, entity, given,
                               EMBED_SIZEOF(given) / EMBED_SIZEOF(given[0]));
-        if (convert_fields_put(convert, entity, CONVERT_WORD_FIELDS, 3u, id))
+        if (convert_fields_put(convert, entity, MAP_WORD_FIELDS, 3u, id))
         {
             convert_end_put(convert, 2u);
         }
@@ -777,10 +731,10 @@ static void convert_objects_put(Convert *convert, unsigned int at, unsigned int 
 // The layer at `at` onto the map. The answer is REDDO2D_READ, or a refusal
 static unsigned int convert_layer_put(Convert *convert, unsigned int at)
 {
-    static const unsigned int s_lists[] = {CONVERT_WORD_TILES, CONVERT_WORD_AUTOTILES};
+    static const unsigned int s_lists[] = {MAP_WORD_TILES, MAP_WORD_AUTOTILES};
     const JsonNode *const nodes = convert->tree->nodes;
-    const unsigned int objects = level_member(convert, at, CONVERT_WORD_OBJECTS);
-    if (level_is(convert, at, CONVERT_WORD_TYPE, CONVERT_WORD_TYPE_ENTITIES) && (objects != REDDO2D_NONE))
+    const unsigned int objects = convert_member(convert, at, MAP_WORD_OBJECTS);
+    if (convert_is(convert, at, MAP_WORD_TYPE, MAP_WORD_TYPE_ENTITIES) && (objects != REDDO2D_NONE))
     {
         convert_objects_put(convert, at, objects);
         return REDDO2D_READ;
@@ -790,9 +744,9 @@ static unsigned int convert_layer_put(Convert *convert, unsigned int at)
     int drawn = 0;
     for (unsigned int each = 0u; each < lists_count; each += 1u)
     {
-        const unsigned int list = level_member(convert, at, s_lists[each]);
+        const unsigned int list = convert_member(convert, at, s_lists[each]);
         // a layer for the tiles of a person shows with no tile too, as Tiled can then put one there
-        const int placed = (each == 0u) && level_is(convert, at, CONVERT_WORD_TYPE, CONVERT_WORD_TYPE_TILES) &&
+        const int placed = (each == 0u) && convert_is(convert, at, MAP_WORD_TYPE, MAP_WORD_TYPE_TILES) &&
                            (convert_tileset(convert, at) != EMBED_NULL);
         const int some =
             (list != REDDO2D_NONE) && (nodes[list].kind == JSON_LIST) && ((nodes[list].count != 0u) || placed);
@@ -800,7 +754,7 @@ static unsigned int convert_layer_put(Convert *convert, unsigned int at)
         drawn = drawn || some;
     }
     // the tiles of a layer lie on its values
-    const unsigned int data = level_member(convert, at, CONVERT_WORD_DATA);
+    const unsigned int data = convert_member(convert, at, MAP_WORD_DATA);
     if ((data != REDDO2D_NONE) && (nodes[data].kind == JSON_NUMBERS))
     {
         convert_values_put(convert, at, data, drawn);
@@ -823,13 +777,13 @@ static unsigned int convert_grid(const Convert *convert, unsigned int list, unsi
     *places = 0ULL;
     for (unsigned int layer = list + 1u; layer < nodes[list].next; layer = nodes[layer].next)
     {
-        const unsigned int size = level_count(convert, layer, CONVERT_WORD_TILEWIDTH);
-        const unsigned long long own = (unsigned long long)level_count(convert, layer, CONVERT_WORD_WIDTH) *
-                                       level_count(convert, layer, CONVERT_WORD_HEIGHT);
+        const unsigned int size = convert_count(convert, layer, MAP_WORD_TILEWIDTH);
+        const unsigned long long own = (unsigned long long)convert_count(convert, layer, MAP_WORD_WIDTH) *
+                                       convert_count(convert, layer, MAP_WORD_HEIGHT);
         unsigned int count = 0u;
         for (unsigned int other = list + 1u; other < nodes[list].next; other = nodes[other].next)
         {
-            count += (level_count(convert, other, CONVERT_WORD_TILEWIDTH) == size) ? 1u : 0u;
+            count += (convert_count(convert, other, MAP_WORD_TILEWIDTH) == size) ? 1u : 0u;
         }
         grid = (count > most) ? size : grid;
         most = (count > most) ? count : most;
@@ -841,31 +795,30 @@ static unsigned int convert_grid(const Convert *convert, unsigned int list, unsi
 // The background image of the level at `level` as an image layer. LDtk can scale an image and cut it, and Tiled can not
 static void convert_background_put(Convert *convert, unsigned int level)
 {
-    const StatementWord image = level_text(convert, level, CONVERT_WORD_BG_REL_PATH);
-    const unsigned int place = level_member(convert, level, CONVERT_WORD_BACKGROUND_PLACE);
+    const StatementWord image = convert_text(convert, level, MAP_WORD_BG_REL_PATH);
+    const unsigned int place = convert_member(convert, level, MAP_WORD_BACKGROUND_PLACE);
     if ((image.length == 0u) || (place == REDDO2D_NONE) || (convert->tree->nodes[place].kind != JSON_OBJECT))
     {
         return;
     }
-    const int whole = (level_number(convert, place, CONVERT_WORD_SCALE, 0u, 1.0) == 1.0) &&
-                      (level_number(convert, place, CONVERT_WORD_SCALE, 1u, 1.0) == 1.0) &&
-                      (level_number(convert, place, CONVERT_WORD_CROP_RECT, 0u, 0.0) == 0.0) &&
-                      (level_number(convert, place, CONVERT_WORD_CROP_RECT, 1u, 0.0) == 0.0);
+    const int whole = (convert_number(convert, place, MAP_WORD_SCALE, 0u, 1.0) == 1.0) &&
+                      (convert_number(convert, place, MAP_WORD_SCALE, 1u, 1.0) == 1.0) &&
+                      (convert_number(convert, place, MAP_WORD_CROP_RECT, 0u, 0.0) == 0.0) &&
+                      (convert_number(convert, place, MAP_WORD_CROP_RECT, 1u, 0.0) == 0.0);
     if (!whole)
     {
         convert_noted(convert, image, "reddo2d.note.background");
     }
     convert_traced(convert, CONVERT_BACKGROUND, convert->layer, &(ConvertTrace){.node = level, .layer = level});
     const ConvertGiven given[] = {
-        convert_counted(CONVERT_WORD_ID, (double)convert->layer),
-        convert_worded(convert, CONVERT_WORD_NAME, CONVERT_WORD_BACKGROUND),
-        convert_counted(CONVERT_WORD_OFFSETX, level_number(convert, place, CONVERT_WORD_TOP_LEFT_PX, 0u, 0.0)),
-        convert_counted(CONVERT_WORD_OFFSETY, level_number(convert, place, CONVERT_WORD_TOP_LEFT_PX, 1u, 0.0))};
+        convert_counted(MAP_WORD_ID, (double)convert->layer), convert_worded(MAP_WORD_NAME, MAP_WORD_BACKGROUND),
+        convert_counted(MAP_WORD_OFFSETX, convert_number(convert, place, MAP_WORD_TOP_LEFT_PX, 0u, 0.0)),
+        convert_counted(MAP_WORD_OFFSETY, convert_number(convert, place, MAP_WORD_TOP_LEFT_PX, 1u, 0.0))};
     convert->layer += 1u;
-    convert_statement_put(convert, 1u, CONVERT_WORD_IMAGELAYER, REDDO2D_NONE, given,
+    convert_statement_put(convert, 1u, MAP_WORD_IMAGELAYER, REDDO2D_NONE, given,
                           EMBED_SIZEOF(given) / EMBED_SIZEOF(given[0]));
     convert_body_put(convert);
-    level_image_put(convert, 2u, image, 0.0, 0.0);
+    convert_image_put(convert, 2u, image, 0.0, 0.0);
     convert_end_put(convert, 1u);
 }
 
@@ -875,12 +828,12 @@ static unsigned int convert_apart_put(Convert *convert, unsigned int level)
 {
     char path[REDDO2D_MAP_PATH_BYTES];
     ConvertFile file;
-    const StatementWord source = level_text(convert, level, CONVERT_WORD_EXTERNAL_REL_PATH);
+    const StatementWord source = convert_text(convert, level, MAP_WORD_EXTERNAL_REL_PATH);
     VerbaLinea line = mmgr_line_over(path, EMBED_SIZEOF(path));
     (void)mmgr_line_put_n(&line, source.text, source.length);
     if ((source.length == 0u) || (convert->args->file == EMBED_NULL) || (mmgr_line_finish(&line) == 0u))
     {
-        convert_noted(convert, level_text(convert, level, CONVERT_WORD_NAME), "reddo2d.note.level-project");
+        convert_noted(convert, convert_text(convert, level, MAP_WORD_NAME), "reddo2d.note.level-project");
         return REDDO2D_UNKNOWN;
     }
     if (!convert_file_loaded(convert, path, REDDO2D_JSON_LDTK, &file))
@@ -903,7 +856,7 @@ unsigned int convert_level_put(Convert *convert, unsigned int level)
 {
     const CellOwner *const owner = convert->args->owner;
     const JsonNode *const nodes = convert->tree->nodes;
-    const unsigned int list = level_member(convert, level, CONVERT_WORD_LAYERS);
+    const unsigned int list = convert_member(convert, level, MAP_WORD_LAYERS);
     unsigned long long places = 0ULL;
     const int listed = (list != REDDO2D_NONE) && (nodes[list].kind == JSON_LIST);
     if (!listed && (convert->defs == EMBED_NULL))
@@ -914,7 +867,7 @@ unsigned int convert_level_put(Convert *convert, unsigned int level)
     convert->grid = some ? convert_grid(convert, list, &places) : CONVERT_SIZE;
     if (convert->grid == 0u)
     {
-        convert_noted(convert, level_text(convert, level, CONVERT_WORD_NAME), "reddo2d.note.level-tiles");
+        convert_noted(convert, convert_text(convert, level, MAP_WORD_NAME), "reddo2d.note.level-tiles");
         return REDDO2D_UNKNOWN;
     }
     if (places > REDDO2D_MAP_PLACES)
@@ -931,27 +884,27 @@ unsigned int convert_level_put(Convert *convert, unsigned int level)
     }
     convert->gids = cell;
     convert->seen = &cell[convert->places];
-    const double width = level_number(convert, level, CONVERT_WORD_WIDTH, 0u, 0.0);
-    const double height = level_number(convert, level, CONVERT_WORD_HEIGHT, 0u, 0.0);
+    const double width = convert_number(convert, level, MAP_WORD_WIDTH, 0u, 0.0);
+    const double height = convert_number(convert, level, MAP_WORD_HEIGHT, 0u, 0.0);
     // a level is some pixels wide, and thus each cast holds its tiles
-    const unsigned int columns = (level_count(convert, level, CONVERT_WORD_WIDTH) + convert->grid - 1u) / convert->grid;
-    const unsigned int rows = (level_count(convert, level, CONVERT_WORD_HEIGHT) + convert->grid - 1u) / convert->grid;
+    const unsigned int columns = (convert_count(convert, level, MAP_WORD_WIDTH) + convert->grid - 1u) / convert->grid;
+    const unsigned int rows = (convert_count(convert, level, MAP_WORD_HEIGHT) + convert->grid - 1u) / convert->grid;
     // the first orientation is the orthogonal one. The color of the level is that of the map
-    const ConvertGiven given[] = {convert_worded(convert, CONVERT_WORD_VERSION, CONVERT_WORD_MAP_VERSION),
-                                  convert_coded(CONVERT_WORD_ORIENTATION, 0u),
-                                  convert_worded(convert, CONVERT_WORD_RENDERORDER, CONVERT_WORD_RIGHT_DOWN),
-                                  convert_counted(CONVERT_WORD_WIDTH, (double)columns),
-                                  convert_counted(CONVERT_WORD_HEIGHT, (double)rows),
-                                  convert_counted(CONVERT_WORD_TILEWIDTH, (double)convert->grid),
-                                  convert_counted(CONVERT_WORD_TILEHEIGHT, (double)convert->grid),
-                                  convert_counted(CONVERT_WORD_INFINITE, 0.0)};
-    convert_statement_put(convert, 0u, CONVERT_WORD_MAP, level, given, EMBED_SIZEOF(given) / EMBED_SIZEOF(given[0]));
+    const ConvertGiven given[] = {convert_worded(MAP_WORD_VERSION, MAP_WORD_MAP_VERSION),
+                                  convert_coded(MAP_WORD_ORIENTATION, 0u),
+                                  convert_worded(MAP_WORD_RENDERORDER, MAP_WORD_RIGHT_DOWN),
+                                  convert_counted(MAP_WORD_WIDTH, (double)columns),
+                                  convert_counted(MAP_WORD_HEIGHT, (double)rows),
+                                  convert_counted(MAP_WORD_TILEWIDTH, (double)convert->grid),
+                                  convert_counted(MAP_WORD_TILEHEIGHT, (double)convert->grid),
+                                  convert_counted(MAP_WORD_INFINITE, 0.0)};
+    convert_statement_put(convert, 0u, MAP_WORD_MAP, level, given, EMBED_SIZEOF(given) / EMBED_SIZEOF(given[0]));
     convert_body_put(convert);
     if (((columns * (double)convert->grid) != width) || ((rows * (double)convert->grid) != height))
     {
-        convert_noted(convert, level_text(convert, level, CONVERT_WORD_NAME), "reddo2d.note.level-size");
+        convert_noted(convert, convert_text(convert, level, MAP_WORD_NAME), "reddo2d.note.level-size");
     }
-    (void)convert_fields_put(convert, level, CONVERT_WORD_FIELD_INSTANCES, 1u, convert_word(""));
+    (void)convert_fields_put(convert, level, MAP_WORD_FIELD_INSTANCES, 1u, convert_word(""));
     // the definitions are in the project, also for a level with a file of its own
     Convert own = *convert_project(convert);
     own.out = convert->out;
@@ -985,7 +938,7 @@ unsigned int convert_found(const Convert *convert, unsigned int which, unsigned 
     {
         const int level = (nodes[at].record != EMBED_NULL) &&
                           EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = nodes[at].record->name,
-                                     .other = convert_word_at(convert, CONVERT_WORD_LEVEL), .cap = REDDO2D_RULE_BYTES);
+                                     .other = map_word_at(MAP_WORD_LEVEL), .cap = REDDO2D_RULE_BYTES);
         found = (level && (*count == which)) ? at : found;
         *count += level ? 1u : 0u;
     }
@@ -1091,7 +1044,7 @@ unsigned int reddo2d_map_convert_level(const Reddo2dMapConvertCfg *args)
     unsigned int answer = REDDO2D_NAME_UNKNOWN;
     if (level != REDDO2D_NONE)
     {
-        const StatementWord name = level_text(&convert, level, CONVERT_WORD_NAME);
+        const StatementWord name = convert_text(&convert, level, MAP_WORD_NAME);
         VerbaLinea line = mmgr_line_over(args->name_out, REDDO2D_CHAIN_BYTES);
         (void)mmgr_line_put_n(&line, name.text, name.length);
         answer = (mmgr_line_finish(&line) != 0u) ? REDDO2D_READ : REDDO2D_TEXT_LONG;

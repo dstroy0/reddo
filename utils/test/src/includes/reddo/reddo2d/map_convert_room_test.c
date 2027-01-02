@@ -160,7 +160,7 @@ static void room_checked(void)
     check_that(holds(s_map, "  imagelayer id 1 name \"Ground\" :\n") &&
                    holds(s_map, "  imagelayer id 2 name \"Sky\" repeatx 1 :\n") &&
                    holds(s_map, "    end\n    image source \"../../sprites/spr_sky/sky-1.png\" width 48 height 64\n") &&
-                   holds(s_map, "  layer id 3 name \"Tiles\" visible 0 offsetx 3 offsety 4 width 4 height 3 :\n"),
+                   holds(s_map, "  layer id 3 name \"Tiles\" width 4 height 3 visible 0 offsetx 3 offsety 4 :\n"),
                "the lowest layer goes first, and a layer has the size of the map");
     check_that(holds(s_map, "    object id 1 name \"inst_1\" type \"obj_hero\" x 8 y 16.5\n    object id 2 name "
                             "\"inst_2\" type \"obj_door\" x 4 y 2 rotation -90 :\n      properties :\n        property "

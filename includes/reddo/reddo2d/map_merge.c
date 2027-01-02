@@ -16,7 +16,7 @@ void merge_noted(const Merge *merge, StatementWord name, const char *text)
         return;
     }
     VerbaLinea *const line = &merge->args->notes_out->line;
-    const StatementWord level = convert_text(merge->convert, merge->level, "name");
+    const StatementWord level = convert_text(merge->convert, merge->level, MAP_WORD_NAME);
     (void)mmgr_line_put_n(line, level.text, level.length);
     mmgr_line_put(line, ": ");
     (void)mmgr_line_put_n(line, name.text, name.length);
@@ -195,21 +195,21 @@ static unsigned int merge_walked(MergeMap *map, int write)
             return answer;
         }
         // an id of Tiled is a count from 1
-        const unsigned int id = (unsigned int)room_number(&statement, "id", 0.0);
-        const int object = room_is(&statement, "object");
-        const int layer = room_is(&statement, "layer") || room_is(&statement, "imagelayer") ||
-                          (room_is(&statement, "objectgroup") && (id != 0u));
-        if (room_is(&statement, "map"))
+        const unsigned int id = (unsigned int)room_number(&statement, MAP_WORD_ID, 0.0);
+        const int object = room_is(&statement, MAP_WORD_OBJECT);
+        const int layer = room_is(&statement, MAP_WORD_LAYER) || room_is(&statement, MAP_WORD_IMAGELAYER) ||
+                          (room_is(&statement, MAP_WORD_OBJECTGROUP) && (id != 0u));
+        if (room_is(&statement, MAP_WORD_MAP))
         {
-            map->infinite = statement_word_is(room_value(&statement, "infinite"), "1");
+            map->infinite = statement_word_is(room_value(&statement, MAP_WORD_INFINITE), "1");
         }
-        else if (room_is(&statement, "tileset") && (map->room.tilesets_count < MAP_CARRY_TILESETS))
+        else if (room_is(&statement, MAP_WORD_TILESET) && (map->room.tilesets_count < MAP_CARRY_TILESETS))
         {
             const unsigned int at = map->room.tilesets_count;
             // the gids of a map are below 32 bits
-            map->room.tilesets[at] =
-                (RoomTileset){(unsigned int)room_number(&statement, "firstgid", 0.0), room_value(&statement, "name")};
-            map->values[at] = statement_word_is(room_value(&statement, "class"), "values");
+            map->room.tilesets[at] = (RoomTileset){(unsigned int)room_number(&statement, MAP_WORD_FIRSTGID, 0.0),
+                                                   room_value(&statement, MAP_WORD_NAME)};
+            map->values[at] = statement_word_is(room_value(&statement, MAP_WORD_CLASS), map_word_at(MAP_WORD_VALUES));
             map->room.tilesets_count += 1u;
         }
         else if (layer)
@@ -285,29 +285,30 @@ static void merge_map_ended(MergeMap *map, const CellOwner *owner)
 static void merge_layer_keys(Merge *merge, const ConvertTrace *trace, const RoomStatement *own,
                              const RoomStatement *given)
 {
-    const StatementWord name = room_value(own, "name");
-    const int moved = !merge_near(room_number(own, "offsetx", 0.0), room_number(given, "offsetx", 0.0)) ||
-                      !merge_near(room_number(own, "offsety", 0.0), room_number(given, "offsety", 0.0)) ||
-                      !merge_near(room_number(own, "opacity", 1.0), room_number(given, "opacity", 1.0)) ||
-                      !merge_near(room_number(own, "parallaxx", 1.0), room_number(given, "parallaxx", 1.0)) ||
-                      !merge_near(room_number(own, "parallaxy", 1.0), room_number(given, "parallaxy", 1.0));
+    const StatementWord name = room_value(own, MAP_WORD_NAME);
+    const int moved =
+        !merge_near(room_number(own, MAP_WORD_OFFSETX, 0.0), room_number(given, MAP_WORD_OFFSETX, 0.0)) ||
+        !merge_near(room_number(own, MAP_WORD_OFFSETY, 0.0), room_number(given, MAP_WORD_OFFSETY, 0.0)) ||
+        !merge_near(room_number(own, MAP_WORD_OPACITY, 1.0), room_number(given, MAP_WORD_OPACITY, 1.0)) ||
+        !merge_near(room_number(own, MAP_WORD_PARALLAXX, 1.0), room_number(given, MAP_WORD_PARALLAXX, 1.0)) ||
+        !merge_near(room_number(own, MAP_WORD_PARALLAXY, 1.0), room_number(given, MAP_WORD_PARALLAXY, 1.0));
     if (moved)
     {
         merge_noted(merge, name, "reddo2d.note.layer-definition");
     }
-    const int hidden = statement_word_is(room_value(given, "visible"), "0");
+    const int hidden = statement_word_is(room_value(given, MAP_WORD_VISIBLE), "0");
     const int values = (trace->kind == CONVERT_VALUES) || (trace->kind == CONVERT_BACKGROUND);
-    if (!values && (trace->part == 0u) && (hidden != statement_word_is(room_value(own, "visible"), "0")))
+    if (!values && (trace->part == 0u) && (hidden != statement_word_is(room_value(own, MAP_WORD_VISIBLE), "0")))
     {
-        static const StatementWord s_words[] = {{"true", 4u}, {"false", 5u}};
-        const unsigned int node = json_child(merge->convert->tree, trace->layer, "visible");
+        const unsigned int node = json_child(merge->convert->tree, trace->layer, map_word_at(MAP_WORD_VISIBLE));
         if (node == REDDO2D_NONE)
         {
             merge_noted(merge, name, "reddo2d.note.layer-on");
             return;
         }
         merge_edit(merge, node, MERGE_PLACE);
-        merge_value(merge, JSON_VALUE, merge->convert->tree->nodes[node].key, s_words[hidden ? 1u : 0u]);
+        merge_value(merge, JSON_VALUE, merge->convert->tree->nodes[node].key,
+                    convert_word(statement_truth_word(!hidden)));
         merge_edit_ended(merge);
     }
 }
@@ -358,7 +359,7 @@ static unsigned int merge_compared(Merge *merge)
         answer = (one != EMBED_NULL) ? room_statement(&merge->own.room, one->at, &own) : REDDO2D_UNKNOWN;
         if ((answer == REDDO2D_READ) && (other == EMBED_NULL))
         {
-            merge_noted(merge, room_value(&own, "name"), "reddo2d.note.layer-stays");
+            merge_noted(merge, room_value(&own, MAP_WORD_NAME), "reddo2d.note.layer-stays");
             continue;
         }
         answer = (answer == REDDO2D_READ) ? room_statement(&merge->given.room, other->at, &given) : answer;
@@ -366,11 +367,11 @@ static unsigned int merge_compared(Merge *merge)
         {
             merge_layer_keys(merge, trace, &own, &given);
         }
-        if ((answer == REDDO2D_READ) && room_is(&own, "layer") && room_is(&given, "layer"))
+        if ((answer == REDDO2D_READ) && room_is(&own, MAP_WORD_LAYER) && room_is(&given, MAP_WORD_LAYER))
         {
             answer = merge_cells(merge, trace, one, other);
         }
-        else if ((answer == REDDO2D_READ) && (trace->kind == CONVERT_VALUES) && room_is(&given, "objectgroup"))
+        else if ((answer == REDDO2D_READ) && (trace->kind == CONVERT_VALUES) && room_is(&given, MAP_WORD_OBJECTGROUP))
         {
             answer = merge_value_objects(merge, trace, other);
         }
@@ -398,7 +399,7 @@ static unsigned int merge_compared(Merge *merge)
         if ((merge_layer_trace(merge, entry->id) == EMBED_NULL) &&
             (room_statement(&merge->given.room, entry->at, &given) == REDDO2D_READ))
         {
-            merge_noted(merge, room_value(&given, "name"), "reddo2d.note.layer-unknown");
+            merge_noted(merge, room_value(&given, MAP_WORD_NAME), "reddo2d.note.layer-unknown");
         }
     }
     // the size and the color of the level are on the first statement of a map
@@ -408,20 +409,20 @@ static unsigned int merge_compared(Merge *merge)
     {
         return answer;
     }
-    if ((room_number(&own, "width", 0.0) != room_number(&given, "width", 0.0)) ||
-        (room_number(&own, "height", 0.0) != room_number(&given, "height", 0.0)))
+    if ((room_number(&own, MAP_WORD_WIDTH, 0.0) != room_number(&given, MAP_WORD_WIDTH, 0.0)) ||
+        (room_number(&own, MAP_WORD_HEIGHT, 0.0) != room_number(&given, MAP_WORD_HEIGHT, 0.0)))
     {
         merge_noted(merge, none, "reddo2d.note.level-keeps-size");
     }
-    const StatementWord color = room_value(&given, "backgroundcolor");
-    if (room_color(color, -1.0) != room_color(room_value(&own, "backgroundcolor"), -1.0))
+    const StatementWord color = room_value(&given, MAP_WORD_BACKGROUNDCOLOR);
+    if (room_color(color, -1.0) != room_color(room_value(&own, MAP_WORD_BACKGROUNDCOLOR), -1.0))
     {
         // the last six digits are the color, as Tiled can write its alpha before them
         const unsigned int skip = (color.length > 6u) ? (color.length - 6u) : 0u;
-        static const char *const s_keys[] = {"bgColor", "__bgColor"};
-        for (unsigned int at = 0u; at < (EMBED_SIZEOF(s_keys) / EMBED_SIZEOF(s_keys[0])); at += 1u)
+        const StatementWords *const keys = map_words(MAP_WORDS_LEVEL_COLOR);
+        for (unsigned int at = 0u; at < keys->count; at += 1u)
         {
-            const unsigned int node = json_child(merge->convert->tree, merge->level, s_keys[at]);
+            const unsigned int node = json_child(merge->convert->tree, merge->level, keys->words[at]);
             if (node != REDDO2D_NONE)
             {
                 unsigned int begun = 0u;
@@ -688,7 +689,7 @@ static unsigned int merge_apart(const Reddo2dMapMergeCfg *args, const Convert *c
     ConvertFile file;
     MergeTree out;
     PlatformText whole;
-    const StatementWord source = convert_text(convert, level, "externalRelPath");
+    const StatementWord source = convert_text(convert, level, MAP_WORD_EXTERNAL_REL_PATH);
     VerbaLinea line = mmgr_line_over(path, EMBED_SIZEOF(path));
     (void)mmgr_line_put_n(&line, source.text, source.length);
     if (mmgr_line_finish(&line) == 0u)
@@ -740,7 +741,7 @@ static unsigned int merge_levels(const Reddo2dMapMergeCfg *args, const Convert *
         {
             break;
         }
-        const StatementWord own = convert_text(convert, level, "name");
+        const StatementWord own = convert_text(convert, level, MAP_WORD_NAME);
         VerbaLinea line = mmgr_line_over(name, EMBED_SIZEOF(name));
         (void)mmgr_line_put_n(&line, own.text, own.length);
         const int named = mmgr_line_finish(&line) != 0u;
@@ -752,9 +753,9 @@ static unsigned int merge_levels(const Reddo2dMapMergeCfg *args, const Convert *
         const int given = found != 0;
         // the caller gives a map below REDDO2D_FILE_BYTES
         const StatementWord text = {given ? bytes : "", given ? (unsigned int)size : 0u};
-        const unsigned int list = convert_member(convert, level, "layers");
+        const unsigned int list = convert_member(convert, level, MAP_WORD_LAYERS);
         const int listed = (list != REDDO2D_NONE) && (convert->tree->nodes[list].kind == JSON_LIST);
-        if (!listed && (convert_text(convert, level, "externalRelPath").length != 0u))
+        if (!listed && (convert_text(convert, level, MAP_WORD_EXTERNAL_REL_PATH).length != 0u))
         {
             answer = merge_apart(args, convert, level, text, changes);
         }

@@ -14,12 +14,6 @@
 #include "memoria_operor/memoria_operor.h"
 #include "platform/platform_pool.h"
 
-// The keys of an asset that an object of Tiled has. GameMaker 2.0 has the size of the picture there
-static const char *const s_asset_keys[] = {"name",   "image",  "x", "y", "rotation", "scalex",
-                                           "scaley", "colour", "w", "h", EMBED_NULL};
-// the same for an asset with no picture here, whose sprite goes along as a property
-static const char *const s_bare_keys[] = {"name", "x", "y", "rotation", "scalex", "scaley", "colour", EMBED_NULL};
-
 // the two words `left` and `right` by their bytes, and then by their lengths
 static int asset_words(StatementWord left, StatementWord right)
 {
@@ -59,7 +53,7 @@ unsigned int convert_sprites_begun(Convert *convert)
     unsigned int count = 0u;
     for (unsigned int at = 0u; at < convert->tree->count; at += 1u)
     {
-        count += convert_room_is(convert, at, "graphic") ? 1u : 0u;
+        count += convert_room_is(convert, at, MAP_WORD_GRAPHIC) ? 1u : 0u;
     }
     if (count == 0u)
     {
@@ -74,9 +68,9 @@ unsigned int convert_sprites_begun(Convert *convert)
     unsigned int filled = 0u;
     for (unsigned int at = 0u; at < convert->tree->count; at += 1u)
     {
-        if (convert_room_is(convert, at, "graphic"))
+        if (convert_room_is(convert, at, MAP_WORD_GRAPHIC))
         {
-            words[filled] = convert_text(convert, at, "image");
+            words[filled] = convert_text(convert, at, MAP_WORD_IMAGE);
             filled += 1u;
         }
     }
@@ -136,33 +130,35 @@ unsigned int convert_sprites_put(Convert *convert)
         width = (convert->sprites[at].width > width) ? convert->sprites[at].width : width;
         height = (convert->sprites[at].height > height) ? convert->sprites[at].height : height;
     }
-    mmgr_line_put(convert->out, "  tileset");
-    convert_number_put(convert, "firstgid", first);
-    mmgr_line_put(convert->out, " name Sprites");
-    convert_number_put(convert, "tilewidth", (double)width);
-    convert_number_put(convert, "tileheight", (double)height);
-    convert_number_put(convert, "tilecount", (double)convert->sprites_count);
-    mmgr_line_put(convert->out, " columns 0 :\n");
+    const ConvertGiven given[] = {convert_counted(MAP_WORD_FIRSTGID, first),
+                                  convert_worded(MAP_WORD_NAME, MAP_WORD_SPRITES_NAME),
+                                  convert_counted(MAP_WORD_TILEWIDTH, (double)width),
+                                  convert_counted(MAP_WORD_TILEHEIGHT, (double)height),
+                                  convert_counted(MAP_WORD_TILECOUNT, (double)convert->sprites_count),
+                                  convert_counted(MAP_WORD_COLUMNS, 0.0)};
+    convert_statement_put(convert, 1u, MAP_WORD_TILESET, REDDO2D_NONE, given,
+                          EMBED_SIZEOF(given) / EMBED_SIZEOF(given[0]));
+    convert_body_put(convert);
     for (unsigned int at = 0u; at < convert->sprites_count; at += 1u)
     {
         const ConvertSprite *const sprite = &convert->sprites[at];
-        mmgr_line_put(convert->out, "    tile");
-        convert_number_put(convert, "id", (double)at);
-        mmgr_line_put(convert->out, " :\n      properties :\n");
+        const ConvertGiven id = convert_counted(MAP_WORD_ID, (double)at);
+        convert_statement_put(convert, 2u, MAP_WORD_TILE, REDDO2D_NONE, &id, 1u);
+        convert_body_put(convert);
+        convert_properties_begun(convert, 3u);
         convert_image_id_put(convert, sprite->word, sprite, 8u);
         if ((sprite->origin_x != 0.0) || (sprite->origin_y != 0.0))
         {
-            mmgr_line_put(convert->out, "        property name " MAP_ORIGIN_X " type float");
-            convert_number_put(convert, "value", sprite->origin_x);
-            mmgr_line_put(convert->out, "\n        property name " MAP_ORIGIN_Y " type float");
-            convert_number_put(convert, "value", sprite->origin_y);
-            mmgr_line_ch(convert->out, '\n');
+            convert_property_put(convert, 4u, MAP_WORD_ORIGIN_X, CONVERT_TYPE_FLOAT,
+                                 convert_counted(MAP_WORD_VALUE, sprite->origin_x));
+            convert_property_put(convert, 4u, MAP_WORD_ORIGIN_Y, CONVERT_TYPE_FLOAT,
+                                 convert_counted(MAP_WORD_VALUE, sprite->origin_y));
         }
-        mmgr_line_put(convert->out, "      end\n");
-        convert_room_image_put(convert, sprite, "      ");
-        mmgr_line_put(convert->out, "    end\n");
+        convert_end_put(convert, 3u);
+        convert_room_image_put(convert, sprite, 3u);
+        convert_end_put(convert, 2u);
     }
-    mmgr_line_put(convert->out, "  end\n");
+    convert_end_put(convert, 1u);
     return REDDO2D_READ;
 }
 
@@ -182,31 +178,23 @@ static const ConvertSprite *asset_sprite(const Convert *convert, StatementWord w
     return is ? &convert->sprites[low] : EMBED_NULL;
 }
 
-// a number with all its digits, as the way back takes the place of the asset from it
-static void asset_number_put(const Convert *convert, const char *key, double number)
-{
-    mmgr_line_ch(convert->out, ' ');
-    mmgr_line_put(convert->out, key);
-    mmgr_line_ch(convert->out, ' ');
-    mmgr_line_general(convert->out, number, 15u, 0u, EMBED_FALSE);
-}
-
 // The asset at `at` as an object. One with a sprite of the project is its picture, and another one is a place
 static void asset_put(Convert *convert, unsigned int at)
 {
-    const int graphic = convert_room_is(convert, at, "graphic");
-    MapPlace place = {.x = convert_number(convert, at, "x", 0u, 0.0),
-                      .y = convert_number(convert, at, "y", 0u, 0.0),
-                      .across = convert_number(convert, at, "scalex", 0u, 1.0),
-                      .down = convert_number(convert, at, "scaley", 0u, 1.0),
-                      .turn = convert_number(convert, at, "rotation", 0u, 0.0)};
-    const ConvertSprite *const found = graphic ? asset_sprite(convert, convert_text(convert, at, "image")) : EMBED_NULL;
-    const int sized = (found != EMBED_NULL) && (convert_member(convert, at, "scalex") == REDDO2D_NONE);
+    const int graphic = convert_room_is(convert, at, MAP_WORD_GRAPHIC);
+    MapPlace place = {.x = convert_number(convert, at, MAP_WORD_X, 0u, 0.0),
+                      .y = convert_number(convert, at, MAP_WORD_Y, 0u, 0.0),
+                      .across = convert_number(convert, at, MAP_WORD_SCALEX, 0u, 1.0),
+                      .down = convert_number(convert, at, MAP_WORD_SCALEY, 0u, 1.0),
+                      .turn = convert_number(convert, at, MAP_WORD_ROTATION, 0u, 0.0)};
+    const ConvertSprite *const found =
+        graphic ? asset_sprite(convert, convert_text(convert, at, MAP_WORD_IMAGE)) : EMBED_NULL;
+    const int sized = (found != EMBED_NULL) && (convert_member(convert, at, MAP_WORD_SCALEX) == REDDO2D_NONE);
     if (sized)
     {
         // GameMaker 2.0 has the size of the picture and no scale
-        place.across = convert_number(convert, at, "w", 0u, (double)found->width) / found->width;
-        place.down = convert_number(convert, at, "h", 0u, (double)found->height) / found->height;
+        place.across = convert_number(convert, at, MAP_WORD_W, 0u, (double)found->width) / found->width;
+        place.down = convert_number(convert, at, MAP_WORD_H, 0u, (double)found->height) / found->height;
     }
     // a picture with no size does not show, and its scale goes along as a property
     const ConvertSprite *const sprite = ((place.across != 0.0) && (place.down != 0.0)) ? found : EMBED_NULL;
@@ -230,67 +218,61 @@ static void asset_put(Convert *convert, unsigned int at)
                                   .down = picture.down};
         back = map_picture_back(&own, &saved);
     }
-    mmgr_line_put(convert->out, "    object");
-    convert_number_put(convert, "id", (double)convert->object);
+    ConvertGiven given[8] = {convert_counted(MAP_WORD_ID, (double)convert->object),
+                             convert_texted(MAP_WORD_NAME, CONVERT_TEXT, convert_text(convert, at, MAP_WORD_NAME)),
+                             convert_long(MAP_WORD_X, picture.x), convert_long(MAP_WORD_Y, picture.y)};
+    unsigned int count = 4u;
     convert->object += 1u;
-    convert_text_put(convert, "name", convert_text(convert, at, "name"));
     if (sprite != EMBED_NULL)
     {
         // the place in the table is below the count of the sprites
         const embed_u32 gid = (convert->sprites_first + (embed_u32)(sprite - convert->sprites)) |
                               (picture.across ? REDDO2D_MAP_FLIP_ACROSS : 0u) |
                               (picture.down ? REDDO2D_MAP_FLIP_DOWN : 0u);
-        mmgr_line_put(convert->out, " gid ");
-        mmgr_line_decimal(convert->out, gid, 1u);
-    }
-    asset_number_put(convert, "x", picture.x);
-    asset_number_put(convert, "y", picture.y);
-    if (sprite != EMBED_NULL)
-    {
-        asset_number_put(convert, "width", picture.width);
-        asset_number_put(convert, "height", picture.height);
+        given[count++] = convert_counted(MAP_WORD_GID, (double)gid);
+        given[count++] = convert_long(MAP_WORD_WIDTH, picture.width);
+        given[count++] = convert_long(MAP_WORD_HEIGHT, picture.height);
     }
     if (picture.turn != 0.0)
     {
-        asset_number_put(convert, "rotation", picture.turn);
+        given[count++] = convert_long(MAP_WORD_ROTATION, picture.turn);
     }
-    mmgr_line_put(convert->out, " :\n      properties :\n");
+    convert_statement_put(convert, 2u, MAP_WORD_OBJECT, REDDO2D_NONE, given, count);
+    convert_body_put(convert);
+    convert_properties_begun(convert, 3u);
     if (sprite == EMBED_NULL)
     {
-        convert_room_scale_put(convert, "scalex", place.across);
-        convert_room_scale_put(convert, "scaley", place.down);
+        convert_room_scale_put(convert, MAP_WORD_SCALEX, place.across);
+        convert_room_scale_put(convert, MAP_WORD_SCALEY, place.down);
     }
     const StatementWord record = convert_first_word(convert, at);
-    if ((sprite == EMBED_NULL) || !statement_word_is(record, "graphic"))
+    if ((sprite == EMBED_NULL) || !statement_word_is(record, map_word_at(MAP_WORD_GRAPHIC)))
     {
-        map_carry_word_put(convert->out, 8u, MAP_CARRY_ASSET, record);
+        map_carry_word_put(convert->out, 8u, MAP_WORD_ASSET, record);
     }
-    const double color = convert_number(convert, at, "colour", 0u, 4294967295.0);
-    if (color != 4294967295.0)
-    {
-        mmgr_line_put(convert->out, "        property name colour type color");
-        convert_room_color_put(convert, "value", color, 1);
-        mmgr_line_ch(convert->out, '\n');
-    }
-    convert_kept_put(convert, at, 8u, "x", back.x, 1);
-    convert_kept_put(convert, at, 8u, "y", back.y, 1);
-    convert_kept_put(convert, at, 8u, "rotation", back.turn, 1);
-    convert_kept_put(convert, at, 8u, "scalex", back.across, 1);
-    convert_kept_put(convert, at, 8u, "scaley", back.down, 1);
-    convert_kept_put(convert, at, 8u, "colour", color, 0);
+    const double color = convert_number(convert, at, MAP_WORD_COLOUR, 0u, 4294967295.0);
+    convert_room_color_put(convert, color);
+    convert_kept_put(convert, at, 8u, MAP_WORD_X, back.x, 1);
+    convert_kept_put(convert, at, 8u, MAP_WORD_Y, back.y, 1);
+    convert_kept_put(convert, at, 8u, MAP_WORD_ROTATION, back.turn, 1);
+    convert_kept_put(convert, at, 8u, MAP_WORD_SCALEX, back.across, 1);
+    convert_kept_put(convert, at, 8u, MAP_WORD_SCALEY, back.down, 1);
+    convert_kept_put(convert, at, 8u, MAP_WORD_COLOUR, color, 0);
     if (sized && (sprite != EMBED_NULL))
     {
-        map_carry_word_put(convert->out, 8u, "w", convert_text(convert, at, "w"));
-        map_carry_word_put(convert->out, 8u, "h", convert_text(convert, at, "h"));
+        map_carry_word_put(convert->out, 8u, MAP_WORD_W, convert_text(convert, at, MAP_WORD_W));
+        map_carry_word_put(convert->out, 8u, MAP_WORD_H, convert_text(convert, at, MAP_WORD_H));
     }
-    (void)convert_carry_put(convert, at, 8u, (sprite != EMBED_NULL) ? s_asset_keys : s_bare_keys, EMBED_NULL);
-    mmgr_line_put(convert->out, "      end\n    end\n");
+    (void)convert_carry_put(convert, at, 8u, (sprite != EMBED_NULL) ? MAP_WORDS_ASSET : MAP_WORDS_ASSET_BARE,
+                            MAP_WORDS_TABLES);
+    convert_end_put(convert, 3u);
+    convert_end_put(convert, 2u);
 }
 
 void convert_assets_put(Convert *convert, unsigned int at)
 {
     const JsonNode *const nodes = convert->tree->nodes;
-    const unsigned int list = convert_member(convert, at, "assets");
+    const unsigned int list = convert_member(convert, at, MAP_WORD_ASSETS);
     for (unsigned int each = (list != REDDO2D_NONE) ? (list + 1u) : 0u;
          (list != REDDO2D_NONE) && (each < nodes[list].next); each = nodes[each].next)
     {
@@ -304,8 +286,8 @@ static unsigned int asset_step(const Convert *convert, unsigned int at)
 {
     const JsonNode *const node = &convert->tree->nodes[at];
     const int layer = (node->record != EMBED_NULL) && (node->fits == 0u) &&
-                      EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = node->record->other, .other = "layers",
-                                 .cap = REDDO2D_RULE_BYTES);
+                      EMBED_CALL(cellul.eq, CatenaFinitaCfg, .src = node->record->other,
+                                 .other = map_word_at(MAP_WORD_LAYERS), .cap = REDDO2D_RULE_BYTES);
     return (layer && convert_plain(convert, at)) ? node->next : (at + 1u);
 }
 
@@ -316,8 +298,8 @@ unsigned int convert_orders_begun(Convert *convert)
     unsigned int instances = 0u;
     for (unsigned int at = 0u; at < convert->tree->count; at = asset_step(convert, at))
     {
-        count += convert_room_is(convert, at, "order") ? 1u : 0u;
-        instances += convert_room_is(convert, at, "object") ? 1u : 0u;
+        count += convert_room_is(convert, at, MAP_WORD_ORDER) ? 1u : 0u;
+        instances += convert_room_is(convert, at, MAP_WORD_OBJECT) ? 1u : 0u;
     }
     if (!convert->carried || (count == 0u))
     {
@@ -336,18 +318,19 @@ unsigned int convert_orders_begun(Convert *convert)
     int plain = count == instances;
     for (unsigned int at = 0u; at < convert->tree->count; at = asset_step(convert, at))
     {
-        if (!convert_room_is(convert, at, "order"))
+        if (!convert_room_is(convert, at, MAP_WORD_ORDER))
         {
             continue;
         }
-        const StatementWord name = convert_text(convert, at, "name");
-        const StatementWord path = convert_text(convert, at, "path");
-        while ((instance < convert->tree->count) && !convert_room_is(convert, instance, "object"))
+        const StatementWord name = convert_text(convert, at, MAP_WORD_NAME);
+        const StatementWord path = convert_text(convert, at, MAP_WORD_PATH);
+        while ((instance < convert->tree->count) && !convert_room_is(convert, instance, MAP_WORD_OBJECT))
         {
             instance = asset_step(convert, instance);
         }
         plain = plain && (instance < convert->tree->count) &&
-                (asset_words(convert_text(convert, instance, "name"), name) == 0) && !convert_given(convert, path);
+                (asset_words(convert_text(convert, instance, MAP_WORD_NAME), name) == 0) &&
+                !convert_given(convert, path);
         instance += 1u;
         convert->orders[convert->orders_count] = (ConvertOrder){name, convert->orders_count + 1u, at, 0u};
         convert->orders_count += 1u;
@@ -363,8 +346,8 @@ unsigned int convert_orders_begun(Convert *convert)
     }
     for (unsigned int at = 0u; at < convert->tree->count; at = asset_step(convert, at))
     {
-        ConvertOrder *const order = ((nodes[at].record != EMBED_NULL) && convert_room_is(convert, at, "object"))
-                                        ? convert_order(convert, convert_text(convert, at, "name"))
+        ConvertOrder *const order = ((nodes[at].record != EMBED_NULL) && convert_room_is(convert, at, MAP_WORD_OBJECT))
+                                        ? convert_order(convert, convert_text(convert, at, MAP_WORD_NAME))
                                         : EMBED_NULL;
         if (order != EMBED_NULL)
         {

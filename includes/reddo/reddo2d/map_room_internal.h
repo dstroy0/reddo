@@ -9,6 +9,7 @@
 #include "map.h"
 #include "map_carry.h"
 #include "map_room.h"
+#include "map_words.h"
 
 // the layers of a room at most, as a room can have more than a game shows
 #define ROOM_LAYERS 1024u
@@ -97,18 +98,25 @@ typedef struct
 // The statement at `at` into `statement`. An empty line and a comment have no words. A line of tiles has `row` 1. The
 // answer is REDDO2D_READ, or a refusal of the split
 unsigned int room_statement(const Room *room, unsigned int at, RoomStatement *statement);
-int room_is(const RoomStatement *statement, const char *word);
-// the value of the key `key` of `statement`, empty for none
-StatementWord room_value(const RoomStatement *statement, const char *key);
-// the number of the key `key` of `statement`, `other` for none
-double room_number(const RoomStatement *statement, const char *key, double other);
+// Whether the first word of `statement` is that of the code `word`. Each code here is a MAP_WORD_* (map_words.h)
+int room_is(const RoomStatement *statement, unsigned int word);
+// the value of the key with the code `key` of `statement`, empty for none
+StatementWord room_value(const RoomStatement *statement, unsigned int key);
+// the number of that key, `other` for none
+double room_number(const RoomStatement *statement, unsigned int key, double other);
 // a note of the line at `at` onto the notes
 void room_noted(const Room *room, unsigned int at, const char *text);
 
 // The text `text` of the map in quotes, with `_` and the text `part` after it where that is not empty
 void room_part_put(const Room *room, StatementWord text, StatementWord part);
 void room_text_put(const Room *room, StatementWord text);
-void room_number_put(const Room *room, const char *key, double number);
+void room_number_put(const Room *room, unsigned int key, double number);
+// the word of the code `word` after a blank, and then that of a truth for the second call
+void room_word_put(const Room *room, unsigned int word);
+void room_truth_put(const Room *room, unsigned int key, int truth);
+// The start of the statement with the word of the code `word` at the depth `depth`, and the end of its body
+void room_begun(const Room *room, unsigned int depth, unsigned int word);
+void room_end_put(const Room *room, unsigned int depth);
 // The sprite of the image at `path`. An image of a project of GameMaker is in the folder of its sprite, and another one
 // has the name of its file
 StatementWord room_sprite(StatementWord path);
@@ -122,17 +130,17 @@ unsigned int room_properties(const Room *room, const RoomStatement *statement);
 // it goes into `next`. 1, or 0 after the last one
 int room_property_next(const Room *room, unsigned int *next, RoomStatement *statement, StatementWord *key);
 // The word of the property `gamemaker.<key>` among those at `from`, with EMBED_NULL for its text where there is none
-StatementWord room_carried(const Room *room, unsigned int from, const char *key);
+StatementWord room_carried(const Room *room, unsigned int from, unsigned int key);
 // the number of that property, `other` for none
-double room_carried_number(const Room *room, unsigned int from, const char *key, double other);
-// The other properties among those at `from` that come from a room as words of its statement. `skip` has the keys that
-// go out another way. A property of Tiled gets the note `note`, EMBED_NULL for none
-void room_words_put(const Room *room, unsigned int from, const char *const *skip, const char *note);
+double room_carried_number(const Room *room, unsigned int from, unsigned int key, double other);
+// The other properties among those at `from` that come from a room as words of its statement. `skip` is the
+// table of the keys that go out another way. A property of Tiled gets the note `note`, EMBED_NULL for none
+void room_words_put(const Room *room, unsigned int from, unsigned int skip, const char *note);
 // the lines of a body among the properties at `from`: their count. With `write` they go out
 unsigned int room_body_put(const Room *room, unsigned int from, int write);
 // The number `number` of the key `key`. A property among those at `from` has the word of the room. It goes out where it
 // is next to the number, within the part 0.00001 of `size`
-void room_kept_put(const Room *room, unsigned int from, const char *key, double number, double size, int real);
+void room_kept_put(const Room *room, unsigned int from, unsigned int key, double number, double size, int real);
 
 // What Tiled has now for an object with other members than its record: its name, its place, and whether it shows.
 // `far` is the size of the numbers there. A layer has no `place`
@@ -148,12 +156,13 @@ typedef struct
 // that Tiled changed goes out, and each other word is as it was. The answer is REDDO2D_READ, or REDDO2D_NO_CELL
 unsigned int room_plain_put(const Room *room, StatementWord word, unsigned int from, const RoomSeen *seen);
 
-// the keys of the layer `statement` as the start of the statement `word`, with no line end
-void room_layer_begun(Room *room, const RoomStatement *statement, const char *word, StatementWord part);
+// The keys of the layer `statement` as the start of the statement with the code `word`, with no line end.
+// MAP_WORD_NULL is the word that the layer had in its room
+void room_layer_begun(Room *room, const RoomStatement *statement, unsigned int word, StatementWord part);
 // the offset of the layer `statement` as its place
 void room_offset_put(const Room *room, const RoomStatement *statement);
 // the words of the layer `statement` that come from a room, and its line end with its body
-void room_layer_words_put(const Room *room, const RoomStatement *statement, const char *const *skip);
+void room_layer_words_put(const Room *room, const RoomStatement *statement, unsigned int skip);
 
 // The layer of tiles `statement`, a layer of the room for each tileset that it has. The answer is REDDO2D_READ, or a
 // refusal

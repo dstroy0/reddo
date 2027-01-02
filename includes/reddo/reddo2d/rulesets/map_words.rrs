@@ -1,0 +1,516 @@
+rrs 1
+# The words that the conversions between maps look for by themselves: a level of LDtk or a room of GameMaker as
+# a map text of Tiled, and the ways back. The statements of a map with their keys, their order and their defaults
+# are in tiled.rrs. The members of a file are in the ruleset of its program. A member whose key there is a key of
+# the statement goes into it with no line here.
+#
+# The code has the numbers alone (map_words.h)
+ruleset map_words
+version 1
+
+record words at word
+# the texts of JSON
+code null 0
+code name 1
+# the keys of a project of LDtk, of its levels and of their definitions
+code level 2
+code defs 3
+code layers 4
+code tilesets 5
+code identifier 6
+code uid 7
+code layerDefUid 8
+code gridSize 9
+code intGridValues 10
+code value 11
+code color 12
+code image 13
+code imagewidth 14
+code imageheight 15
+code rows 16
+code columns 17
+code parallaxFactorX 18
+code parallaxFactorY 19
+code bgRelPath 20
+code __bgPos 21
+code scale 22
+code cropRect 23
+code topLeftPx 24
+code externalRelPath 25
+code fieldInstances 26
+code entities 27
+code pivotX 28
+code pivotY 29
+# the keys of a layer, of its tiles and of its entities
+code type 30
+code Entities 31
+code Tiles 32
+code objects 33
+code tiles 34
+code autotiles 35
+code data 36
+code tileset 37
+code at 38
+code flip 39
+code tile 40
+code pivot 41
+code fields 42
+code iid 43
+code visible 44
+# the members of a project that a merge writes
+code px 45
+code src 46
+code f 47
+code t 48
+code d 49
+code a 50
+code coordId 51
+code tileId 52
+code __grid 53
+code width 54
+code height 55
+code __worldX 56
+code __worldY 57
+code __pivot 58
+code __tags 59
+code __tile 60
+code defUid 61
+code __identifier 62
+code __value 63
+code realEditorValues 64
+code params 65
+code Array 66
+# the statements of a map, and the keys of them that a conversion works out
+code map 67
+code layer 68
+code objectgroup 69
+code imagelayer 70
+code group 71
+code object 72
+code item 73
+code properties 74
+code property 75
+code end 76
+code doctype 77
+code version 78
+code orientation 79
+code renderorder 80
+code infinite 81
+code tilewidth 82
+code tileheight 83
+code firstgid 84
+code class 85
+code spacing 86
+code margin 87
+code tilecount 88
+code source 89
+code id 90
+code gid 91
+code x 92
+code y 93
+code rotation 94
+code parallaxx 95
+code parallaxy 96
+code offsetx 97
+code offsety 98
+code opacity 99
+code encoding 100
+code backgroundcolor 101
+code tintcolor 102
+code repeatx 103
+code repeaty 104
+code propertytype 105
+code points 106
+code text 107
+code template 108
+code objectalignment 109
+# the values that a map has for a level or for a room
+code 1.10 110
+code right-down 111
+code orthogonal 112
+code csv 113
+# a layer above another one of its name, one of the values of a grid, and the background. One of single tiles has the
+# word `tiles` from above
+code part 114
+code values 115
+code Background 116
+# the property with the id of an entity, and the end of the image of a grid
+code ldtk.iid 117
+code .png 118
+# the statements of a room of GameMaker
+code assetlayer 119
+code layerfolder 120
+code graphic 121
+code order 122
+code view 123
+code data.packed 124
+# the keys of a room, of its layers and of its things
+code depth 125
+code scalex 126
+code scaley 127
+code scaleX 128
+code scaleY 129
+code %Name 130
+code colour 131
+code instances 132
+code assets 133
+code htiled 134
+code vtiled 135
+code stretch 136
+code userdefinedDepth 137
+code parent 138
+code viewSettings.clearViewBackground 139
+code path 140
+code w 141
+code h 142
+# the keys of a sprite, of a tileset and of a project of GameMaker
+code frames 143
+code xorig 144
+code yorig 145
+code sequence.xorigin 146
+code sequence.yorigin 147
+code tilehsep 148
+code tilevsep 149
+code tilexoff 150
+code tileyoff 151
+code resourcePath 152
+# the folders of a project of GameMaker with the end of a file, and the id of no thing
+code sprites/ 153
+code tilesets/ 154
+code objects/ 155
+code .yy 156
+code 00000000-0000-0000-0000-000000000000 157
+# the ruleset of a room with no other one, and those of the two early forms
+code gamemaker2024 158
+code gamemaker2 159
+code gamemaker2_3 160
+# the name of a thing with none: the start, and then a number. Then comes the tileset of the sprites
+code inst_ 161
+code graphic_ 162
+code Sprites 163
+# The properties that carry a room through Tiled (map_carry.h): the start of each name, and the keys of the two ways.
+# Some of the keys are words from above
+code gamemaker. 164
+code body. 165
+code blank. 166
+code order. 167
+code line 168
+code format 169
+code size 170
+code ground 171
+code asset 172
+code empty 173
+code order.path 174
+code image.name 175
+code object.type 176
+code originx 177
+code originy 178
+# The fields of an entity that carry an object of Tiled through a level of LDtk. Each name begins with the first of
+# these words, or with the second for a key of a text. Most of the keys are words from above
+code tiled_ 179
+code tiled_text. 180
+code flip_across 181
+code flip_down 182
+code flip_diagonal 183
+# the type of an object of Tiled that has none and no name, and that of an image layer
+code Object 184
+code Image 185
+
+# The types of a field of LDtk, each at the code of its type in tiled.rrs. Each other type is a string there
+record words at type
+code String 0
+code Bool 1
+code Int 2
+code Float 3
+code Color 4
+code FilePath 5
+
+# the kind of the value of each of these types in the editor of LDtk
+record words at editor
+code V_String 0
+code V_Bool 1
+code V_Int 2
+code V_Float 3
+code V_Int 4
+code V_String 5
+
+# the types of a field with an object as its value, which Tiled does not have
+record words at whole
+code Point 0
+code EntityRef 1
+code Tile 2
+
+# the members with the color of a level
+record words at level_color
+code bgColor 0
+code __bgColor 1
+
+# The members of a tile of LDtk, and those of an entity, in the order of its files
+record words at tile_members
+code px 0
+code src 1
+code f 2
+code t 3
+code d 4
+code a 5
+
+record words at entity_members
+code __identifier 0
+code __grid 1
+code __pivot 2
+code __tags 3
+code __tile 4
+code __smartColor 5
+code iid 6
+code width 7
+code height 8
+code defUid 9
+code px 10
+code fieldInstances 11
+code __worldX 12
+code __worldY 13
+
+# The first words of the statements of a layer of a room that do not go along as properties: its things and its layers
+record words at things
+code object 0
+code graphic 1
+code sequencegraphic 2
+code particlesystem 3
+code textitem 4
+code data.packed 5
+code data 6
+code objectgroup 7
+code layer 8
+code imagelayer 9
+code assetlayer 10
+code pathlayer 11
+code effectlayer 12
+code layerfolder 13
+code order 14
+
+# The keys of a room that Tiled has. Then come those of an instance, of an asset, of an asset with no picture, and of
+# each kind of layer. A layer always has its depth
+record words at room
+code name 0
+code width 1
+code height 2
+
+record words at instance
+code name 0
+code object 1
+code x 2
+code y 3
+code rotation 4
+code scalex 5
+code scaley 6
+code colour 7
+
+record words at asset
+code name 0
+code image 1
+code x 2
+code y 3
+code rotation 4
+code scalex 5
+code scaley 6
+code colour 7
+code w 8
+code h 9
+
+record words at asset_bare
+code name 0
+code x 1
+code y 2
+code rotation 3
+code scalex 4
+code scaley 5
+code colour 6
+
+record words at layer_things
+code name 0
+code visible 1
+code depth 2
+code x 3
+code y 4
+
+record words at layer_tiles
+code name 0
+code visible 1
+code depth 2
+code x 3
+code y 4
+code width 5
+code height 6
+code tileset 7
+
+record words at layer_image
+code name 0
+code visible 1
+code depth 2
+code x 3
+code y 4
+code image 5
+code htiled 6
+code vtiled 7
+code colour 8
+
+# A background with no picture here: one with its own color, and the one that gives the map its color. The last kind
+# is a layer that Tiled does not have
+record words at layer_bare
+code name 0
+code visible 1
+code depth 2
+code x 3
+code y 4
+code htiled 5
+code vtiled 6
+
+record words at layer_ground
+code name 0
+code visible 1
+code depth 2
+code x 3
+code y 4
+code htiled 5
+code vtiled 6
+code colour 7
+
+record words at layer_whole
+code name 0
+code visible 1
+code depth 2
+
+# The keys of the properties that the way back takes by its own calls: those of the map, of a folder, of a thing, of a
+# layer of things, of one of tiles, of a background, and of one with no picture
+record words at back_room
+code format 0
+code name 1
+code size 2
+code order 3
+
+record words at back_folder
+code layer 0
+code depth 1
+
+record words at back_thing
+code asset 0
+code line 1
+code order 2
+code order.path 3
+code object 4
+code object.type 5
+code x 6
+code y 7
+code rotation 8
+code scalex 9
+code scaley 10
+code colour 11
+code w 12
+code h 13
+
+record words at back_things
+code layer 0
+code depth 1
+code x 2
+code y 3
+
+record words at back_tiles
+code layer 0
+code depth 1
+code empty 2
+code tileset 3
+code width 4
+code height 5
+code x 6
+code y 7
+
+record words at back_image
+code layer 0
+code depth 1
+code ground 2
+code image 3
+code image.name 4
+code x 5
+code y 6
+
+record words at back_bare
+code layer 0
+code depth 1
+code ground 2
+code x 3
+code y 4
+
+# The keys of a map of Tiled that a level of LDtk has or that it does not need. Then come those of a layer and those
+# of an object
+record words at known_map
+code version 0
+code tiledversion 1
+code orientation 2
+code width 3
+code height 4
+code tilewidth 5
+code tileheight 6
+code infinite 7
+code nextlayerid 8
+code nextobjectid 9
+code renderorder 10
+code backgroundcolor 11
+
+record words at known_layer
+code id 0
+code name 1
+code width 2
+code height 3
+code x 4
+code y 5
+code opacity 6
+code visible 7
+code offsetx 8
+code offsety 9
+code parallaxx 10
+code parallaxy 11
+
+record words at known_object
+code id 0
+code name 1
+code type 2
+code class 3
+code gid 4
+code x 5
+code y 6
+code width 7
+code height 8
+code rotation 9
+code visible 10
+code template 11
+
+# the types of a property of Tiled that a field of LDtk has
+record words at property
+code int 0
+code float 1
+code bool 2
+code file 3
+code color 4
+code object 5
+
+# the shapes of an object with no points, and those with points
+record words at shape
+code ellipse 0
+code capsule 1
+code point 2
+
+record words at line
+code polygon 0
+code polyline 1
+
+# the places of a tile in the box of its object, three in a row from the top left on
+record words at align
+code topleft 0
+code top 1
+code topright 2
+code left 3
+code center 4
+code right 5
+code bottomleft 6
+code bottom 7
+code bottomright 8

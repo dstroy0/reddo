@@ -23,14 +23,9 @@ StatementWord map_carry_kind(StatementWord word)
                                                                .cap = word.length, .other = "_")};
 }
 
-int map_carry_listed(StatementWord word, const char *const *list)
+int map_carry_listed(StatementWord word, unsigned int table)
 {
-    int found = 0;
-    for (unsigned int at = 0u; (list != EMBED_NULL) && (list[at] != EMBED_NULL); at += 1u)
-    {
-        found = found || statement_word_is(word, list[at]);
-    }
-    return found;
+    return map_words_code(table, word) != REDDO2D_NONE;
 }
 
 // the `length` bytes at `text` onto `out`, with an entity for each mark
@@ -52,35 +47,59 @@ static void carry_escaped_put(VerbaLinea *out, const char *text, unsigned int le
     }
 }
 
-// the property of the key `key` and of the number `number`, 0 for none, with the `length` bytes at `text`
-static void carry_property_put(VerbaLinea *out, unsigned int blanks, StatementWord key, unsigned int number,
-                               const char *text, unsigned int length)
+// the start of the property of the key `key` and of the number `number`, 0 for none
+static void carry_begun(VerbaLinea *out, unsigned int blanks, StatementWord key, unsigned int number)
 {
     mmgr_line_put_columns(out, "", blanks);
-    mmgr_line_put(out, "property name \"" MAP_CARRY);
+    mmgr_line_put(out, map_word_at(MAP_WORD_PROPERTY));
+    mmgr_line_ch(out, ' ');
+    mmgr_line_put(out, map_word_at(MAP_WORD_NAME));
+    mmgr_line_put(out, " \"");
+    mmgr_line_put(out, map_word_at(MAP_WORD_CARRIED));
     carry_escaped_put(out, key.text, key.length);
     if (number != 0u)
     {
         mmgr_line_decimal(out, number, 4u);
     }
-    mmgr_line_put(out, "\" value \"");
-    carry_escaped_put(out, text, length);
-    mmgr_line_put(out, "\"\n");
+    mmgr_line_put(out, "\" ");
+    mmgr_line_put(out, map_word_at(MAP_WORD_VALUE));
+    mmgr_line_put(out, " \"");
 }
 
-static StatementWord carry_word(const char *text)
+// that property with the `length` bytes at `text`
+static void carry_property_put(VerbaLinea *out, unsigned int blanks, StatementWord key, unsigned int number,
+                               const char *text, unsigned int length)
 {
-    // the keys of the two ways are below REDDO2D_CHAIN_BYTES
+    carry_begun(out, blanks, key, number);
+    carry_escaped_put(out, text, length);
+    map_carry_ended(out);
+}
+
+// the word of the code `key`
+static StatementWord carry_word(unsigned int key)
+{
+    const char *const text = map_word_at(key);
+    // a word of a ruleset is below REDDO2D_CHAIN_BYTES
     return (StatementWord){
         text, (unsigned int)EMBED_CALL(cellul.len, CatenaFinitaCfg, .src = text, .cap = REDDO2D_CHAIN_BYTES)};
 }
 
-void map_carry_word_put(VerbaLinea *out, unsigned int blanks, const char *key, StatementWord value)
+void map_carry_begun(VerbaLinea *out, unsigned int blanks, unsigned int key, unsigned int number)
+{
+    carry_begun(out, blanks, carry_word(key), number);
+}
+
+void map_carry_ended(VerbaLinea *out)
+{
+    mmgr_line_put(out, "\"\n");
+}
+
+void map_carry_word_put(VerbaLinea *out, unsigned int blanks, unsigned int key, StatementWord value)
 {
     carry_property_put(out, blanks, carry_word(key), 0u, value.text, value.length);
 }
 
-void map_carry_number_put(VerbaLinea *out, unsigned int blanks, const char *key, double value)
+void map_carry_number_put(VerbaLinea *out, unsigned int blanks, unsigned int key, double value)
 {
     char digits[48];
     VerbaLinea line = mmgr_line_over(digits, EMBED_SIZEOF(digits));
@@ -102,7 +121,7 @@ int map_carry_plain(StatementLine line)
                                                         .cap = line.length, .other = " \t");
     const StatementLine rest = {line.text + first + 1u, (line.length > first) ? (line.length - first - 1u) : 0u, 0u,
                                 0u};
-    if (!statement_begins(rest, "object"))
+    if (!statement_begins(rest, map_word_at(MAP_WORD_OBJECT)))
     {
         return 0;
     }
@@ -134,10 +153,10 @@ unsigned int map_carry_put(const MapCarryCfg *args)
         properties += 1u;
         if (args->out != EMBED_NULL)
         {
-            carry_property_put(args->out, args->blanks, carry_word(MAP_CARRY_LINE), 0u, line.text + from, past - from);
+            carry_property_put(args->out, args->blanks, carry_word(MAP_WORD_LINE), 0u, line.text + from, past - from);
         }
     }
-    const char *const *const things = plain ? EMBED_NULL : args->things;
+    const unsigned int things = plain ? MAP_WORDS_TABLES : args->things;
     for (unsigned int at = 1u; !plain && ((at + 1u) < count); at += 2u)
     {
         if (map_carry_listed(words[at], args->skip))
@@ -160,7 +179,7 @@ unsigned int map_carry_put(const MapCarryCfg *args)
     while ((depth != 0u) && (line.next < args->length))
     {
         line = statement_line(args->text, args->length, line.next);
-        const int closes = statement_begins(line, "end") && (line.length == 3u);
+        const int closes = statement_begins(line, map_word_at(MAP_WORD_END)) && (line.length == 3u);
         const int opens = carry_body(line);
         // the first word of a line ends at a blank
         const StatementWord first = {line.text,
@@ -174,7 +193,7 @@ unsigned int map_carry_put(const MapCarryCfg *args)
         properties += own ? 1u : 0u;
         if (own && (args->out != EMBED_NULL))
         {
-            carry_property_put(args->out, args->blanks, carry_word(MAP_CARRY_BODY), body, line.text, line.length);
+            carry_property_put(args->out, args->blanks, carry_word(MAP_WORD_BODY), body, line.text, line.length);
         }
         passed = (thing && opens) ? 1u : (((passed != 0u) && closes && (depth == 1u)) ? 0u : passed);
     }
@@ -247,11 +266,11 @@ MapPlace map_picture_back(const MapSprite *sprite, const MapPicture *picture)
 
 int map_carry_key(StatementWord name, StatementWord *key)
 {
-    static const char s_prefix[] = MAP_CARRY;
-    const unsigned int length = (unsigned int)EMBED_SIZEOF(s_prefix) - 1u;
-    const int is = (name.length > length) &&
-                   (EMBED_CALL(memor.cmp, MemoriaCfg, .src = name.text, .other = s_prefix, .bytes = length) == 0);
-    *key = is ? (StatementWord){name.text + length, name.length - length} : (StatementWord){"", 0u};
+    const StatementWord start = carry_word(MAP_WORD_CARRIED);
+    const int is =
+        (start.length != 0u) && (name.length > start.length) &&
+        (EMBED_CALL(memor.cmp, MemoriaCfg, .src = name.text, .other = start.text, .bytes = start.length) == 0);
+    *key = is ? (StatementWord){name.text + start.length, name.length - start.length} : (StatementWord){"", 0u};
     return is;
 }
 
