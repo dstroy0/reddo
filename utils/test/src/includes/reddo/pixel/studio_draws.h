@@ -10,6 +10,8 @@
 #define RED 0xffff0000u
 #define GREEN 0xff00ff00u
 #define BLUE 0xff0000ffu
+#define BLACK 0xff000000u
+#define WHITE 0xffffffffu
 #define BUTTON_FORE 0u
 #define BUTTON_BACK 2u
 #define DRAWS_ROWS 8192u
@@ -87,6 +89,10 @@ static inline char letter_of(Color color)
         return 'r';
     case GREEN:
         return 'g';
+    case BLACK:
+        return 'k';
+    case WHITE:
+        return 'w';
     case BLUE:
         return 'b';
     default:
@@ -94,7 +100,8 @@ static inline char letter_of(Color color)
     }
 }
 
-// the frame `frame` as rows: `.` for clear, the first letter of red, green and blue, and `?` for another color
+// the frame `frame` as rows: `.` for clear, the first letter of red, green, blue and white, `k` for black, and `?` for
+// another color
 static inline const char *frame_rows(unsigned int frame)
 {
     PixelImage *const flat = pixel_flat(studio_sprite(&s_studio), frame);

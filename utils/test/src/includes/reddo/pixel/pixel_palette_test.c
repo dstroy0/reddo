@@ -4,8 +4,6 @@
 // sorts, the ramps and the files of a palette too
 #include "studio_draws.h"
 
-#define BLACK 0xff000000u
-#define WHITE 0xffffffffu
 
 static void tones_checked(void)
 {

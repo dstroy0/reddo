@@ -141,8 +141,10 @@ static unsigned int tile_found(const PixelTileset *tileset, const embed_u32 *wor
     return PIXEL_NONE;
 }
 
-// the pixels `words` of a place with the tile word `word` written into the tile, each at its place before the flips
-static int tile_written(PixelTileset *tileset, embed_u32 word, const embed_u32 *words)
+// The pixels `words` of a place with the tile word `word` written into the tile, each at its place before the flips.
+// `before` has the tiles from before the stroke. A pixel that is as it was there stays, since another place of the same
+// tile can change it
+static int tile_written(PixelTileset *tileset, const PixelTileset *before, embed_u32 word, const embed_u32 *words)
 {
     if (!image_own(&tileset->image))
     {
@@ -163,9 +165,11 @@ static int tile_written(PixelTileset *tileset, embed_u32 word, const embed_u32 *
                 across = down;
                 down = held;
             }
-            if ((across < width) && (down < height))
+            const embed_u32 put = words[(y * width) + x];
+            if ((across < width) && (down < height) &&
+                (pixel_image_at(before->image, (int)across, (int)(top + down), put) != put))
             {
-                pixel_image_put(tileset->image, (int)across, (int)(top + down), words[(y * width) + x]);
+                pixel_image_put(tileset->image, (int)across, (int)(top + down), put);
             }
         }
     }
@@ -177,6 +181,9 @@ int pixel_tiles_put(PixelSprite *sprite, unsigned int layer, unsigned int frame,
 {
     const unsigned int place = pixel_layer(sprite, layer).tileset;
     PixelTileset tileset = pixel_tileset(sprite, place);
+    // the canvas shows the tiles from before the stroke, at each place of the map
+    const PixelTileset before = tileset;
+    (void)pixel_image_held(before.image);
     const embed_u32 clear = pixel_clear_word(sprite);
     const embed_word tile = (embed_word)tileset.width * tileset.height;
     PixelImage *const map = pixel_tilemap(sprite, layer, frame);
@@ -208,7 +215,7 @@ int pixel_tiles_put(PixelSprite *sprite, unsigned int layer, unsigned int frame,
             {
                 const int x = (int)(at % tileset.width);
                 const int y = (int)(at / tileset.width);
-                const embed_u32 held = pixel_tile_word(&tileset, word, x, y, clear);
+                const embed_u32 held = pixel_tile_word(&before, word, x, y, clear);
                 // the part of a tile past the sprite keeps its pixels
                 words[at] = pixel_image_at(canvas, box.x + x, box.y + y, held);
                 same = same && (words[at] == held);
@@ -221,13 +228,13 @@ int pixel_tiles_put(PixelSprite *sprite, unsigned int layer, unsigned int frame,
             const unsigned int id = word & PIXEL_TILE_ID;
             if (how == PIXEL_TILE_MANUAL)
             {
-                whole = (id == 0u) || tile_written(&tileset, word, words);
+                whole = (id == 0u) || tile_written(&tileset, &before, word, words);
                 continue;
             }
             const unsigned int found = empty ? 0u : tile_found(&tileset, words);
             if ((found == PIXEL_NONE) && (how == PIXEL_TILE_AUTO) && (id != 0u) && (uses[id] == 1u))
             {
-                whole = tile_written(&tileset, word, words);
+                whole = tile_written(&tileset, &before, word, words);
                 continue;
             }
             const unsigned int next = (found != PIXEL_NONE) ? found : pixel_tile_added(&tileset, words);
@@ -244,6 +251,7 @@ int pixel_tiles_put(PixelSprite *sprite, unsigned int layer, unsigned int frame,
     {
         pixel_tileset_cleaned(sprite, place);
     }
+    pixel_image_free(before.image);
     pixel_cell_free(uses);
     pixel_cell_free(words);
     pixel_image_free(map);
