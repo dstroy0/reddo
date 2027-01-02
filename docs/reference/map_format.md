@@ -174,6 +174,8 @@ the values keep their digits. Thus a map that you do not change comes back as th
 you where a file would not.
 
 The comments of a file, and blanks that Tiled would not write, are the lines `indent` and `blank` after the `end` of the
+map. Some files have bytes that an export does not give in any form, as CDATA or tiles in one long line. Then the lines
+`file` keep the whole file. The export gives that file while you do not change the map, and after a change it writes the
 map. [The text of an XML atlas](atlas_format.md#the-text-of-an-xml-atlas) tells how they work.
 
 A file with the line ends of Windows gives a text with them, and it comes back with them.

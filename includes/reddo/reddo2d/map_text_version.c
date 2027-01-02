@@ -748,7 +748,7 @@ static unsigned int version_range_put(MapTextVersion *version, unsigned int at, 
             at = line.next;
             continue;
         }
-        if ((depth == 0u) && (statement_begins(line, MAP_TEXT_BLANK) || statement_begins(line, MAP_TEXT_INDENT)))
+        if ((depth == 0u) && map_past_root(line))
         {
             return REDDO2D_READ;
         }

@@ -16,14 +16,24 @@
 //
 // In the bytes, `\t` is a tab, `\n` a line end, `\r` a return, `\q` a double quote and `\\` a backslash.
 //
+//     file <hash> "<bytes>"
+//
+// A file can have words that an export does not give in any form, as CDATA, or tiles in lines of another length. Then
+// the statements `file` have all the bytes of it, and each goes on from the one before. The export gives them while the
+// text before them has that hash, and after a change it writes the text.
+//
 // A change of the text moves the places. The bytes then go only where the file stays the same XML with them. A comment
 // waits for the next place between two tags, and thus the file keeps it
 #include "map_text_internal.h"
+#include "map_words.h"
 #include "memoria_operor/memoria_operor.h"
 
 #define BLANK_BYTES " \t\r\n"
 #define BLANK_LETTERS " \\tnr"
 #define BLANK_ENTITY "&quot;"
+
+// the bytes of the hash of a text in a statement `file`, with two letters each
+#define BLANK_HASH 16u
 
 // The bytes between two words at most. Each of them has two bytes in a statement at most, and thus the statement fits
 #define BLANK_MOST 32000u
@@ -490,4 +500,71 @@ void map_blanks_put(StatementWord statements, StatementWord made, VerbaLinea *ou
         more = !walk.ended;
         place += 1u;
     }
+}
+
+int map_past_root(StatementLine line)
+{
+    return statement_begins(line, MAP_TEXT_BLANK) || statement_begins(line, MAP_TEXT_INDENT) ||
+           statement_begins(line, map_word_at(MAP_WORD_FILE));
+}
+
+void map_file_hash(StatementWord text, unsigned char *hash)
+{
+    Blake3 digest;
+    blake3_begun(&digest);
+    blake3_taken(&digest, text.text, text.length);
+    blake3_digest(&digest, hash);
+}
+
+// the word of the hash `hash` onto `out`
+static void blank_hash_put(VerbaLinea *out, const unsigned char *hash)
+{
+    for (unsigned int at = 0u; at < BLANK_HASH; at += 1u)
+    {
+        mmgr_line_hex(out, hash[at], 2u);
+    }
+}
+
+void map_file_put(StatementWord file, const unsigned char *hash, VerbaLinea *out)
+{
+    for (unsigned int at = 0u; at < file.length; at += BLANK_MOST)
+    {
+        const unsigned int left = file.length - at;
+        mmgr_line_put(out, map_word_at(MAP_WORD_FILE));
+        mmgr_line_ch(out, ' ');
+        blank_hash_put(out, hash);
+        mmgr_line_ch(out, ' ');
+        map_quoted_put(out, (StatementWord){file.text + at, (left < BLANK_MOST) ? left : BLANK_MOST});
+        mmgr_line_ch(out, '\n');
+    }
+}
+
+int map_file_kept(StatementWord text, StatementWord statements, VerbaLinea *out)
+{
+    unsigned char hash[BLAKE3_BYTES];
+    char name[(2u * BLANK_HASH) + 1u];
+    VerbaLinea line = mmgr_line_over(name, EMBED_SIZEOF(name));
+    unsigned int next = 0u;
+    int kept = 0;
+    int is = 1;
+    while (is && (next < statements.length))
+    {
+        StatementWord words[REDDO2D_WORDS];
+        unsigned int count = 0u;
+        const StatementLine read = statement_line(statements.text, statements.length, next);
+        next = read.next;
+        is = (statement_words_split(read.text, read.length, words, &count) == REDDO2D_READ) && (count == 3u) &&
+             statement_word_is(words[0], map_word_at(MAP_WORD_FILE));
+        if (is && !kept)
+        {
+            // a text with no such statement needs no hash
+            map_file_hash(text, hash);
+            blank_hash_put(&line, hash);
+            (void)mmgr_line_finish(&line);
+        }
+        is = is && statement_word_is(words[1], name);
+        map_unquoted_put(out, is ? words[2] : (StatementWord){"", 0u});
+        kept = kept || is;
+    }
+    return kept && is;
 }

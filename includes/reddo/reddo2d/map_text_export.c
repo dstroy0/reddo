@@ -6,6 +6,7 @@
 // The rows of tiles from the first one to the `end` of their body are one text of numbers. CSV goes out line by line. A
 // packed form reads the numbers as the gids of the layer, and packs them (map_data.c)
 #include "map_text_internal.h"
+#include "map_words.h"
 #include "memoria_operor/memoria_operor.h"
 
 // the bodies inside each other at most
@@ -383,6 +384,13 @@ static unsigned int export_text_put(MapTextExport *export, const Reddo2dMapTextC
             answer = (export->depth != 0u) ? export_tiles_put(export, args, line, &at) : REDDO2D_UNKNOWN;
             continue;
         }
+        if ((export->depth == 0u) && (root != REDDO2D_NONE) && map_past_root(line))
+        {
+            // the statements from here on give the bytes between the words of the file, or the whole file
+            export->blanks = line.at;
+            at = args->length;
+            continue;
+        }
         unsigned int count = 0u;
         answer = statement_words_split(line.text, line.length, words, &count);
         if ((answer != REDDO2D_READ) || (count == 0u) || (words[0].text[0] == ';'))
@@ -392,14 +400,6 @@ static unsigned int export_text_put(MapTextExport *export, const Reddo2dMapTextC
         if ((root == REDDO2D_NONE) && statement_word_is(words[0], MAP_TEXT_DOCTYPE))
         {
             mmgr_line_put(export->out, MAP_TEXT_DOCTYPE_FILE "\n");
-            continue;
-        }
-        if ((export->depth == 0u) && (root != REDDO2D_NONE) &&
-            (statement_word_is(words[0], MAP_TEXT_BLANK) || statement_word_is(words[0], MAP_TEXT_INDENT)))
-        {
-            // the statements from here on give the bytes between the words of the file
-            export->blanks = line.at;
-            at = args->length;
             continue;
         }
         if (export->depth == 0u)
@@ -424,8 +424,8 @@ static unsigned int export_text_put(MapTextExport *export, const Reddo2dMapTextC
     return (root == REDDO2D_NONE) ? REDDO2D_NO_HEAD : ((export->depth != 0u) ? REDDO2D_MARKUP : REDDO2D_READ);
 }
 
-// The file on the text of `args` from the byte `from` on, with the bytes that the statements at `blanks` give. The
-// answer is REDDO2D_READ, or REDDO2D_NO_CELL
+// The file on the text of `args` from the byte `from` on, with the bytes that the statements at `blanks` give, or the
+// whole file that they keep. The answer is REDDO2D_READ, or REDDO2D_NO_CELL
 static unsigned int export_blanks_put(const Reddo2dMapTextCfg *args, unsigned long long from, unsigned int blanks)
 {
     PlatformText laid;
@@ -436,8 +436,14 @@ static unsigned int export_blanks_put(const Reddo2dMapTextCfg *args, unsigned lo
     }
     platform_text_begun(&laid, REDDO2D_FILE_BYTES, platform_owner_place(args->owner), PLATFORM_TIER_MOVABLE);
     // the file is below REDDO2D_FILE_BYTES, its bound
-    map_blanks_put((StatementWord){args->text + blanks, args->length - blanks},
-                   (StatementWord){made + from, (unsigned int)(platform_text_size(args->text_out) - from)}, &laid.line);
+    const StatementWord statements = {args->text + blanks, args->length - blanks};
+    if (!map_file_kept((StatementWord){args->text, blanks}, statements, &laid.line))
+    {
+        platform_text_reset(&laid);
+        map_blanks_put(statements,
+                       (StatementWord){made + from, (unsigned int)(platform_text_size(args->text_out) - from)},
+                       &laid.line);
+    }
     const char *const bytes = platform_text_bytes(&laid);
     if (bytes != EMBED_NULL)
     {
@@ -456,7 +462,8 @@ unsigned int map_text_export(const Reddo2dMapTextCfg *args)
     void *cell = EMBED_NULL;
     unsigned int refused_at = 0u;
     *args->line_out = 0u;
-    unsigned int answer = map_text_rules(args->program, EMBED_NULL, &rules, &cell, args->owner);
+    unsigned int answer =
+        map_words_ready() ? map_text_rules(args->program, EMBED_NULL, &rules, &cell, args->owner) : REDDO2D_UNKNOWN;
     if (answer == REDDO2D_READ)
     {
         MapTextExport export;
