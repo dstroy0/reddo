@@ -75,6 +75,9 @@ typedef struct
 // a limb goes with its shoulder and does not swing, as an arm with a spear. It counts for an animation with no
 // `layered` alone.
 //
+// The views of that pose are one pose in the room. The turn finds the way of each bone that is the nearest to all of
+// them, and it shows that one way from each side.
+//
 // `sway` is the part of its own swing that such a limb keeps, from 0 to 1. The limb turns round its first joint by that
 // part, and a sword thus moves with each step. The pose is the lowest place of that sway, as a point goes up from the
 // floor.

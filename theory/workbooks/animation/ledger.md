@@ -111,6 +111,8 @@ The same check plays a mix of three steps and compares it with the motions thems
 | the shoulder goes back with its arm, and the hip goes ahead with its leg | the walk of a person | built |
 | the foot of a run and of a sneak goes back with the ground while it is down | the slide of a foot is 0.6 pixels in place of 25 and 40 | built |
 | the head has a view of its own, by the yaw of the view less the turn of the neck | a head that looks to a side shows its drawing of that side | built |
+| an arm holds the pose of the nearest drawing in each view | the hand goes to another place from each side, as the dummy shows | refuted |
+| an arm holds the one pose in the room that fits each drawing | the drawings of seven warriors are one pose inside 12 degrees. One bone of the legionary, of the jaguar and of the void knight is 18 to 22 degrees off | built |
 
 ### The timelines
 

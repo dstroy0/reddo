@@ -278,10 +278,10 @@ static int start_turned(const char *text, const char *name, double yaw, double p
 {
     PlatformText out;
     platform_text_begun(&out, CHECK_BYTES, platform_owner_place(g_view_owner), PLATFORM_TIER_MOVABLE);
-    const unsigned int answer =
-        EMBED_CALL(reddo2d_turn.turned, Reddo2dTurnCfg, .skeleton_read = &s_skeleton, .text = text,
-                   .length = length_of(text), .names_read = &name, .names = 1u, .yaws_read = &yaw, .yaws = 1u,
-                   .pitch = pitch, .text_out = &out, .owner = g_view_owner);
+    const unsigned int answer = EMBED_CALL(
+        reddo2d_turn.turned, Reddo2dTurnCfg, .skeleton_read = &s_skeleton, .text = text, .length = length_of(text),
+        .names_read = &name, .names = 1u, .yaws_read = &yaw, .yaws = 1u, .pitch = pitch, .hold = "grip",
+        .holds_read = &s_hold, .holds = (s_hold != EMBED_NULL) ? 1u : 0u, .text_out = &out, .owner = g_view_owner);
     const char *const bytes = platform_text_bytes(&out);
     EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = s_out, .src = (bytes != EMBED_NULL) ? bytes : "",
                .cap = CHECK_BYTES);
@@ -418,6 +418,39 @@ static void depth_checked(void)
                "a motion from the side gives the draw order of its arms for the front and for the back");
 }
 
+// An arm that holds a pose which a sheet has from the front and from the side. The forearm goes to the right in both of
+// them, and it thus goes to the right and ahead in the room. Between those views it shows its whole length from one
+// side, and it points at the viewer from the other one
+static void firm_checked(void)
+{
+    static const char s_firm[] =
+        "skeleton body\nbone r\nbone r.spin y -60\nbone r.spin.hips y 10\nbone r.spin.hips.trunk rotation -90 length "
+        "40\n"
+        "bone r.spin.hips.trunk.near x 40 rotation 180 length 20 side 10\n"
+        "bone r.spin.hips.trunk.near.low x 20 length 20\nbone r.spin.hips.trunk.near.low.hand x 20 length 8\n"
+        "bone r.spin.hips.one rotation 90 length 25 side 4\nbone r.spin.hips.one.low x 25 length 25\nbone r.aim\n"
+        "ik a bones r.spin.hips.trunk.near r.spin.hips.trunk.near.low target r.aim mix 0\n"
+        "ik c bones r.spin.hips.one r.spin.hips.one.low target r.aim mix 0\n"
+        "animation grip_front\ntime 0\nr.spin.hips.trunk.near.low.rotate(deg -90)\nend\n"
+        "animation grip_side yaw 90\ntime 0\nr.spin.hips.trunk.near.low.rotate(deg -90)\nend\n"
+        "animation go yaw 90\ntime 0\nr.spin.hips.trunk.near.rotate(deg -40)\nend\n";
+    static const double s_yaws[4] = {0.0, 45.0, 90.0, 315.0};
+    static const float s_across[4] = {14.14f, 20.0f, 14.14f, 0.0f};
+    int holds = reads(&s_skeleton, s_cell, s_firm);
+    const unsigned int low = place_of("r.spin.hips.trunk.near.low");
+    const unsigned int hand = place_of("r.spin.hips.trunk.near.low.hand");
+    s_hold = "r.spin.hips.trunk.near";
+    for (unsigned int view = 0u; holds && (view < 4u); view += 1u)
+    {
+        holds = start_turned(s_firm, "go", s_yaws[view], 0.0);
+        const float across = s_other.bones[hand].world_x - s_other.bones[low].world_x;
+        const float down = s_other.bones[hand].world_y - s_other.bones[low].world_y;
+        holds = holds && (arith_abs_f32(across - s_across[view]) < 1.1f) && (arith_abs_f32(down) < 1.1f);
+    }
+    s_hold = EMBED_NULL;
+    check_that(holds, "the views of a pose that an arm holds are one pose in the room");
+}
+
 // The head of a body with a drawing for each side, which looks over the right shoulder. From the front its side shows,
 // and the face is to the left of the page. From that side the face is to the viewer
 static void neck_checked(void)
@@ -543,5 +576,6 @@ int program_main(int word_count, char **words)
     depth_checked();
     hand_checked();
     neck_checked();
+    firm_checked();
     return check_ended();
 }

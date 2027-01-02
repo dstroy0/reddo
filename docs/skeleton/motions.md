@@ -214,6 +214,7 @@ reddo turn paladin.skeleton walk run wave --pitch 20 --hold paladin man.spin.hip
 - `--skin <name>` puts the layers of each `--on` after it into the skin of that name. The weapon is then apart from the character. The skeleton
   shows it with that skin alone, and another weapon can take its place in a skin of its own.
 - `--hold <pose> <bone>` of `reddo turn` keeps a limb in the pose of the sheet. The arm with the hammer then goes with the shoulder and does not swing.
+  The front, the side and the back of a sheet show one pose. The turn finds the way of each bone that fits all of them, and the arm thus goes round with the body.
   `--sway <part>` lets it keep a part of its swing, from 0 to 1, and the weapon then moves with each step.
 - The names of the layers say nothing to the command. The side and the back follow the front, where two layers have one name.
 
