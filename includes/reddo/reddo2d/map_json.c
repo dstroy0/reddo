@@ -264,17 +264,33 @@ static unsigned int json_text_node(const MapJson *json, unsigned int node)
     return (at < nodes[node].end) ? at : REDDO2D_NONE;
 }
 
-// The value `piece` as a member with the name `key`: what it is comes from `as`
+// Whether `text` is a number in the form of JSON: a digit at its end, and no 0 before its first digit
+static int json_numbered(StatementWord text)
+{
+    double number = 0.0;
+    const unsigned int sign = ((text.length != 0u) && (text.text[0] == '-')) ? 1u : 0u;
+    const StatementWord own = {text.text + sign, text.length - sign};
+    const embed_word whole =
+        EMBED_CALL(cellul.span, CatenaFinitaCfg, .src = own.text, .cap = own.length, .other = "0123456789");
+    const int zero = (whole > 1u) && (own.text[0] == '0');
+    return (whole != 0u) && !zero && (own.text[own.length - 1u] >= '0') && (own.text[own.length - 1u] <= '9') &&
+           (statement_number(text, &number) == REDDO2D_READ);
+}
+
+// The value `piece` as a member with the name `key`: what it is comes from `as`. A text that is no such value stays a
+// string, and thus the file is JSON with each value of the map
 static void json_value_put(MapJson *json, StatementWord key, Reddo2dXmlPiece piece, unsigned int as)
 {
     const StatementWord raw = json_raw(json, piece);
-    if (as == REDDO2D_AS_NUMBER)
+    const int truth = statement_word_is(raw, "1") || statement_word_is(raw, statement_truth_word(1));
+    const int untrue = statement_word_is(raw, "0") || statement_word_is(raw, statement_truth_word(0));
+    const int none = raw.length == 0u;
+    if ((as == REDDO2D_AS_NUMBER) && (none || json_numbered(raw)))
     {
-        (void)json_node_put(json->tree, JSON_VALUE, key, (raw.length != 0u) ? raw : json_constant("0"));
+        (void)json_node_put(json->tree, JSON_VALUE, key, none ? json_constant("0") : raw);
     }
-    else if (as == REDDO2D_AS_TRUTH)
+    else if ((as == REDDO2D_AS_TRUTH) && (none || truth || untrue))
     {
-        const int truth = statement_word_is(raw, "1") || statement_word_is(raw, statement_truth_word(1));
         (void)json_node_put(json->tree, JSON_VALUE, key, json_constant(statement_truth_word(truth)));
     }
     else
@@ -384,7 +400,8 @@ static void json_typed_put(MapJson *json, unsigned int node, int named)
     json_node_ended(json->tree, own, count);
 }
 
-static void json_record_put(MapJson *json, unsigned int node, StatementWord key, const Reddo2dRuleRecord *record);
+static void json_record_put(MapJson *json, unsigned int node, StatementWord key, const Reddo2dRuleRecord *record,
+                            unsigned int whole);
 
 // whether the record `record` is that of a root
 static int json_rooted(const MapJson *json, const Reddo2dRuleRecord *record)
@@ -408,7 +425,7 @@ static unsigned int json_items_put(MapJson *json, unsigned int node, StatementWo
     unsigned int count = 0u;
     while (at != REDDO2D_NONE)
     {
-        json_record_put(json, at, json_none(), record);
+        json_record_put(json, at, json_none(), record, rule->whole);
         at = json_element(json, holder, at, item);
         count += 1u;
     }
@@ -433,7 +450,7 @@ static void json_layers_put(MapJson *json, unsigned int node, StatementWord key)
                 EMBED_CALL(reddo2d_xml.is, Reddo2dXmlCfg, .xml_read = json->xml, .piece = nodes[at].name,
                            .name = record->name))
             {
-                json_record_put(json, at, json_none(), record);
+                json_record_put(json, at, json_none(), record, 0u);
                 count += 1u;
             }
         }
@@ -569,7 +586,7 @@ static unsigned int json_chunks_put(MapJson *json, unsigned int node, StatementW
     for (unsigned int chunk = json_chunk(json, data, REDDO2D_NONE); chunk != REDDO2D_NONE;
          chunk = json_chunk(json, data, chunk))
     {
-        json_record_put(json, chunk, json_none(), record);
+        json_record_put(json, chunk, json_none(), record, rule->whole);
         count += 1u;
     }
     json->coded = REDDO2D_NONE;
@@ -721,7 +738,7 @@ static unsigned int json_member_put(MapJson *json, unsigned int node, const Redd
     case REDDO2D_MADE_CHILD:
         if (child != REDDO2D_NONE)
         {
-            json_record_put(json, child, key, json_record_named(json->rules, rule->other));
+            json_record_put(json, child, key, json_record_named(json->rules, rule->other), rule->whole);
         }
         return (child != REDDO2D_NONE) ? 1u : 0u;
     case REDDO2D_MADE_SHAPE:
@@ -777,12 +794,14 @@ static int json_given(const MapJson *json, unsigned int node, StatementWord name
     return json_attribute(json, node, word, &piece);
 }
 
-// The element at `node` as an object with the name `key` and the members of `record`. A ruleset with no such record
-// gives an empty object
-static void json_record_put(MapJson *json, unsigned int node, StatementWord key, const Reddo2dRuleRecord *record)
+// The element at `node` as an object with the name `key` and the members of `record`. With `whole` it is never `bare`:
+// the maps reuse the object of a template file. A ruleset with no such record gives an empty
+// object
+static void json_record_put(MapJson *json, unsigned int node, StatementWord key, const Reddo2dRuleRecord *record,
+                            unsigned int whole)
 {
     const unsigned int rules = (record != EMBED_NULL) ? record->rules : 0u;
-    const int bare = (record != EMBED_NULL) && json_given(json, node, json_constant(record->bare));
+    const int bare = (whole == 0u) && (record != EMBED_NULL) && json_given(json, node, json_constant(record->bare));
     const unsigned int at = json_node_put(json->tree, JSON_OBJECT, key, json_none());
     unsigned int count = 0u;
     for (unsigned int each = 0u; each < rules; each += 1u)
@@ -804,7 +823,7 @@ static void json_root_put(MapJson *json)
         if (json_rooted(json, record) && EMBED_CALL(reddo2d_xml.is, Reddo2dXmlCfg, .xml_read = json->xml,
                                                     .piece = json->xml->nodes[json->root].name, .name = record->name))
         {
-            json_record_put(json, json->root, json_none(), record);
+            json_record_put(json, json->root, json_none(), record, 0u);
         }
     }
 }

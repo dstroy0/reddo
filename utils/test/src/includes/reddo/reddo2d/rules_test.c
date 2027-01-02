@@ -359,7 +359,7 @@ static void made_checked(void)
 {
     static const char s_ruleset[] =
         "rrs 1\nruleset a\nversion 1\ntyped type\nrecord a at b in c bare d lone n body true\n"
-        "member e value made attribute named f/g as number else 7 unless h\n"
+        "member e value made attribute named f/g as number else 7 unless h whole true\n"
         "member i value made image else \"\"\nmember j value\n"
         "record k at k\nrow l l number placed true\nrow m m number default 3\n";
     static const char s_source[] = "rrs 1\nruleset a\nversion 1\nrecord a at a\nmember b value made nowhere\n";
@@ -379,7 +379,7 @@ static void made_checked(void)
                "a record has a body each time, and the member of a thing with none");
     check_that((rules[0].made == REDDO2D_MADE_ATTRIBUTE) && (rules[0].as == REDDO2D_AS_NUMBER) &&
                    same(rules[0].named, "f/g") && statement_word_is(rules[0].fallen, "7") &&
-                   statement_word_is(rules[0].unless, "h"),
+                   statement_word_is(rules[0].unless, "h") && (rules[0].whole == 1u) && (rules[1].whole == 0u),
                "a member has its source, its name there, its kind and its value with no source");
     check_that((rules[1].made == REDDO2D_MADE_IMAGE) && same(rules[1].named, "i") &&
                    (rules[1].fallen.text != EMBED_NULL) && (rules[1].fallen.length == 0u),

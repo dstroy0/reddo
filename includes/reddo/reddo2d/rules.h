@@ -40,6 +40,7 @@
 //   `else <value>` is the value where the source has none, and with no `else` the member stays out. It also stays out
 //   where the element has the attribute of `unless <attribute>`.
 // - A record with `bare <attribute>` gives no `else` for an element with that attribute, and leaves no `default` out.
+//   A member with `whole true` gives each `else` of its element all the same.
 // - A record with `body true` has a body each time, and one with `lone <member>` has none for a thing with that member.
 //
 // A ruleset for the commands of another program has blocks of lines (rpgmaker_rule.c). `begin` opens a block, and `end`
@@ -355,7 +356,8 @@ typedef struct Reddo2dRulesCfg Reddo2dRulesCfg;
 // `mapped` is 1 for `same`. `other` is its `in`, and `until` is 1 for a default in quotes.
 //
 // `made`, `as`, `named`, `fallen` and `unless` are the keys of a member with a form in XML. `fallen` is its `else`,
-// with a text of EMBED_NULL for none. Those two lie in the text of the ruleset, as `body` does.
+// with a text of EMBED_NULL for none. Those two lie in the text of the ruleset, as `body` does. `whole` is 1 for a
+// member whose element is never `bare`.
 //
 // `body` is a line of a block, or the names and the values of a `begin`. It lies in the text of the ruleset, and the
 // caller keeps that text as long as the rules.
@@ -403,6 +405,7 @@ typedef struct
     StatementWord body;
     unsigned int made;
     unsigned int as;
+    unsigned int whole;
     char named[REDDO2D_RULE_BYTES];
     StatementWord fallen;
     StatementWord unless;

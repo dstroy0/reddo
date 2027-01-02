@@ -281,5 +281,9 @@ row type type word default string
 row propertytype propertytype text
 row value value text default ""
 
+# the word of the lines that keep the packed tiles of a file (map_text_packed.c)
+record words at map_text
+code packed 0
+
 # the root of a TX file, with the object that it gives
 record template at template

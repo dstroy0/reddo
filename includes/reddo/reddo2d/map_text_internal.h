@@ -35,6 +35,9 @@
 #define MAP_TEXT_GZIP_HEAD 12u
 #define MAP_TEXT_SYSTEM 255u
 
+// the word of the lines that keep the packed tiles of a file, in the table of words of the ruleset
+#define MAP_TEXT_PACKED 0u
+
 // The ruleset of the program `program` into `rules`, whose cell goes into `cell` for the caller to give back. The
 // answer is REDDO2D_READ, or a refusal of the ruleset
 unsigned int map_text_rules(unsigned int program, Reddo2dRules *rules, void **cell, const CellOwner *owner);
@@ -57,5 +60,20 @@ unsigned int map_text_rooted(const Reddo2dRules *rules, StatementWord word, int 
 int map_blanks_found(StatementWord file, StatementWord made, VerbaLinea *out);
 // the export `made` onto `out`, with the bytes that the statements `statements` give between its words
 void map_blanks_put(StatementWord statements, StatementWord made, VerbaLinea *out);
+// the bytes `bytes` in the letters of a statement, in double quotes, and a line end
+void map_quoted_put(VerbaLinea *out, StatementWord bytes);
+// the letters `bytes` of a statement as the bytes of a file
+void map_unquoted_put(VerbaLinea *out, StatementWord bytes);
+
+// the level of zlib that the map names by the word `value`, and `level` for a number that is no level
+unsigned int map_text_level(StatementWord value, unsigned int level);
+// The packed tiles `data` of a file as lines of the statement `word` onto `out`, each after `blanks` blanks. There is
+// no line where a pack of `packed` gives the same bytes. `data` can have the escapes of a JSON text. The answer is
+// REDDO2D_READ, or a refusal of the pack
+unsigned int map_packed_lines_put(const MapPacked *packed, StatementWord data, const char *word, unsigned int blanks,
+                                  VerbaLinea *out);
+// The packed tiles that the statements `lines` keep onto `out`, and 1 into `kept`, where they are the tiles of
+// `packed`. With other tiles nothing goes out. The answer is REDDO2D_READ, or REDDO2D_NO_CELL
+unsigned int map_packed_lines_kept(const MapPacked *packed, StatementWord lines, VerbaLinea *out, int *kept);
 
 #endif

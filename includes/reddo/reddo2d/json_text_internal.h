@@ -97,6 +97,11 @@ typedef struct
     unsigned int crlf;
 } JsonForm;
 
+// The variant of a JSON file of Tiled that JavaScript wrote, with 2 blanks for each depth
+#define BRACE_TWO 2u
+// Whether that variant of a file is one of Tiled, which puts a backslash before each slash
+int json_brace_slashed(unsigned int variant);
+
 // A word of a value: its kind, JSON_VALUE, JSON_STRING, JSON_NUMBERS, JSON_OBJECT or JSON_LIST, and its text. The last
 // two are empty
 typedef struct

@@ -139,7 +139,8 @@ static const StatementKey s_record_keys[] = {{"at", 0u, STATEMENT_TEXT, 0u},    
 #define RULES_MEMBER_BIT 3u
 #define RULES_MEMBER_MADE 4u
 #define RULES_MEMBER_AS 5u
-#define RULES_MEMBER_VALUES 6u
+#define RULES_MEMBER_WHOLE 6u
+#define RULES_MEMBER_VALUES 7u
 static const StatementWords s_layout_words[] = {RULES_TABLE(s_layouts), RULES_TABLE(s_makes), RULES_TABLE(s_ases)};
 static const StatementKey s_member_keys[] = {
     {"key", RULES_MEMBER_KEY, STATEMENT_TEXT, 0u},         {"in", RULES_MEMBER_IN, STATEMENT_TEXT, 0u},
@@ -149,7 +150,7 @@ static const StatementKey s_member_keys[] = {
     {"given", RULES_MEMBER_GIVEN, STATEMENT_TRUTH, 0u},    {"bit", RULES_MEMBER_BIT, STATEMENT_NUMBER, 0u},
     {"made", RULES_MEMBER_MADE, STATEMENT_WORD, 1u},       {"as", RULES_MEMBER_AS, STATEMENT_WORD, 2u},
     {"named", RULES_MEMBER_NAMED, STATEMENT_TEXT, 0u},     {"else", RULES_MEMBER_ELSE, STATEMENT_TEXT, 0u},
-    {"unless", RULES_MEMBER_UNLESS, STATEMENT_TEXT, 0u}};
+    {"unless", RULES_MEMBER_UNLESS, STATEMENT_TEXT, 0u},   {"whole", RULES_MEMBER_WHOLE, STATEMENT_TRUTH, 0u}};
 static const StatementKey s_print_keys[] = {
     {"indent", REDDO2D_PRINT_INDENT, STATEMENT_NUMBER, 0u},   {"tabs", REDDO2D_PRINT_TABS, STATEMENT_NUMBER, 0u},
     {"gap", REDDO2D_PRINT_GAP, STATEMENT_NUMBER, 0u},         {"last", REDDO2D_PRINT_LAST, STATEMENT_NUMBER, 0u},
@@ -441,6 +442,7 @@ static unsigned int rules_member_read(Reddo2dRules *rules, const char *text, con
     rule.mapped = same ? 1u : 0u;
     rule.made = (unsigned int)value[RULES_MEMBER_MADE];
     rule.as = (unsigned int)value[RULES_MEMBER_AS];
+    rule.whole = (value[RULES_MEMBER_WHOLE] != 0.0) ? 1u : 0u;
     rule.fallen = (texts[2u * RULES_MEMBER_ELSE] != 0u) ? read[RULES_MEMBER_ELSE] : rule.fallen;
     rule.unless = (texts[2u * RULES_MEMBER_UNLESS] != 0u) ? read[RULES_MEMBER_UNLESS] : rule.unless;
     const StatementWord named = (texts[2u * RULES_MEMBER_NAMED] != 0u) ? read[RULES_MEMBER_NAMED] : words[1];

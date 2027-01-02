@@ -15,7 +15,6 @@
 // none. Last are the first two with no blank at the end of a line, as an editor of texts can leave them
 #define BRACE_WRAPPED 0u
 #define BRACE_PLAIN 1u
-#define BRACE_TWO 2u
 #define BRACE_FOUR 3u
 #define BRACE_TAB 4u
 #define BRACE_WRAPPED_CUT 6u
@@ -34,10 +33,15 @@ typedef struct
     unsigned int wrap;
 } JsonBrace;
 
+int json_brace_slashed(unsigned int variant)
+{
+    return (variant <= BRACE_PLAIN) || (variant >= BRACE_WRAPPED_CUT);
+}
+
 // whether the file has the lines of Tiled, and not those of JavaScript
 static int brace_tiled(const JsonBrace *write)
 {
-    return (write->form->variant <= BRACE_PLAIN) || (write->form->variant >= BRACE_WRAPPED_CUT);
+    return json_brace_slashed(write->form->variant);
 }
 
 // a line end, and the blanks of the depth `depth`

@@ -204,8 +204,7 @@ static int blank_indented(const BlankWalk *made, StatementWord own, StatementWor
     return same;
 }
 
-// the bytes `bytes` in the letters of a statement, in double quotes
-static void blank_quoted_put(VerbaLinea *out, StatementWord bytes)
+void map_quoted_put(VerbaLinea *out, StatementWord bytes)
 {
     unsigned int at = 0u;
     mmgr_line_ch(out, '"');
@@ -230,8 +229,7 @@ static void blank_quoted_put(VerbaLinea *out, StatementWord bytes)
     mmgr_line_put(out, "\"\n");
 }
 
-// the letters `bytes` of a statement as the bytes of a file
-static void blank_put(VerbaLinea *out, StatementWord bytes)
+void map_unquoted_put(VerbaLinea *out, StatementWord bytes)
 {
     unsigned int at = 0u;
     while (at < bytes.length)
@@ -287,7 +285,7 @@ int map_blanks_found(StatementWord file, StatementWord made, VerbaLinea *out)
     if (!statement_word_is(indent, " "))
     {
         mmgr_line_put(out, MAP_TEXT_INDENT " ");
-        blank_quoted_put(out, indent);
+        map_quoted_put(out, indent);
     }
     while (same && more)
     {
@@ -301,7 +299,7 @@ int map_blanks_found(StatementWord file, StatementWord made, VerbaLinea *out)
             mmgr_line_put(out, MAP_TEXT_BLANK " ");
             mmgr_line_decimal(out, place, 1u);
             mmgr_line_ch(out, ' ');
-            blank_quoted_put(out, own.before);
+            map_quoted_put(out, own.before);
         }
         place += 1u;
     }
@@ -377,7 +375,7 @@ static void blank_made_put(VerbaLinea *out, const BlankWalk *made, StatementWord
     (void)mmgr_line_put_n(out, made->before.text, (depth != 0u) ? 1u : made->before.length);
     for (unsigned int at = 0u; at < depth; at += 1u)
     {
-        blank_put(out, indent);
+        map_unquoted_put(out, indent);
     }
 }
 
@@ -402,7 +400,7 @@ void map_blanks_put(StatementWord statements, StatementWord made, VerbaLinea *ou
             const int fits = (here && !laid) ? blank_fits(&walk, statement.bytes) : blank_marked(statement.bytes);
             if (fits)
             {
-                blank_put(out, statement.bytes);
+                map_unquoted_put(out, statement.bytes);
                 single = (statement.bytes.length != 0u) && (statement.bytes.text[statement.bytes.length - 1u] == '\'');
                 laid = 1;
             }

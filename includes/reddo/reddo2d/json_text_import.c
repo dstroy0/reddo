@@ -26,7 +26,7 @@ typedef struct
 } JsonRead;
 
 // A write of a text: the tree, its ruleset and the output. `plain` is 1 for a text with no record, and `loose` is 1
-// inside a statement with no record
+// inside a statement with no record. `slashed` is 1 where the file has a backslash before each slash
 typedef struct
 {
     const JsonTree *tree;
@@ -34,6 +34,7 @@ typedef struct
     VerbaLinea *out;
     int plain;
     int loose;
+    int slashed;
 } JsonImport;
 
 // the place of the next byte that is no blank, and that byte. A file that ends gives 0
@@ -331,7 +332,7 @@ static void import_value_put(const JsonImport *import, JsonWord word)
     switch (word.kind)
     {
     case JSON_STRING:
-        import_string_put(import->out, word.text, import->rules->print[REDDO2D_PRINT_BRACES] != 0.0);
+        import_string_put(import->out, word.text, import->slashed);
         return;
     case JSON_OBJECT:
         mmgr_line_put(import->out, "{}");
@@ -671,7 +672,7 @@ static void import_ordered_put(const JsonImport *import, unsigned int at, unsign
 // the object at `at` as the statement of its record
 static void import_ruled_put(const JsonImport *outer, unsigned int at, unsigned int depth)
 {
-    const JsonImport ruled = {outer->tree, outer->rules, outer->out, outer->plain, 0};
+    const JsonImport ruled = {outer->tree, outer->rules, outer->out, outer->plain, 0, outer->slashed};
     const JsonImport *const import = &ruled;
     import_line_begun(import, depth);
     mmgr_line_put(import->out, import->tree->nodes[at].record->name);
@@ -696,9 +697,9 @@ static void import_ruled_put(const JsonImport *outer, unsigned int at, unsigned 
 static void import_plain_put(const JsonImport *import, unsigned int at, StatementWord name, unsigned int depth)
 {
     static const StatementWord s_item = {JSON_ITEM, EMBED_SIZEOF(JSON_ITEM) - 1u};
-    const JsonImport plain = {import->tree, import->rules, import->out, 1, 1};
+    const JsonImport plain = {import->tree, import->rules, import->out, 1, 1, import->slashed};
     // an item with a record of its own goes by it, also in a list with no record
-    const JsonImport within = {import->tree, import->rules, import->out, import->plain, 1};
+    const JsonImport within = {import->tree, import->rules, import->out, import->plain, 1, import->slashed};
     const JsonNode *const nodes = import->tree->nodes;
     const JsonNode *const node = &nodes[at];
     const int item = name.text == s_item.text;
@@ -806,7 +807,8 @@ static void import_text_put(const JsonForm *form, const JsonTree *tree, Platform
                             StatementWord blanks, unsigned int *root)
 {
     static const StatementWord s_asset = {"asset", 5u};
-    const JsonImport import = {tree, form->rules, &out->line, plain, plain};
+    const int slashed = (form->rules->print[REDDO2D_PRINT_BRACES] != 0.0) && json_brace_slashed(form->variant);
+    const JsonImport import = {tree, form->rules, &out->line, plain, plain, slashed};
     static const char *const s_keys[] = {"variant", "lead", "tail", "mark", "crlf"};
     const unsigned int values[] = {form->variant, form->lead, form->tail, form->mark, form->crlf};
     mmgr_line_put(&out->line, JSON_FORMAT " ");
@@ -986,6 +988,23 @@ static void import_ends(const Reddo2dJsonTextCfg *args, JsonForm *form)
     }
 }
 
+// whether the file of `args` has a slash with no backslash before it
+static int import_slash_bare(const Reddo2dJsonTextCfg *args)
+{
+    unsigned int at = 0u;
+    int bare = 0;
+    while (!bare && (at < args->length))
+    {
+        // the span lies inside the file, whose length is an unsigned int
+        at += (unsigned int)EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = args->text + at,
+                                       .cap = args->length - at, .other = "\\/");
+        bare = (at < args->length) && (args->text[at] == '/');
+        // an escape is two bytes
+        at += 2u;
+    }
+    return bare;
+}
+
 // The ruleset at the place `ruleset` of the program on the file of `args`. With `write` the text goes out by it in the
 // variant of `look`, and else the look goes into `look`. The answer is REDDO2D_READ, or a refusal
 static unsigned int import_ruleset(const Reddo2dJsonTextCfg *args, JsonTree *tree, unsigned int ruleset, int write,
@@ -1017,6 +1036,11 @@ static unsigned int import_ruleset(const Reddo2dJsonTextCfg *args, JsonTree *tre
         form.variant = variant;
         look->same = import_form_is(&form, tree, args->text, args->length);
         look->variant = look->same ? variant : 0u;
+    }
+    // A file of Tiled that another program wrote can have blanks of its own. Its slashes then tell whose strings it has
+    if (!write && !look->same && (rules.print[REDDO2D_PRINT_BRACES] != 0.0) && import_slash_bare(args))
+    {
+        look->variant = BRACE_TWO;
     }
     look->ruleset = ruleset;
     look->misfits = write ? look->misfits : import_misfits(tree);

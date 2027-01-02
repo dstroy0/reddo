@@ -112,6 +112,20 @@ data encoding csv :
   chunk x -16 y 0 width 16 height 16 :
 ```
 
+Two programs can pack the same tiles to other bytes. Where the bytes of a file are not those of reddo, the import keeps
+them under the rows:
+
+```text
+data encoding base64 compression zlib :
+  1 2
+  3 4
+  packed "eAFjZGBgYAJiZiBmAWIAAGAACw=="
+end
+```
+
+The statement `packed` is of reddo. An export writes its bytes again while the rows have the same tiles. Change a row,
+and the export packs the rows and leaves the old bytes out. A long text has more than one such line.
+
 The key `system` of `data` is of reddo. A gzip file names the system that made it, and this key holds that number.
 
 ## The trip back

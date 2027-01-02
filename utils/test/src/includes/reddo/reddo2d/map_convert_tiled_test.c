@@ -272,6 +272,75 @@ static void script_checked(void)
         "a tileset is a root of its own, and a corner with no terrain is empty");
 }
 
+// the JSON file of the map text `text` into the file of this check
+static unsigned int json_of(const char *text)
+{
+    PlatformText json;
+    unsigned int root = REDDO2D_JSON_ASSET;
+    platform_text_begun(&json, CHECK_TEXT, platform_place_g_program_owner, PLATFORM_TIER_MOVABLE);
+    const unsigned int answer =
+        EMBED_CALL(reddo2d_map_json.put, Reddo2dMapJsonCfg, .text = text, .length = length_of(text), .text_out = &json,
+                   .owner = g_view_owner, .root_out = &root, .line_out = &s_line);
+    text_kept(&json, s_file);
+    return answer;
+}
+
+// A map reuses the object of a template file. Thus that file has each default, and an object of a map that names the
+// template has its own values alone
+static void template_checked(void)
+{
+    const unsigned int whole = json_of("template :\n  object name \"crate\" template \"box.tx\" width 8\nend\n");
+    check_that((whole == REDDO2D_READ) && holds(s_file, "\"height\":0") && holds(s_file, "\"rotation\":0") &&
+                   holds(s_file, "\"visible\":true") && holds(s_file, "\"template\":\"box.tx\""),
+               "the object of a template file has each default, also where it names a template");
+    const unsigned int own = json_of("map width 1 height 1 :\n  objectgroup id 1 :\n"
+                                     "    object id 2 template \"box.tx\" x 3 y 4\n  end\nend\n");
+    check_that((own == REDDO2D_READ) && holds(s_file, "\"template\":\"box.tx\"") && !holds(s_file, "\"rotation\""),
+               "an object of a map that names a template has its own values alone");
+}
+
+// A property keeps its value also where its type is for another value, and the file stays JSON
+static void values_checked(void)
+{
+    const unsigned int odd = json_of("map width 1 height 1 :\n  properties :\n"
+                                     "    property name a type float value \"some &lt;text\"\n"
+                                     "    property name b type bool value maybe\n"
+                                     "    property name c type int value 007\n"
+                                     "    property name d type float value -1.5\n"
+                                     "    property name e type bool value 1\n"
+                                     "  end\nend\n");
+    check_that((odd == REDDO2D_READ) && holds(s_file, "\"value\":\"some <text\"") &&
+                   holds(s_file, "\"value\":\"maybe\"") && holds(s_file, "\"value\":\"007\""),
+               "a text that is no number and no truth is a string");
+    check_that(holds(s_file, "\"value\":-1.5") && holds(s_file, "\"value\":true"),
+               "a number and a truth stay what they are");
+}
+
+// The JSON file of a map of Tiled 1.10 and its text. A tileset with no size of a tile is a tileset by its type. Packed
+// tiles keep the bytes of their program
+static void exact_checked(void)
+{
+    static const char s_sheet[] = "{ \"name\":\"walls\",\n"
+                                  " \"type\":\"tileset\"\n"
+                                  "}";
+    static const char s_layer[] = "{ \"height\":2,\n"
+                                  " \"layers\":[\n"
+                                  "        {\n"
+                                  "         \"compression\":\"zlib\",\n"
+                                  "         \"data\":\"eAFjZ2Bg4EDDQC4DKxAzATEAA\\/AALw==\",\n"
+                                  "         \"encoding\":\"base64\",\n"
+                                  "         \"height\":2,\n"
+                                  "         \"type\":\"tilelayer\",\n"
+                                  "         \"width\":4\n"
+                                  "        }],\n"
+                                  " \"type\":\"map\",\n"
+                                  " \"width\":4\n"
+                                  "}";
+    trip_checked(s_sheet, REDDO2D_JSON_TILESET, "a tileset with a name and a type alone is a tileset");
+    trip_checked(s_layer, REDDO2D_JSON_MAP, "packed tiles with a slash come back");
+    check_that(holds(s_map, "packed \"eAFjZ2Bg4EDDQC4DKxAzATEAA/AALw==\""), "and the map text has their bytes");
+}
+
 int program_main(int word_count, char **words)
 {
     (void)word_count;
@@ -280,5 +349,8 @@ int program_main(int word_count, char **words)
     new_checked();
     old_checked();
     script_checked();
+    template_checked();
+    values_checked();
+    exact_checked();
     return check_ended();
 }

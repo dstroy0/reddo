@@ -9,6 +9,7 @@
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "map_convert_internal.h"
 #include "map_internal.h"
+#include "map_text_internal.h"
 #include "memoria_operor/memoria_operor.h"
 
 // the words that the conversion looks for and writes, each at its code in the table of the ruleset
@@ -39,7 +40,10 @@
 #define TEXT_POINTS 24u
 #define TEXT_TILEPROPERTIES 25u
 #define TEXT_TILEPROPERTYTYPES 26u
-#define TEXT_WORDS 27u
+#define TEXT_PACKED 27u
+#define TEXT_COMPRESSIONLEVEL 28u
+#define TEXT_LIST 29u
+#define TEXT_WORDS 30u
 
 // A conversion to a map text: what each conversion has, and the ruleset of the statements. `coded` is the layer with
 // the encoding of the tiles that the conversion is in
@@ -192,8 +196,10 @@ static const char *tiled_type(const Tiled *tiled, const JsonNode *node)
     const int whole = EMBED_CALL(cellul.span, CatenaFinitaCfg, .src = node->text.text, .cap = node->text.length,
                                  .other = "-0123456789") == node->text.length;
     const unsigned int number = truth ? TEXT_BOOL : (whole ? TEXT_INT : TEXT_FLOAT);
-    return tiled_word(tiled,
-                      (node->kind == JSON_OBJECT) ? TEXT_CLASS : ((node->kind != JSON_VALUE) ? TEXT_STRING : number));
+    return tiled_word(tiled, (node->kind == JSON_OBJECT)  ? TEXT_CLASS
+                             : (node->kind == JSON_LIST)  ? TEXT_LIST
+                             : (node->kind != JSON_VALUE) ? TEXT_STRING
+                                                          : number);
 }
 
 static void tiled_class(const Tiled *tiled, unsigned int at, unsigned int types, unsigned int depth);
@@ -371,6 +377,17 @@ static unsigned int tiled_rows(const Tiled *tiled, unsigned int at, const char *
         mmgr_line_decimal(convert->out, gids[place], 1u);
         mmgr_line_put(convert->out, ((column + 1u) == columns) ? "\n" : "");
     }
+    if ((answer == REDDO2D_READ) && (encoding == REDDO2D_MAP_BASE64))
+    {
+        const StatementWord level = tiled_text(convert, 0u, tiled_word(tiled, TEXT_COMPRESSIONLEVEL));
+        answer = map_packed_lines_put(&(MapPacked){.gids = gids,
+                                                   .places = (unsigned int)places,
+                                                   .compression = compression,
+                                                   .level = map_text_level(level, MAP_PACKED_LEVEL),
+                                                   .system = MAP_TEXT_SYSTEM,
+                                                   .owner = convert->args->owner},
+                                      node->text, tiled_word(tiled, TEXT_PACKED), 2u * depth, convert->out);
+    }
     g_platform_guard->buf_release(gids, convert->args->owner);
     return answer;
 }
@@ -446,6 +463,21 @@ static void tiled_keys(const Tiled *tiled, unsigned int at, const Reddo2dRuleRec
 static unsigned int tiled_statement(Tiled *tiled, unsigned int at, const Reddo2dRuleRecord *record, unsigned int depth);
 static int tiled_bodied(const Tiled *tiled, unsigned int at, const Reddo2dRuleRecord *record);
 
+// Whether the object at `at` has a key of the record `record`, EMBED_NULL for none. A layer with no tile still has the
+// form of its tiles
+static int tiled_keyed(const Tiled *tiled, unsigned int at, const Reddo2dRuleRecord *record)
+{
+    const unsigned int rules = (record != EMBED_NULL) ? record->rules : 0u;
+    int some = 0;
+    for (unsigned int each = 0u; !some && (each < rules); each += 1u)
+    {
+        const Reddo2dRule *const rule = &tiled->rules->rules[record->first_rule + each];
+        some = (rule->made == REDDO2D_MADE_ATTRIBUTE) &&
+               (json_child(tiled->convert->tree, at, rule->member) != REDDO2D_NONE);
+    }
+    return some;
+}
+
 // whether the member `rule` of the object at `at` gives something to the body of its statement
 static int tiled_present(const Tiled *tiled, unsigned int at, const Reddo2dRule *rule)
 {
@@ -468,7 +500,8 @@ static int tiled_present(const Tiled *tiled, unsigned int at, const Reddo2dRule 
     case REDDO2D_MADE_OWN:
         return convert->tree->nodes[at].next > (at + 1u);
     case REDDO2D_MADE_SAME:
-        return tiled_bodied(tiled, at, json_record_named(tiled->rules, rule->other));
+        return tiled_bodied(tiled, at, json_record_named(tiled->rules, rule->other)) ||
+               tiled_keyed(tiled, at, json_record_named(tiled->rules, rule->other));
     case REDDO2D_MADE_NUMBERED:
         return (tiled_filled(convert, at, rule->member) != REDDO2D_NONE) ||
                (tiled_filled(convert, at, tiled_word(tiled, TEXT_TILEPROPERTIES)) != REDDO2D_NONE);

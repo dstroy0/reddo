@@ -51,7 +51,9 @@ const Reddo2dRuleRecord *map_text_record(const Reddo2dRules *rules, StatementWor
     for (unsigned int at = 0u; at < rules->records_count; at += 1u)
     {
         const Reddo2dRuleRecord *const record = &rules->records[at];
-        if (statement_word_is(word, element ? record->at : record->name))
+        // a table of words is no statement
+        const int table = (record->rules != 0u) && (rules->rules[record->first_rule].statement == REDDO2D_RULE_CODE);
+        if (!table && statement_word_is(word, element ? record->at : record->name))
         {
             return record;
         }
@@ -106,6 +108,13 @@ static void export_depth_put(const MapTextExport *export, unsigned int depth)
     (void)mmgr_line_put_n(export->out, s_blank, depth);
 }
 
+unsigned int map_text_level(StatementWord value, unsigned int level)
+{
+    double number = 0.0;
+    const int read = statement_number(value, &number) == REDDO2D_READ;
+    return (read && (number >= 1.0) && (number <= 9.0)) ? (unsigned int)number : level;
+}
+
 // The values of the statement `words` that the tiles after it need. They are the size of a layer or of a chunk, the
 // form of the data, and the level of the map. The answer is REDDO2D_READ, or a refusal of a value
 static unsigned int export_sized(MapTextExport *export, const StatementWord *words, unsigned int count)
@@ -136,7 +145,7 @@ static unsigned int export_sized(MapTextExport *export, const StatementWord *wor
             double level = 0.0;
             answer = statement_number(value, &level);
             // zlib takes a level of its own for a number that is no level
-            export->level = ((level >= 1.0) && (level <= 9.0)) ? (unsigned int)level : export->level;
+            export->level = map_text_level(value, export->level);
         }
         encoding = statement_word_is(words[at], "encoding") ? value : encoding;
         compression = statement_word_is(words[at], "compression") ? value : compression;
@@ -239,9 +248,9 @@ static void export_csv_put(const MapTextExport *export, StatementWord rows)
     mmgr_line_ch(export->out, '\n');
 }
 
-// The rows `rows` of numbers as the packed tiles of the last layer or chunk. The answer is REDDO2D_READ, or a refusal
-// of the tiles
-static unsigned int export_packed_put(const MapTextExport *export, StatementWord rows)
+// The rows `rows` of numbers as the packed tiles of the last layer or chunk. The statements `lines` can keep the bytes
+// of the file for them (map_text_packed.c). The answer is REDDO2D_READ, or a refusal of the tiles
+static unsigned int export_packed_put(const MapTextExport *export, StatementWord rows, StatementWord lines)
 {
     const unsigned long long places = (unsigned long long)export->columns * export->rows;
     if ((places == 0ULL) || (places > REDDO2D_MAP_PLACES))
@@ -263,26 +272,25 @@ static unsigned int export_packed_put(const MapTextExport *export, StatementWord
                               .level = export->level,
                               .system = export->system,
                               .owner = export->owner};
+    int kept = 0;
+    // the writer of Tiled has these blanks at each depth
+    mmgr_line_put(export->out, "\n   ");
+    answer = (answer == REDDO2D_READ) ? map_packed_lines_kept(&packed, lines, export->out, &kept) : answer;
+    const int packs = (answer == REDDO2D_READ) && !kept;
     const unsigned long long room = map_packed_bound(&packed);
-    char *const cell = (answer == REDDO2D_READ)
-                           ? (char *)g_platform_guard->temporary_buf_alloc((embed_word)room, export->owner)
-                           : EMBED_NULL;
+    char *const cell =
+        packs ? (char *)g_platform_guard->temporary_buf_alloc((embed_word)room, export->owner) : EMBED_NULL;
     unsigned long long length = 0ULL;
-    if (answer == REDDO2D_READ)
+    if (packs)
     {
         answer = (cell != EMBED_NULL) ? map_packed_put(&packed, cell, room, &length) : REDDO2D_NO_CELL;
     }
-    if (answer == REDDO2D_READ)
-    {
-        // the writer of Tiled has these blanks at each depth
-        mmgr_line_put(export->out, "\n   ");
-        (void)mmgr_line_put_n(export->out, cell, (embed_word)length);
-        mmgr_line_put(export->out, "\n  ");
-    }
     if (cell != EMBED_NULL)
     {
+        (void)mmgr_line_put_n(export->out, cell, (answer == REDDO2D_READ) ? (embed_word)length : 0u);
         g_platform_guard->buf_release(cell, export->owner);
     }
+    mmgr_line_put(export->out, "\n  ");
     g_platform_guard->buf_release(gids, export->owner);
     return answer;
 }
@@ -294,20 +302,26 @@ static unsigned int export_tiles_put(MapTextExport *export, const Reddo2dMapText
 {
     unsigned int at = first.at;
     StatementLine line = first;
+    const char *const word =
+        (export->rules->words_count != 0u) ? export->rules->words[0].words[MAP_TEXT_PACKED] : EMBED_NULL;
+    unsigned int past = 0u;
     while ((at < args->length) && !statement_begins(line, MAP_TEXT_END))
     {
+        past = ((past == 0u) && (word != EMBED_NULL) && statement_begins(line, word)) ? at : past;
         at = line.next;
         line = statement_line(args->text, args->length, at);
     }
     *next = at;
     export->text = 1;
-    const StatementWord rows = {args->text + first.at, at - first.at};
+    // the kept bytes of the file come after the rows
+    past = (past != 0u) ? past : at;
+    const StatementWord rows = {args->text + first.at, past - first.at};
     if (export->encoding == REDDO2D_MAP_CSV)
     {
         export_csv_put(export, rows);
         return REDDO2D_READ;
     }
-    return export_packed_put(export, rows);
+    return export_packed_put(export, rows, (StatementWord){args->text + past, at - past});
 }
 
 // The statement of the line `line`, whose words are `words`, `count` of them. The answer is REDDO2D_READ, or a refusal

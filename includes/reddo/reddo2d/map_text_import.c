@@ -9,7 +9,8 @@
 #include "memoria_operor/memoria_operor.h"
 #include "text/messages/messages.h"
 
-// An import: the parse of the file, the ruleset, the texts, and the node of the last read for the line of a refusal
+// An import: the parse of the file, the ruleset, the texts, and the node of the last read for the line of a refusal.
+// `level` is the level of the packed tiles that the map names, and `system` is that of the last data
 typedef struct
 {
     const Reddo2dXml *xml;
@@ -19,6 +20,8 @@ typedef struct
     PlatformText *notes;
     const CellOwner *owner;
     unsigned int node;
+    unsigned int level;
+    unsigned int system;
 } MapTextImport;
 
 // the bytes of the piece `piece` of the file as a word
@@ -137,7 +140,7 @@ static unsigned int import_packed_put(const MapTextImport *import, StatementWord
         return REDDO2D_NO_CELL;
     }
     // the bound above holds the places inside an unsigned int
-    const unsigned int answer =
+    unsigned int answer =
         map_gids_read(data, REDDO2D_MAP_BASE64, compression, gids, (unsigned int)places, import->owner);
     for (unsigned int row = 0u; (answer == REDDO2D_READ) && (row < rows); row += 1u)
     {
@@ -148,6 +151,16 @@ static unsigned int import_packed_put(const MapTextImport *import, StatementWord
             mmgr_line_decimal(import->out, gids[(row * columns) + column], 1u);
         }
         mmgr_line_ch(import->out, '\n');
+    }
+    if ((answer == REDDO2D_READ) && (import->rules->words_count != 0u))
+    {
+        answer = map_packed_lines_put(&(MapPacked){.gids = gids,
+                                                   .places = (unsigned int)places,
+                                                   .compression = compression,
+                                                   .level = import->level,
+                                                   .system = import->system,
+                                                   .owner = import->owner},
+                                      data, import->rules->words[0].words[MAP_TEXT_PACKED], 2u * depth, import->out);
     }
     g_platform_guard->buf_release(gids, import->owner);
     return answer;
@@ -245,12 +258,13 @@ static unsigned int import_element_put(const MapTextImport *import, unsigned int
 
 // The system of the gzip data inside the element `node` as the key `system`, where it is not the one of an export. The
 // first chunk of an infinite map gives that of each. The answer is REDDO2D_READ, or a refusal
-static unsigned int import_packed_keyed(const MapTextImport *import, unsigned int node)
+static unsigned int import_packed_keyed(MapTextImport *import, unsigned int node)
 {
     const Reddo2dXmlNode *const nodes = import->xml->nodes;
     if (!statement_word_is(import_word(import, nodes[node].name), "data") ||
         !statement_word_is(map_word(import->source, node, "compression"), "gzip"))
     {
+        import->system = MAP_TEXT_SYSTEM;
         return REDDO2D_READ;
     }
     unsigned int text = node + 1u;
@@ -261,6 +275,7 @@ static unsigned int import_packed_keyed(const MapTextImport *import, unsigned in
     unsigned int system = MAP_TEXT_SYSTEM;
     const unsigned int answer =
         (text < nodes[node].end) ? import_system_read(import_word(import, nodes[text].text), &system) : REDDO2D_READ;
+    import->system = system;
     if ((answer == REDDO2D_READ) && (system != MAP_TEXT_SYSTEM))
     {
         mmgr_line_put(import->out, " " MAP_TEXT_SYSTEM_KEY " ");
@@ -411,7 +426,9 @@ unsigned int map_text_import(const Reddo2dMapTextCfg *args)
                                 .rules = &rules,
                                 .out = &args->text_out->line,
                                 .notes = args->notes_out,
-                                .owner = args->owner};
+                                .owner = args->owner,
+                                .system = MAP_TEXT_SYSTEM};
+        import.level = map_text_level(map_word(&parse.source, 0u, "compressionlevel"), MAP_PACKED_LEVEL);
         // the reader passes over the DOCTYPE, and a file of an early Tiled has one before its root
         const embed_word before = (parse.xml.nodes_count != 0u) ? parse.xml.nodes[0].at : 0u;
         const int typed =

@@ -60,6 +60,18 @@ static const char s_plain[] =
 static const char s_packed[] =
     CHECK_HEAD CHECK_MAP CHECK_TILES CHECK_LAYER "  <data encoding=\"base64\" compression=\"zlib\">\n   "
                                                  "eJxjZGBgYAJiZiBmAWIAAGAACw==\n  </data>\n </layer>\n</map>\n";
+// the same four tiles as the zlib of level 1, which the map does not name
+static const char s_quick[] =
+    CHECK_HEAD CHECK_MAP CHECK_TILES CHECK_LAYER "  <data encoding=\"base64\" compression=\"zlib\">\n   "
+                                                 "eAFjZGBgYAJiZiBmAWIAAGAACw==\n  </data>\n </layer>\n</map>\n";
+// that layer in the text, with a row of other tiles
+static const char s_changed[] = "map version 1.10 orientation orthogonal width 2 height 2 tilewidth 16 tileheight 16 "
+                                "infinite 0 :\n"
+                                "  tileset firstgid 1 name walls tilewidth 16 tileheight 16 tilecount 9 columns 3\n"
+                                "  layer id 1 name Ground width 2 height 2 :\n"
+                                "    data encoding base64 compression zlib :\n"
+                                "      1 2\n      3 5\n      packed \"eAFjZGBgYAJiZiBmAWIAAGAACw==\"\n"
+                                "    end\n  end\nend\n";
 // an infinite map, whose chunks have the tiles
 static const char s_chunks[] = CHECK_HEAD "<map version=\"1.10\" infinite=\"1\">\n"
                                           " <layer id=\"1\" name=\"Ground\" width=\"2\" height=\"2\">\n"
@@ -156,6 +168,18 @@ static void trips_checked(void)
     trip_checked(CHECK_HEAD "<template>\n <object name=\"cactus\" width=\"81\"/>\n</template>\n",
                  "a template comes back");
     check_that(s_root == REDDO2D_MAP_TEXT_TEMPLATE, "the export gives the root of the text");
+}
+
+// the packed tiles of a program that packs them in another way than reddo
+static void packed_checked(void)
+{
+    trip_checked(s_quick, "tiles that another program packed come back with its bytes");
+    check_that(text_has("      1 2\n      3 4\n      packed \"eAFjZGBgYAJiZiBmAWIAAGAACw==\"\n"),
+               "the text has those bytes under the rows");
+    check_that((imported(s_packed) == REDDO2D_READ) && !text_has("packed"), "the bytes that reddo packs are not there");
+    check_that((exported(s_changed) == REDDO2D_READ) && !same(s_back, s_quick), "a changed row exports");
+    check_that((imported(s_back) == REDDO2D_READ) && text_has("      1 2\n      3 5\n") && !text_has("packed"),
+               "its tiles are those of the rows, and the bytes from before the change go");
 }
 
 static void notes_checked(void)
@@ -265,6 +289,7 @@ int program_main(int word_count, char **words)
     (void)words;
     (void)pool_made(POOL_BYTES);
     trips_checked();
+    packed_checked();
     notes_checked();
     blanks_checked();
     atlases_checked();

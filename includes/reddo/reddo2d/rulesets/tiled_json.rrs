@@ -42,7 +42,7 @@ member version value made attribute
 member width value made attribute as number
 
 record template at root in object
-member object object in object made child
+member object object in object made child whole true
 member tileset object in tileset made child
 member type value made type
 member version value

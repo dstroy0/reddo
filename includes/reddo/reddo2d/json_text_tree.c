@@ -218,6 +218,19 @@ static const Reddo2dRuleRecord *tree_typed(const JsonTree *tree, const Reddo2dRu
     return first;
 }
 
+// the record at `root` with the name `name`, EMBED_NULL for none
+static const Reddo2dRuleRecord *tree_rooted(const Reddo2dRules *rules, StatementWord name)
+{
+    const Reddo2dRuleRecord *found = EMBED_NULL;
+    for (unsigned int each = 0u; (found == EMBED_NULL) && (each < rules->records_count); each += 1u)
+    {
+        const Reddo2dRuleRecord *const record = &rules->records[each];
+        const int is = json_word_is((StatementWord){"root", 4u}, record->at) && json_word_is(name, record->name);
+        found = is ? record : EMBED_NULL;
+    }
+    return found;
+}
+
 // The record of the object at `at`. The member that holds it can name it, and else the type in the file does
 static const Reddo2dRuleRecord *tree_record(const JsonTree *tree, const Reddo2dRules *rules, unsigned int at,
                                             const Reddo2dRule *rule)
@@ -231,8 +244,10 @@ static const Reddo2dRuleRecord *tree_record(const JsonTree *tree, const Reddo2dR
     const StatementWord none = {"", 0u};
     const int typed = (type != REDDO2D_NONE) && (tree->nodes[type].kind == JSON_STRING);
     const Reddo2dRuleRecord *const found = tree_typed(tree, rules, at, typed ? tree->nodes[type].text : none);
-    // the root of a program with no types is a record at `root`, the first whose `in` is a member of the file
-    const Reddo2dRuleRecord *root = EMBED_NULL;
+    // The root of a file can have the name of its record as its type. The root of a program with no types is a record
+    // at `root`, the first whose `in` is a member of the file
+    const int rooted = typed && (found == EMBED_NULL) && (at == 0u);
+    const Reddo2dRuleRecord *root = rooted ? tree_rooted(rules, tree->nodes[type].text) : EMBED_NULL;
     for (unsigned int each = 0u;
          (found == EMBED_NULL) && (at == 0u) && (root == EMBED_NULL) && (each < rules->records_count); each += 1u)
     {

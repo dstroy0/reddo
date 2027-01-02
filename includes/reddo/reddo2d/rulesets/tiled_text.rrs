@@ -3,7 +3,8 @@ rrs 1
 # its members are those of the JSON Map Format of the manual of Tiled. The order is that of the TMX writer of Tiled, its
 # class MapWriter: first the keys, and then the statements of the body.
 #
-# A value that is the `default` stays out, as that writer leaves it out. The sources of `made` are in rules.h
+# A value that is the `default` stays out, as that writer leaves it out. The way back fills it in (tiled_json.rrs). A
+# member that the way back does not fill in has no `default` here, and thus the JSON file comes back the same. The sources of `made` are in rules.h
 ruleset tiled_text
 version 1.12
 typed type
@@ -12,7 +13,7 @@ typed type
 record map at root body true
 member version value made attribute
 member tiledversion value made attribute
-member class value made attribute default ""
+member class value made attribute
 member orientation value made attribute
 member renderorder value made attribute
 member compressionlevel value made attribute default -1
@@ -24,11 +25,11 @@ member infinite value made attribute as truth
 member hexsidelength value made attribute
 member staggeraxis value made attribute
 member staggerindex value made attribute
-member skewx value made attribute default 0
-member skewy value made attribute default 0
+member skewx value made attribute
+member skewy value made attribute
 member parallaxoriginx value made attribute
 member parallaxoriginy value made attribute
-member backgroundcolor value made attribute default ""
+member backgroundcolor value made attribute
 member nextlayerid value made attribute
 member nextobjectid value made attribute
 member editorsettings object in editorsettings made filled
@@ -47,17 +48,17 @@ member tiledversion value made attribute
 member firstgid value made attribute
 member source value made attribute
 member name value made attribute
-member class value made attribute default ""
+member class value made attribute
 member tilewidth value made attribute
 member tileheight value made attribute
 member spacing value made attribute default 0
 member margin value made attribute default 0
 member tilecount value made attribute
 member columns value made attribute
-member backgroundcolor value made attribute default ""
-member objectalignment value made attribute default unspecified
-member tilerendersize value made attribute default tile
-member fillmode value made attribute default stretch
+member backgroundcolor value made attribute
+member objectalignment value made attribute
+member tilerendersize value made attribute
+member fillmode value made attribute
 member editorsettings object in editorsettings made filled
 member tileoffset object in tileoffset made child
 member grid object in grid made child
@@ -97,9 +98,9 @@ member preferuntransformed value made attribute as truth
 
 record image
 member image value made attribute key source
-member transparentcolor value made attribute key trans as color default ""
-member imagewidth value made attribute key width default 0
-member imageheight value made attribute key height default 0
+member transparentcolor value made attribute key trans as color
+member imagewidth value made attribute key width
+member imageheight value made attribute key height
 
 record terraintypes
 member terrains list in terrain made own
@@ -115,9 +116,9 @@ member x value made attribute
 member y value made attribute
 member width value made attribute
 member height value made attribute
-member type value made attribute default ""
-member class value made attribute default ""
-member probability value made attribute default 1
+member type value made attribute
+member class value made attribute
+member probability value made attribute
 member terrain rows made corners
 member properties list made properties
 member image value in image made image
@@ -136,7 +137,7 @@ member wangsets list in wangset made own
 
 record wangset body true
 member name value made attribute
-member class value made attribute default ""
+member class value made attribute
 member type value made attribute
 member tile value made attribute
 member colors list in wangcolor made items
@@ -147,7 +148,7 @@ member properties list made properties
 
 record wangcolor
 member name value made attribute
-member class value made attribute default ""
+member class value made attribute
 member color value made attribute
 member tile value made attribute
 member probability value made attribute
@@ -155,7 +156,7 @@ member properties list made properties
 
 record wangcornercolor
 member name value made attribute
-member class value made attribute default ""
+member class value made attribute
 member color value made attribute
 member tile value made attribute
 member probability value made attribute
@@ -163,7 +164,7 @@ member properties list made properties
 
 record wangedgecolor
 member name value made attribute
-member class value made attribute default ""
+member class value made attribute
 member color value made attribute
 member tile value made attribute
 member probability value made attribute
@@ -171,98 +172,98 @@ member properties list made properties
 
 record wangtile
 member tileid value made attribute
-member hflip value made attribute as truth default false
-member vflip value made attribute as truth default false
-member dflip value made attribute as truth default false
+member hflip value made attribute as truth
+member vflip value made attribute as truth
+member dflip value made attribute as truth
 member wangid rows made numbers
 
 # The layers, each at the type of its object. An early file has a size for a layer of objects or of an image too
 record layer at tilelayer body true
-member id value made attribute default 0
+member id value made attribute
 member name value made attribute default ""
-member class value made attribute default ""
+member class value made attribute
 member x value made attribute default 0
 member y value made attribute default 0
-member width value made attribute default 0
-member height value made attribute default 0
+member width value made attribute
+member height value made attribute
 member visible value made attribute as truth default true
-member locked value made attribute as truth default false
+member locked value made attribute as truth
 member opacity value made attribute default 1
-member tintcolor value made attribute default ""
+member tintcolor value made attribute
 member offsetx value made attribute
 member offsety value made attribute
-member parallaxx value made attribute default 1
-member parallaxy value made attribute default 1
-member mode value made attribute default normal
+member parallaxx value made attribute
+member parallaxy value made attribute
+member mode value made attribute
 member properties list made properties
 member data rows in data made same
 
 record objectgroup at objectgroup
-member color value made attribute default ""
+member color value made attribute
 member draworder value made attribute default topdown
-member id value made attribute default 0
+member id value made attribute
 member name value made attribute default ""
-member class value made attribute default ""
+member class value made attribute
 member x value made attribute default 0
 member y value made attribute default 0
-member width value made attribute default 0
-member height value made attribute default 0
+member width value made attribute
+member height value made attribute
 member visible value made attribute as truth default true
-member locked value made attribute as truth default false
+member locked value made attribute as truth
 member opacity value made attribute default 1
-member tintcolor value made attribute default ""
+member tintcolor value made attribute
 member offsetx value made attribute
 member offsety value made attribute
-member parallaxx value made attribute default 1
-member parallaxy value made attribute default 1
-member mode value made attribute default normal
+member parallaxx value made attribute
+member parallaxy value made attribute
+member mode value made attribute
 member properties list made properties
 member objects list in object made items
 
 record imagelayer at imagelayer body true
-member id value made attribute default 0
+member id value made attribute
 member name value made attribute default ""
-member class value made attribute default ""
+member class value made attribute
 member x value made attribute default 0
 member y value made attribute default 0
-member width value made attribute default 0
-member height value made attribute default 0
+member width value made attribute
+member height value made attribute
 member visible value made attribute as truth default true
-member locked value made attribute as truth default false
+member locked value made attribute as truth
 member opacity value made attribute default 1
-member tintcolor value made attribute default ""
+member tintcolor value made attribute
 member offsetx value made attribute
 member offsety value made attribute
-member parallaxx value made attribute default 1
-member parallaxy value made attribute default 1
-member mode value made attribute default normal
-member repeatx value made attribute as truth default false
-member repeaty value made attribute as truth default false
+member parallaxx value made attribute
+member parallaxy value made attribute
+member mode value made attribute
+member repeatx value made attribute as truth
+member repeaty value made attribute as truth
 member image value in image made image
 member properties list made properties
 
 record group at group
-member id value made attribute default 0
+member id value made attribute
 member name value made attribute default ""
-member class value made attribute default ""
+member class value made attribute
 member x value made attribute default 0
 member y value made attribute default 0
 member visible value made attribute as truth default true
-member locked value made attribute as truth default false
+member locked value made attribute as truth
 member opacity value made attribute default 1
-member tintcolor value made attribute default ""
+member tintcolor value made attribute
 member offsetx value made attribute
 member offsety value made attribute
-member parallaxx value made attribute default 1
-member parallaxy value made attribute default 1
-member mode value made attribute default normal
+member parallaxx value made attribute
+member parallaxy value made attribute
+member mode value made attribute
 member properties list made properties
 member layers list made items
 
 # the tiles of a layer, from the same object as the layer
 record data body true
 member encoding value made attribute else csv
-member compression value made attribute default ""
+member compression value made attribute
 member data rows made tiles
 member chunks list in chunk made items
 
@@ -279,14 +280,14 @@ member id value made attribute
 member template value made attribute
 member name value made attribute default ""
 member type value made attribute default ""
-member class value made attribute default ""
+member class value made attribute
 member gid value made attribute
 member x value made attribute
 member y value made attribute
 member width value made attribute default 0
 member height value made attribute default 0
 member rotation value made attribute default 0
-member opacity value made attribute default 1
+member opacity value made attribute
 member visible value made attribute as truth default true
 member properties list made properties
 member polygon list made points
@@ -297,17 +298,17 @@ member point value made shape
 member text object in text made child
 
 record text
-member fontfamily value made attribute default sans-serif
-member pixelsize value made attribute default 16
-member wrap value made attribute as truth default false
-member color value made attribute default "#000000"
-member bold value made attribute as truth default false
-member italic value made attribute as truth default false
-member underline value made attribute as truth default false
-member strikeout value made attribute as truth default false
-member kerning value made attribute as truth default true
-member halign value made attribute default left
-member valign value made attribute default top
+member fontfamily value made attribute
+member pixelsize value made attribute
+member wrap value made attribute as truth
+member color value made attribute
+member bold value made attribute as truth
+member italic value made attribute as truth
+member underline value made attribute as truth
+member strikeout value made attribute as truth
+member kerning value made attribute as truth
+member halign value made attribute
+member valign value made attribute
 member text value made lines
 
 # the words that the conversion looks for and writes, in the order of TEXT_*
@@ -339,3 +340,6 @@ code id 23
 code points 24
 code tileproperties 25
 code tilepropertytypes 26
+code packed 27
+code compressionlevel 28
+code list 29
