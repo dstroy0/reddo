@@ -200,21 +200,22 @@ code size 170
 code ground 171
 code asset 172
 code empty 173
-code order.path 174
-code image.name 175
-code object.type 176
-code originx 177
-code originy 178
+code turned 174
+code order.path 175
+code image.name 176
+code object.type 177
+code originx 178
+code originy 179
 # The fields of an entity that carry an object of Tiled through a level of LDtk. Each name begins with the first of
 # these words, or with the second for a key of a text. Most of the keys are words from above
-code tiled_ 179
-code tiled_text. 180
-code flip_across 181
-code flip_down 182
-code flip_diagonal 183
+code tiled_ 180
+code tiled_text. 181
+code flip_across 182
+code flip_down 183
+code flip_diagonal 184
 # the type of an object of Tiled that has none and no name, and that of an image layer
-code Object 184
-code Image 185
+code Object 185
+code Image 186
 
 # The types of a field of LDtk, each at the code of its type in tiled.rrs. Each other type is a string there
 record words at type
@@ -418,11 +419,12 @@ record words at back_tiles
 code layer 0
 code depth 1
 code empty 2
-code tileset 3
-code width 4
-code height 5
-code x 6
-code y 7
+code turned 3
+code tileset 4
+code width 5
+code height 6
+code x 7
+code y 8
 
 record words at back_image
 code layer 0

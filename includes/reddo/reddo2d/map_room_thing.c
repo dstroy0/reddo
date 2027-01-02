@@ -307,6 +307,17 @@ static unsigned int things_group_put(Room *room, const RoomStatement *statement,
         }
         // a layer that Tiled does not have is whole in its properties
         room_layer_begun(room, statement, MAP_WORD_NULL, none);
+        // the shifts have the offset of the layer, and a kind of layer with no place in its file has none here
+        const double shifts[2] = {room->shift_x, room->shift_y};
+        static const unsigned int s_places[2] = {MAP_WORD_X, MAP_WORD_Y};
+        for (unsigned int each = 0u; each < 2u; each += 1u)
+        {
+            if (room_carried(room, properties, s_places[each]).text != EMBED_NULL)
+            {
+                const double size = (shifts[each] < 0.0) ? -shifts[each] : shifts[each];
+                room_kept_put(room, properties, s_places[each], shifts[each], size, 0);
+            }
+        }
         room_layer_words_put(room, statement, MAP_WORDS_BACK_THINGS);
         if (room_body_put(room, properties, 0) != 0u)
         {

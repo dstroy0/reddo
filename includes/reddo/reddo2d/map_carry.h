@@ -8,6 +8,8 @@
 // the number has four digits.
 //
 // The two ways have properties of their own too, whose keys are words of map_words.rrs:
+// - `turned` has the tiles whose number Tiled has no place for. It has the place of each in the layer, and then its
+//   number. One is an empty place with a turn or a flip, and another one has bits that GameMaker gives no name
 // - `line` has the words of an object whose members are not those of its record. Its statement has the word `object`
 //   after its name
 // - `blank.<number>` has a line for the blanks of the file (json_text_blank.c)

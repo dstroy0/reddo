@@ -44,7 +44,7 @@ typedef struct
     JsonTree *tree;
 } JsonBuild;
 
-// A statement: its words with no mark of a body, and how many of its keys a member took. `body` is 1 until a
+// A statement: its words with no mark of a body, its place, and how many of its keys a member took. `body` is 1 until a
 // member takes its body. `heads` has the place of the first statement of each kind of the body, with their count
 typedef struct
 {
@@ -52,6 +52,7 @@ typedef struct
     unsigned int heads_count;
     StatementWord words[REDDO2D_WORDS];
     unsigned int count;
+    unsigned int line;
     unsigned int used;
     int body;
 } JsonStatement;
@@ -130,6 +131,7 @@ static unsigned int build_statement(JsonBuild *build, JsonStatement *statement)
 {
     const StatementLine line = build_line(build);
     statement->count = 0u;
+    statement->line = line.at;
     statement->used = 0u;
     statement->heads_count = 0u;
     statement->body = 0;
@@ -511,6 +513,8 @@ static unsigned int build_default(JsonBuild *build, JsonStatement *statement, co
         }
         if ((from == EMBED_NULL) || (from->defaulted == 0u))
         {
+            // the members of the body are behind the build
+            build->line = statement->line;
             return REDDO2D_WORD_COUNT;
         }
         const JsonWord same = json_word_default(from);
@@ -519,6 +523,7 @@ static unsigned int build_default(JsonBuild *build, JsonStatement *statement, co
     }
     if (rule->defaulted == 0u)
     {
+        build->line = statement->line;
         return REDDO2D_WORD_COUNT;
     }
     JsonWord word = json_word_default(rule);
@@ -806,7 +811,6 @@ static unsigned int build_ruled(JsonBuild *build, JsonStatement *statement, cons
     json_node_ended(build->tree, node, count);
     if (answer != REDDO2D_READ)
     {
-        build->line = (answer == REDDO2D_WORD_COUNT) ? line : build->line;
         return answer;
     }
     if (statement->used != ((statement->count - 1u) / 2u))

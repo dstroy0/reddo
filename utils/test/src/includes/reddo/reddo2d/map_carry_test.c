@@ -48,6 +48,7 @@ static const char s_room[] =
     "    graphic name graphic_1 image spr_tree x 100.5 y 60.25 rotation 33.0 scalex -1.5 scaley 0.75\n"
     "    graphic name graphic_2 image spr_tree x 3.1415927 y 0.0 headPosition 2.0 colour 2164260863\n"
     "    graphic name graphic_3 image spr_gone x 5.0 y 6.0\n"
+    "    graphic name graphic_6 image spr_tree x 0.0 y 0.0 rotation 90.0 scalex 2.0\n"
     "    sequencegraphic name graphic_4 sequence seq_title x 7.0 y 8.0 rotation 5.0\n"
     "    graphic object resourceType GMRSpriteGraphic name graphic_5 x 9.0 y 10.0\n"
     "  end\n"
@@ -61,6 +62,17 @@ static const char s_room[] =
     "    data.packed :\n"
     "      0 -2147483648 5\n"
     "      -2147483648 0 268435461\n"
+    "    end\n"
+    "  end\n"
+    "  layer name Odd depth 350 height 2 width 3 tileset walls :\n"
+    "    data.packed :\n"
+    "      1610612736 -2147483648 524293\n"
+    "      -1879048192 0 268435461\n"
+    "    end\n"
+    "  end\n"
+    "  layer name Gone depth 360 x 3 y 0.25 height 1 width 2 tileset nowhere :\n"
+    "    data.packed :\n"
+    "      1 2\n"
     "    end\n"
     "  end\n"
     "  layer name Void depth 400 height 1 width 2 tileset walls :\n"
@@ -193,7 +205,7 @@ static int changed(const char *part, const char *other)
 static void trip_checked(void)
 {
     const int went = exported(s_room, s_file) && there(s_room);
-    check_that(went && (place_of(s_map, "  group id 7 name \"Top\" :\n") != EMBED_NULL) &&
+    check_that(went && (place_of(s_map, "  group id 9 name \"Top\" :\n") != EMBED_NULL) &&
                    (place_of(s_map, "    objectgroup id ") == EMBED_NULL),
                went ? "a folder of layers is a group" : s_notes);
     check_that(place_of(s_map, "    tile id 0 :\n      properties :\n        property name originx type float value "

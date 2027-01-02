@@ -169,6 +169,17 @@ static void bodies_checked(void)
                in ? "an object that does not fit its record leaves the others as they are" : s_text);
 }
 
+// the line of a refusal in a body of a body
+static void lines_checked(void)
+{
+    static const char s_short[] =
+        "format gamemaker2_3\nmap name a parent folders/R.yy height 8 width 8 :\n  objectgroup name b :\n"
+        "    object name c object o x 1.0 y 2.0 :\n      property object o propertyId object value 1\n    end\n"
+        "  end\n  view\nend\n";
+    check_that((exported(REDDO2D_JSON_GAMEMAKER, s_short) == REDDO2D_WORD_COUNT) && (s_line == 5u),
+               "a statement with too few keys has its own line in the refusal");
+}
+
 // a layer of tiles as the runs that GameMaker has
 static void packed_checked(void)
 {
@@ -499,6 +510,7 @@ int program_main(int word_count, char **words)
     (void)pool_made(POOL_BYTES);
     gamemaker_checked();
     rooms_checked();
+    lines_checked();
     bodies_checked();
     packed_checked();
     versions_checked();

@@ -259,6 +259,8 @@ void convert_kept_put(const Convert *convert, unsigned int at, unsigned int blan
                       int real);
 // the number `number` with the six digits that a save of Tiled keeps
 double convert_six(double number);
+// the number `number` with `digits` digits, 15 of them for one of convert_long
+double convert_digits(double number, unsigned int digits);
 // whether the object at `at` has other members than its record, and thus goes along whole (map_carry.h)
 int convert_plain(const Convert *convert, unsigned int at);
 // the first word of the statement of the object at `at`

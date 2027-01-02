@@ -183,19 +183,20 @@
 #define MAP_WORD_GROUND 171u
 #define MAP_WORD_ASSET 172u
 #define MAP_WORD_EMPTY 173u
-#define MAP_WORD_ORDER_PATH 174u
-#define MAP_WORD_IMAGE_NAME 175u
-#define MAP_WORD_OBJECT_TYPE 176u
-#define MAP_WORD_ORIGIN_X 177u
-#define MAP_WORD_ORIGIN_Y 178u
-#define MAP_WORD_TILED 179u
-#define MAP_WORD_TILED_TEXT 180u
-#define MAP_WORD_FLIP_ACROSS 181u
-#define MAP_WORD_FLIP_DOWN 182u
-#define MAP_WORD_FLIP_DIAGONAL 183u
-#define MAP_WORD_TYPE_OBJECT 184u
-#define MAP_WORD_TYPE_IMAGE 185u
-#define MAP_WORDS 186u
+#define MAP_WORD_TURNED 174u
+#define MAP_WORD_ORDER_PATH 175u
+#define MAP_WORD_IMAGE_NAME 176u
+#define MAP_WORD_OBJECT_TYPE 177u
+#define MAP_WORD_ORIGIN_X 178u
+#define MAP_WORD_ORIGIN_Y 179u
+#define MAP_WORD_TILED 180u
+#define MAP_WORD_TILED_TEXT 181u
+#define MAP_WORD_FLIP_ACROSS 182u
+#define MAP_WORD_FLIP_DOWN 183u
+#define MAP_WORD_FLIP_DIAGONAL 184u
+#define MAP_WORD_TYPE_OBJECT 185u
+#define MAP_WORD_TYPE_IMAGE 186u
+#define MAP_WORDS 187u
 // the end of the words
 
 // The codes of the tables. The first one has the words above, and each other one is a list of words

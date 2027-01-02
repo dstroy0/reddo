@@ -20,6 +20,8 @@
 #define ROOM_DOWN 0x20000000u
 #define ROOM_TURN 0x40000000u
 #define ROOM_NONE 0x80000000u
+// the bits that the public runtime does not use
+#define ROOM_OTHER 0x0ff80000u
 // the size of a tile of a room with no layer of tiles and no grid
 #define ROOM_GRID 32u
 // the keys that one kind of layer has for itself at most
@@ -278,10 +280,15 @@ void convert_kept_put(const Convert *convert, unsigned int at, unsigned int blan
 
 double convert_six(double number)
 {
+    return convert_digits(number, 6u);
+}
+
+double convert_digits(double number, unsigned int digits_count)
+{
     char digits[48];
     double six = number;
     VerbaLinea line = mmgr_line_over(digits, EMBED_SIZEOF(digits));
-    mmgr_line_general(&line, number, 6u, 0u, EMBED_FALSE);
+    mmgr_line_general(&line, number, digits_count, 0u, EMBED_FALSE);
     // the digits are below their 48 bytes
     (void)statement_number((StatementWord){digits, (unsigned int)mmgr_line_finish(&line)}, &six);
     return six;
@@ -434,6 +441,55 @@ static void room_head_put(Convert *convert, unsigned int at, unsigned int statem
     convert_body_put(convert);
 }
 
+// The number of the next tile of the numbers `text`, 0 for none
+static embed_u32 room_tile_next(StatementWord text, unsigned int *place)
+{
+    const StatementWord word = json_number_next(text, place);
+    double number = 0.0;
+    const int read = (word.length != 0u) && (statement_number(word, &number) == REDDO2D_READ) &&
+                     (number >= -2147483648.0) && (number <= 4294967295.0);
+    // the comparisons come first, and a number below 0 has the bits of its tile
+    return read ? (embed_u32)(long long)number : 0u;
+}
+
+// The tiles of the layer whose number Tiled has no place for, each with its place in the layer. `none` is the number of
+// no tile, which the property of the empty places has (map_carry.h)
+static void room_turned_put(const Convert *convert, StatementWord text, unsigned int count, StatementWord none)
+{
+    unsigned int place = 0u;
+    int begun = 0;
+    for (unsigned int each = 0u; each < count; each += 1u)
+    {
+        unsigned int before = place;
+        const StatementWord word = json_number_next(text, &before);
+        const embed_u32 tile = room_tile_next(text, &place);
+        const int empty = ((tile & ROOM_NONE) != 0u) || ((tile & ROOM_INDEX) == 0u);
+        const int absent =
+            (word.length == none.length) && (word.length != 0u) &&
+            (EMBED_CALL(memor.cmp, MemoriaCfg, .src = word.text, .other = none.text, .bytes = none.length) == 0);
+        if (empty ? ((tile == 0u) || absent) : ((tile & ROOM_OTHER) == 0u))
+        {
+            continue;
+        }
+        if (!begun)
+        {
+            map_carry_begun(convert->out, 6u, MAP_WORD_TURNED, 0u);
+        }
+        else
+        {
+            mmgr_line_ch(convert->out, ' ');
+        }
+        begun = 1;
+        mmgr_line_decimal(convert->out, each, 1u);
+        mmgr_line_ch(convert->out, ' ');
+        (void)mmgr_line_put_n(convert->out, word.text, word.length);
+    }
+    if (begun)
+    {
+        map_carry_ended(convert->out);
+    }
+}
+
 // The properties of the layer at `at`, whose record is the way back to its kind. `skip` is the table of the keys that
 // Tiled has
 static void room_layer_begun(const Convert *convert, unsigned int at, unsigned int skip, unsigned int things)
@@ -458,17 +514,6 @@ static void room_whole_put(Convert *convert, unsigned int at)
     convert_end_put(convert, 1u);
 }
 
-// The number of the next tile of the numbers `text`, 0 for none
-static embed_u32 room_tile_next(StatementWord text, unsigned int *place)
-{
-    const StatementWord word = json_number_next(text, place);
-    double number = 0.0;
-    const int read = (word.length != 0u) && (statement_number(word, &number) == REDDO2D_READ) &&
-                     (number >= -2147483648.0) && (number <= 4294967295.0);
-    // the comparisons come first, and a number below 0 has the bits of its tile
-    return read ? (embed_u32)(long long)number : 0u;
-}
-
 // GameMaker has two numbers for an empty place, 0 and that of no tile. The property has the second one, and then the
 // counts of the places in turn. The first count goes up to a place of no tile, and the next one up to a 0. A tile goes
 // with the places before it. A layer with no tile at all keeps the name of its tileset
@@ -489,6 +534,7 @@ static void room_empties_put(const Convert *convert, unsigned int at, StatementW
     {
         map_carry_word_put(convert->out, 6u, MAP_WORD_TILESET, convert_text(convert, at, MAP_WORD_TILESET));
     }
+    room_turned_put(convert, text, count, none);
     if (none.length == 0u)
     {
         return;

@@ -220,8 +220,16 @@ void map_carry_real_put(VerbaLinea *out, double number)
 // The vector of the numbers `x` and `y` turned by `turn` degrees with the clock, as y goes down
 static void picture_turned(double turn, double *x, double *y)
 {
-    const double cosine = arith_cos(turn * ARITH_PI / 180.0);
-    const double sine = arith_sin(turn * ARITH_PI / 180.0);
+    // a quarter turn has a whole sine and cosine, and those of an angle in radians are only next to them
+    static const double s_sines[4] = {0.0, 1.0, 0.0, -1.0};
+    const double quarters = turn / 90.0;
+    const int near = (quarters > -1e9) && (quarters < 1e9);
+    const long long whole = near ? (long long)quarters : 0LL;
+    const int exact = near && ((double)whole == quarters);
+    // the two low bits of a number below 0 count back from a whole turn too
+    const unsigned int quarter = (unsigned int)((unsigned long long)whole & 3ULL);
+    const double cosine = exact ? s_sines[(quarter + 1u) & 3u] : arith_cos(turn * ARITH_PI / 180.0);
+    const double sine = exact ? s_sines[quarter] : arith_sin(turn * ARITH_PI / 180.0);
     const double across = (*x * cosine) - (*y * sine);
     *y = (*x * sine) + (*y * cosine);
     *x = across;

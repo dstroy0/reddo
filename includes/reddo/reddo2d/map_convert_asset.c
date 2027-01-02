@@ -178,6 +178,12 @@ static const ConvertSprite *asset_sprite(const Convert *convert, StatementWord w
     return is ? &convert->sprites[low] : EMBED_NULL;
 }
 
+// the number of the key `key` as a property, where one of the two ways back does not give its word
+static void asset_kept_put(const Convert *convert, unsigned int at, unsigned int key, double whole, double saved)
+{
+    convert_kept_put(convert, at, 8u, key, convert_same(convert, at, key, whole, 1) ? saved : whole, 1);
+}
+
 // The asset at `at` as an object. One with a sprite of the project is its picture, and another one is a place
 static void asset_put(Convert *convert, unsigned int at)
 {
@@ -199,6 +205,8 @@ static void asset_put(Convert *convert, unsigned int at)
     // a picture with no size does not show, and its scale goes along as a property
     const ConvertSprite *const sprite = ((place.across != 0.0) && (place.down != 0.0)) ? found : EMBED_NULL;
     MapPicture picture = {.x = place.x, .y = place.y, .turn = -place.turn};
+    // the way back from the map itself, and then from one that Tiled saved with six digits
+    MapPlace whole = place;
     MapPlace back = {.x = convert_six(place.x),
                      .y = convert_six(place.y),
                      .across = convert_six(place.across),
@@ -216,7 +224,15 @@ static void asset_put(Convert *convert, unsigned int at)
                                   .turn = convert_six(picture.turn),
                                   .across = picture.across,
                                   .down = picture.down};
+        const MapPicture given = {.x = convert_digits(picture.x, 15u),
+                                  .y = convert_digits(picture.y, 15u),
+                                  .width = convert_digits(picture.width, 15u),
+                                  .height = convert_digits(picture.height, 15u),
+                                  .turn = convert_digits(picture.turn, 15u),
+                                  .across = picture.across,
+                                  .down = picture.down};
         back = map_picture_back(&own, &saved);
+        whole = map_picture_back(&own, &given);
     }
     ConvertGiven given[8] = {convert_counted(MAP_WORD_ID, (double)convert->object),
                              convert_texted(MAP_WORD_NAME, CONVERT_TEXT, convert_text(convert, at, MAP_WORD_NAME)),
@@ -252,11 +268,11 @@ static void asset_put(Convert *convert, unsigned int at)
     }
     const double color = convert_number(convert, at, MAP_WORD_COLOUR, 0u, 4294967295.0);
     convert_room_color_put(convert, color);
-    convert_kept_put(convert, at, 8u, MAP_WORD_X, back.x, 1);
-    convert_kept_put(convert, at, 8u, MAP_WORD_Y, back.y, 1);
-    convert_kept_put(convert, at, 8u, MAP_WORD_ROTATION, back.turn, 1);
-    convert_kept_put(convert, at, 8u, MAP_WORD_SCALEX, back.across, 1);
-    convert_kept_put(convert, at, 8u, MAP_WORD_SCALEY, back.down, 1);
+    asset_kept_put(convert, at, MAP_WORD_X, whole.x, back.x);
+    asset_kept_put(convert, at, MAP_WORD_Y, whole.y, back.y);
+    asset_kept_put(convert, at, MAP_WORD_ROTATION, whole.turn, back.turn);
+    asset_kept_put(convert, at, MAP_WORD_SCALEX, whole.across, back.across);
+    asset_kept_put(convert, at, MAP_WORD_SCALEY, whole.down, back.down);
     convert_kept_put(convert, at, 8u, MAP_WORD_COLOUR, color, 0);
     if (sized && (sprite != EMBED_NULL))
     {

@@ -14,6 +14,9 @@
 #define ROOM_DOWN 0x20000000u
 #define ROOM_TURN 0x40000000u
 #define ROOM_INDEX 0x0007ffffu
+// the bit of no tile, and the bits that the public runtime does not use
+#define ROOM_NONE 0x80000000u
+#define ROOM_OTHER 0x0ff80000u
 // the words between two numbers of a row
 #define ROOM_BETWEEN " ,\t"
 
@@ -22,8 +25,8 @@
 // file can have its tiles on lines of any length. With `write` the tiles go out as rows, and else the walk counts them.
 //
 // `empties` is the property with the two numbers of the empty places (map_convert_room.c), EMBED_NULL for its text
-// where all of them are 0. `count` has the tiles, `lost` the first tiles of the tileset, and `outside` the tiles past
-// the size
+// where all of them are 0. `turned` is that of the tiles with a number of their own (map_carry.h). `count` has the
+// tiles, `lost` the first tiles of the tileset, and `outside` the tiles past the size
 typedef struct
 {
     unsigned int from;
@@ -33,18 +36,24 @@ typedef struct
     double rows;
     int write;
     StatementWord empties;
+    StatementWord turned;
     unsigned int count;
     unsigned int lost;
     unsigned int outside;
 } RoomRows;
 
-// The next empty place of the property `empties`: whether it has the number of no tile
+// The next empty place of the property `empties`, and whether it has the number of no tile
 typedef struct
 {
     StatementWord none;
     unsigned int at;
     double left;
     int absent;
+    // the count of the places so far, and the next place of `turned` with its number and the place after that
+    double place;
+    double turned;
+    StatementWord number;
+    unsigned int turned_at;
 } RoomEmpties;
 
 // The tile of GameMaker of the gid `gid`, whose tileset begins at `first`. It is the way back of room_gid in
@@ -71,6 +80,32 @@ static void room_run_next(StatementWord text, RoomEmpties *empties)
     empties->absent = read ? !empties->absent : empties->absent;
 }
 
+// the next tile of the property `text` with a number of its own into `empties`
+static void room_turned_next(StatementWord text, RoomEmpties *empties)
+{
+    double place = 0.0;
+    const StatementWord word = json_number_next(text, &empties->turned_at);
+    empties->number = json_number_next(text, &empties->turned_at);
+    const int read =
+        (word.length != 0u) && (empties->number.length != 0u) && (statement_number(word, &place) == REDDO2D_READ);
+    // no layer has a place below 0
+    empties->turned = read ? place : -1.0;
+}
+
+// whether the number `word` is that of the tile `tile` of GameMaker, 0 for an empty place, with more bits
+static int room_turned_is(StatementWord word, embed_u32 tile)
+{
+    double number = 0.0;
+    if ((statement_number(word, &number) != REDDO2D_READ) || (number < -2147483648.0) || (number > 4294967295.0))
+    {
+        return 0;
+    }
+    // the comparisons above hold the number, and one below 0 has the bits of its tile
+    const embed_u32 own = (embed_u32)(long long)number;
+    const int empty = ((own & ROOM_NONE) != 0u) || ((own & ROOM_INDEX) == 0u);
+    return (tile == 0u) ? empty : (!empty && ((own & ~ROOM_OTHER) == tile));
+}
+
 // the tile `gid` at the next place onto the row
 static void room_place_put(const Room *room, const RoomRows *rows, embed_u32 gid, int own, RoomEmpties *empties)
 {
@@ -82,14 +117,25 @@ static void room_place_put(const Room *room, const RoomRows *rows, embed_u32 gid
     }
     empties->left -= 1.0;
     const int tile = own && ((gid & REDDO2D_MAP_GID) != first);
+    const embed_u32 number = tile ? room_tile(gid, first) : 0u;
+    const int turned = (rows->turned.text != EMBED_NULL) && (empties->turned == empties->place);
     mmgr_line_ch(room->out, ' ');
-    if (!tile && empties->absent)
+    if (turned && room_turned_is(empties->number, number))
+    {
+        (void)mmgr_line_put_n(room->out, empties->number.text, empties->number.length);
+    }
+    else if (!tile && empties->absent)
     {
         (void)mmgr_line_put_n(room->out, empties->none.text, empties->none.length);
     }
     else
     {
-        mmgr_line_decimal(room->out, tile ? room_tile(gid, first) : 0u, 1u);
+        mmgr_line_decimal(room->out, number, 1u);
+    }
+    empties->place += 1.0;
+    if (turned)
+    {
+        room_turned_next(rows->turned, empties);
     }
 }
 
@@ -109,6 +155,10 @@ static unsigned int room_rows(const Room *room, RoomRows *rows)
         room_run_next(rows->empties, &empties);
     }
     empties.absent = (rows->empties.text != EMBED_NULL) && empties.absent;
+    if (rows->turned.text != EMBED_NULL)
+    {
+        room_turned_next(rows->turned, &empties);
+    }
     unsigned int next = rows->from;
     double across = 0.0;
     double down = 0.0;
@@ -182,8 +232,10 @@ unsigned int room_tiles_put(Room *room, const RoomStatement *statement)
                      .wide = columns,
                      .columns = room_carried_number(room, properties, MAP_WORD_WIDTH, columns),
                      .rows = room_carried_number(room, properties, MAP_WORD_HEIGHT, rows),
-                     .empties = room_carried(room, properties, MAP_WORD_EMPTY)};
-    // a layer that is smaller in Tiled now has the size there
+                     .empties = room_carried(room, properties, MAP_WORD_EMPTY),
+                     .turned = room_carried(room, properties, MAP_WORD_TURNED)};
+    // a layer that is smaller in Tiled now has the size there, and its places have other numbers
+    walk.turned.text = (walk.columns <= columns) ? walk.turned.text : EMBED_NULL;
     walk.columns = (walk.columns < columns) ? walk.columns : columns;
     walk.rows = (walk.rows < rows) ? walk.rows : rows;
     unsigned int used = 0u;
@@ -202,6 +254,7 @@ unsigned int room_tiles_put(Room *room, const RoomStatement *statement)
         walk.columns = columns;
         walk.rows = rows;
         walk.empties = (StatementWord){EMBED_NULL, 0u};
+        walk.turned = (StatementWord){EMBED_NULL, 0u};
     }
     // a layer with no tile has the name of its tileset as a property
     const int empty = (used == 0u) && (bare.text != EMBED_NULL);
