@@ -3,8 +3,9 @@
 // map_text_import.c: a file of Tiled as a map text. The walk goes over the nodes of the file in their order. A node
 // whose parent is not the open one closes each body up to that parent.
 //
-// A value keeps the bytes of the file, with its entities. A double quote is an entity there, and thus each value fits
-// the quotes of a word. The tiles of a layer come out of their packed form, a line for each row of the layer
+// A value keeps the bytes of the file, with its entities. A double quote becomes an entity, and thus each value fits
+// the quotes of a word. The export has the bare quote again (map_text_blank.c). The tiles of a layer come out of their
+// packed form, a line for each row of the layer
 #include "map_text_internal.h"
 #include "memoria_operor/memoria_operor.h"
 #include "text/messages/messages.h"
@@ -50,17 +51,17 @@ static void import_noted(const MapTextImport *import, unsigned int node, const c
 }
 
 // The value `value` onto the line, in double quotes where it is empty or has a blank, or where it is the mark of a
-// body. The answer is REDDO2D_READ, or REDDO2D_UNKNOWN for a value with a double quote or a line end in it
+// body. The answer is REDDO2D_READ, or REDDO2D_UNKNOWN for a value with a line end in it
 static unsigned int import_value_put(const MapTextImport *import, StatementWord value)
 {
     const embed_word plain =
-        EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = value.text, .cap = value.length, .other = "\"\r\n");
+        EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = value.text, .cap = value.length, .other = "\r\n");
     const embed_word whole =
         EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = value.text, .cap = value.length, .other = " \t,()");
     const int quoted = (value.length == 0u) || (whole != value.length) || statement_word_is(value, MAP_TEXT_BODY);
     mmgr_line_ch(import->out, ' ');
     (void)mmgr_line_put_n(import->out, "\"", quoted ? 1u : 0u);
-    (void)mmgr_line_put_n(import->out, value.text, value.length);
+    map_bare_put(import->out, value);
     (void)mmgr_line_put_n(import->out, "\"", quoted ? 1u : 0u);
     return (plain == value.length) ? REDDO2D_READ : REDDO2D_UNKNOWN;
 }

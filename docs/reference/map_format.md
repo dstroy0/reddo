@@ -31,7 +31,8 @@ A line is one statement: a word, and then its keys, each with a value.
 - A line that begins with `;` is a comment.
 - The blanks at the start of a line change nothing. The import puts two for each depth.
 
-A value has no double quote in it. The entity `&quot;` stands for one, and the other entities of XML read too.
+A value has no double quote in it. The entity `&quot;` stands for one, and the other entities of XML read too. A file can
+have the quote itself in a text. The import then writes the entity, and the export gives the quote of the file again.
 
 ## Files
 

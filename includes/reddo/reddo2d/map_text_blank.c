@@ -11,6 +11,9 @@
 // place, and the place counts the words of the file before it. A word is a name with the mark of its tag, `=`, a value,
 // `>`, `/>`, or a part of a text with no blank in it. A value closes with the quote that opened it.
 //
+// A word of the file can have a double quote with no entity, as a text or a value in single quotes does. The text has
+// the entity there, and `blank <place> "<bytes>" "<word>"` keeps the word of the file.
+//
 // In the bytes, `\t` is a tab, `\n` a line end, `\r` a return, `\q` a double quote and `\\` a backslash.
 //
 // A change of the text moves the places. The bytes then go only where the file stays the same XML with them. A comment
@@ -20,6 +23,7 @@
 
 #define BLANK_BYTES " \t\r\n"
 #define BLANK_LETTERS " \\tnr"
+#define BLANK_ENTITY "&quot;"
 
 // The bytes between two words at most. Each of them has two bytes in a statement at most, and thus the statement fits
 #define BLANK_MOST 32000u
@@ -46,11 +50,12 @@ typedef struct
     int ended;
 } BlankWalk;
 
-// a statement `blank`: its place and its bytes, with `is` 0 past the last one
+// A statement `blank`: its place, its bytes, and its word with no bytes for none. `is` is 0 past the last one
 typedef struct
 {
     double place;
     StatementWord bytes;
+    StatementWord word;
     int is;
 } BlankStatement;
 
@@ -204,6 +209,58 @@ static int blank_indented(const BlankWalk *made, StatementWord own, StatementWor
     return same;
 }
 
+void map_bare_put(VerbaLinea *out, StatementWord bytes)
+{
+    unsigned int at = 0u;
+    while (at < bytes.length)
+    {
+        // the span lies inside the bytes
+        const unsigned int plain = (unsigned int)EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = bytes.text + at,
+                                                            .cap = bytes.length - at, .other = "\"");
+        (void)mmgr_line_put_n(out, bytes.text + at, plain);
+        at += plain;
+        mmgr_line_put(out, (at < bytes.length) ? BLANK_ENTITY : "");
+        at += (at < bytes.length) ? 1u : 0u;
+    }
+}
+
+// the byte of a file that the letter `letter` stands for after a backslash
+static char blank_byte(char letter)
+{
+    return (letter == 't') ? '\t' : (letter == 'n') ? '\n' : (letter == 'r') ? '\r' : (letter == 'q') ? '"' : '\\';
+}
+
+// Whether `made` is the word `word` of a file with each bare double quote as its entity. With `letters` the word is in
+// the letters of a statement
+static int blank_bare_is(StatementWord word, StatementWord made, int letters)
+{
+    unsigned int at = 0u;
+    unsigned int place = 0u;
+    int same = 1;
+    while (same && (at < word.length))
+    {
+        const char *const other = letters ? "\\" : "\"";
+        // the span lies inside the word
+        const unsigned int plain = (unsigned int)EMBED_CALL(cellul.span_not, CatenaFinitaCfg, .src = word.text + at,
+                                                            .cap = word.length - at, .other = other);
+        same = (plain <= (made.length - place)) &&
+               blank_same((StatementWord){word.text + at, plain}, (StatementWord){made.text + place, plain});
+        at += plain;
+        place += plain;
+        if (same && (at < word.length))
+        {
+            const char letter = ((at + 1u) < word.length) ? word.text[at + 1u] : '\\';
+            const char byte = letters ? blank_byte(letter) : '"';
+            const StatementWord own = (byte == '"') ? statement_word_of(BLANK_ENTITY) : (StatementWord){&byte, 1u};
+            same = (own.length <= (made.length - place)) &&
+                   blank_same(own, (StatementWord){made.text + place, own.length});
+            at += letters ? 2u : 1u;
+            place += own.length;
+        }
+    }
+    return same && (place == made.length);
+}
+
 void map_quoted_put(VerbaLinea *out, StatementWord bytes)
 {
     unsigned int at = 0u;
@@ -226,7 +283,7 @@ void map_quoted_put(VerbaLinea *out, StatementWord bytes)
             at += 1u;
         }
     }
-    mmgr_line_put(out, "\"\n");
+    mmgr_line_ch(out, '"');
 }
 
 void map_unquoted_put(VerbaLinea *out, StatementWord bytes)
@@ -241,12 +298,7 @@ void map_unquoted_put(VerbaLinea *out, StatementWord bytes)
         at += plain;
         if ((at + 1u) < bytes.length)
         {
-            const char letter = bytes.text[at + 1u];
-            mmgr_line_put(out, (letter == 't')   ? "\t"
-                               : (letter == 'n') ? "\n"
-                               : (letter == 'r') ? "\r"
-                               : (letter == 'q') ? "\""
-                                                 : "\\");
+            mmgr_line_ch(out, blank_byte(bytes.text[at + 1u]));
         }
         at += (at < bytes.length) ? 2u : 0u;
     }
@@ -286,20 +338,29 @@ int map_blanks_found(StatementWord file, StatementWord made, VerbaLinea *out)
     {
         mmgr_line_put(out, MAP_TEXT_INDENT " ");
         map_quoted_put(out, indent);
+        mmgr_line_ch(out, '\n');
     }
     while (same && more)
     {
         walk_next(&own);
         walk_next(&other);
-        same = blank_same(own.word, other.word) && (own.where == other.where) && (own.ended == other.ended) &&
-               (own.before.length <= BLANK_MOST);
+        const int bare = !blank_same(own.word, other.word);
+        const unsigned long long bytes = (unsigned long long)own.before.length + (bare ? own.word.length : 0u);
+        same = (!bare || blank_bare_is(own.word, other.word, 0)) && (own.where == other.where) &&
+               (own.ended == other.ended) && (bytes <= BLANK_MOST);
         more = !own.ended;
-        if (same && !blank_indented(&other, own.before, indent))
+        if (same && (bare || !blank_indented(&other, own.before, indent)))
         {
             mmgr_line_put(out, MAP_TEXT_BLANK " ");
             mmgr_line_decimal(out, place, 1u);
             mmgr_line_ch(out, ' ');
             map_quoted_put(out, own.before);
+            if (bare)
+            {
+                mmgr_line_ch(out, ' ');
+                map_quoted_put(out, own.word);
+            }
+            mmgr_line_ch(out, '\n');
         }
         place += 1u;
     }
@@ -317,9 +378,10 @@ static BlankStatement blank_statement_next(StatementWord statements, unsigned in
         const StatementLine line = statement_line(statements.text, statements.length, *next);
         *next = line.next;
         statement.is = (statement_words_split(line.text, line.length, words, &count) == REDDO2D_READ) &&
-                       (count == 3u) && statement_word_is(words[0], MAP_TEXT_BLANK) &&
+                       ((count == 3u) || (count == 4u)) && statement_word_is(words[0], MAP_TEXT_BLANK) &&
                        (statement_number(words[1], &statement.place) == REDDO2D_READ);
         statement.bytes = statement.is ? words[2] : statement.bytes;
+        statement.word = (statement.is && (count == 4u)) ? words[3] : (StatementWord){"", 0u};
     }
     return statement;
 }
@@ -391,6 +453,7 @@ void map_blanks_put(StatementWord statements, StatementWord made, VerbaLinea *ou
     {
         int laid = 0;
         int single = 0;
+        StatementWord bare = {"", 0u};
         walk_next(&walk);
         // a comment stays for the next place between two tags, and the end of the file takes the rest of them
         while (statement.is && ((statement.place <= (double)place) || walk.ended) &&
@@ -402,6 +465,7 @@ void map_blanks_put(StatementWord statements, StatementWord made, VerbaLinea *ou
             {
                 map_unquoted_put(out, statement.bytes);
                 single = (statement.bytes.length != 0u) && (statement.bytes.text[statement.bytes.length - 1u] == '\'');
+                bare = here ? statement.word : bare;
                 laid = 1;
             }
             statement = blank_statement_next(statements, &next);
@@ -410,7 +474,15 @@ void map_blanks_put(StatementWord statements, StatementWord made, VerbaLinea *ou
         {
             blank_made_put(out, &walk, indent);
         }
-        (void)mmgr_line_put_n(out, walk.word.text, walk.word.length);
+        // a bare double quote would end a value in double quotes
+        if ((bare.length != 0u) && (single || (walk.where == WALK_CONTENT)) && blank_bare_is(bare, walk.word, 1))
+        {
+            map_unquoted_put(out, bare);
+        }
+        else
+        {
+            (void)mmgr_line_put_n(out, walk.word.text, walk.word.length);
+        }
         if ((walk.where == WALK_VALUE) && !walk.ended)
         {
             mmgr_line_ch(out, single ? '\'' : '"');

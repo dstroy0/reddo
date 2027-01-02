@@ -67,8 +67,10 @@ unsigned int map_text_rooted(const Reddo2dRules *rules, StatementWord word, int 
 int map_blanks_found(StatementWord file, StatementWord made, VerbaLinea *out);
 // the export `made` onto `out`, with the bytes that the statements `statements` give between its words
 void map_blanks_put(StatementWord statements, StatementWord made, VerbaLinea *out);
-// the bytes `bytes` in the letters of a statement, in double quotes, and a line end
+// the bytes `bytes` in the letters of a statement, in double quotes
 void map_quoted_put(VerbaLinea *out, StatementWord bytes);
+// the bytes `bytes` of a file as a value of a text, with each double quote as its entity
+void map_bare_put(VerbaLinea *out, StatementWord bytes);
 // the letters `bytes` of a statement as the bytes of a file
 void map_unquoted_put(VerbaLinea *out, StatementWord bytes);
 

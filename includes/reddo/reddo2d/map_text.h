@@ -44,7 +44,7 @@ typedef struct Reddo2dMapTextCfg Reddo2dMapTextCfg;
 //
 // The answer is REDDO2D_READ, or one of these refusals, whose line goes into `line_out`:
 // - a refusal of the parse of the file (xml.h), or REDDO2D_UNKNOWN for a root that the program does not write
-// - REDDO2D_UNKNOWN for data in a form that Tiled does not write, and for a value with a double quote in it
+// - REDDO2D_UNKNOWN for data in a form that Tiled does not write, and for a value with a line end in it
 // - REDDO2D_NUMBER or REDDO2D_RANGE for data that does not read, or that has another count of tiles
 // - REDDO2D_NO_CELL
 unsigned int reddo2d_map_text_imported(const Reddo2dMapTextCfg *args);

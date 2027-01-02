@@ -327,6 +327,18 @@ static void blanks_checked(void)
     trip_checked("<map>\n<group/>\n<group/>\n</map>\n", "a file with no blanks at its lines comes back");
     check_that(text_has("indent \"\"\nblank 0 \"\"\n"), "and its text has one statement for them");
     // a layer before the comment moves the places of the words after it
+    trip_checked(
+        "<map>\n<properties>\n<property name='say \"hi\"'>\"a\" &quot;b\" \\ c\n\"</property>\n</properties>\n</map>\n",
+        "a double quote with no entity comes back");
+    check_that(text_has("property name \"say &quot;hi&quot;\" :\n") &&
+                   text_has("line \"&quot;a&quot; &quot;b&quot; \\ c\"\n") && text_has(" \"'\" \"say \\qhi\\q\"\n"),
+               "and the text has its entity, with the word of the file after the root");
+    (void)exported("map name \"b &quot;\"\nblank 3 \"'\" \"a \\q\"\n");
+    check_that(same(s_back, CHECK_HEAD "<map name='b &quot;'/>\n"),
+               "a word of the file that is another one now stays out");
+    (void)exported("map name &quot;\nblank 3 \"\\q\" \"\\q\"\n");
+    check_that(same(s_back, CHECK_HEAD "<map name=\"&quot;\"/>\n"), "and so does a bare quote inside double quotes");
+
     const char *const moved = "map :\n  group id 1\n  group id 2\nend\nindent \"\\t\"\nblank 0 \"\"\nblank 4 "
                               "\"\\n<!-- here -->\\n\"\nblank 6 \"'\"\nblank 7 \"\"\nblank 90 \"<!-- last -->\"\n";
     check_that((exported(moved) == REDDO2D_READ) &&

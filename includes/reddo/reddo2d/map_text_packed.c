@@ -63,6 +63,7 @@ unsigned int map_packed_lines_put(const MapPacked *packed, StatementWord data, c
         mmgr_line_put(out, word);
         mmgr_line_ch(out, ' ');
         map_quoted_put(out, (StatementWord){own.text + at, (left < PACKED_LINE) ? left : PACKED_LINE});
+        mmgr_line_ch(out, '\n');
     }
     g_platform_guard->buf_release(cell, packed->owner);
     return answer;
