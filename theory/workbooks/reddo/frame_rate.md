@@ -120,6 +120,18 @@ takes a pixel whole, as a renderer of Spine does.
 The mask of a sprite is the box of the pixels of its first frame. The bake paints that one frame of each animation for
 it, and it keeps no pixel.
 
+## Blends and clips
+
+Each [runtime of Spine](https://github.com/EsotericSoftware/spine-runtimes) blends an image with all that is behind it. It
+cuts the triangles of an image by the convex pieces of a clip. The live pictures do the same.
+
+One check has a large image with a dark color under three small images with the other blends. None of its 19133 pixels is
+apart from the baked frame.
+
+A clip of five vertices on two bones cuts the large image. Its edge goes by whole pixels, and the bake gives the edge a
+share of a pixel. Thus about 450 pixels are apart, all of them on the edge. The count is near the same for the polygon,
+for its hull and for the outside of its hull.
+
 ## Hair on a chain
 
 | The chain of the hair | In a calm move | In a kick and a lunge |

@@ -857,8 +857,8 @@ static const float s_limb_corners[8][2] = {
 #define LIGHT_LIMB_REACH 1.0823922f
 
 // The gather and the caster of the live limbs of a sprite renderer. Then come the outlines of the pictures of its
-// sprite at its cutoff, EMBED_NULL for none, and the live limbs. Last are the picture that the walk is in, EMBED_NULL
-// for none, and its slot
+// sprite at its cutoff, EMBED_NULL for none, and the live limbs. Last is the picture that the walk is in, EMBED_NULL
+// for none
 typedef struct
 {
     LightGather *gather;
@@ -866,7 +866,6 @@ typedef struct
     const Reddo2dSceneOutline *outlines;
     const Reddo2dLive *live;
     const Reddo2dLivePicture *picture;
-    unsigned int slot;
 } LightLimbs;
 
 // The edges of the shape of eight sides about the capsule `capsule` of the live limbs. The sides touch the capsule, and
@@ -893,14 +892,25 @@ static void light_limb(void *context, const SceneCapsule *capsule)
     light_polygon(gather, &shape, &s_still, limbs->caster);
 }
 
-// The edges of the outline of the picture that `limbs` holds, where it holds one. Its points are in their places. A
-// mesh or a mirror can turn the way round of them, and they then go the other way
-static void light_picture_put(LightLimbs *limbs)
+// the edges of the part of an outline with the `count` corners `corners`
+static void light_part_put(void *context, const SceneCorner *corners, unsigned int count)
 {
-    if (limbs->picture == EMBED_NULL)
+    const LightLimbs *const limbs = context;
+    float (*const placed)[2] = limbs->gather->view->scene->outline_placed;
+    for (unsigned int at = 0u; at < count; at += 1u)
     {
-        return;
+        // a place in a window is far inside the 24 bits of a float
+        placed[at][0] = (float)corners[at].x;
+        placed[at][1] = (float)corners[at].y;
     }
+    const LightShape shape = {EMBED_NULL, EMBED_NULL, (const float (*)[2])placed, count};
+    light_polygon(limbs->gather, &shape, &s_still, limbs->caster);
+}
+
+// The edges of the outline of the picture that `limbs` holds, or of the parts of it that the clip `clip` keeps. Its
+// points are in their places. A mesh or a mirror can turn the way round of them, and they then go the other way
+static void light_picture_put(LightLimbs *limbs, const SceneClip *clip)
+{
     const Reddo2dScene *const scene = limbs->gather->view->scene;
     const unsigned int count = limbs->outlines[limbs->picture - limbs->live->pictures].count;
     float (*const placed)[2] = scene->outline_placed;
@@ -920,8 +930,25 @@ static void light_picture_put(LightLimbs *limbs)
         last[0] = held[0];
         last[1] = held[1];
     }
-    const LightShape shape = {EMBED_NULL, EMBED_NULL, (const float (*)[2])placed, count};
-    light_polygon(limbs->gather, &shape, &s_still, limbs->caster);
+    const unsigned int room = scene->outline_cut_room;
+    if ((clip == EMBED_NULL) || (room < count))
+    {
+        const LightShape shape = {EMBED_NULL, EMBED_NULL, (const float (*)[2])placed, count};
+        light_polygon(limbs->gather, &shape, &s_still, limbs->caster);
+        return;
+    }
+    SceneCorner *const corners = (SceneCorner *)scene->outline_cut;
+    for (unsigned int at = 0u; at < count; at += 1u)
+    {
+        corners[at] = (SceneCorner){(double)placed[at][0], (double)placed[at][1], 0.0, 0.0};
+    }
+    const SceneClipCut cut = {clip,
+                              (double)limbs->gather->view->scale,
+                              {&corners[room], &corners[(embed_word)room * 2u], &corners[(embed_word)room * 3u]},
+                              room,
+                              light_part_put,
+                              limbs};
+    scene_clip_cut(&cut, corners, count);
 }
 
 // The points of the outline of the picture of `triangle` that the triangle moves. Each point goes with the triangle
@@ -930,11 +957,9 @@ static void light_outline_moved(LightLimbs *limbs, const SceneTriangle *triangle
 {
     const Reddo2dScene *const scene = limbs->gather->view->scene;
     const Reddo2dSceneOutline *const outline = &limbs->outlines[triangle->picture - limbs->live->pictures];
-    if ((limbs->picture != triangle->picture) || (limbs->slot != triangle->slot))
+    if (limbs->picture == EMBED_NULL)
     {
-        light_picture_put(limbs);
         limbs->picture = triangle->picture;
-        limbs->slot = triangle->slot;
         for (unsigned int at = 0u; at < outline->count; at += 1u)
         {
             scene->outline_part[at] = -3.0e38f;
@@ -980,6 +1005,10 @@ static void light_triangle(void *context, const SceneTriangle *triangle)
     if (limbs->outlines != EMBED_NULL)
     {
         light_outline_moved(limbs, triangle);
+        if (triangle->last)
+        {
+            light_picture_put(limbs, triangle->clip);
+        }
         return;
     }
     float corners[3][2];
@@ -1028,7 +1057,6 @@ static void light_renderer(LightGather *gather, unsigned int row, unsigned int n
                                                  : EMBED_NULL,
                             .live = scene->live[sprite]};
         scene_live_walked(view, &instance, light_limb, light_triangle, &limbs);
-        light_picture_put(&limbs);
         return;
     }
     const embed_i32 index = world->image_index[row] >> REDDO2D_FIXED_SHIFT;

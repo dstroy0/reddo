@@ -684,6 +684,9 @@ static embed_u32 draw_capsule_color(embed_u32 color, embed_u32 light, embed_u32 
     return made;
 }
 
+// the most corners of a triangle that each side of a clip cuts
+#define DRAW_CLIP_CORNERS (REDDO2D_PATH_VERTICES + 4u)
+
 // The draw of the limbs of a live instance. It holds the draw, the light of the tint of the instance, and its role in
 // the shadows. Last is the image of the page of its pictures
 typedef struct
@@ -736,13 +739,21 @@ static void draw_capsule(void *context, const SceneCapsule *capsule)
     draw->refused += recorded ? 0u : 1u;
 }
 
-// The triangle `triangle` of a picture of a live instance recorded, in the light of its joint times that of the
-// instance. Its filter mixes the texels, as the bake of a mesh does
-static void draw_triangle(void *context, const SceneTriangle *triangle)
+// The draw of a triangle of a picture that a clip cuts: the draw of its instance, and the triangle
+typedef struct
 {
-    const DrawLive *const live = context;
+    const DrawLive *live;
+    const SceneTriangle *triangle;
+} DrawClipped;
+
+// The triangles of the polygon of the `count` corners at `corners` recorded, in the light of the joint of their picture
+// times that of the instance. Their filter mixes the texels, as the bake of a mesh does
+static void draw_corners(void *context, const SceneCorner *corners, unsigned int count)
+{
+    const DrawClipped *const clipped = context;
+    const DrawLive *const live = clipped->live;
     SceneDraw *const draw = live->draw;
-    const Reddo2dLivePicture *const picture = triangle->picture;
+    const Reddo2dLivePicture *const picture = clipped->triangle->picture;
     CompositorTriangleCfg call = {.compositor = draw->compositor,
                                   .surface = draw->surface,
                                   .layer = REDDO2D_LAYER_INSTANCES,
@@ -752,23 +763,48 @@ static void draw_triangle(void *context, const SceneTriangle *triangle)
                                   .width = picture->width,
                                   .height = picture->height,
                                   .filter = COMPOSITOR_FILTER_LINEAR,
-                                  .light = draw_product(triangle->light, live->light),
-                                  .dark = draw_dark(triangle->dark, live->light),
-                                  .mode = REDDO2D_LIVE_BLEND(triangle->dark),
+                                  .light = draw_product(clipped->triangle->light, live->light),
+                                  .dark = draw_dark(clipped->triangle->dark, live->light),
+                                  .mode = REDDO2D_LIVE_BLEND(clipped->triangle->dark),
                                   .shadow = live->role.shadow,
                                   .cutoff = live->role.cutoff,
                                   .caster_layers = live->role.caster_layers,
                                   .rendering = live->role.rendering,
                                   .unlit = live->role.unlit};
+    for (unsigned int second = 1u; (second + 1u) < count; second += 1u)
+    {
+        const SceneCorner *const corner[3] = {&corners[0], &corners[second], &corners[second + 1u]};
+        for (unsigned int at = 0u; at < 3u; at += 1u)
+        {
+            // the scale of a window is a small whole number
+            call.corners[at][0] = corner[at]->x * (double)draw->scale;
+            call.corners[at][1] = corner[at]->y * (double)draw->scale;
+            call.texels[at][0] = corner[at]->u;
+            call.texels[at][1] = corner[at]->v;
+        }
+        draw->refused += compositor_compositor_record.triangle(&call) ? 0u : 1u;
+    }
+}
+
+// the triangle `triangle` of a picture of a live instance recorded, or the parts of it that its clip keeps
+static void draw_triangle(void *context, const SceneTriangle *triangle)
+{
+    DrawClipped clipped = {context, triangle};
+    SceneCorner corners[3];
     for (unsigned int at = 0u; at < 3u; at += 1u)
     {
-        // the scale of a window is a small whole number
-        call.corners[at][0] = triangle->corners[at][0] * (double)draw->scale;
-        call.corners[at][1] = triangle->corners[at][1] * (double)draw->scale;
-        call.texels[at][0] = triangle->texels[at][0];
-        call.texels[at][1] = triangle->texels[at][1];
+        corners[at] = (SceneCorner){triangle->corners[at][0], triangle->corners[at][1], triangle->texels[at][0],
+                                    triangle->texels[at][1]};
     }
-    draw->refused += compositor_compositor_record.triangle(&call) ? 0u : 1u;
+    if (triangle->clip == EMBED_NULL)
+    {
+        draw_corners(&clipped, corners, 3u);
+        return;
+    }
+    SceneCorner room[3][DRAW_CLIP_CORNERS];
+    const SceneClipCut cut = {triangle->clip,    1.0,          {room[0], room[1], room[2]},
+                              DRAW_CLIP_CORNERS, draw_corners, &clipped};
+    scene_clip_cut(&cut, corners, 3u);
 }
 
 // The live limbs of the instance at `row` with the sprite `sprite`, at `x`, `y` of the view, in the draw order of its

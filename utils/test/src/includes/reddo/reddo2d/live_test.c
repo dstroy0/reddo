@@ -242,6 +242,8 @@ static void slots_checked(void)
         slots_live("", "", "attachment root.art.way path\nvertices 0 -10 0 0 0 10\nvertices 0 20 0 30 0 40\nend\n") ==
             1u,
         "a path draws nothing, and its skeleton plays live");
+    check_that(slots_live("", "", "attachment root.art.cut clipping\nvertices 0 0 5 0 5 5\nend\n") == 0u,
+               "a clip does not play live next to a stroke");
 }
 
 // a small image with square pixels plays live next to a stroke as capsules, and each other image is a picture

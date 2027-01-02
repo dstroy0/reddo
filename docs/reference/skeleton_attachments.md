@@ -79,11 +79,16 @@ attachment has no `root`.
 
 A game plays a skeleton live where each region draws strokes or an image, and each mesh moves an image. A
 stroke is a `line`, `quad` or `cubic` with a `stroke`, a `dot`, or a `circle` with no `stroke`. The other attachments are
-a `boundingbox`, a `point` or a `path`.
+a `boundingbox`, a `point`, a `path` or a `clipping`.
 
 Each `slot` can have a `dark` color. The `slot` of an image can have each `blend`. Its image then mixes with all that the
 game draws behind it, as in the runtimes of Spine. The `slot` of a stroke must blend `normal`, as the ends of two strokes
 overlap.
+
+A clip cuts each picture from its `slot` to its `end`, and a clip inside it cuts nothing, as in Spine. Its weights and its
+`deform` keys move it in each frame. The edge of the cut goes by whole pixels, as in the runtimes of Spine. The shadow of
+a picture takes the same cut. A clip whose polygon crosses itself cuts with its hull. A skeleton with a clip and strokes
+plays its baked frames.
 
 An image that plays live is a PNG file, and each image of a sequence plays live too. The game draws it in one of two ways:
 

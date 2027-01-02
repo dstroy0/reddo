@@ -5,8 +5,8 @@
 // shape has no live limbs, and thus the game plays its baked frames.
 //
 // One skeleton has a mesh of nine vertices on two bones, with a picture of 160 pixels a side. Another one has regions
-// with a large image and a small one, on a bone with a shear. In the last games a lamp throws the shadow of the regions
-// on a gray ground.
+// with a large image and a small one, on a bone with a shear. A third one has clips. In the last games a lamp throws
+// the shadow of the regions on a gray ground.
 //
 // The check counts the pixels that differ past a small step. It also compares the masks of the two sprites. It writes
 // the two pictures of each pair next to the games, where a person can look at them. With words, it draws the game that
@@ -67,6 +67,16 @@ static const char s_blends[] =
     "attachment root.top.one.mark region path soft x -30 y -20 width 48 height 48\n"
     "attachment root.top.two.mark region path soft x 30 y -20 width 48 height 48\n"
     "attachment root.top.three.mark region path soft y 30 width 48 height 48 color c0e0ffff\n";
+// A clip over the large image, and a small image after its end. Its polygon has a corner that goes in, and two bones
+// carry it
+static const char s_clipped[] = "x -120\ny -100\nsize 240 200\nfps 2\nimages art\n"
+                                "bone root rotation 7\nbone root.top x 3 y -10 rotation 24\n"
+                                "slot root.cut attachment cut\nslot root.top.body attachment look\n"
+                                "slot root.top.mark attachment mark\n";
+static const char s_polygon[] = "vertices 1 root -60 -60 1\nvertices 1 root.top 2 -14 1\nvertices 1 root 62 -58 1\n"
+                                "vertices 2 root 50 52 0.5 root.top 54 50 0.5\nvertices 1 root.top -44 46 1\nend\n"
+                                "attachment root.top.body.look region path rings width 160 height 160\n"
+                                "attachment root.top.mark.mark region path dots x 50 y -50 width 24 height 24\n";
 // the filled shape and the dot lie far outside the view
 static const char s_filled[] = "attachment root.dot.dot region\nrect 400 0 4 4 color ff0000ff\nend\n";
 static const char s_dot[] = "attachment root.dot.dot region\ndot 400 0 color ff0000ff stroke 2\nend\n";
@@ -274,8 +284,9 @@ static void looks_compared(const LookPair *pair)
     mmgr_line_put(&line, " at most");
     (void)mmgr_line_finish(&line);
     // A pixel is in a triangle or not, and the bake gives the rim of an image a share of a pixel. Thus the rim of an
-    // image with no clear border is apart. A shadow is apart on its edges, as its outline goes by whole pixels
-    check_that((shown > (pixels / 4u)) && ((apart * pair->least) < shown), text);
+    // image with no clear border is apart, and so is the edge of a clip. An outline in baked frames goes by whole
+    // pixels, and the soft rim of its shadow is apart
+    check_that((shown > (pixels / 8u)) && ((apart * pair->least) < shown), text);
 }
 
 int program_main(int word_count, char **words)
@@ -326,14 +337,36 @@ int program_main(int word_count, char **words)
     text_written("/blends.skeleton", (const char *const[]){"skeleton look\n", s_blended, s_blends, s_end, EMBED_NULL});
     text_written("/blends_baked.skeleton",
                  (const char *const[]){"skeleton look\n", s_blended, s_slot, s_blends, s_filled, s_end, EMBED_NULL});
-    static const char *const s_games[7][2] = {{"/blends.game", "blends.skeleton"},
-                                              {"/blends_baked.game", "blends_baked.skeleton"},
-                                              {"/live.game", "live.skeleton"},
-                                              {"/alone.game", "alone.skeleton"},
-                                              {"/baked.game", "baked.skeleton"},
-                                              {"/regions.game", "regions.skeleton"},
-                                              {"/regions_baked.game", "regions_baked.skeleton"}};
-    for (unsigned int at = 0u; at < 7u; at += 1u)
+    // each clip of Spine: the polygon, its hull, and the outside of its hull
+    static const char *const s_clips[3][3] = {{"", "/polygon.skeleton", "/polygon_baked.skeleton"},
+                                              {" convex true", "/convex.skeleton", "/convex_baked.skeleton"},
+                                              {" inverse true", "/inverse.skeleton", "/inverse_baked.skeleton"}};
+    for (unsigned int at = 0u; at < 3u; at += 1u)
+    {
+        static const char s_cut[] = "skin default\nattachment root.cut.cut clipping end root.top.body";
+        // a key moves the corner that goes in out past the hull
+        static const char s_moved[] =
+            "end\nanimation still\ntime 0\nroot.cut.deform(cut offset 2)\nvertices 0 -60\nend\n";
+        const char *const end = (at == 1u) ? s_moved : s_end;
+        text_written(s_clips[at][1], (const char *const[]){"skeleton look\n", s_clipped, s_cut, s_clips[at][0], "\n",
+                                                           s_polygon, end, EMBED_NULL});
+        text_written(s_clips[at][2], (const char *const[]){"skeleton look\n", s_clipped, s_slot, s_cut, s_clips[at][0],
+                                                           "\n", s_polygon, s_filled, end, EMBED_NULL});
+    }
+    static const char *const s_games[13][2] = {{"/polygon.game", "polygon.skeleton"},
+                                               {"/polygon_baked.game", "polygon_baked.skeleton"},
+                                               {"/convex.game", "convex.skeleton"},
+                                               {"/convex_baked.game", "convex_baked.skeleton"},
+                                               {"/inverse.game", "inverse.skeleton"},
+                                               {"/inverse_baked.game", "inverse_baked.skeleton"},
+                                               {"/blends.game", "blends.skeleton"},
+                                               {"/blends_baked.game", "blends_baked.skeleton"},
+                                               {"/live.game", "live.skeleton"},
+                                               {"/alone.game", "alone.skeleton"},
+                                               {"/baked.game", "baked.skeleton"},
+                                               {"/regions.game", "regions.skeleton"},
+                                               {"/regions_baked.game", "regions_baked.skeleton"}};
+    for (unsigned int at = 0u; at < 13u; at += 1u)
     {
         text_written(s_games[at][0],
                      (const char *const[]){"game look\nview 240 200\natlas look ", s_games[at][1],
@@ -345,9 +378,11 @@ int program_main(int word_count, char **words)
                                        "slot root.body attachment flat\nskin default\n"
                                        "attachment root.body.flat region\nrect -120 -100 240 200 color a0a0a0ff\nend\n",
                                        s_end, EMBED_NULL});
-    static const char *const s_lit[2][2] = {{"/lit.game", "regions.skeleton"},
+    static const char *const s_lit[4][2] = {{"/lit_clip.game", "polygon.skeleton"},
+                                            {"/lit_clip_baked.game", "polygon_baked.skeleton"},
+                                            {"/lit.game", "regions.skeleton"},
                                             {"/lit_baked.game", "regions_baked.skeleton"}};
-    for (unsigned int at = 0u; at < 2u; at += 1u)
+    for (unsigned int at = 0u; at < 4u; at += 1u)
     {
         text_written(s_lit[at][0],
                      (const char *const[]){"game look\nview 240 200\natlas look ", s_lit[at][1],
@@ -361,7 +396,11 @@ int program_main(int word_count, char **words)
                                            "instance sun 6 8\ninstance floor 120 100\ninstance hero 120 100\n",
                                            EMBED_NULL});
     }
-    static const LookPair s_pairs[8] = {
+    static const LookPair s_pairs[12] = {
+        {"/polygon.game", "/polygon_baked.game", 2u, 1u, "/polygon_1.png", "/polygon_baked_1.png", 15u},
+        {"/convex.game", "/convex_baked.game", 2u, 1u, "/convex_1.png", "/convex_baked_1.png", 15u},
+        {"/inverse.game", "/inverse_baked.game", 2u, 1u, "/inverse_1.png", "/inverse_baked_1.png", 15u},
+        {"/lit_clip.game", "/lit_clip_baked.game", 2u, 1u, "/lit_clip_1.png", "/lit_clip_baked_1.png", 10u},
         {"/blends.game", "/blends_baked.game", 4u, 1u, "/blends_1.png", "/blends_baked_1.png", 100u},
         {"/live.game", "/baked.game", 1u, 1u, "/live_1.png", "/baked_1.png", 100u},
         {"/live.game", "/baked.game", 1u, LOOK_SCALE, "/live_3.png", "/baked_3.png", 100u},
@@ -370,7 +409,7 @@ int program_main(int word_count, char **words)
         {"/regions.game", "/regions_baked.game", 2u, 1u, "/regions_1.png", "/regions_baked_1.png", 100u},
         {"/regions.game", "/regions_baked.game", 2u, LOOK_SCALE, "/regions_3.png", "/regions_baked_3.png", 100u},
         {"/lit.game", "/lit_baked.game", 2u, 1u, "/lit_1.png", "/lit_baked_1.png", 50u}};
-    for (unsigned int at = 0u; at < 8u; at += 1u)
+    for (unsigned int at = 0u; at < 12u; at += 1u)
     {
         looks_compared(&s_pairs[at]);
     }

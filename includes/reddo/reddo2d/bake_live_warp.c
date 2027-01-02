@@ -163,7 +163,7 @@ static embed_u32 warp_corners_put(const BakeWarp *warp)
                                           ? REDDO2D_SKELETON_INDEX(skeleton->links[mesh->first_link + offset + each])
                                           : warp->bone;
             const float share = (mesh->weighted != 0u) ? numbers[read + 3u + (3u * each)] : 1.0f;
-            warp->weighed[bone] |= BAKE_WEIGHED_MESH;
+            warp->weighed[bone] |= warp->mark;
             if (warp->live != EMBED_NULL)
             {
                 warp->live->pulls[counts->pulls] = (Reddo2dLivePull){warp->places[bone], warp_fixed(share)};
@@ -202,7 +202,7 @@ static embed_u32 warp_end_put(const BakeWarp *warp, const WarpPlace *place, embe
                 (Reddo2dLiveWeight){warp->places[end.bone[at]], warp_fixed(end.x[at] / share),
                                     warp_fixed(end.y[at] / share), warp_fixed(share)};
         }
-        warp->weighed[end.bone[at]] |= BAKE_WEIGHED_MESH;
+        warp->weighed[end.bone[at]] |= warp->mark;
         counts->weights += 1u;
     }
     if (warp->live != EMBED_NULL)
@@ -260,6 +260,26 @@ static void warp_picture_put(const BakeWarp *warp, embed_u32 corners)
         counts->indexes += 1u;
     }
     counts->pictures += 1u;
+}
+
+void bake_live_clip_put(const BakeWarp *warp)
+{
+    const Reddo2dAttachment *const clip = warp->mesh;
+    Reddo2dLiveCounts *const counts = warp->counts;
+    const embed_u32 corners = warp->bends ? warp_corners_put(warp) : 0u;
+    if (warp->live != EMBED_NULL)
+    {
+        const int inverse = clip->value[REDDO2D_ATTACHMENT_INVERSE] != 0.0;
+        const int convex = clip->value[REDDO2D_ATTACHMENT_CONVEX] != 0.0;
+        warp->live->clips[counts->clips] = (Reddo2dLiveClip){
+            counts->vertices, clip->vertices, (clip->end_slot == REDDO2D_NONE) ? REDDO2D_SLOTS : clip->end_slot,
+            (convex ? REDDO2D_LIVE_CLIP_CONVEX : 0u) | (inverse ? REDDO2D_LIVE_CLIP_INVERSE : 0u)};
+    }
+    for (unsigned int vertex = 0u; vertex < clip->vertices; vertex += 1u)
+    {
+        (void)warp_end_put(warp, &(WarpPlace){.corner = {vertex, vertex, vertex}, .part = {1.0f, 0.0f, 0.0f}}, corners);
+    }
+    counts->clips += 1u;
 }
 
 void bake_live_region_put(const BakeWarp *warp, const float *size, const VectorTransform *local)
@@ -360,7 +380,8 @@ int bake_live_bends(const Reddo2dSkeleton *skeleton, const unsigned char *deform
     const int linked = attachment->type == REDDO2D_ATTACHMENT_LINKEDMESH;
     const int follows = linked && (attachment->value[REDDO2D_ATTACHMENT_TIMELINES] != 0.0);
     const Reddo2dAttachment *const held = follows ? bake_mesh_held(skeleton, attachment) : attachment;
-    return bake_mesh_is(attachment) && ((deformed[held->slot] != 0u) || (deformed[attachment->slot] != 0u));
+    const int moves = bake_mesh_is(attachment) || (attachment->type == REDDO2D_ATTACHMENT_CLIPPING);
+    return moves && ((deformed[held->slot] != 0u) || (deformed[attachment->slot] != 0u));
 }
 
 unsigned int bake_live_offsets(const Reddo2dSkeleton *skeleton, const unsigned char *deformed, embed_u32 *places)
@@ -399,12 +420,14 @@ void bake_live_offsets_put(const Bake *bake, unsigned int frame)
     for (unsigned int slot = 0u; slot < skeleton->count.slots; slot += 1u)
     {
         const unsigned int at = bake->pose.slots[slot].attachment;
-        if ((live->offset_place[slot] == 0u) || (at == REDDO2D_NONE) || !bake_mesh_is(&skeleton->attachments[at]))
+        const Reddo2dAttachment *const shown = (at == REDDO2D_NONE) ? EMBED_NULL : &skeleton->attachments[at];
+        if ((live->offset_place[slot] == 0u) || (shown == EMBED_NULL) ||
+            (!bake_mesh_is(shown) && (shown->type != REDDO2D_ATTACHMENT_CLIPPING)))
         {
             continue;
         }
         const unsigned int place = live->offset_place[slot] - 1u;
-        const Reddo2dAttachment *const mesh = bake_mesh_held(skeleton, &skeleton->attachments[at]);
+        const Reddo2dAttachment *const mesh = bake_mesh_held(skeleton, shown);
         // the place of an attachment in its table is far inside 31 bits
         offsets[2u * place] = (embed_i32)(mesh - skeleton->attachments) + 1;
         (void)EMBED_CALL(reddo2d_pose.offsets, Reddo2dPoseCfg, .pose_read = &bake->pose, .slot = slot,

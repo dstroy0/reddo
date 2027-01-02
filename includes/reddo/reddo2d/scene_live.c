@@ -435,9 +435,28 @@ static void live_joint(const SceneView *view, const SceneLive *instance, const L
     }
 }
 
-// the triangles of the picture of the joint `slot` of a live instance, each to `put`
+// the clip of the joint `slot` of a live instance in its place in the view, into `clip`
+static void live_clip(const SceneView *view, const SceneLive *instance, const LiveBone *bones, unsigned int slot,
+                      const Reddo2dLiveClip *read, SceneClip *clip)
+{
+    const Reddo2dLive *const live = instance->live;
+    const LiveOffsets offsets = live_offsets(view, instance, slot);
+    float places[2u * REDDO2D_PATH_VERTICES];
+    for (unsigned int at = 0u; at < read->vertices; at += 1u)
+    {
+        double place[2];
+        live_vertex_placed(live, bones, &offsets, &live->vertices[read->vertex + at], place);
+        // a place in the view holds in a float close enough for a cut
+        places[2u * at] = (float)place[0];
+        places[(2u * at) + 1u] = (float)place[1];
+    }
+    scene_clip_made(clip, places, read->vertices, read->flags);
+}
+
+// the triangles of the picture of the joint `slot` of a live instance, each to `put`. The clip `clip` cuts them where
+// it is not EMBED_NULL
 static void live_picture(const SceneView *view, const SceneLive *instance, const LiveBone *bones, unsigned int slot,
-                         const Reddo2dLiveJoint *joint, SceneTrianglePut put, void *context)
+                         const Reddo2dLiveJoint *joint, const SceneClip *clip, SceneTrianglePut put, void *context)
 {
     const Reddo2dLive *const live = instance->live;
     const Reddo2dLivePicture *const picture = &live->pictures[joint->first];
@@ -450,7 +469,9 @@ static void live_picture(const SceneView *view, const SceneLive *instance, const
                                   .dark = joint->dark,
                                   .slot = slot,
                                   .body = {body.x, body.y, body.tip_x, body.tip_y},
-                                  .held = body.held};
+                                  .held = body.held,
+                                  .clip = clip,
+                                  .last = (first + 5u) >= picture->indexes};
         for (unsigned int at = 0u; at < 3u; at += 1u)
         {
             const embed_u32 vertex = live->indexes[picture->index + first + at];
@@ -516,18 +537,32 @@ void scene_live_walked(const SceneView *view, const SceneLive *instance, SceneCa
         bones[bone] = live_bone_placed(view, instance, bone);
     }
     const unsigned char *const order = &live->order[(embed_word)instance->after.from * live->slots];
+    // a clip goes from its slot to its end, and a clip inside it cuts nothing, as in Spine
+    SceneClip clip;
+    unsigned int clip_end = REDDO2D_NONE;
     for (unsigned int place = 0u; (instance->size != 0) && (place < live->slots); place += 1u)
     {
         const Reddo2dLiveJoint *const joint =
             &live->joints[((embed_word)instance->after.from * live->slots) + order[place]];
-        if (joint->count == REDDO2D_LIVE_PICTURED)
+        if (joint->count == REDDO2D_LIVE_CLIPPED)
         {
-            live_picture(view, instance, bones, order[place], joint, triangle_put, context);
+            const Reddo2dLiveClip *const read = &live->clips[joint->first];
+            if (clip_end == REDDO2D_NONE)
+            {
+                live_clip(view, instance, bones, order[place], read, &clip);
+                clip_end = read->end_slot;
+            }
+        }
+        else if (joint->count == REDDO2D_LIVE_PICTURED)
+        {
+            live_picture(view, instance, bones, order[place], joint, (clip_end != REDDO2D_NONE) ? &clip : EMBED_NULL,
+                         triangle_put, context);
         }
         else if (joint->count != 0u)
         {
             live_joint(view, instance, bones, order[place], joint, put, context);
         }
+        clip_end = (order[place] == clip_end) ? REDDO2D_NONE : clip_end;
     }
 }
 

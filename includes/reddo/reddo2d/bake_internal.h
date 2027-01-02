@@ -95,8 +95,8 @@ typedef struct
 // the first of the capsules of a live skeleton and their count.
 //
 // `pictured` is 1 for an image that a live skeleton draws as a picture (live.h).
-// `picture` is the place of the picture of a live skeleton plus 1, or 0 for none. `page_x` and `page_y` are the place
-// of its image on the page of the skeleton (bake_live_picture.c).
+// `picture` is the place of the picture of a live skeleton plus 1, or 0 for none, and `clip` is that of a clip.
+// `page_x` and `page_y` are the place of its image on the page of the skeleton (bake_live_picture.c).
 //
 // `upright` is the place of the image alone, with its middle at 0, 0. It has nothing of the place, the turn and the
 // scale of the attachment (bake_picture.c).
@@ -123,6 +123,7 @@ typedef struct
     unsigned int capsules;
     unsigned int pictured;
     unsigned int picture;
+    unsigned int clip;
     unsigned int page_x;
     unsigned int page_y;
 } BakeRegion;
@@ -460,6 +461,7 @@ typedef struct
     unsigned char *weighed;
     int bends;
     int pictured;
+    unsigned char mark;
     unsigned int page[2];
 } BakeWarp;
 // The capsules of the image of a warp, with the vertices and the weights of their ends. Where `bends` is 1, a deform
@@ -471,6 +473,9 @@ void bake_live_warped(const BakeWarp *warp);
 // the size `size`, through the place `local`, on the bone of the warp. It marks that bone as a bone that no mesh names
 // (bake_live_warp.c)
 void bake_live_region_put(const BakeWarp *warp, const float *size, const VectorTransform *local);
+// The clip of the polygon of a warp, with no image: a vertex for each of its vertices, with their weights and their
+// bends (bake_live_warp.c)
+void bake_live_clip_put(const BakeWarp *warp);
 // Each bone of `skeleton` marked in `uneven`, which has a byte for each of REDDO2D_BONES, where a circle on it can
 // become an ellipse. Then whether a live skeleton draws the image `image` of `attachment` as a picture. It does for
 // each image of a skeleton with no stroke, where `alone` is 1, and for an image past REDDO2D_LIVE_SIDE. It also does

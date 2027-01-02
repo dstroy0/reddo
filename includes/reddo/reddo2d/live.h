@@ -21,6 +21,9 @@
 //
 // Each frame also holds the offsets that a deform key gives the vertices of a mesh.
 //
+// A clip has vertices as a mesh has them. The draw cuts the pictures of the slots from the clip to its end by its
+// polygon (scene_clip.c). A skeleton with strokes has no live clip, as a capsule takes no cut.
+//
 // A joint is the place of one `slot` in one frame: the matrix of its bone, the scale of its pen, and its light color.
 // The matrix takes a point of the bone to the units of the skeleton, from the root of the frame. The joints of a frame
 // go by `slot`, and the order of the frame gives the draw order. The frames go in the order of the bake, and the
@@ -43,6 +46,8 @@ typedef struct Reddo2dLiveCfg Reddo2dLiveCfg;
 #define REDDO2D_LIVE_PICTURE_PIXELS (1ULL << 24u)
 // the count of the capsules of a joint that draws a picture, and its first is then the place of the picture
 #define REDDO2D_LIVE_PICTURED 0xffffffffu
+// the same for a joint that starts a clip, and its first is then the place of the clip
+#define REDDO2D_LIVE_CLIPPED 0xfffffffeu
 
 // A capsule: its ends and its radius in the units of its bone, and its color, BGRA multiplied by its alpha. `from` and
 // `to` are the places of its ends among the vertices plus 1, where a mesh moves it, or 0 (bake_live_warp.c)
@@ -210,6 +215,18 @@ typedef struct
     embed_u32 height;
 } Reddo2dLivePicture;
 
+// A clip: the first of its vertices and their count, and the `slot` after which it ends, REDDO2D_SLOTS for none.
+// `flags` has the bits of its `convex` and its `inverse` (scene_clip.c)
+typedef struct
+{
+    embed_u32 vertex;
+    embed_u32 vertices;
+    embed_u32 end_slot;
+    embed_u32 flags;
+} Reddo2dLiveClip;
+#define REDDO2D_LIVE_CLIP_CONVEX 1u
+#define REDDO2D_LIVE_CLIP_INVERSE 2u
+
 // the place of a vertex of a picture in its rectangle, in texels in 16.16
 typedef struct
 {
@@ -245,6 +262,7 @@ typedef struct
     embed_u32 pictures;
     embed_u32 texels;
     embed_u32 indexes;
+    embed_u32 clips;
     embed_u32 alone;
 } Reddo2dLiveCounts;
 
@@ -264,7 +282,8 @@ typedef struct
 // Last come the bends, the corners and the pulls of the meshes that a deform key can move. `offset_place` has the place
 // of each `slot` with such a mesh in the offsets of a frame plus 1, or 0. There the pair of the `slot` has the mesh
 // that the frame shows plus 1, or 0. Then come the offsets of that mesh in 16.16, across and down. Last are the
-// pictures, their texels and their indexes
+// pictures, their texels and their indexes, and then the clips. A clip has vertices as a mesh has them, and a deform
+// key can move them too
 typedef struct
 {
     Reddo2dLiveCounts counts;
@@ -290,6 +309,7 @@ typedef struct
     Reddo2dLivePicture *pictures;
     Reddo2dLiveTexel *texels;
     embed_u32 *indexes;
+    Reddo2dLiveClip *clips;
 } Reddo2dLive;
 
 // Whether `skeleton_read` plays live. Its counts go into `counts_out`, with its slots and no frames. The answer is 1

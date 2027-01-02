@@ -182,8 +182,8 @@ typedef struct
 // outline `c * pictures_count + picture_first[s] + p` of `picture_outlines`.
 //
 // The points of the outlines come next, in pixels from the origin of the sprite, with their count. Then comes the room
-// of the points of one picture in their places, and of the part of each point. All lie in one cell, which the play
-// gives back at its end.
+// of the points of one picture in their places, and of the part of each point. Where a skeleton has a clip, the room of
+// the corners of a cut follows. All lie in one cell, which the play gives back at its end.
 //
 // Then come a bit for each sprite and a bit for each atlas, 1 where the last draw showed it. The count of the layers of
 // tiles that the last draw showed comes next. A thing with no pixel in the view does not show.
@@ -257,6 +257,8 @@ typedef struct
     unsigned int pictures_count;
     float (*outline_placed)[2];
     float *outline_part;
+    void *outline_cut;
+    unsigned int outline_cut_room;
     embed_i32 (*outline_points)[2];
     unsigned int outline_points_count;
     void *outline_cell;

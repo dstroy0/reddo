@@ -648,22 +648,43 @@ static BakeWarp live_warp(const Bake *bake, const unsigned char *deformed, unsig
 {
     const Reddo2dAttachment *const attachment = bake_attachment_of(bake, at);
     const int mesh = bake->regions[at].kind == BAKE_MESH_PART;
+    const int clip = attachment->type == REDDO2D_ATTACHMENT_CLIPPING;
     return (BakeWarp){.skeleton = bake->skeleton,
                       .mesh = mesh ? bake_mesh_held(bake->skeleton, attachment) : attachment,
                       .bone = bake->skeleton->slots[attachment->slot].bone,
                       .image = &bake->regions[at].image,
-                      .bends = mesh && bake_live_bends(bake->skeleton, deformed, attachment),
+                      .bends = (mesh || clip) && bake_live_bends(bake->skeleton, deformed, attachment),
+                      .mark = mesh ? BAKE_WEIGHED_MESH : BAKE_WEIGHED_REGION,
                       .pictured = bake->regions[at].pictured != 0u,
                       .page = {bake->regions[at].page_x, bake->regions[at].page_y}};
 }
 
-// The image of the record `at` of `bake`, which a mesh moves or which is a picture, through the warp `warp`
+// whether the record `at` of `bake` is a clip
+static int live_clip_is(const Bake *bake, unsigned int at)
+{
+    return bake_attachment_of(bake, at)->type == REDDO2D_ATTACHMENT_CLIPPING;
+}
+
+// whether the record `at` of `bake` has vertices in the tables: a mesh, a picture or a clip
+static int live_warped(const Bake *bake, unsigned int at)
+{
+    const BakeRegion *const region = &bake->regions[at];
+    return (region->kind == BAKE_MESH_PART) || (region->pictured != 0u) || live_clip_is(bake, at);
+}
+
+// The image of the record `at` of `bake`, which a mesh moves or which is a picture, through the warp `warp`. A clip
+// puts its polygon
 static void live_image_put(const Bake *bake, unsigned int at, const BakeWarp *warp)
 {
     const BakeRegion *const region = &bake->regions[at];
     if (region->kind == BAKE_MESH_PART)
     {
         bake_live_warped(warp);
+        return;
+    }
+    if (live_clip_is(bake, at))
+    {
+        bake_live_clip_put(warp);
         return;
     }
     const float size[2] = {2.0f * region->reach[0], 2.0f * region->reach[1]};
@@ -678,7 +699,7 @@ static void live_bones_put(const Bake *bake, const unsigned char *deformed, unsi
     unsigned char weighed[REDDO2D_BONES] = {0u};
     for (unsigned int at = 0u; at < bake->records; at += 1u)
     {
-        if ((bake->regions[at].kind == BAKE_MESH_PART) || (bake->regions[at].pictured != 0u))
+        if (live_warped(bake, at))
         {
             BakeWarp warp = live_warp(bake, deformed, at);
             warp.counts = &counts;
@@ -807,7 +828,7 @@ unsigned int bake_live_made(Bake *bake)
             capsules += live_shape_made(&live->capsules[capsules], &skeleton->shapes[attachment->first_shape + shape],
                                         &region->local);
         }
-        if ((region->kind == BAKE_MESH_PART) || (region->pictured != 0u))
+        if (live_warped(bake, at))
         {
             BakeWarp warp = live_warp(bake, deformed, at);
             warp.live = live;
@@ -817,6 +838,7 @@ unsigned int bake_live_made(Bake *bake)
             warped.capsules = capsules;
             live_image_put(bake, at, &warp);
             region->picture = (region->pictured != 0u) ? warped.pictures : 0u;
+            region->clip = (live_clip_is(bake, at) && (attachment->vertices >= 3u)) ? warped.clips : 0u;
             capsules = warped.capsules;
         }
         region->capsules = capsules - region->first_capsule;
@@ -885,6 +907,11 @@ void bake_live_posed(Bake *bake, unsigned int frame)
         {
             joint->first = region->picture - 1u;
             joint->count = REDDO2D_LIVE_PICTURED;
+        }
+        if ((region != EMBED_NULL) && (region->clip != 0u))
+        {
+            joint->first = region->clip - 1u;
+            joint->count = REDDO2D_LIVE_CLIPPED;
         }
         joint->matrix[0] = live_fixed(bone->a);
         joint->matrix[1] = live_fixed(bone->b);

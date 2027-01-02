@@ -140,6 +140,7 @@ static unsigned int live_images_counted(LiveCount *count, const Reddo2dAttachmen
                                .image = image,
                                .bends = mesh && bake_live_bends(skeleton, count->deformed, attachment),
                                .pictured = pictured,
+                               .mark = BAKE_WEIGHED_MESH,
                                .counts = &count->counts,
                                .weighed = count->weighed};
         if (mesh)
@@ -189,6 +190,26 @@ static unsigned int live_strokes_counted(LiveCount *count, const Reddo2dAttachme
     return 1u;
 }
 
+// The clip `attachment` added to `count`. The answer is 1, or 0 for a polygon past REDDO2D_PATH_VERTICES and for a clip
+// in a skeleton with strokes, as a capsule takes no cut
+static unsigned int live_clip_counted(LiveCount *count, const Reddo2dAttachment *attachment)
+{
+    const Reddo2dSkeleton *const skeleton = count->args->skeleton_read;
+    if ((attachment->vertices > REDDO2D_PATH_VERTICES) || (count->counts.alone == 0u))
+    {
+        return 0u;
+    }
+    const BakeWarp warp = {.skeleton = skeleton,
+                           .mesh = attachment,
+                           .bone = skeleton->slots[attachment->slot].bone,
+                           .bends = bake_live_bends(skeleton, count->deformed, attachment),
+                           .mark = BAKE_WEIGHED_REGION,
+                           .counts = &count->counts,
+                           .weighed = count->weighed};
+    bake_live_clip_put(&warp);
+    return 1u;
+}
+
 unsigned int reddo2d_live_counted(const Reddo2dLiveCfg *args)
 {
     const Reddo2dSkeleton *const skeleton = args->skeleton_read;
@@ -211,8 +232,11 @@ unsigned int reddo2d_live_counted(const Reddo2dLiveCfg *args)
         const int region = type == REDDO2D_ATTACHMENT_REGION;
         const int strokes = region && (attachment->shapes > 0u);
         const int image = (region && !strokes) || bake_mesh_is(attachment);
-        const unsigned int counted = strokes ? live_strokes_counted(&count, attachment)
-                                             : (image ? live_images_counted(&count, attachment) : (kept ? 1u : 0u));
+        const int clip = type == REDDO2D_ATTACHMENT_CLIPPING;
+        unsigned int counted = kept ? 1u : 0u;
+        counted = strokes ? live_strokes_counted(&count, attachment) : counted;
+        counted = image ? live_images_counted(&count, attachment) : counted;
+        counted = clip ? live_clip_counted(&count, attachment) : counted;
         if (counted == 0u)
         {
             return 0u;
@@ -240,12 +264,12 @@ unsigned int reddo2d_live_counted(const Reddo2dLiveCfg *args)
 }
 
 // the parts of the tables in their cell
-#define LIVE_PARTS 19u
+#define LIVE_PARTS 20u
 
 // The bytes of each part of the tables, in the order of the cell. The parts are the capsules, the joints, the draw
 // orders, the rig and the bodies. Then come the vertices, the weights, the bones and their matrices. Then come the
-// bends, the corners, the pulls, the place of the offsets of each `slot`, and the offsets. The pictures, their texels
-// and their indexes follow.
+// bends, the corners, the pulls, the place of the offsets of each `slot`, and the offsets. The pictures, their texels,
+// their indexes and the clips follow.
 //
 // Last are the places of the points and the lengths of the links. Thus the bake can lay the cell again at the points of
 // its rig, and no part with records in it moves. The answer is the sum
@@ -271,8 +295,9 @@ static unsigned long long live_parts_counted(const Reddo2dLiveCounts *counts, un
     parts[14] = live_part_bytes(counts->pictures, EMBED_SIZEOF(Reddo2dLivePicture));
     parts[15] = live_part_bytes(counts->texels, EMBED_SIZEOF(Reddo2dLiveTexel));
     parts[16] = live_part_bytes(counts->indexes, EMBED_SIZEOF(embed_u32));
-    parts[17] = live_part_bytes(points * 2ULL, EMBED_SIZEOF(embed_i32));
-    parts[18] = live_part_bytes(points, EMBED_SIZEOF(embed_i32));
+    parts[17] = live_part_bytes(counts->clips, EMBED_SIZEOF(Reddo2dLiveClip));
+    parts[18] = live_part_bytes(points * 2ULL, EMBED_SIZEOF(embed_i32));
+    parts[19] = live_part_bytes(points, EMBED_SIZEOF(embed_i32));
     unsigned long long bytes = 0ULL;
     for (unsigned int at = 0u; at < LIVE_PARTS; at += 1u)
     {
@@ -306,8 +331,8 @@ void reddo2d_live_laid(const Reddo2dLiveCfg *args)
                                 .frames = args->counts_read->frames,
                                 .rig = (Reddo2dLiveRig *)(void *)place[3],
                                 .bodies = (Reddo2dLiveBody *)(void *)place[4],
-                                .targets = (embed_i32 *)(void *)place[17],
-                                .rests = (embed_i32 *)(void *)place[18],
+                                .targets = (embed_i32 *)(void *)place[18],
+                                .rests = (embed_i32 *)(void *)place[19],
                                 .vertices = (Reddo2dLiveVertex *)(void *)place[5],
                                 .weights = (Reddo2dLiveWeight *)(void *)place[6],
                                 .bones = (Reddo2dLiveBone *)(void *)place[7],
@@ -319,5 +344,6 @@ void reddo2d_live_laid(const Reddo2dLiveCfg *args)
                                 .offsets = (embed_i32 *)(void *)place[13],
                                 .pictures = (Reddo2dLivePicture *)(void *)place[14],
                                 .texels = (Reddo2dLiveTexel *)(void *)place[15],
-                                .indexes = (embed_u32 *)(void *)place[16]};
+                                .indexes = (embed_u32 *)(void *)place[16],
+                                .clips = (Reddo2dLiveClip *)(void *)place[17]};
 }

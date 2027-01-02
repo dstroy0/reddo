@@ -18,7 +18,7 @@
 // the cell of the outlines then takes their count. A second pass writes them
 #include "memoria_operor/memoria_operor.h"
 #include "platform/platform_pool.h"
-#include "scene.h"
+#include "scene_internal.h"
 
 // The square of the distance in pixels that a corner must pass to come into a simplified outline. It is half of the
 // diagonal of a pixel. A stair of single pixels lies at that distance from its line, and the outline drops it. An arm
@@ -325,10 +325,21 @@ unsigned int reddo2d_scene_outlined(const Reddo2dSceneCfg *args)
     }
     const embed_word record_bytes = records * EMBED_SIZEOF(Reddo2dSceneOutline);
     const embed_word point_bytes = (embed_word)counted.points * EMBED_SIZEOF(embed_i32[2]);
-    const embed_word placed_bytes = (embed_word)counted.most * EMBED_SIZEOF(float[2]);
+    unsigned int clips = 0u;
+    for (unsigned int sprite = 0u; sprite < scene->sprites_count; sprite += 1u)
+    {
+        clips += (scene->live[sprite] != EMBED_NULL) ? scene->live[sprite]->counts.clips : 0u;
+    }
+    // A side of a clip gives an outline two points at most for each of its edges that it crosses
+    const unsigned int cut_room = (clips != 0u) ? ((2u * counted.most) + REDDO2D_PATH_VERTICES + 4u) : 0u;
+    const unsigned int placed = (cut_room != 0u) ? cut_room : counted.most;
+    const embed_word placed_bytes = (embed_word)placed * EMBED_SIZEOF(float[2]);
+    // four rooms of corners: the outline, and those of the cut
+    const embed_word cut_bytes = 4u * (embed_word)cut_room * EMBED_SIZEOF(SceneCorner);
     // The outlines last as long as the scene, past this call: the persistent tier
     unsigned char *const cell = g_platform_guard->persistent_buf_alloc(
-        record_bytes + point_bytes + placed_bytes + ((embed_word)counted.most * EMBED_SIZEOF(float)), args->owner);
+        record_bytes + point_bytes + placed_bytes + cut_bytes + ((embed_word)counted.most * EMBED_SIZEOF(float)),
+        args->owner);
     if (cell == EMBED_NULL)
     {
         return REDDO2D_NO_CELL;
@@ -340,7 +351,10 @@ unsigned int reddo2d_scene_outlined(const Reddo2dSceneCfg *args)
     scene->outline_points = (embed_i32(*)[2])(void *)&cell[record_bytes];
     scene->outline_points_count = counted.points;
     scene->outline_placed = (float (*)[2])(void *)&cell[record_bytes + point_bytes];
-    scene->outline_part = (float *)(void *)&cell[record_bytes + point_bytes + placed_bytes];
+    // each part before the corners has a whole count of 8 bytes, which a double needs
+    scene->outline_cut = (cut_room != 0u) ? &cell[record_bytes + point_bytes + placed_bytes] : EMBED_NULL;
+    scene->outline_cut_room = cut_room;
+    scene->outline_part = (float *)(void *)&cell[record_bytes + point_bytes + placed_bytes + cut_bytes];
     OutlinePass written = {.scene = scene, .args = args};
     return outline_passed(&written);
 }
@@ -354,6 +368,8 @@ void reddo2d_scene_ended(const Reddo2dSceneCfg *args)
     scene->picture_outlines = EMBED_NULL;
     scene->outline_placed = EMBED_NULL;
     scene->outline_part = EMBED_NULL;
+    scene->outline_cut = EMBED_NULL;
+    scene->outline_cut_room = 0u;
     scene->outline_points = EMBED_NULL;
     scene->outline_points_count = 0u;
     if (scene->light_cell != EMBED_NULL)

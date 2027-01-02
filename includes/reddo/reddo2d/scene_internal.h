@@ -193,9 +193,48 @@ typedef struct
 // a call that takes each capsule of a live instance, with the context of its caller
 typedef void (*SceneCapsulePut)(void *context, const SceneCapsule *capsule);
 
+// A clip of a live instance in its place in the view: its convex pieces, `sides` corners each, one after the other. An
+// inverse clip keeps what lies outside its one piece (scene_clip.c)
+typedef struct
+{
+    unsigned int pieces;
+    unsigned int sides;
+    int inverse;
+    float piece[3u * REDDO2D_PATH_VERTICES][2];
+} SceneClip;
+
+// a corner of a shape that a clip cuts: its place, and its place in the image
+typedef struct
+{
+    double x;
+    double y;
+    double u;
+    double v;
+} SceneCorner;
+
+// A cut of shapes by the clip `clip`, whose places take the scale `scale`. `corners` are three rooms of `room` corners.
+// Each part that stays goes to `put` with `context`, three corners at least. A convex shape of `n` corners needs room
+// for `n` and one more for each side of a piece
+typedef struct
+{
+    const SceneClip *clip;
+    double scale;
+    SceneCorner *corners[3];
+    unsigned int room;
+    void (*put)(void *context, const SceneCorner *corners, unsigned int count);
+    void *context;
+} SceneClipCut;
+
+// The clip of the polygon of the `count` places at `places`, x and y of each, with the bits `flags` of
+// REDDO2D_LIVE_CLIP_*. It has three places at least (scene_clip.c)
+void scene_clip_made(SceneClip *clip, const float *places, unsigned int count, unsigned int flags);
+// the parts of the polygon of the `count` corners at `from` that the clip of `cut` keeps, each to its put
+void scene_clip_cut(const SceneClipCut *cut, const SceneCorner *from, unsigned int count);
+
 // A triangle of a picture of a live instance in its place. It holds its picture. Then come its three corners in the
 // pixels of the view, across and down, and their places in the rectangle of the image in texels. The light of its
-// joint, its slot and the body of the slot follow, as a capsule has them
+// joint, its slot and the body of the slot follow, as a capsule has them. `clip` is the clip that cuts it, EMBED_NULL
+// for none, and the triangle is the whole one. `last` is 1 for the last triangle of its picture
 typedef struct
 {
     const Reddo2dLivePicture *picture;
@@ -206,6 +245,8 @@ typedef struct
     unsigned int slot;
     embed_i32 body[4];
     int held;
+    const SceneClip *clip;
+    int last;
 } SceneTriangle;
 
 // a call that takes each triangle of the pictures of a live instance, with the context of its caller
