@@ -49,7 +49,8 @@ typedef struct
 // behind.
 //
 // A limb that is far from the viewer goes behind the body. A `slot` of the front that comes before those of the legs
-// hangs behind the body, as a cape does, and that limb goes over it.
+// hangs behind the body, as a cape does, and that limb goes over it. The same holds for a `slot` with drawings between
+// the sides alone, as a sword that the body hides.
 //
 // The `holds` limbs at `holds_read` keep the place that they have in the pose `hold`, each by the name of its first
 // bone. The animations `<hold>_front`, `<hold>_side` and `<hold>_back` have that pose, as a sheet does (sheet_cut.h).

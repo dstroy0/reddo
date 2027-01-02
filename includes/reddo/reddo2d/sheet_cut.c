@@ -816,6 +816,20 @@ static void cut_rounds_slots_put(const Cut *cut, VerbaLinea *out, unsigned int a
     }
 }
 
+// 1 where the image `at` is a thing in a hand that the sheet draws under the legs in a view between the back and a
+// side. The body is then before it, and its `slot` comes before each other one
+static int cut_image_under(const CutRoom *room, unsigned int at)
+{
+    const CutImage *const image = &room->image[at];
+    int under =
+        (image->given != 0u) && ((image->view == REDDO2D_SHEET_BACK_LEFT) || (image->view == REDDO2D_SHEET_BACK_RIGHT));
+    for (unsigned int before = 0u; under && (before < at); before += 1u)
+    {
+        under = (room->image[before].view != image->view) || !cut_image_low(room, &room->image[before]);
+    }
+    return under;
+}
+
 // The `slot` of each image, those of the hidden limbs first. From the side, an image that hangs behind the legs comes
 // after the last one of a leg
 static void cut_slots_put(const Cut *cut, VerbaLinea *out)
@@ -828,13 +842,20 @@ static void cut_slots_put(const Cut *cut, VerbaLinea *out)
         const int leg = (image->view == REDDO2D_SHEET_SIDE) && (image->far == 0u) && cut_image_low(room, image);
         last = leg ? at : last;
     }
+    for (unsigned int at = 0u; at < room->images; at += 1u)
+    {
+        if (cut_image_under(room, at))
+        {
+            cut_slot_put(cut, out, &room->image[at]);
+        }
+    }
     for (unsigned int step = 0u; step < 2u; step += 1u)
     {
         for (unsigned int at = 0u; at < cut->room->images; at += 1u)
         {
             const CutImage *const image = &cut->room->image[at];
             const int waits = (last != REDDO2D_NONE) && (image->view == REDDO2D_SHEET_SIDE) && (image->behind != 0u);
-            if ((image->far == step) || waits || cut_image_joins(image))
+            if ((image->far == step) || waits || cut_image_joins(image) || cut_image_under(room, at))
             {
                 continue;
             }

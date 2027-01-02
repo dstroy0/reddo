@@ -360,6 +360,9 @@ def sword_arm(x, top, yaw, palm):
     edge = [part / size for part in edge]
     through = (long[1] * edge[2] - long[2] * edge[1], long[2] * edge[0] - long[0] * edge[2], long[0] * edge[1] - long[1] * edge[0])
     ways = [(way[0] * cosine + way[1] * sine, way[2]) for way in (long, edge, through)]
+    if yaw == 135:
+        # from here the sword has to go across behind him, or it does not look like one that is across his body
+        ways = [(-across, down) for across, down in ways]
     angle, hold, wrist = math.atan2(ways[0][1], ways[0][0]), seen(SWORD_HOLD), seen(SWORD_WRIST)
     sword = void_sword(hold, angle, seen=ways)
     at = sword.index("new-layer grip")

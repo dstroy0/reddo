@@ -92,7 +92,8 @@ typedef struct
 // `held` has the first bone of a limb that holds its
 // place, and one more, for each bone of that limb. `hold` is the pose of those limbs. `shown` has
 // the attachment of each `slot` for the view, EMBED_NULL for none, and `between` is 1 for a skeleton with drawings
-// between the sides. Last are the matrix of each bone
+// between the sides. `alone` is 1 for
+// a `slot` whose drawings are all between the sides. Last are the matrix of each bone
 // and its last way
 typedef struct
 {
@@ -111,6 +112,7 @@ typedef struct
     unsigned int held[REDDO2D_BONES];
     const char *shown[REDDO2D_SLOTS];
     unsigned int between;
+    unsigned char alone[REDDO2D_SLOTS];
     TurnMatrix matrix[REDDO2D_BONES];
     float way[REDDO2D_BONES][2];
     float still[REDDO2D_BONES][TURN_VALUES];
@@ -527,7 +529,8 @@ static void turn_drawing_put(const Turn *turn, unsigned int slot)
 static int turn_behind(const Turn *turn, unsigned int slot)
 {
     const Reddo2dSkeleton *const skeleton = turn->args->skeleton_read;
-    int behind = (turn->room->shown[slot] != EMBED_NULL) && (turn_drawing(&turn->view) == TURN_FRONT);
+    const int front = turn_drawing(&turn->view) == TURN_FRONT;
+    int behind = (turn->room->shown[slot] != EMBED_NULL) && (front || (turn->room->alone[slot] != 0u));
     for (unsigned int at = 0u; behind && (at < slot); at += 1u)
     {
         behind = (turn->room->low[skeleton->slots[at].bone] == 0u) || (turn->room->shown[at] == EMBED_NULL);
@@ -542,7 +545,8 @@ static int turn_part(const Turn *turn, unsigned int slot, float near)
     const int low = turn->room->low[turn->args->skeleton_read->slots[slot].bone] != 0u;
     const int before = (near > TURN_DEPTH) ? 1 : 0;
     const int after = (near < -TURN_DEPTH) ? 1 : 0;
-    const int hangs = !low && (before == 0) && (after == 0) && turn_behind(turn, slot);
+    const int alone = (turn->room->alone[slot] != 0u) && (turn_drawing(&turn->view) == TURN_BACK);
+    const int hangs = !low && (alone || ((before == 0) && (after == 0))) && turn_behind(turn, slot);
     return low ? 0 : (hangs ? -2 : (before - after));
 }
 
@@ -738,6 +742,24 @@ static int turn_room_made(const Turn *turn)
     for (unsigned int at = 0u; at < skeleton->count.attachments; at += 1u)
     {
         room->between |= turn_ends(skeleton->attachments[at].name, s_turn_between[0][0]) ? 1u : 0u;
+    }
+    // a `slot` has drawings between the sides alone where each of its attachments is one of them
+    EMBED_CALL(memor.set, MemoriaCfg, .dst = room->alone, .val = 0u, .bytes = EMBED_SIZEOF(room->alone));
+    for (unsigned int step = 0u; step < 2u; step += 1u)
+    {
+        for (unsigned int at = 0u; at < skeleton->count.attachments; at += 1u)
+        {
+            const Reddo2dAttachment *const own = &skeleton->attachments[at];
+            int between = 0;
+            for (unsigned int yaw = 0u; yaw < 4u; yaw += 1u)
+            {
+                between = between || turn_ends(own->name, s_turn_between[yaw / 2u][yaw % 2u]);
+            }
+            if (between == (step == 0u))
+            {
+                room->alone[own->slot] = (step == 0u) ? 1u : 0u;
+            }
+        }
     }
     room->rest = room->setup;
     EMBED_CALL(reddo2d_pose.world, Reddo2dPoseCfg, .pose = &room->rest);
