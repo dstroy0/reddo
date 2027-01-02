@@ -192,6 +192,18 @@ static void refusals_checked(void)
                "a tileset that does not read has a note with its line");
 }
 
+// what stands past an end is no part of the map, and each has a note with its line
+static void past_checked(void)
+{
+    const unsigned int answer =
+        leveled("map version 1.10 orientation orthogonal width 2 height 1 tilewidth 16 tileheight 16 :\n"
+                "  objectgroup id 1 name Things :\n  end stray\nend\ngroup id 2\n");
+    check_that((answer == REDDO2D_READ) &&
+                   holds(s_notes, "3: the words after an `end` are no part of the map: end stray\n") &&
+                   holds(s_notes, "5: a line after the `end` of the map is no part of it: group id 2\n"),
+               "the words after an end and a line after the root have a note");
+}
+
 int program_main(int word_count, char **words)
 {
     (void)word_count;
@@ -201,5 +213,6 @@ int program_main(int word_count, char **words)
     tiles_checked();
     entities_checked();
     refusals_checked();
+    past_checked();
     return check_ended();
 }

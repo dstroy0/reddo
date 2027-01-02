@@ -9,6 +9,7 @@
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "json_text_internal.h"
 #include "map_level_internal.h"
+#include "map_text_internal.h"
 #include "memoria_operor/memoria_operor.h"
 #include "text/messages/messages.h"
 
@@ -1089,6 +1090,10 @@ unsigned int reddo2d_map_level_put(const Reddo2dMapLevelCfg *args)
     *args->line_out = (answer != REDDO2D_READ)
                           ? EMBED_CALL(reddo2d_xml.line, Reddo2dXmlCfg, .xml_read = &text, .at = refused_at)
                           : 0u;
+    if (answer == REDDO2D_READ)
+    {
+        map_past_noted(&(Reddo2dMapTextCfg){.text = args->text, .length = args->length, .notes_out = args->notes_out});
+    }
     level_ended(level);
     return answer;
 }

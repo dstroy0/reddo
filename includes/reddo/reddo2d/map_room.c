@@ -10,6 +10,7 @@
 #include "cellularum_laboro/cellularum_laboro.h"
 #include "json_text_internal.h"
 #include "map_room_internal.h"
+#include "map_text_internal.h"
 #include "memoria_operor/memoria_operor.h"
 #include "platform/platform_pool.h"
 #include "text/messages/messages.h"
@@ -983,5 +984,9 @@ unsigned int reddo2d_map_room_put(const Reddo2dMapRoomCfg *args)
     const Reddo2dXml text = {.text = args->text, .length = args->length};
     *args->line_out =
         (answer != REDDO2D_READ) ? EMBED_CALL(reddo2d_xml.line, Reddo2dXmlCfg, .xml_read = &text, .at = at) : 0u;
+    if (answer == REDDO2D_READ)
+    {
+        map_past_noted(&(Reddo2dMapTextCfg){.text = args->text, .length = args->length, .notes_out = args->notes_out});
+    }
     return answer;
 }
