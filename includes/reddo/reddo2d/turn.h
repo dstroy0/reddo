@@ -12,8 +12,8 @@
 //
 // A `slot` can have a drawing for each side: the attachment of the setup pose for the front, and those with its name
 // and
-// `_side` or `_back`. The turn shows the nearest one. A drawing of the side shows the right side of the character, and
-// the turn mirrors it for the left one (turn.c)
+// `_side` or `_back`. One whose name ends with `_front` shows from the front alone. The turn shows the nearest one. A
+// drawing of the side shows the right side of the character, and the turn mirrors it for the left one (turn.c)
 #ifndef REDDO2D_TURN_H
 #define REDDO2D_TURN_H
 #include "embed_dispatch_layout.h"
@@ -22,6 +22,18 @@
 #include "skeleton.h"
 
 typedef struct Reddo2dTurnCfg Reddo2dTurnCfg;
+
+// A bone in a view: the matrix a, b, c and d that it has there, and its place. Last is how near to the viewer it is
+typedef struct
+{
+    float a;
+    float b;
+    float c;
+    float d;
+    float x;
+    float y;
+    float near;
+} Reddo2dTurnPlace;
 
 // The text of a skeleton onto the empty text `text_out`. It has the lines of `text`, the text of `skeleton_read`,
 // before its first animation. Then it has the `names` animations at `names_read` for each of the `yaws` yaws at
@@ -38,6 +50,10 @@ typedef struct Reddo2dTurnCfg Reddo2dTurnCfg;
 // REDDO2D_RANGE is for a skeleton with no body and for a pitch out of its range. It is also for an animation that moves
 // a slider, as a mix does
 unsigned int reddo2d_turn_turned(const Reddo2dTurnCfg *args);
+// The setup pose of `skeleton_read` from the yaw `yaws_read[0]`, down by `pitch`, with the place of each bone into
+// `places_out`. The setup pose shows the front. The answer is REDDO2D_READ, REDDO2D_NO_CELL, or REDDO2D_RANGE for a
+// skeleton with no body
+unsigned int reddo2d_turn_viewed(const Reddo2dTurnCfg *args);
 
 struct Reddo2dTurnCfg
 {
@@ -49,6 +65,7 @@ struct Reddo2dTurnCfg
     const double *yaws_read;
     unsigned int yaws;
     double pitch;
+    Reddo2dTurnPlace *places_out;
     PlatformText *text_out;
     const CellOwner *owner;
 };
@@ -56,10 +73,12 @@ struct Reddo2dTurnCfg
 typedef struct
 {
     unsigned int (*turned)(const Reddo2dTurnCfg *args);
+    unsigned int (*viewed)(const Reddo2dTurnCfg *args);
 } Reddo2dTurnNs;
-EMBED_TABLE_LAYOUT(Reddo2dTurnNs, turned);
+EMBED_TABLE_LAYOUT(Reddo2dTurnNs, turned, viewed);
 EMBED_TABLE_STORAGE Reddo2dTurnNs reddo2d_turn EMBED_UNUSED = {
     .turned = reddo2d_turn_turned,
+    .viewed = reddo2d_turn_viewed,
 };
 
 #endif

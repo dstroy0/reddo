@@ -750,7 +750,7 @@ use-tool 625 291 627 291
 use-tool 629 291 631 291
 use-tool 633 291 636 291
 use-tool 638 291 639 291
-new-layer front: cape
+new-layer "front: cape"
 foreground-color 2f4f9c
 use-tool 120 114 128 113 139 111 151 110 160 114 165 122 168 133 169 147 171 164 174 186 176 213 178 239 178 257 175 264 171 265 165 263 160 261 155 260 150 259 145 258 140 257 135 258 130 259 125 260 120 261 115 263 109 265 105 264 102 257 102 239 104 213 106 186 109 164 112 147 115 133 118 122 120 114
 ink-lock-alpha
@@ -766,7 +766,7 @@ use-tool 143 124 147 253
 use-tool 153 124 164 253
 ink-simple
 outline 0c0b10
-new-layer front: leg: foot
+new-layer "front: leg: foot"
 foreground-color 94a0b2
 use-tool 121 262 121 264 120 267 120 269 119 270 118 271 118 273 118 274 118 275 119 275 121 276 123 276 125 276 127 276 129 276 131 275 131 275 132 274 132 273 131 271 131 270 130 269 130 267 129 264 129 262
 ink-lock-alpha
@@ -777,7 +777,7 @@ foreground-color c6d0dc
 use-tool 121 262 121 264
 ink-simple
 outline 0c0b10
-new-layer front: leg: shin
+new-layer "front: leg: shin"
 foreground-color 94a0b2
 use-tool 120 217 119 222 119 227 118 233 118 238 119 244 119 249 120 254 120 260 120 265 130 266 130 260 131 255 132 249 132 244 133 239 134 233 134 228 134 223 134 217
 use-tool 134 217 133 220 132 222 129 223 127 224 124 223 122 222 120 220 120 217 120 214 122 212 124 211 127 210 129 211 132 212 133 214
@@ -791,7 +791,7 @@ ink-simple
 outline 0c0b10
 foreground-color d8a232
 use-tool 120 262 130 262 130 259 120 259
-new-layer front: leg: thigh
+new-layer "front: leg: thigh"
 foreground-color 94a0b2
 use-tool 120 168 120 174 119 179 119 184 119 190 119 195 120 200 120 206 120 211 120 217 134 217 134 212 135 207 136 202 137 196 138 191 139 186 139 180 139 175 139 170
 use-tool 139 169 139 173 137 176 133 178 130 179 126 178 123 176 121 173 120 169 121 165 123 162 126 160 130 159 133 160 137 162 139 165
@@ -807,7 +807,7 @@ foreground-color 39414f
 use-tool 120 198 128 201 136 198 128 201
 foreground-color 39414f
 use-tool 119 205 127 208 135 205 127 208
-new-layer front: leg: knee
+new-layer "front: leg: knee"
 foreground-color 94a0b2
 use-tool 127 207 128 208 131 209 133 211 135 213 135 215 135 218 135 220 134 222 132 224 130 225 129 227 127 227 125 227 123 225 121 224 120 222 119 220 118 218 118 215 119 213 120 211 123 209 125 208 127 207
 ink-lock-alpha
@@ -819,7 +819,7 @@ foreground-color d8a232
 use-tool 120 220 127 223 134 220 127 223
 ink-simple
 outline 0c0b10
-new-layer front: leg: foot
+new-layer "front: leg: foot"
 foreground-color 94a0b2
 use-tool 151 262 151 264 150 267 150 269 149 270 149 271 148 273 148 274 149 275 149 275 151 276 153 276 155 276 157 276 159 276 161 275 162 275 162 274 162 273 162 271 161 270 160 269 160 267 159 264 159 262
 ink-lock-alpha
@@ -830,7 +830,7 @@ foreground-color c6d0dc
 use-tool 151 262 151 264
 ink-simple
 outline 0c0b10
-new-layer front: leg: shin
+new-layer "front: leg: shin"
 foreground-color 94a0b2
 use-tool 146 217 146 223 146 228 146 233 147 239 148 244 148 249 149 255 150 260 150 266 160 265 160 260 160 254 161 249 161 244 162 238 162 233 161 227 161 222 160 217
 use-tool 160 217 160 220 158 222 156 223 153 224 151 223 148 222 147 220 146 217 147 214 148 212 151 211 153 210 156 211 158 212 160 214
@@ -844,7 +844,7 @@ ink-simple
 outline 0c0b10
 foreground-color d8a232
 use-tool 150 262 160 262 160 259 150 259
-new-layer front: leg: thigh
+new-layer "front: leg: thigh"
 foreground-color 94a0b2
 use-tool 141 170 141 175 141 180 141 186 142 191 143 196 144 202 145 207 146 212 146 217 160 217 160 211 160 206 160 200 161 195 161 190 161 184 161 179 160 174 160 168
 use-tool 160 169 159 173 157 176 154 178 150 179 147 178 143 176 141 173 141 169 141 165 143 162 147 160 150 159 154 160 157 162 159 165
@@ -860,7 +860,7 @@ foreground-color 39414f
 use-tool 144 198 152 201 160 198 152 201
 foreground-color 39414f
 use-tool 145 205 153 208 161 205 153 208
-new-layer front: leg: knee
+new-layer "front: leg: knee"
 foreground-color 94a0b2
 use-tool 153 207 155 208 157 209 160 211 161 213 162 215 162 218 161 220 160 222 159 224 157 225 155 227 153 227 151 227 150 225 148 224 146 222 145 220 145 218 145 215 145 213 147 211 149 209 152 208 153 207
 ink-lock-alpha
@@ -872,7 +872,7 @@ foreground-color d8a232
 use-tool 146 220 153 223 160 220 153 223
 ink-simple
 outline 0c0b10
-new-layer front: plate of the hip
+new-layer "front: plate of the hip"
 foreground-color 94a0b2
 use-tool 136 159 121 159 117 181 124 191 135 187
 ink-lock-alpha
@@ -884,7 +884,7 @@ foreground-color d8a232
 use-tool 117 181 124 191 135 187 124 191
 ink-simple
 outline 0c0b10
-new-layer front: plate of the hip
+new-layer "front: plate of the hip"
 foreground-color 94a0b2
 use-tool 144 159 159 159 163 181 156 191 145 187
 ink-lock-alpha
@@ -896,7 +896,7 @@ foreground-color d8a232
 use-tool 163 181 156 191 145 187 156 191
 ink-simple
 outline 0c0b10
-new-layer front: cuirass
+new-layer "front: cuirass"
 foreground-color 94a0b2
 use-tool 146 107 148 107 150 107 153 108 155 109 157 111 159 113 161 116 162 119 163 122 163 124 163 128 163 131 162 134 161 138 160 142 159 146 158 149 157 151 157 154 157 156 157 158 158 160 159 162 158 163 154 164 149 166 144 166 140 167 140 167 136 166 131 166 126 164 122 163 121 162 122 160 123 158 124 156 123 154 123 151 122 149 121 146 120 142 119 138 118 134 118 131 117 128 117 124 117 122 118 119 119 116 121 113 123 111 125 109 127 108 130 107 132 107 134 107
 ink-lock-alpha
@@ -906,7 +906,7 @@ foreground-color f4f8fc
 use-tool 121 120 121 122 121 125 121 129 121 132 122 135 123 139 123 142 124 144 123 142 123 139 122 135 121 132 121 129 121 125 121 122
 ink-simple
 outline 0c0b10
-new-layer front: tabard
+new-layer "front: tabard"
 foreground-color e4e0e2
 use-tool 128 110 152 110 154 134 152 154 152 169 155 215 147 221 133 221 125 215 128 169 129 154 127 134
 ink-lock-alpha
@@ -934,7 +934,7 @@ foreground-color 8a5f1a
 use-tool 146 133 145 135 145 136 143 137 142 138 140 138 138 138 137 137 135 136 135 135 134 133 135 131 135 129 137 128 138 127 140 127 142 127 143 128 145 129 145 131
 foreground-color fbe08a
 use-tool 144 132 143 134 143 135 142 136 140 136 139 136 138 136 137 135 136 134 136 132 136 131 137 130 138 129 139 128 140 128 142 129 143 130 143 131
-new-layer front: belt
+new-layer "front: belt"
 foreground-color 6e4828
 use-tool 122 154 158 154 159 161 122 161
 ink-lock-alpha
@@ -942,13 +942,13 @@ foreground-color a2744a
 use-tool 123 155 157 155
 ink-simple
 outline 0c0b10
-new-layer front: buckle
+new-layer "front: buckle"
 foreground-color d8a232
 use-tool 135 153 145 153 145 163 135 163
 foreground-color fbe08a
 use-tool 142 158 142 159 141 160 139 160 138 159 138 158 138 156 139 155 141 155 142 156
 outline 0c0b10
-new-layer front: collar
+new-layer "front: collar"
 foreground-color 94a0b2
 use-tool 129 110 132 102 149 102 151 110 140 116
 ink-lock-alpha
@@ -958,7 +958,7 @@ foreground-color d8a232
 use-tool 129 110 140 115 151 110 140 115
 ink-simple
 outline 0c0b10
-new-layer front: left hand
+new-layer "front: left hand"
 foreground-color 94a0b2
 use-tool 176 180 176 181 176 182 177 184 177 186 178 187 178 189 179 190 179 191 178 192 175 192 171 192 168 192 167 191 168 190 168 189 169 187 169 186 170 184 170 182 170 181 170 180
 use-tool 168 190 168 195 168 198 170 199 171 195 171 190
@@ -984,7 +984,7 @@ foreground-color c6d0dc
 use-tool 167 187 166 190
 ink-simple
 outline 0c0b10
-new-layer front: left arm
+new-layer "front: left arm"
 foreground-color 94a0b2
 use-tool 158 123 160 126 161 130 163 134 165 137 167 141 168 145 170 148 172 152 174 155 184 151 183 147 181 143 180 139 179 135 177 132 176 128 174 124 172 121 170 117
 use-tool 171 120 170 122 169 125 167 126 164 127 162 126 159 125 158 122 157 120 158 117 159 115 162 114 164 113 167 114 169 115 170 117
@@ -996,7 +996,7 @@ foreground-color c6d0dc
 use-tool 163 128 165 131 166 135 168 139 170 143 172 146 174 145 173 141 171 138 169 134 167 130 166 127
 ink-simple
 outline 0c0b10
-new-layer front: left arm: forearm
+new-layer "front: left arm: forearm"
 foreground-color 94a0b2
 use-tool 174 152 173 155 172 158 171 161 171 164 170 167 170 170 169 174 169 177 169 180 177 182 179 179 180 176 181 173 182 170 182 167 183 164 184 160 184 157 185 154
 use-tool 185 153 185 155 183 157 181 158 179 159 177 158 175 157 174 155 174 153 174 151 175 149 177 148 179 147 181 148 183 149 185 151
@@ -1008,7 +1008,7 @@ foreground-color c6d0dc
 use-tool 174 159 173 162 173 165 172 168 171 171 171 174 173 175 174 172 175 169 175 166 176 163 177 159
 ink-simple
 outline 0c0b10
-new-layer front: left arm: elbow
+new-layer "front: left arm: elbow"
 foreground-color 94a0b2
 use-tool 186 153 186 155 184 157 183 159 180 159 178 159 176 159 174 157 173 155 173 153 173 151 174 149 176 147 178 146 180 146 183 147 184 149 186 151
 ink-lock-alpha
@@ -1020,7 +1020,7 @@ foreground-color f4f8fc
 use-tool 175 151 178 148
 ink-simple
 outline 0c0b10
-new-layer front: left arm: cuff
+new-layer "front: left arm: cuff"
 foreground-color 94a0b2
 use-tool 185 165 169 162 168 179 178 181
 ink-lock-alpha
@@ -1032,7 +1032,7 @@ foreground-color d8a232
 use-tool 186 165 168 161 168 163 185 167
 ink-simple
 outline 0c0b10
-new-layer front: light of the hammer
+new-layer "front: light of the hammer"
 tool-opacity 44
 ink-alpha-compositing
 foreground-color ffd45a
@@ -1044,7 +1044,7 @@ use-tool 93 120 93 124 91 128 89 132 86 135 83 138 78 140 74 141 70 141 66 140 6
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-new-layer front: haft
+new-layer "front: haft"
 foreground-color 6e4828
 use-tool 74 270 74 111 70 111 70 270
 ink-lock-alpha
@@ -1063,11 +1063,11 @@ use-tool 70 218 74 215
 use-tool 70 213 74 210
 ink-simple
 outline 0c0b10
-new-layer front: foot of the haft
+new-layer "front: foot of the haft"
 foreground-color d8a232
 use-tool 72 274 69 271 69 265 75 265 75 271
 outline 0c0b10
-new-layer front: head of the hammer
+new-layer "front: head of the hammer"
 foreground-color 94a0b2
 use-tool 53 131 47 133 47 107 53 109 91 109 97 107 97 133 91 131
 ink-lock-alpha
@@ -1095,7 +1095,7 @@ use-tool 69 117 66 113
 use-tool 77 120 77 122 76 123 75 124 73 125 71 125 69 124 68 123 67 122 67 120 67 118 68 116 69 115 71 114 73 114 75 115 76 116 77 118
 foreground-color fffbe0
 use-tool 76 120 75 121 74 123 73 123 71 123 70 123 69 121 68 120 69 118 70 117 71 116 73 116 74 117 75 118
-new-layer front: point of the hammer
+new-layer "front: point of the hammer"
 foreground-color d8a232
 use-tool 68 110 72 98 76 110
 ink-lock-alpha
@@ -1103,7 +1103,7 @@ foreground-color fbe08a
 use-tool 71 109 72 101
 ink-simple
 outline 0c0b10
-new-layer front: right arm
+new-layer "front: right arm"
 foreground-color 94a0b2
 use-tool 109 118 108 122 107 126 106 130 105 134 104 137 103 141 102 145 101 149 101 153 111 156 112 153 114 149 115 145 117 141 118 137 119 133 120 129 121 126 122 122
 use-tool 123 120 122 122 121 125 118 126 116 127 113 126 111 125 110 122 109 120 110 117 111 115 113 114 116 113 118 114 121 115 122 117
@@ -1115,7 +1115,7 @@ foreground-color c6d0dc
 use-tool 109 127 108 131 107 135 106 139 105 143 104 147 107 147 108 144 109 140 110 136 111 132 112 128
 ink-simple
 outline 0c0b10
-new-layer front: right arm: forearm
+new-layer "front: right arm: forearm"
 foreground-color 94a0b2
 use-tool 108 150 105 148 102 147 99 146 96 145 93 144 90 143 87 142 84 142 81 141 77 149 80 151 83 152 86 154 89 155 92 156 95 157 98 158 101 159 104 160
 use-tool 111 155 111 157 110 159 108 160 106 160 104 160 102 159 101 157 100 155 101 153 102 151 104 150 106 149 108 150 110 151 111 153
@@ -1127,7 +1127,7 @@ foreground-color c6d0dc
 use-tool 98 151 95 150 92 149 89 148 86 147 83 146 82 148 85 149 88 151 91 152 94 153 97 154
 ink-simple
 outline 0c0b10
-new-layer front: right arm: elbow
+new-layer "front: right arm: elbow"
 foreground-color 94a0b2
 use-tool 112 155 112 157 111 159 109 161 107 161 105 161 103 161 101 159 100 157 99 155 100 153 101 151 103 149 105 148 107 148 109 149 111 151 112 153
 ink-lock-alpha
@@ -1139,7 +1139,7 @@ foreground-color f4f8fc
 use-tool 102 153 105 150
 ink-simple
 outline 0c0b10
-new-layer front: right arm: cuff
+new-layer "front: right arm: cuff"
 foreground-color 94a0b2
 use-tool 93 159 99 143 82 140 78 150
 ink-lock-alpha
@@ -1151,7 +1151,7 @@ foreground-color d8a232
 use-tool 93 160 99 143 97 142 91 159
 ink-simple
 outline 0c0b10
-new-layer front: right hand
+new-layer "front: right hand"
 foreground-color 94a0b2
 use-tool 81 142 77 139 73 146 77 148
 use-tool 73 137 74 137 76 137 78 137 79 138 79 140 79 142 79 144 79 146 78 147 76 148 74 148 73 148 73 144 73 140 73 137
@@ -1160,7 +1160,7 @@ foreground-color 5d6879
 use-tool 80 144 79 148 72 148 72 145
 ink-simple
 outline 0c0b10
-new-layer front: right hand: thumb
+new-layer "front: right hand: thumb"
 foreground-color 94a0b2
 use-tool 80 142 80 141 80 140 80 138 80 137 79 135 78 134 77 133 76 133 75 132 74 132 73 133 72 133 72 136 73 136 74 136 74 136 75 136 75 136 76 137 76 137 76 138 76 138 76 139 76 140 76 141
 ink-lock-alpha
@@ -1172,7 +1172,7 @@ ink-simple
 outline 0c0b10
 foreground-color 94a0b2
 use-tool 79 143 79 140 76 140 76 143
-new-layer front: right hand: fingers
+new-layer "front: right hand: fingers"
 foreground-color 94a0b2
 use-tool 68 140 75 139 75 136 68 136
 use-tool 68 142 75 142 75 139 68 139
@@ -1196,7 +1196,7 @@ use-tool 66 142 76 142
 use-tool 66 145 76 145
 ink-simple
 outline 0c0b10
-new-layer front: pauldron
+new-layer "front: pauldron"
 foreground-color 94a0b2
 use-tool 122 131 122 129 121 127 120 125 119 124 118 122 116 121 114 121 112 121 110 121 108 122 106 124 104 125 103 127 102 129 102 131 102 133 104 134 106 134 109 134 112 134 115 133 118 132 120 131 122 131
 ink-lock-alpha
@@ -1208,7 +1208,7 @@ foreground-color d8a232
 use-tool 122 129 112 132 102 131 102 133 112 134 122 131
 ink-simple
 outline 0c0b10
-new-layer front: pauldron
+new-layer "front: pauldron"
 foreground-color 94a0b2
 use-tool 126 126 125 124 125 122 124 120 122 118 121 117 119 116 116 115 114 115 112 115 109 116 106 118 104 120 103 122 102 124 101 126 102 128 104 129 107 129 111 129 114 129 117 128 121 127 124 126 126 126
 ink-lock-alpha
@@ -1220,7 +1220,7 @@ foreground-color d8a232
 use-tool 126 124 114 127 102 126 102 128 114 129 126 126
 ink-simple
 outline 0c0b10
-new-layer front: pauldron
+new-layer "front: pauldron"
 foreground-color 94a0b2
 use-tool 132 119 131 117 130 115 129 112 128 110 125 108 123 107 120 106 117 106 114 107 111 108 107 110 105 112 103 114 102 117 101 119 102 121 104 122 108 122 113 122 117 122 121 121 125 120 129 119 132 119
 ink-lock-alpha
@@ -1232,7 +1232,7 @@ foreground-color d8a232
 use-tool 132 117 117 120 102 119 102 121 117 122 132 119
 ink-simple
 outline 0c0b10
-new-layer front: pauldron
+new-layer "front: pauldron"
 foreground-color 94a0b2
 use-tool 158 131 158 129 159 127 160 125 161 124 162 122 164 121 166 121 168 121 170 121 172 122 174 124 176 125 177 127 178 129 178 131 178 133 176 134 174 134 171 134 168 134 165 133 162 132 160 131 158 131
 ink-lock-alpha
@@ -1244,7 +1244,7 @@ foreground-color d8a232
 use-tool 158 131 168 134 178 133 178 131 168 132 158 129
 ink-simple
 outline 0c0b10
-new-layer front: pauldron
+new-layer "front: pauldron"
 foreground-color 94a0b2
 use-tool 154 126 155 124 155 122 156 120 158 118 159 117 161 116 164 115 166 115 168 115 171 116 174 118 176 120 177 122 178 124 179 126 178 128 176 129 173 129 169 129 166 129 163 128 159 127 156 126 154 126
 ink-lock-alpha
@@ -1256,7 +1256,7 @@ foreground-color d8a232
 use-tool 154 126 166 129 178 128 178 126 166 127 154 124
 ink-simple
 outline 0c0b10
-new-layer front: pauldron
+new-layer "front: pauldron"
 foreground-color 94a0b2
 use-tool 148 119 149 117 150 115 151 112 153 110 155 108 157 107 160 106 163 106 166 107 169 108 173 110 175 112 177 114 178 117 179 119 178 121 176 122 172 122 167 122 163 122 159 121 155 120 151 119 148 119
 ink-lock-alpha
@@ -1268,7 +1268,7 @@ foreground-color d8a232
 use-tool 148 119 163 122 178 121 178 119 163 120 148 117
 ink-simple
 outline 0c0b10
-new-layer front: wing
+new-layer "front: wing"
 foreground-color d8a232
 use-tool 127 87 115 82 108 74 119 77 127 81
 ink-lock-alpha
@@ -1278,7 +1278,7 @@ foreground-color fbe08a
 use-tool 115 82 108 74
 ink-simple
 outline 0c0b10
-new-layer front: wing
+new-layer "front: wing"
 foreground-color d8a232
 use-tool 127 83 116 75 110 65 121 71 127 77
 ink-lock-alpha
@@ -1288,7 +1288,7 @@ foreground-color fbe08a
 use-tool 116 75 110 65
 ink-simple
 outline 0c0b10
-new-layer front: wing
+new-layer "front: wing"
 foreground-color d8a232
 use-tool 127 80 119 69 116 56 125 66 129 76
 ink-lock-alpha
@@ -1298,7 +1298,7 @@ foreground-color fbe08a
 use-tool 119 69 116 56
 ink-simple
 outline 0c0b10
-new-layer front: wing
+new-layer "front: wing"
 foreground-color d8a232
 use-tool 153 87 165 82 172 74 161 77 153 81
 ink-lock-alpha
@@ -1308,7 +1308,7 @@ foreground-color fbe08a
 use-tool 165 82 172 74
 ink-simple
 outline 0c0b10
-new-layer front: wing
+new-layer "front: wing"
 foreground-color d8a232
 use-tool 153 83 164 75 170 65 159 71 153 77
 ink-lock-alpha
@@ -1318,7 +1318,7 @@ foreground-color fbe08a
 use-tool 164 75 170 65
 ink-simple
 outline 0c0b10
-new-layer front: wing
+new-layer "front: wing"
 foreground-color d8a232
 use-tool 153 80 161 69 164 56 155 66 151 76
 ink-lock-alpha
@@ -1328,7 +1328,7 @@ foreground-color fbe08a
 use-tool 161 69 164 56
 ink-simple
 outline 0c0b10
-new-layer front: helmet
+new-layer "front: helmet"
 foreground-color 94a0b2
 use-tool 140 65 141 65 144 66 146 66 148 67 150 68 151 70 153 73 154 75 155 78 155 81 155 84 155 87 155 90 155 94 154 97 154 100 152 102 151 104 150 105 148 106 146 107 144 107 141 108 140 108 140 108 139 108 136 107 134 107 132 106 130 105 129 104 128 102 127 100 126 97 125 94 125 90 125 87 125 84 125 81 125 78 126 75 127 73 129 70 130 68 132 67 134 66 136 66 139 65 140 65
 ink-lock-alpha
@@ -1362,7 +1362,7 @@ foreground-color fbe08a
 use-tool 139 68 139 79
 ink-simple
 outline 0c0b10
-new-layer side: light of the hammer
+new-layer "side: light of the hammer"
 tool-opacity 44
 ink-alpha-compositing
 foreground-color ffd45a
@@ -1374,7 +1374,7 @@ use-tool 355 120 355 124 353 128 351 132 348 135 345 138 340 140 336 141 332 141
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-new-layer side: haft
+new-layer "side: haft"
 foreground-color 6e4828
 use-tool 336 270 336 111 332 111 332 270
 ink-lock-alpha
@@ -1393,11 +1393,11 @@ use-tool 332 218 336 215
 use-tool 332 213 336 210
 ink-simple
 outline 0c0b10
-new-layer side: foot of the haft
+new-layer "side: foot of the haft"
 foreground-color d8a232
 use-tool 334 274 331 271 331 265 337 265 337 271
 outline 0c0b10
-new-layer side: head of the hammer
+new-layer "side: head of the hammer"
 foreground-color 94a0b2
 use-tool 315 131 309 133 309 107 315 109 353 109 359 107 359 133 353 131
 ink-lock-alpha
@@ -1425,7 +1425,7 @@ use-tool 331 117 328 113
 use-tool 339 120 339 122 338 123 337 124 335 125 333 125 331 124 330 123 329 122 329 120 329 118 330 116 331 115 333 114 335 114 337 115 338 116 339 118
 foreground-color fffbe0
 use-tool 338 120 337 121 336 123 335 123 333 123 332 123 331 121 330 120 331 118 332 117 333 116 335 116 336 117 337 118
-new-layer side: point of the hammer
+new-layer "side: point of the hammer"
 foreground-color d8a232
 use-tool 330 110 334 98 338 110
 ink-lock-alpha
@@ -1433,7 +1433,7 @@ foreground-color fbe08a
 use-tool 333 109 334 101
 ink-simple
 outline 0c0b10
-new-layer side: right arm
+new-layer "side: right arm"
 foreground-color 94a0b2
 use-tool 379 117 377 120 375 124 373 128 372 131 370 135 368 139 367 142 365 146 364 150 373 155 376 151 378 148 380 144 382 141 384 137 386 134 388 130 389 126 391 123
 use-tool 392 120 391 122 390 125 388 126 385 127 382 126 380 125 379 122 378 120 379 117 380 115 382 114 385 113 388 114 390 115 391 117
@@ -1445,7 +1445,7 @@ foreground-color c6d0dc
 use-tool 377 126 375 130 373 134 372 137 370 141 368 145 371 146 373 142 374 139 376 135 378 131 380 128
 ink-simple
 outline 0c0b10
-new-layer side: right arm: forearm
+new-layer "side: right arm: forearm"
 foreground-color 94a0b2
 use-tool 370 147 367 146 364 145 361 144 358 143 355 143 352 142 348 142 345 141 342 141 340 149 343 150 346 152 349 153 352 154 355 155 358 156 361 157 364 157 367 158
 use-tool 374 152 374 155 373 156 371 158 369 158 367 158 365 156 363 155 363 152 363 150 365 148 367 147 369 147 371 147 373 148 374 150
@@ -1457,7 +1457,7 @@ foreground-color c6d0dc
 use-tool 360 149 357 149 354 148 351 147 348 146 345 146 344 148 347 149 350 150 353 150 356 151 359 152
 ink-simple
 outline 0c0b10
-new-layer side: right arm: elbow
+new-layer "side: right arm: elbow"
 foreground-color 94a0b2
 use-tool 375 152 375 155 374 157 372 158 370 159 368 159 365 158 364 157 362 155 362 152 362 150 364 148 365 147 368 146 370 146 372 147 374 148 375 150
 ink-lock-alpha
@@ -1469,7 +1469,7 @@ foreground-color f4f8fc
 use-tool 365 150 368 147
 ink-simple
 outline 0c0b10
-new-layer side: right arm: cuff
+new-layer "side: right arm: cuff"
 foreground-color 94a0b2
 use-tool 356 158 360 141 343 140 341 150
 ink-lock-alpha
@@ -1481,7 +1481,7 @@ foreground-color d8a232
 use-tool 356 158 361 141 359 140 354 158
 ink-simple
 outline 0c0b10
-new-layer side: right hand
+new-layer "side: right hand"
 foreground-color 94a0b2
 use-tool 343 142 339 139 335 146 339 148
 use-tool 335 137 336 137 338 137 340 137 341 138 341 140 341 142 341 144 341 146 340 147 338 148 336 148 335 148 335 144 335 140 335 137
@@ -1490,7 +1490,7 @@ foreground-color 5d6879
 use-tool 342 144 341 148 334 148 334 145
 ink-simple
 outline 0c0b10
-new-layer side: right hand: thumb
+new-layer "side: right hand: thumb"
 foreground-color 94a0b2
 use-tool 342 142 342 141 342 140 342 138 342 137 341 135 340 134 339 133 338 133 337 132 336 132 335 133 334 133 334 136 335 136 336 136 336 136 337 136 337 136 338 137 338 137 338 138 338 138 338 139 338 140 338 141
 ink-lock-alpha
@@ -1502,7 +1502,7 @@ ink-simple
 outline 0c0b10
 foreground-color 94a0b2
 use-tool 341 143 341 140 338 140 338 143
-new-layer side: right hand: fingers
+new-layer "side: right hand: fingers"
 foreground-color 94a0b2
 use-tool 330 140 337 139 337 136 330 136
 use-tool 330 142 337 142 337 139 330 139
@@ -1526,7 +1526,7 @@ use-tool 328 142 338 142
 use-tool 328 145 338 145
 ink-simple
 outline 0c0b10
-new-layer side: cape
+new-layer "side: cape"
 foreground-color 2f4f9c
 use-tool 384 110 386 110 389 109 393 110 396 114 399 121 402 130 405 142 408 158 412 181 416 210 419 238 420 257 418 265 415 266 410 263 406 261 402 262 397 264 393 263 390 256 389 240 388 219 388 195 388 174 387 155 386 137 385 121 384 110
 ink-lock-alpha
@@ -1538,7 +1538,7 @@ use-tool 391 128 398 255
 use-tool 396 144 409 255
 ink-simple
 outline 0c0b10
-new-layer side: leg: foot
+new-layer "side: leg: foot"
 foreground-color 94a0b2
 use-tool 393 262 396 267 397 270 396 273 375 273 368 273 366 272 366 270 370 268 375 267 381 265 385 262
 ink-lock-alpha
@@ -1551,7 +1551,7 @@ foreground-color c6d0dc
 use-tool 393 262 396 267
 ink-simple
 outline 0c0b10
-new-layer side: leg: shin
+new-layer "side: leg: shin"
 foreground-color 94a0b2
 use-tool 381 217 381 223 380 228 381 233 381 239 382 244 382 249 383 255 384 260 384 265 394 265 394 260 394 254 395 249 395 244 396 238 396 233 396 228 395 222 395 217
 use-tool 395 217 394 220 393 222 390 224 388 224 385 224 383 222 381 220 381 217 381 214 383 212 385 211 388 210 390 211 393 212 394 214
@@ -1565,7 +1565,7 @@ ink-simple
 outline 0c0b10
 foreground-color d8a232
 use-tool 384 262 394 262 394 259 384 259
-new-layer side: leg: thigh
+new-layer "side: leg: thigh"
 foreground-color 94a0b2
 use-tool 378 169 378 174 378 180 378 185 378 190 379 196 380 201 380 206 381 212 381 217 395 217 395 212 395 206 396 201 397 196 397 190 398 185 398 180 398 174 398 169
 use-tool 398 169 397 173 395 176 392 178 388 179 384 178 381 176 379 173 378 169 379 165 381 162 384 160 388 159 392 160 395 162 397 165
@@ -1581,7 +1581,7 @@ foreground-color 39414f
 use-tool 380 198 388 201 396 198 388 201
 foreground-color 39414f
 use-tool 380 206 388 209 396 206 388 209
-new-layer side: leg: knee
+new-layer "side: leg: knee"
 foreground-color 94a0b2
 use-tool 388 207 389 208 392 210 394 211 396 213 396 215 396 218 396 220 395 222 393 224 392 225 390 227 388 227 386 227 384 225 382 224 381 222 380 220 379 218 379 215 380 213 381 211 384 210 386 208 388 207
 ink-lock-alpha
@@ -1593,7 +1593,7 @@ foreground-color d8a232
 use-tool 381 220 388 223 395 220 388 223
 ink-simple
 outline 0c0b10
-new-layer side: leg: foot
+new-layer "side: leg: foot"
 foreground-color 94a0b2
 use-tool 389 262 392 267 393 270 392 273 371 273 364 273 362 272 362 270 366 268 371 267 377 265 381 262
 ink-lock-alpha
@@ -1606,7 +1606,7 @@ foreground-color c6d0dc
 use-tool 389 262 392 267
 ink-simple
 outline 0c0b10
-new-layer side: leg: shin
+new-layer "side: leg: shin"
 foreground-color 94a0b2
 use-tool 377 217 377 223 376 228 377 233 377 239 378 244 378 249 379 255 380 260 380 265 390 265 390 260 390 254 391 249 391 244 392 238 392 233 392 228 391 222 391 217
 use-tool 391 217 390 220 389 222 386 224 384 224 381 224 379 222 377 220 377 217 377 214 379 212 381 211 384 210 386 211 389 212 390 214
@@ -1620,7 +1620,7 @@ ink-simple
 outline 0c0b10
 foreground-color d8a232
 use-tool 380 262 390 262 390 259 380 259
-new-layer side: leg: thigh
+new-layer "side: leg: thigh"
 foreground-color 94a0b2
 use-tool 374 169 374 174 374 180 374 185 374 190 375 196 376 201 376 206 377 212 377 217 391 217 391 212 391 206 392 201 393 196 393 190 394 185 394 180 394 174 394 169
 use-tool 394 169 393 173 391 176 388 178 384 179 380 178 377 176 375 173 374 169 375 165 377 162 380 160 384 159 388 160 391 162 393 165
@@ -1636,7 +1636,7 @@ foreground-color 39414f
 use-tool 376 198 384 201 392 198 384 201
 foreground-color 39414f
 use-tool 376 206 384 209 392 206 384 209
-new-layer side: leg: knee
+new-layer "side: leg: knee"
 foreground-color 94a0b2
 use-tool 384 207 385 208 388 210 390 211 392 213 392 215 392 218 392 220 391 222 389 224 388 225 386 227 384 227 382 227 380 225 378 224 377 222 376 220 375 218 375 215 376 213 377 211 380 210 382 208 384 207
 ink-lock-alpha
@@ -1648,7 +1648,7 @@ foreground-color d8a232
 use-tool 377 220 384 223 391 220 384 223
 ink-simple
 outline 0c0b10
-new-layer side: tabard behind
+new-layer "side: tabard behind"
 foreground-color e4e0e2
 use-tool 389 157 394 157 400 175 403 215 393 217
 ink-lock-alpha
@@ -1658,7 +1658,7 @@ foreground-color d8a232
 use-tool 403 213 400 213 400 216 403 216
 ink-simple
 outline 0c0b10
-new-layer side: tabard before
+new-layer "side: tabard before"
 foreground-color e4e0e2
 use-tool 374 157 381 157 380 217 367 215 371 173
 ink-lock-alpha
@@ -1668,7 +1668,7 @@ foreground-color d8a232
 use-tool 383 213 364 213 364 216 383 216
 ink-simple
 outline 0c0b10
-new-layer side: plate of the hip
+new-layer "side: plate of the hip"
 foreground-color 94a0b2
 use-tool 375 159 394 159 398 181 388 191 373 183
 ink-lock-alpha
@@ -1680,7 +1680,7 @@ foreground-color d8a232
 use-tool 398 181 388 191 373 183 388 191
 ink-simple
 outline 0c0b10
-new-layer side: cuirass
+new-layer "side: cuirass"
 foreground-color 94a0b2
 use-tool 382 106 381 107 378 109 376 111 374 114 372 117 370 120 369 123 368 127 367 130 367 133 368 136 369 140 369 143 370 147 371 151 372 154 372 157 371 159 371 162 373 163 378 164 384 165 391 164 395 163 396 160 396 157 395 152 395 148 396 143 397 138 398 133 398 129 398 125 398 122 397 119 396 116 395 113 393 110 391 108 390 107
 ink-lock-alpha
@@ -1694,7 +1694,7 @@ foreground-color d8a232
 use-tool 376 112 376 169
 ink-simple
 outline 0c0b10
-new-layer side: belt
+new-layer "side: belt"
 foreground-color 6e4828
 use-tool 372 154 396 154 396 161 372 161
 ink-lock-alpha
@@ -1702,7 +1702,7 @@ foreground-color a2744a
 use-tool 373 155 395 155
 ink-simple
 outline 0c0b10
-new-layer side: collar
+new-layer "side: collar"
 foreground-color 94a0b2
 use-tool 374 113 375 103 391 103 393 112 384 117
 ink-lock-alpha
@@ -1712,7 +1712,7 @@ foreground-color d8a232
 use-tool 374 113 384 116 393 112 384 116
 ink-simple
 outline 0c0b10
-new-layer side: left hand
+new-layer "side: left hand"
 foreground-color 94a0b2
 use-tool 379 176 379 177 379 179 379 180 379 182 379 184 380 186 380 187 380 188 379 188 376 188 372 188 370 187 369 186 369 185 370 184 371 183 371 181 372 179 373 178 373 176 373 175
 use-tool 369 185 369 190 368 193 371 194 372 190 372 185
@@ -1738,7 +1738,7 @@ foreground-color c6d0dc
 use-tool 369 182 367 185
 ink-simple
 outline 0c0b10
-new-layer side: left arm
+new-layer "side: left arm"
 foreground-color 94a0b2
 use-tool 378 122 379 126 380 129 381 133 382 137 384 141 385 145 386 149 388 153 389 156 400 153 399 149 398 145 397 141 396 138 395 134 395 130 393 126 392 122 391 118
 use-tool 391 120 391 122 389 125 387 126 385 127 382 126 380 125 378 122 378 120 378 117 380 115 382 114 384 113 387 114 389 115 391 117
@@ -1750,7 +1750,7 @@ foreground-color c6d0dc
 use-tool 382 128 383 132 384 136 386 140 387 144 388 148 391 147 390 143 388 139 387 135 386 131 385 127
 ink-simple
 outline 0c0b10
-new-layer side: left arm: forearm
+new-layer "side: left arm: forearm"
 foreground-color 94a0b2
 use-tool 390 151 388 154 386 156 383 158 382 161 380 163 378 166 376 169 374 171 373 174 379 180 382 178 384 175 386 173 389 171 391 169 393 166 395 164 397 161 399 158
 use-tool 400 155 400 157 398 159 396 160 394 161 392 160 390 159 389 157 389 155 389 153 390 151 392 150 394 149 396 150 398 151 400 153
@@ -1762,7 +1762,7 @@ foreground-color c6d0dc
 use-tool 387 159 384 161 382 164 381 166 379 169 377 171 379 173 381 170 383 168 385 165 386 163 389 161
 ink-simple
 outline 0c0b10
-new-layer side: left arm: elbow
+new-layer "side: left arm: elbow"
 foreground-color 94a0b2
 use-tool 401 155 401 157 399 159 398 161 395 161 393 161 391 161 389 159 388 157 388 155 388 153 389 151 391 149 393 148 395 148 398 149 399 151 401 153
 ink-lock-alpha
@@ -1774,7 +1774,7 @@ foreground-color f4f8fc
 use-tool 390 153 393 150
 ink-simple
 outline 0c0b10
-new-layer side: left arm: cuff
+new-layer "side: left arm: cuff"
 foreground-color 94a0b2
 use-tool 394 169 381 158 373 173 381 179
 ink-lock-alpha
@@ -1786,7 +1786,7 @@ foreground-color d8a232
 use-tool 395 169 381 157 379 159 393 170
 ink-simple
 outline 0c0b10
-new-layer side: pauldron
+new-layer "side: pauldron"
 foreground-color 94a0b2
 use-tool 383 131 383 129 384 127 385 125 386 124 387 122 389 121 391 121 393 121 395 121 397 122 399 124 401 125 402 127 403 129 403 131 403 133 401 134 399 134 396 134 393 134 390 133 387 132 385 131 383 131
 ink-lock-alpha
@@ -1798,7 +1798,7 @@ foreground-color d8a232
 use-tool 383 131 393 134 403 133 403 131 393 132 383 129
 ink-simple
 outline 0c0b10
-new-layer side: pauldron
+new-layer "side: pauldron"
 foreground-color 94a0b2
 use-tool 379 126 380 124 380 122 381 120 383 118 384 117 386 116 389 115 391 115 393 115 396 116 399 118 401 120 402 122 403 124 404 126 403 128 401 129 398 129 394 129 391 129 388 128 384 127 381 126 379 126
 ink-lock-alpha
@@ -1810,7 +1810,7 @@ foreground-color d8a232
 use-tool 379 126 391 129 403 128 403 126 391 127 379 124
 ink-simple
 outline 0c0b10
-new-layer side: pauldron
+new-layer "side: pauldron"
 foreground-color 94a0b2
 use-tool 373 119 374 117 375 115 376 112 378 110 380 108 382 107 385 106 388 106 391 107 394 108 398 110 400 112 402 114 403 117 404 119 403 121 401 122 397 122 392 122 388 122 384 121 380 120 376 119 373 119
 ink-lock-alpha
@@ -1822,7 +1822,7 @@ foreground-color d8a232
 use-tool 373 119 388 122 403 121 403 119 388 120 373 117
 ink-simple
 outline 0c0b10
-new-layer side: helmet
+new-layer "side: helmet"
 foreground-color 94a0b2
 use-tool 382 65 384 65 387 65 390 66 393 67 395 69 397 71 398 74 399 77 399 81 400 85 399 89 399 93 399 97 398 100 397 104 396 106 394 107 392 108 389 108 386 108 383 108 379 108 376 108 373 107 372 106 371 104 370 102 370 99 370 96 369 92 369 89 369 85 369 82 369 79 370 76 371 73 373 71 377 68 380 66 382 65
 ink-lock-alpha
@@ -1849,7 +1849,7 @@ use-tool 381 97
 use-tool 381 100
 ink-simple
 outline 0c0b10
-new-layer side: wing
+new-layer "side: wing"
 foreground-color d8a232
 use-tool 388 88 401 83 408 75 396 78 388 82
 ink-lock-alpha
@@ -1859,7 +1859,7 @@ foreground-color fbe08a
 use-tool 401 83 408 75
 ink-simple
 outline 0c0b10
-new-layer side: wing
+new-layer "side: wing"
 foreground-color d8a232
 use-tool 388 84 400 76 406 65 394 71 388 78
 ink-lock-alpha
@@ -1869,7 +1869,7 @@ foreground-color fbe08a
 use-tool 400 76 406 65
 ink-simple
 outline 0c0b10
-new-layer side: wing
+new-layer "side: wing"
 foreground-color d8a232
 use-tool 388 81 396 69 400 56 390 66 386 77
 ink-lock-alpha
@@ -1879,7 +1879,7 @@ foreground-color fbe08a
 use-tool 396 69 400 56
 ink-simple
 outline 0c0b10
-new-layer back: leg: foot
+new-layer "back: leg: foot"
 foreground-color 94a0b2
 use-tool 609 262 609 264 608 267 608 269 607 270 606 271 606 273 606 274 606 275 607 275 609 276 611 276 613 276 615 276 617 276 619 275 619 275 620 274 620 273 619 271 619 270 618 269 618 267 617 264 617 262
 ink-lock-alpha
@@ -1890,7 +1890,7 @@ foreground-color c6d0dc
 use-tool 609 262 609 264
 ink-simple
 outline 0c0b10
-new-layer back: leg: shin
+new-layer "back: leg: shin"
 foreground-color 94a0b2
 use-tool 608 217 607 222 607 227 606 233 606 238 607 244 607 249 608 254 608 260 608 265 618 266 618 260 619 255 620 249 620 244 621 239 622 233 622 228 622 223 622 217
 use-tool 622 217 621 220 620 222 617 223 615 224 612 223 610 222 608 220 608 217 608 214 610 212 612 211 615 210 617 211 620 212 621 214
@@ -1904,7 +1904,7 @@ ink-simple
 outline 0c0b10
 foreground-color d8a232
 use-tool 608 262 618 262 618 259 608 259
-new-layer back: leg: thigh
+new-layer "back: leg: thigh"
 foreground-color 94a0b2
 use-tool 608 168 608 174 607 179 607 184 607 190 607 195 608 200 608 206 608 211 608 217 622 217 622 212 623 207 624 202 625 196 626 191 627 186 627 180 627 175 627 170
 use-tool 627 169 627 173 625 176 621 178 618 179 614 178 611 176 609 173 608 169 609 165 611 162 614 160 618 159 621 160 625 162 627 165
@@ -1920,7 +1920,7 @@ foreground-color 39414f
 use-tool 608 198 616 201 624 198 616 201
 foreground-color 39414f
 use-tool 607 205 615 208 623 205 615 208
-new-layer back: leg: knee
+new-layer "back: leg: knee"
 foreground-color 94a0b2
 use-tool 615 207 616 208 619 209 621 211 623 213 623 215 623 218 623 220 622 222 620 224 618 225 617 227 615 227 613 227 611 225 609 224 608 222 607 220 606 218 606 215 607 213 608 211 611 209 613 208 615 207
 ink-lock-alpha
@@ -1932,7 +1932,7 @@ foreground-color d8a232
 use-tool 608 220 615 223 622 220 615 223
 ink-simple
 outline 0c0b10
-new-layer back: leg: foot
+new-layer "back: leg: foot"
 foreground-color 94a0b2
 use-tool 639 262 639 264 638 267 638 269 637 270 637 271 636 273 636 274 637 275 637 275 639 276 641 276 643 276 645 276 647 276 649 275 650 275 650 274 650 273 650 271 649 270 648 269 648 267 647 264 647 262
 ink-lock-alpha
@@ -1943,7 +1943,7 @@ foreground-color c6d0dc
 use-tool 639 262 639 264
 ink-simple
 outline 0c0b10
-new-layer back: leg: shin
+new-layer "back: leg: shin"
 foreground-color 94a0b2
 use-tool 634 217 634 223 634 228 634 233 635 239 636 244 636 249 637 255 638 260 638 266 648 265 648 260 648 254 649 249 649 244 650 238 650 233 649 227 649 222 648 217
 use-tool 648 217 648 220 646 222 644 223 641 224 639 223 636 222 635 220 634 217 635 214 636 212 639 211 641 210 644 211 646 212 648 214
@@ -1957,7 +1957,7 @@ ink-simple
 outline 0c0b10
 foreground-color d8a232
 use-tool 638 262 648 262 648 259 638 259
-new-layer back: leg: thigh
+new-layer "back: leg: thigh"
 foreground-color 94a0b2
 use-tool 629 170 629 175 629 180 629 186 630 191 631 196 632 202 633 207 634 212 634 217 648 217 648 211 648 206 648 200 649 195 649 190 649 184 649 179 648 174 648 168
 use-tool 648 169 647 173 645 176 642 178 638 179 635 178 631 176 629 173 629 169 629 165 631 162 635 160 638 159 642 160 645 162 647 165
@@ -1973,7 +1973,7 @@ foreground-color 39414f
 use-tool 632 198 640 201 648 198 640 201
 foreground-color 39414f
 use-tool 633 205 641 208 649 205 641 208
-new-layer back: leg: knee
+new-layer "back: leg: knee"
 foreground-color 94a0b2
 use-tool 641 207 643 208 645 209 648 211 649 213 650 215 650 218 649 220 648 222 647 224 645 225 643 227 641 227 639 227 638 225 636 224 634 222 633 220 633 218 633 215 633 213 635 211 637 209 640 208 641 207
 ink-lock-alpha
@@ -1985,7 +1985,7 @@ foreground-color d8a232
 use-tool 634 220 641 223 648 220 641 223
 ink-simple
 outline 0c0b10
-new-layer back: plate of the hip
+new-layer "back: plate of the hip"
 foreground-color 94a0b2
 use-tool 624 159 609 159 605 181 612 191 623 187
 ink-lock-alpha
@@ -1997,7 +1997,7 @@ foreground-color d8a232
 use-tool 605 181 612 191 623 187 612 191
 ink-simple
 outline 0c0b10
-new-layer back: plate of the hip
+new-layer "back: plate of the hip"
 foreground-color 94a0b2
 use-tool 632 159 647 159 651 181 644 191 633 187
 ink-lock-alpha
@@ -2009,7 +2009,7 @@ foreground-color d8a232
 use-tool 651 181 644 191 633 187 644 191
 ink-simple
 outline 0c0b10
-new-layer back: cuirass
+new-layer "back: cuirass"
 foreground-color 94a0b2
 use-tool 634 107 636 107 638 107 641 108 643 109 645 111 647 113 649 116 650 119 651 122 651 124 651 128 651 131 650 134 649 138 648 142 647 146 646 149 645 151 645 154 645 156 645 158 646 160 647 162 646 163 642 164 637 166 632 166 628 167 628 167 624 166 619 166 614 164 610 163 609 162 610 160 611 158 612 156 611 154 611 151 610 149 609 146 608 142 607 138 606 134 606 131 605 128 605 124 605 122 606 119 607 116 609 113 611 111 613 109 615 108 618 107 620 107 622 107
 ink-lock-alpha
@@ -2019,7 +2019,7 @@ foreground-color f4f8fc
 use-tool 609 120 609 122 609 125 609 129 609 132 610 135 611 139 611 142 612 144 611 142 611 139 610 135 609 132 609 129 609 125 609 122
 ink-simple
 outline 0c0b10
-new-layer back: tabard
+new-layer "back: tabard"
 foreground-color e4e0e2
 use-tool 616 110 640 110 642 134 640 154 640 169 643 215 635 221 621 221 613 215 616 169 617 154 615 134
 ink-lock-alpha
@@ -2034,7 +2034,7 @@ foreground-color d8a232
 use-tool 612 215 621 221 635 221 644 215 642 212 635 218 621 218 614 212
 ink-simple
 outline 0c0b10
-new-layer back: belt
+new-layer "back: belt"
 foreground-color 6e4828
 use-tool 610 154 646 154 647 161 610 161
 ink-lock-alpha
@@ -2042,7 +2042,7 @@ foreground-color a2744a
 use-tool 611 155 645 155
 ink-simple
 outline 0c0b10
-new-layer back: collar
+new-layer "back: collar"
 foreground-color 94a0b2
 use-tool 617 110 620 102 637 102 639 110 628 116
 ink-lock-alpha
@@ -2052,7 +2052,7 @@ foreground-color d8a232
 use-tool 617 110 628 115 639 110 628 115
 ink-simple
 outline 0c0b10
-new-layer back: left hand
+new-layer "back: left hand"
 foreground-color 94a0b2
 use-tool 598 180 598 181 598 182 598 184 599 186 599 187 600 189 600 190 601 191 600 192 597 192 593 192 590 192 589 191 589 190 590 189 590 187 591 186 591 184 592 182 592 181 592 180
 use-tool 590 190 590 195 590 198 592 199 593 195 593 190
@@ -2073,7 +2073,7 @@ use-tool 594 184 593 189
 use-tool 594 192 594 195
 ink-simple
 outline 0c0b10
-new-layer back: left arm
+new-layer "back: left arm"
 foreground-color 94a0b2
 use-tool 598 117 596 121 594 124 592 128 591 132 589 135 588 139 587 143 585 147 584 151 594 155 596 152 598 148 600 145 601 141 603 137 605 134 607 130 608 126 610 123
 use-tool 611 120 610 122 609 125 606 126 604 127 601 126 599 125 598 122 597 120 598 117 599 115 601 114 604 113 606 114 609 115 610 117
@@ -2085,7 +2085,7 @@ foreground-color c6d0dc
 use-tool 596 127 594 130 593 134 591 138 590 141 588 145 591 146 592 142 594 139 595 135 597 131 599 128
 ink-simple
 outline 0c0b10
-new-layer back: left arm: forearm
+new-layer "back: left arm: forearm"
 foreground-color 94a0b2
 use-tool 583 154 584 157 584 160 585 164 586 167 586 170 587 173 588 176 589 179 591 182 599 180 599 177 599 174 598 170 598 167 597 164 597 161 596 158 595 155 594 152
 use-tool 594 153 594 155 593 157 591 158 589 159 587 158 585 157 583 155 583 153 583 151 585 149 587 148 589 147 591 148 593 149 594 151
@@ -2097,7 +2097,7 @@ foreground-color c6d0dc
 use-tool 586 159 587 163 587 166 588 169 589 172 590 175 592 174 591 171 591 168 590 165 589 162 589 159
 ink-simple
 outline 0c0b10
-new-layer back: left arm: elbow
+new-layer "back: left arm: elbow"
 foreground-color 94a0b2
 use-tool 595 153 595 155 594 157 592 159 590 159 588 159 585 159 584 157 582 155 582 153 582 151 584 149 585 147 588 146 590 146 592 147 594 149 595 151
 ink-lock-alpha
@@ -2109,7 +2109,7 @@ foreground-color f4f8fc
 use-tool 585 151 588 148
 ink-simple
 outline 0c0b10
-new-layer back: left arm: cuff
+new-layer "back: left arm: cuff"
 foreground-color 94a0b2
 use-tool 599 162 583 165 590 181 600 179
 ink-lock-alpha
@@ -2121,7 +2121,7 @@ foreground-color d8a232
 use-tool 600 161 582 165 583 167 600 163
 ink-simple
 outline 0c0b10
-new-layer back: cape
+new-layer "back: cape"
 foreground-color 2f4f9c
 use-tool 608 114 616 113 627 111 639 110 648 114 653 122 656 133 657 147 659 164 662 186 664 213 666 239 666 257 663 264 659 265 653 263 648 261 643 260 638 259 633 258 628 257 623 258 618 259 613 260 608 261 603 263 597 265 593 264 590 257 590 239 592 213 594 186 597 164 600 147 603 133 606 122 608 114
 ink-lock-alpha
@@ -2137,7 +2137,7 @@ use-tool 631 124 635 253
 use-tool 641 124 652 253
 ink-simple
 outline 0c0b10
-new-layer back: light of the hammer
+new-layer "back: light of the hammer"
 tool-opacity 44
 ink-alpha-compositing
 foreground-color ffd45a
@@ -2149,7 +2149,7 @@ use-tool 717 120 717 124 715 128 713 132 710 135 707 138 702 140 698 141 694 141
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-new-layer back: haft
+new-layer "back: haft"
 foreground-color 6e4828
 use-tool 698 270 698 111 694 111 694 270
 ink-lock-alpha
@@ -2168,11 +2168,11 @@ use-tool 694 218 698 215
 use-tool 694 213 698 210
 ink-simple
 outline 0c0b10
-new-layer back: foot of the haft
+new-layer "back: foot of the haft"
 foreground-color d8a232
 use-tool 696 274 693 271 693 265 699 265 699 271
 outline 0c0b10
-new-layer back: head of the hammer
+new-layer "back: head of the hammer"
 foreground-color 94a0b2
 use-tool 677 131 671 133 671 107 677 109 715 109 721 107 721 133 715 131
 ink-lock-alpha
@@ -2200,7 +2200,7 @@ use-tool 693 117 690 113
 use-tool 701 120 701 122 700 123 699 124 697 125 695 125 693 124 692 123 691 122 691 120 691 118 692 116 693 115 695 114 697 114 699 115 700 116 701 118
 foreground-color fffbe0
 use-tool 700 120 699 121 698 123 697 123 695 123 694 123 693 121 692 120 693 118 694 117 695 116 697 116 698 117 699 118
-new-layer back: point of the hammer
+new-layer "back: point of the hammer"
 foreground-color d8a232
 use-tool 692 110 696 98 700 110
 ink-lock-alpha
@@ -2208,7 +2208,7 @@ foreground-color fbe08a
 use-tool 695 109 696 101
 ink-simple
 outline 0c0b10
-new-layer back: right arm
+new-layer "back: right arm"
 foreground-color 94a0b2
 use-tool 646 122 647 126 648 129 649 133 650 137 651 141 653 145 654 149 656 153 657 156 667 153 667 149 666 145 665 141 664 137 663 134 662 130 661 126 660 122 659 118
 use-tool 659 120 658 122 657 125 655 126 652 127 650 126 647 125 646 122 645 120 646 117 647 115 650 114 652 113 655 114 657 115 658 117
@@ -2220,7 +2220,7 @@ foreground-color c6d0dc
 use-tool 650 128 651 132 652 136 653 140 655 144 656 147 658 147 657 143 656 139 655 135 654 131 653 127
 ink-simple
 outline 0c0b10
-new-layer back: right arm: forearm
+new-layer "back: right arm: forearm"
 foreground-color 94a0b2
 use-tool 664 160 667 159 670 158 673 157 676 156 679 155 682 154 685 152 688 151 691 149 687 141 684 142 681 142 678 143 675 144 672 145 669 146 666 147 663 148 660 150
 use-tool 668 155 667 157 666 159 664 160 662 160 660 160 658 159 657 157 657 155 657 153 658 151 660 150 662 149 664 150 666 151 667 153
@@ -2232,7 +2232,7 @@ foreground-color c6d0dc
 use-tool 666 154 669 153 672 152 675 151 678 149 681 148 680 146 677 147 674 148 671 149 668 150 665 151
 ink-simple
 outline 0c0b10
-new-layer back: right arm: elbow
+new-layer "back: right arm: elbow"
 foreground-color 94a0b2
 use-tool 669 155 668 157 667 159 665 161 663 161 661 161 659 161 657 159 656 157 656 155 656 153 657 151 659 149 661 148 663 148 665 149 667 151 668 153
 ink-lock-alpha
@@ -2244,7 +2244,7 @@ foreground-color f4f8fc
 use-tool 658 153 661 150
 ink-simple
 outline 0c0b10
-new-layer back: right arm: cuff
+new-layer "back: right arm: cuff"
 foreground-color 94a0b2
 use-tool 669 143 675 159 690 150 686 140
 ink-lock-alpha
@@ -2256,7 +2256,7 @@ foreground-color d8a232
 use-tool 669 143 675 160 677 159 671 142
 ink-simple
 outline 0c0b10
-new-layer back: right hand
+new-layer "back: right hand"
 foreground-color 94a0b2
 use-tool 691 148 695 146 691 139 687 142
 use-tool 700 136 699 136 697 136 695 136 694 136 692 137 691 137 690 139 689 140 689 142 689 144 690 145 690 147 692 147 694 148 695 148 697 148 699 148 700 148 701 147 701 146 702 145 702 143 702 141 702 139 701 138 700 137 700 136
@@ -2277,7 +2277,7 @@ use-tool 695 146
 use-tool 692 137 695 135
 ink-simple
 outline 0c0b10
-new-layer back: pauldron
+new-layer "back: pauldron"
 foreground-color 94a0b2
 use-tool 610 131 610 129 609 127 608 125 607 124 606 122 604 121 602 121 600 121 598 121 596 122 594 124 592 125 591 127 590 129 590 131 590 133 592 134 594 134 597 134 600 134 603 133 606 132 608 131 610 131
 ink-lock-alpha
@@ -2289,7 +2289,7 @@ foreground-color d8a232
 use-tool 610 129 600 132 590 131 590 133 600 134 610 131
 ink-simple
 outline 0c0b10
-new-layer back: pauldron
+new-layer "back: pauldron"
 foreground-color 94a0b2
 use-tool 614 126 613 124 613 122 612 120 610 118 609 117 607 116 604 115 602 115 600 115 597 116 594 118 592 120 591 122 590 124 589 126 590 128 592 129 595 129 599 129 602 129 605 128 609 127 612 126 614 126
 ink-lock-alpha
@@ -2301,7 +2301,7 @@ foreground-color d8a232
 use-tool 614 124 602 127 590 126 590 128 602 129 614 126
 ink-simple
 outline 0c0b10
-new-layer back: pauldron
+new-layer "back: pauldron"
 foreground-color 94a0b2
 use-tool 620 119 619 117 618 115 617 112 616 110 613 108 611 107 608 106 605 106 602 107 599 108 595 110 593 112 591 114 590 117 589 119 590 121 592 122 596 122 601 122 605 122 609 121 613 120 617 119 620 119
 ink-lock-alpha
@@ -2313,7 +2313,7 @@ foreground-color d8a232
 use-tool 620 117 605 120 590 119 590 121 605 122 620 119
 ink-simple
 outline 0c0b10
-new-layer back: pauldron
+new-layer "back: pauldron"
 foreground-color 94a0b2
 use-tool 646 131 646 129 647 127 648 125 649 124 650 122 652 121 654 121 656 121 658 121 660 122 662 124 664 125 665 127 666 129 666 131 666 133 664 134 662 134 659 134 656 134 653 133 650 132 648 131 646 131
 ink-lock-alpha
@@ -2325,7 +2325,7 @@ foreground-color d8a232
 use-tool 646 131 656 134 666 133 666 131 656 132 646 129
 ink-simple
 outline 0c0b10
-new-layer back: pauldron
+new-layer "back: pauldron"
 foreground-color 94a0b2
 use-tool 642 126 643 124 643 122 644 120 646 118 647 117 649 116 652 115 654 115 656 115 659 116 662 118 664 120 665 122 666 124 667 126 666 128 664 129 661 129 657 129 654 129 651 128 647 127 644 126 642 126
 ink-lock-alpha
@@ -2337,7 +2337,7 @@ foreground-color d8a232
 use-tool 642 126 654 129 666 128 666 126 654 127 642 124
 ink-simple
 outline 0c0b10
-new-layer back: pauldron
+new-layer "back: pauldron"
 foreground-color 94a0b2
 use-tool 636 119 637 117 638 115 639 112 641 110 643 108 645 107 648 106 651 106 654 107 657 108 661 110 663 112 665 114 666 117 667 119 666 121 664 122 660 122 655 122 651 122 647 121 643 120 639 119 636 119
 ink-lock-alpha
@@ -2349,7 +2349,7 @@ foreground-color d8a232
 use-tool 636 119 651 122 666 121 666 119 651 120 636 117
 ink-simple
 outline 0c0b10
-new-layer back: wing
+new-layer "back: wing"
 foreground-color d8a232
 use-tool 615 87 603 82 596 74 607 77 615 81
 ink-lock-alpha
@@ -2359,7 +2359,7 @@ foreground-color fbe08a
 use-tool 603 82 596 74
 ink-simple
 outline 0c0b10
-new-layer back: wing
+new-layer "back: wing"
 foreground-color d8a232
 use-tool 615 83 604 75 598 65 609 71 615 77
 ink-lock-alpha
@@ -2369,7 +2369,7 @@ foreground-color fbe08a
 use-tool 604 75 598 65
 ink-simple
 outline 0c0b10
-new-layer back: wing
+new-layer "back: wing"
 foreground-color d8a232
 use-tool 615 80 607 69 604 56 613 66 617 76
 ink-lock-alpha
@@ -2379,7 +2379,7 @@ foreground-color fbe08a
 use-tool 607 69 604 56
 ink-simple
 outline 0c0b10
-new-layer back: wing
+new-layer "back: wing"
 foreground-color d8a232
 use-tool 641 87 653 82 660 74 649 77 641 81
 ink-lock-alpha
@@ -2389,7 +2389,7 @@ foreground-color fbe08a
 use-tool 653 82 660 74
 ink-simple
 outline 0c0b10
-new-layer back: wing
+new-layer "back: wing"
 foreground-color d8a232
 use-tool 641 83 652 75 658 65 647 71 641 77
 ink-lock-alpha
@@ -2399,7 +2399,7 @@ foreground-color fbe08a
 use-tool 652 75 658 65
 ink-simple
 outline 0c0b10
-new-layer back: wing
+new-layer "back: wing"
 foreground-color d8a232
 use-tool 641 80 649 69 652 56 643 66 639 76
 ink-lock-alpha
@@ -2409,7 +2409,7 @@ foreground-color fbe08a
 use-tool 649 69 652 56
 ink-simple
 outline 0c0b10
-new-layer back: helmet
+new-layer "back: helmet"
 foreground-color 94a0b2
 use-tool 628 65 629 65 632 66 634 66 636 67 638 68 639 70 641 73 642 75 643 78 643 81 643 84 643 87 643 90 643 94 642 97 642 100 640 102 639 104 638 105 636 106 634 107 632 107 629 108 628 108 628 108 627 108 624 107 622 107 620 106 618 105 617 104 616 102 615 100 614 97 613 94 613 90 613 87 613 84 613 81 613 78 614 75 615 73 617 70 618 68 620 67 622 66 624 66 627 65 628 65
 ink-lock-alpha
@@ -2422,7 +2422,7 @@ use-tool 627 65 627 107 629 107 629 65
 use-tool 613 101 628 105 643 101 643 99 628 103 613 99
 ink-simple
 outline 0c0b10
-new-layer panel calm
+new-layer "panel calm"
 foreground-color 17161c
 use-tool 18 300 117 300 117 407 18 407
 foreground-color 4b5a53
@@ -2430,7 +2430,7 @@ use-tool 20 302 115 302 115 405 20 405
 select-box 20 302 96 104
 foreground-color 94a0b2
 use-tool 20 410 21 408 23 405 25 402 28 399 31 397 35 395 39 393 44 391 49 390 56 389 62 388 68 388 74 388 81 389 87 390 92 391 97 393 101 395 105 397 108 399 111 402 113 405 115 408 116 410
-new-layer calm: wing
+new-layer "calm: wing"
 foreground-color d8a232
 use-tool 47 356 28 348 17 336 34 340 47 347
 ink-lock-alpha
@@ -2440,7 +2440,7 @@ foreground-color fbe08a
 use-tool 28 348 17 336
 ink-simple
 outline 0c0b10
-new-layer calm: wing
+new-layer "calm: wing"
 foreground-color d8a232
 use-tool 47 350 30 337 20 321 38 331 47 340
 ink-lock-alpha
@@ -2450,7 +2450,7 @@ foreground-color fbe08a
 use-tool 30 337 20 321
 ink-simple
 outline 0c0b10
-new-layer calm: wing
+new-layer "calm: wing"
 foreground-color d8a232
 use-tool 47 345 34 328 30 307 44 323 50 339
 ink-lock-alpha
@@ -2460,7 +2460,7 @@ foreground-color fbe08a
 use-tool 34 328 30 307
 ink-simple
 outline 0c0b10
-new-layer calm: wing
+new-layer "calm: wing"
 foreground-color d8a232
 use-tool 89 356 108 348 119 336 102 340 89 347
 ink-lock-alpha
@@ -2470,7 +2470,7 @@ foreground-color fbe08a
 use-tool 108 348 119 336
 ink-simple
 outline 0c0b10
-new-layer calm: wing
+new-layer "calm: wing"
 foreground-color d8a232
 use-tool 89 350 106 337 116 321 98 331 89 340
 ink-lock-alpha
@@ -2480,7 +2480,7 @@ foreground-color fbe08a
 use-tool 106 337 116 321
 ink-simple
 outline 0c0b10
-new-layer calm: wing
+new-layer "calm: wing"
 foreground-color d8a232
 use-tool 89 345 102 328 106 307 92 323 86 339
 ink-lock-alpha
@@ -2490,7 +2490,7 @@ foreground-color fbe08a
 use-tool 102 328 106 307
 ink-simple
 outline 0c0b10
-new-layer calm: helmet
+new-layer "calm: helmet"
 foreground-color 94a0b2
 use-tool 68 321 70 321 74 323 78 323 81 324 84 326 86 329 89 334 90 337 92 342 92 347 92 352 92 356 92 361 92 368 90 372 90 377 87 380 86 384 84 385 81 387 78 388 74 388 70 390 68 390 68 390 66 390 62 388 58 388 55 387 52 385 50 384 49 380 47 377 46 372 44 368 44 361 44 356 44 352 44 347 44 342 46 337 47 334 50 329 52 326 55 324 58 323 62 323 66 321 68 321
 ink-lock-alpha
@@ -2524,7 +2524,7 @@ foreground-color fbe08a
 use-tool 66 326 66 344
 ink-simple
 outline 0c0b10
-new-layer calm: eyes
+new-layer "calm: eyes"
 foreground-color d8a232
 use-tool 66 347 49 347 49 360 66 360
 foreground-color 14161e
@@ -2578,7 +2578,7 @@ use-tool 80 417 80 417
 use-tool 75 418 76 418
 use-tool 78 418 78 418
 use-tool 80 418 80 418
-new-layer panel angry
+new-layer "panel angry"
 foreground-color 17161c
 use-tool 122 300 221 300 221 407 122 407
 foreground-color 4b5a53
@@ -2586,7 +2586,7 @@ use-tool 124 302 219 302 219 405 124 405
 select-box 124 302 96 104
 foreground-color 94a0b2
 use-tool 124 410 125 408 127 405 129 402 132 399 135 397 139 395 143 393 148 391 153 390 160 389 166 388 172 388 178 388 185 389 191 390 196 391 201 393 205 395 209 397 212 399 215 402 217 405 219 408 220 410
-new-layer angry: wing
+new-layer "angry: wing"
 foreground-color d8a232
 use-tool 151 356 132 348 121 336 138 340 151 347
 ink-lock-alpha
@@ -2596,7 +2596,7 @@ foreground-color fbe08a
 use-tool 132 348 121 336
 ink-simple
 outline 0c0b10
-new-layer angry: wing
+new-layer "angry: wing"
 foreground-color d8a232
 use-tool 151 350 134 337 124 321 142 331 151 340
 ink-lock-alpha
@@ -2606,7 +2606,7 @@ foreground-color fbe08a
 use-tool 134 337 124 321
 ink-simple
 outline 0c0b10
-new-layer angry: wing
+new-layer "angry: wing"
 foreground-color d8a232
 use-tool 151 345 138 328 134 307 148 323 154 339
 ink-lock-alpha
@@ -2616,7 +2616,7 @@ foreground-color fbe08a
 use-tool 138 328 134 307
 ink-simple
 outline 0c0b10
-new-layer angry: wing
+new-layer "angry: wing"
 foreground-color d8a232
 use-tool 193 356 212 348 223 336 206 340 193 347
 ink-lock-alpha
@@ -2626,7 +2626,7 @@ foreground-color fbe08a
 use-tool 212 348 223 336
 ink-simple
 outline 0c0b10
-new-layer angry: wing
+new-layer "angry: wing"
 foreground-color d8a232
 use-tool 193 350 210 337 220 321 202 331 193 340
 ink-lock-alpha
@@ -2636,7 +2636,7 @@ foreground-color fbe08a
 use-tool 210 337 220 321
 ink-simple
 outline 0c0b10
-new-layer angry: wing
+new-layer "angry: wing"
 foreground-color d8a232
 use-tool 193 345 206 328 210 307 196 323 190 339
 ink-lock-alpha
@@ -2646,7 +2646,7 @@ foreground-color fbe08a
 use-tool 206 328 210 307
 ink-simple
 outline 0c0b10
-new-layer angry: helmet
+new-layer "angry: helmet"
 foreground-color 94a0b2
 use-tool 172 321 174 321 178 323 182 323 185 324 188 326 190 329 193 334 194 337 196 342 196 347 196 352 196 356 196 361 196 368 194 372 194 377 191 380 190 384 188 385 185 387 182 388 178 388 174 390 172 390 172 390 170 390 166 388 162 388 159 387 156 385 154 384 153 380 151 377 150 372 148 368 148 361 148 356 148 352 148 347 148 342 150 337 151 334 154 329 156 326 159 324 162 323 166 323 170 321 172 321
 ink-lock-alpha
@@ -2680,7 +2680,7 @@ foreground-color fbe08a
 use-tool 170 326 170 344
 ink-simple
 outline 0c0b10
-new-layer angry: eyes
+new-layer "angry: eyes"
 foreground-color d8a232
 use-tool 170 347 153 347 153 360 170 360
 foreground-color 14161e
@@ -2743,7 +2743,7 @@ use-tool 185 415 187 415
 use-tool 185 416 186 416
 use-tool 185 417 186 417
 use-tool 184 418 187 418
-new-layer panel shocked
+new-layer "panel shocked"
 foreground-color 17161c
 use-tool 226 300 325 300 325 407 226 407
 foreground-color 4b5a53
@@ -2751,7 +2751,7 @@ use-tool 228 302 323 302 323 405 228 405
 select-box 228 302 96 104
 foreground-color 94a0b2
 use-tool 228 410 229 408 231 405 233 402 236 399 239 397 243 395 247 393 252 391 257 390 264 389 270 388 276 388 282 388 289 389 295 390 300 391 305 393 309 395 313 397 316 399 319 402 321 405 323 408 324 410
-new-layer shocked: wing
+new-layer "shocked: wing"
 foreground-color d8a232
 use-tool 255 356 236 348 225 336 242 340 255 347
 ink-lock-alpha
@@ -2761,7 +2761,7 @@ foreground-color fbe08a
 use-tool 236 348 225 336
 ink-simple
 outline 0c0b10
-new-layer shocked: wing
+new-layer "shocked: wing"
 foreground-color d8a232
 use-tool 255 350 238 337 228 321 246 331 255 340
 ink-lock-alpha
@@ -2771,7 +2771,7 @@ foreground-color fbe08a
 use-tool 238 337 228 321
 ink-simple
 outline 0c0b10
-new-layer shocked: wing
+new-layer "shocked: wing"
 foreground-color d8a232
 use-tool 255 345 242 328 238 307 252 323 258 339
 ink-lock-alpha
@@ -2781,7 +2781,7 @@ foreground-color fbe08a
 use-tool 242 328 238 307
 ink-simple
 outline 0c0b10
-new-layer shocked: wing
+new-layer "shocked: wing"
 foreground-color d8a232
 use-tool 297 356 316 348 327 336 310 340 297 347
 ink-lock-alpha
@@ -2791,7 +2791,7 @@ foreground-color fbe08a
 use-tool 316 348 327 336
 ink-simple
 outline 0c0b10
-new-layer shocked: wing
+new-layer "shocked: wing"
 foreground-color d8a232
 use-tool 297 350 314 337 324 321 306 331 297 340
 ink-lock-alpha
@@ -2801,7 +2801,7 @@ foreground-color fbe08a
 use-tool 314 337 324 321
 ink-simple
 outline 0c0b10
-new-layer shocked: wing
+new-layer "shocked: wing"
 foreground-color d8a232
 use-tool 297 345 310 328 314 307 300 323 294 339
 ink-lock-alpha
@@ -2811,7 +2811,7 @@ foreground-color fbe08a
 use-tool 310 328 314 307
 ink-simple
 outline 0c0b10
-new-layer shocked: helmet
+new-layer "shocked: helmet"
 foreground-color 94a0b2
 use-tool 276 321 278 321 282 323 286 323 289 324 292 326 294 329 297 334 298 337 300 342 300 347 300 352 300 356 300 361 300 368 298 372 298 377 295 380 294 384 292 385 289 387 286 388 282 388 278 390 276 390 276 390 274 390 270 388 266 388 263 387 260 385 258 384 257 380 255 377 254 372 252 368 252 361 252 356 252 352 252 347 252 342 254 337 255 334 258 329 260 326 263 324 266 323 270 323 274 321 276 321
 ink-lock-alpha
@@ -2845,7 +2845,7 @@ foreground-color fbe08a
 use-tool 274 326 274 344
 ink-simple
 outline 0c0b10
-new-layer shocked: eyes
+new-layer "shocked: eyes"
 foreground-color d8a232
 use-tool 274 347 257 347 257 360 274 360
 foreground-color 14161e
@@ -2926,7 +2926,7 @@ use-tool 298 416 299 416
 use-tool 295 417 296 417
 use-tool 298 417 299 417
 use-tool 294 418 298 418
-new-layer panel laughing
+new-layer "panel laughing"
 foreground-color 17161c
 use-tool 330 300 429 300 429 407 330 407
 foreground-color 4b5a53
@@ -2934,7 +2934,7 @@ use-tool 332 302 427 302 427 405 332 405
 select-box 332 302 96 104
 foreground-color 94a0b2
 use-tool 332 410 333 408 335 405 337 402 340 399 343 397 347 395 351 393 356 391 361 390 368 389 374 388 380 388 386 388 393 389 399 390 404 391 409 393 413 395 417 397 420 399 423 402 425 405 427 408 428 410
-new-layer laughing: wing
+new-layer "laughing: wing"
 foreground-color d8a232
 use-tool 359 356 340 348 329 336 346 340 359 347
 ink-lock-alpha
@@ -2944,7 +2944,7 @@ foreground-color fbe08a
 use-tool 340 348 329 336
 ink-simple
 outline 0c0b10
-new-layer laughing: wing
+new-layer "laughing: wing"
 foreground-color d8a232
 use-tool 359 350 342 337 332 321 350 331 359 340
 ink-lock-alpha
@@ -2954,7 +2954,7 @@ foreground-color fbe08a
 use-tool 342 337 332 321
 ink-simple
 outline 0c0b10
-new-layer laughing: wing
+new-layer "laughing: wing"
 foreground-color d8a232
 use-tool 359 345 346 328 342 307 356 323 362 339
 ink-lock-alpha
@@ -2964,7 +2964,7 @@ foreground-color fbe08a
 use-tool 346 328 342 307
 ink-simple
 outline 0c0b10
-new-layer laughing: wing
+new-layer "laughing: wing"
 foreground-color d8a232
 use-tool 401 356 420 348 431 336 414 340 401 347
 ink-lock-alpha
@@ -2974,7 +2974,7 @@ foreground-color fbe08a
 use-tool 420 348 431 336
 ink-simple
 outline 0c0b10
-new-layer laughing: wing
+new-layer "laughing: wing"
 foreground-color d8a232
 use-tool 401 350 418 337 428 321 410 331 401 340
 ink-lock-alpha
@@ -2984,7 +2984,7 @@ foreground-color fbe08a
 use-tool 418 337 428 321
 ink-simple
 outline 0c0b10
-new-layer laughing: wing
+new-layer "laughing: wing"
 foreground-color d8a232
 use-tool 401 345 414 328 418 307 404 323 398 339
 ink-lock-alpha
@@ -2994,7 +2994,7 @@ foreground-color fbe08a
 use-tool 414 328 418 307
 ink-simple
 outline 0c0b10
-new-layer laughing: helmet
+new-layer "laughing: helmet"
 foreground-color 94a0b2
 use-tool 380 321 382 321 386 323 390 323 393 324 396 326 398 329 401 334 402 337 404 342 404 347 404 352 404 356 404 361 404 368 402 372 402 377 399 380 398 384 396 385 393 387 390 388 386 388 382 390 380 390 380 390 378 390 374 388 370 388 367 387 364 385 362 384 361 380 359 377 358 372 356 368 356 361 356 356 356 352 356 347 356 342 358 337 359 334 362 329 364 326 367 324 370 323 374 323 378 321 380 321
 ink-lock-alpha
@@ -3028,7 +3028,7 @@ foreground-color fbe08a
 use-tool 378 326 378 344
 ink-simple
 outline 0c0b10
-new-layer laughing: eyes
+new-layer "laughing: eyes"
 foreground-color d8a232
 use-tool 378 347 361 347 361 360 378 360
 foreground-color 14161e
@@ -3116,7 +3116,7 @@ use-tool 402 416 406 416
 use-tool 402 417 403 417
 use-tool 405 417 406 417
 use-tool 403 418 406 418
-new-layer panel praying
+new-layer "panel praying"
 foreground-color 17161c
 use-tool 434 300 533 300 533 407 434 407
 foreground-color 4b5a53
@@ -3124,7 +3124,7 @@ use-tool 436 302 531 302 531 405 436 405
 select-box 436 302 96 104
 foreground-color 94a0b2
 use-tool 436 410 437 408 439 405 441 402 444 399 447 397 451 395 455 393 460 391 465 390 472 389 478 388 484 388 490 388 497 389 503 390 508 391 513 393 517 395 521 397 524 399 527 402 529 405 531 408 532 410
-new-layer praying: wing
+new-layer "praying: wing"
 foreground-color d8a232
 use-tool 463 363 444 355 433 342 450 347 463 353
 ink-lock-alpha
@@ -3134,7 +3134,7 @@ foreground-color fbe08a
 use-tool 444 355 433 342
 ink-simple
 outline 0c0b10
-new-layer praying: wing
+new-layer "praying: wing"
 foreground-color d8a232
 use-tool 463 356 446 344 436 328 454 337 463 347
 ink-lock-alpha
@@ -3144,7 +3144,7 @@ foreground-color fbe08a
 use-tool 446 344 436 328
 ink-simple
 outline 0c0b10
-new-layer praying: wing
+new-layer "praying: wing"
 foreground-color d8a232
 use-tool 463 352 450 334 446 313 460 329 466 345
 ink-lock-alpha
@@ -3154,7 +3154,7 @@ foreground-color fbe08a
 use-tool 450 334 446 313
 ink-simple
 outline 0c0b10
-new-layer praying: wing
+new-layer "praying: wing"
 foreground-color d8a232
 use-tool 505 363 524 355 535 342 518 347 505 353
 ink-lock-alpha
@@ -3164,7 +3164,7 @@ foreground-color fbe08a
 use-tool 524 355 535 342
 ink-simple
 outline 0c0b10
-new-layer praying: wing
+new-layer "praying: wing"
 foreground-color d8a232
 use-tool 505 356 522 344 532 328 514 337 505 347
 ink-lock-alpha
@@ -3174,7 +3174,7 @@ foreground-color fbe08a
 use-tool 522 344 532 328
 ink-simple
 outline 0c0b10
-new-layer praying: wing
+new-layer "praying: wing"
 foreground-color d8a232
 use-tool 505 352 518 334 522 313 508 329 502 345
 ink-lock-alpha
@@ -3184,7 +3184,7 @@ foreground-color fbe08a
 use-tool 518 334 522 313
 ink-simple
 outline 0c0b10
-new-layer praying: helmet
+new-layer "praying: helmet"
 foreground-color 94a0b2
 use-tool 484 328 486 328 490 329 494 329 497 331 500 332 502 336 505 340 506 344 508 348 508 353 508 358 508 363 508 368 508 374 506 379 506 384 503 387 502 390 500 392 497 393 494 395 490 395 486 396 484 396 484 396 482 396 478 395 474 395 471 393 468 392 466 390 465 387 463 384 462 379 460 374 460 368 460 363 460 358 460 353 460 348 462 344 463 340 466 336 468 332 471 331 474 329 478 329 482 328 484 328
 ink-lock-alpha
@@ -3218,7 +3218,7 @@ foreground-color fbe08a
 use-tool 482 332 482 350
 ink-simple
 outline 0c0b10
-new-layer praying: eyes
+new-layer "praying: eyes"
 foreground-color d8a232
 use-tool 482 353 465 353 465 366 482 366
 foreground-color 14161e
@@ -3291,13 +3291,13 @@ use-tool 502 416 506 416
 use-tool 502 417 503 417
 use-tool 505 417 506 417
 use-tool 503 418 506 418
-new-layer panel hammer
+new-layer "panel hammer"
 foreground-color 17161c
 use-tool 542 300 641 300 641 479 542 479
 foreground-color 1a211f
 use-tool 544 302 639 302 639 477 544 477
 select-box 544 302 96 176
-new-layer thing: light of the hammer
+new-layer "thing: light of the hammer"
 tool-opacity 44
 ink-alpha-compositing
 foreground-color ffd45a
@@ -3309,7 +3309,7 @@ use-tool 609 338 609 342 608 345 606 348 603 351 601 354 597 355 593 356 590 356
 tool-opacity 255
 ink-simple
 layer-blend-mode addition
-new-layer thing: haft
+new-layer "thing: haft"
 foreground-color 6e4828
 use-tool 593 467 593 330 590 330 590 467
 ink-lock-alpha
@@ -3328,11 +3328,11 @@ use-tool 590 422 593 419
 use-tool 590 418 593 415
 ink-simple
 outline 0c0b10
-new-layer thing: foot of the haft
+new-layer "thing: foot of the haft"
 foreground-color d8a232
 use-tool 592 470 589 467 589 462 594 462 594 467
 outline 0c0b10
-new-layer thing: head of the hammer
+new-layer "thing: head of the hammer"
 foreground-color 94a0b2
 use-tool 575 348 570 349 570 327 575 329 608 329 613 327 613 349 608 348
 ink-lock-alpha
@@ -3360,7 +3360,7 @@ use-tool 589 336 586 332
 use-tool 596 338 596 340 595 341 594 342 592 342 591 342 589 342 588 341 587 340 587 338 587 336 588 335 589 334 591 333 592 333 594 334 595 335 596 336
 foreground-color fffbe0
 use-tool 595 338 594 339 593 341 592 341 591 341 590 341 589 339 588 338 589 336 590 336 591 335 592 335 593 336 594 336
-new-layer thing: point of the hammer
+new-layer "thing: point of the hammer"
 foreground-color d8a232
 use-tool 588 330 592 319 595 330
 ink-lock-alpha
@@ -3434,13 +3434,13 @@ use-tool 606 489 607 489
 use-tool 609 489 610 489
 use-tool 606 490 608 490
 use-tool 610 490 611 490
-new-layer panel sun
+new-layer "panel sun"
 foreground-color 17161c
 use-tool 648 300 749 300 749 381 648 381
 foreground-color 1a211f
 use-tool 650 302 747 302 747 379 650 379
 select-box 650 302 98 78
-new-layer thing: sun
+new-layer "thing: sun"
 foreground-color d8a232
 use-tool 711 336 730 341 711 345
 use-tool 711 346 716 358 704 353
@@ -3488,7 +3488,7 @@ use-tool 703 391 704 391
 use-tool 706 391 707 391
 use-tool 702 392 704 392
 use-tool 707 392 707 392
-new-layer panel cape
+new-layer "panel cape"
 foreground-color 17161c
 use-tool 648 398 749 398 749 479 648 479
 foreground-color 2f4f9c

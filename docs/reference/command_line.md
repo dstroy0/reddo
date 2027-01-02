@@ -12,6 +12,7 @@
 | `reddo pack <images> <folder> <name>` | an atlas of a folder of images. A settings file can stand for the name |
 | `reddo unpack <atlas> <folder>` | the images of an atlas |
 | `reddo mix <skeleton> <name> <animation>...` | an animation in the skeleton that plays the others at one time |
+| `reddo rig <sheet> <body> <skeleton>` | a skeleton from the layers of a character sheet and the joints of a body ([how](../skeleton/motions.md#a-character-sheet-on-the-bones)) |
 | `reddo turn <skeleton> [<animation>...]` | the animations from other sides: the front, the back and between them ([how](../skeleton/motions.md#one-motion-from-each-side)) |
 | `reddo measure <skeleton> [<animation>...]` | the numbers of each animation that tell how well it moves |
 | `reddo clean <skeleton>...` | Clean Up of each animation of the skeleton, which then has the new text |

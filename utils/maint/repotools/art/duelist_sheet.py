@@ -127,7 +127,8 @@ def mood_panel(at, mood):
 
 
 def prefixed(lines, prefix):
-    return ["new-layer %s: %s" % (prefix, each[len("new-layer "):]) if each.startswith("new-layer ") else each for each in lines]
+    """The lines with the view before the name of each layer. The studio takes a name with blanks in quotes."""
+    return ['new-layer "%s: %s"' % (prefix, each[len("new-layer "):].strip('"')) if each.startswith("new-layer ") else each for each in lines]
 
 
 def blades():
@@ -166,10 +167,10 @@ def sheet():
             lines = without_label("panel casting")
             out += [each.replace(dressed.WINE_DARK, dressed.GREEN) for each in lines]
         else:
-            out += ["new-layer panel " + mood] + recolored(page["panel " + mood], shoulders)
+            out += ['new-layer "panel %s"' % mood] + recolored(page["panel " + mood], shoulders)
         out += mood_panel(at, mood) + ["deselect-all"]
     out += label("FENCING", 484, 413) + blades()
-    return out + ["new-layer panel cloak"] + recolored(page["panel cloak"], COLORS) + swatches()
+    return out + ['new-layer "panel cloak"'] + recolored(page["panel cloak"], COLORS) + swatches()
 
 
 if __name__ == "__main__":

@@ -13,6 +13,7 @@ character with the same bones can take them.
 | `person.skeleton` | a person with clothes on the same bones, with the motions of the stick figure |
 | `person_mixes.skeleton` | the same with the mixes, and with an aura of fire |
 | `person_sides.skeleton` | the person from eight sides |
+| `warrior_body.skeleton` | the joints of the ten warriors, for `reddo rig` |
 | `duelist.skeleton` | one picture, with the motions of the way through the room |
 | `gifs/raze` | the fighter of the demo with these motions. It has other names, half the size and another setup pose |
 
@@ -154,8 +155,8 @@ They change nothing but the turn. The limbs also need their IK constraints, as a
 
 **A limb gets short where it points at the viewer.** A head, a hand and a foot keep their size. The part that is nearer draws over the others.
 
-**A part can have three drawings.** The attachment of the setup pose is the front. Those with its name and `_side` or `_back` are the others, such
-as `coat`, `coat_side` and `coat_back`. The turn shows the nearest one. The drawing of the side looks to the right, and the turn mirrors it for
+**A part can have three drawings.** The attachment of the setup pose is the front. Those with a name that ends with `_side` or `_back` are the
+others, such as `coat`, `coat_side` and `coat_back`. One that ends with `_front` shows from the front alone. The turn shows the nearest one. The drawing of the side looks to the right, and the turn mirrors it for
 the left.
 
 **Turn the motions first, then mix them.** The walk here is a drawing from the side, and the wave is one from the front. The two turns go together:
@@ -165,6 +166,39 @@ reddo mix person.skeleton walk_and_wave_45 walk_45 wave_45
 ```
 
 `person_sides.skeleton` has the walk, the run and the wave from eight sides.
+
+## A character sheet on the bones
+
+![Ten warriors walk, each from eight sides, from their character sheets](../images/skeleton_sheets.png)
+
+`reddo rig` puts a character sheet on the bones of a body. The sheet is a sprite text or a file of Aseprite with the character from the front, from
+the side and from behind. Each part has a layer of its own, and the name of the layer begins with its view:
+
+```text
+front: cape
+front: sleeve
+side: sleeve
+back: cape
+```
+
+The body is a skeleton with the joints alone, such as `warrior_body.skeleton` for the ten [warriors](https://github.com/dstroy0/reddo/tree/main/examples/art/warriors).
+These lines make a duelist that walks to each side:
+
+```sh
+rpx --macro duelist_character.macro --run save-as duelist_sheet
+reddo rig duelist_sheet.rpx warrior_body.skeleton duelist.skeleton --front 140 273 --side 384 273 --back 628 273
+reddo import stick.skeleton --merge duelist.skeleton
+reddo turn duelist.skeleton walk run wave --pitch 20
+```
+
+- `--front`, `--side` and `--back` are the places on the sheet of the ground under the character. The side looks to the left.
+- `--scale <n>` is the size of the character on the sheet, where the body is larger or smaller.
+- A layer along a limb goes on that limb, and a sleeve parts at the elbow by itself. Each other layer goes on the trunk or on the head.
+- `--on <layer> <bone>` puts a layer on a bone whole. Use it for a sword that the cut puts on the trunk and that a hand must hold.
+- The limbs of the body must lie where the sheet has them. An arm that bends on the sheet stays on the trunk where the body has it straight.
+- The names of the layers say nothing to the command. The side and the back follow the front, where two layers have one name.
+
+The images go into a folder beside the skeleton, and each one shows from its own side alone. `examples/art/warriors/rigged` has the duelist.
 
 ## An effect of the magic as a layer
 

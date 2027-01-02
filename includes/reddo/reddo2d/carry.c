@@ -737,6 +737,11 @@ static void carry_animation_put(const Carry *carry, unsigned int place, double *
     statement_name_put(carry->out, animation->name);
     carry_truth_put(carry, SKELETON_SEQUENCE_LAYERED, animation->layered);
     carry_truth_put(carry, SKELETON_SEQUENCE_ADDITIVE, animation->additive);
+    if (animation->yaw != 0.0)
+    {
+        skeleton_key_word_put(carry->out, SKELETON_RULES_ANIMATION, STATEMENT_NUMBER, SKELETON_SEQUENCE_YAW);
+        dopesheet_number_put(carry->out, animation->yaw);
+    }
     mmgr_line_ch(carry->out, '\n');
     const unsigned int count = carry_times(carry, animation, times, scratch);
     for (unsigned int at = 0u; at < count; at += 1u)

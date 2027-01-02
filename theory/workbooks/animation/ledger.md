@@ -67,6 +67,30 @@ The same check plays a mix of three steps and compares it with the motions thems
 | a way of 50 units with one turn round, at 45 degrees | 35.36 units and one turn | proved |
 | the time of `reddo turn` for 7 motions from 8 sides | 0.25 s | measured |
 
+### The sheets
+
+`reddo rig` over the character sheets of the ten warriors, each with the same body and no word about a layer.
+
+| Sheet | Slots | What is not right |
+|---|---|---|
+| duelist | 110 | nothing that one look shows |
+| viking | 91 | the axe goes with the trunk, and not with the hand |
+| legionary, at a scale of 0.965 | 130 | the arm with the spear stays on the trunk |
+| paladin | 141 | the hammer goes with the trunk |
+| bolaman | 116 | the bolas go with the trunk |
+| crossbowman | 135 | the hand with the crossbow is apart from its arm |
+| jaguar, at a scale of 0.895 | 174 | a feather of the shield is apart from it, from the side |
+| longbowman | 116 | the arm with the bow stays on the trunk |
+| shortbowman | 119 | the arm with the bow stays on the trunk |
+| void knight | 166 | the sword goes with the trunk |
+
+| State of the cut | What came | Settles |
+|---|---|---|
+| each view finds the bones by itself | the coat of the duelist goes on the arm from the side, as the arm lies over it | refuted |
+| the side and the back follow the front by the names of the layers | the coat goes on the trunk | built |
+| a small rest goes to the largest part of the limb | specks beside the wrists and the ankles | refuted |
+| a small rest goes to the part beside it | no speck | built |
+
 ### The timelines
 
 | What | Result | Settles |

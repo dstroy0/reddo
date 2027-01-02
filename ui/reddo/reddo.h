@@ -366,6 +366,9 @@ int reddo_mixed(const ReddoWordsCfg *args);
 // The word `turn`: `reddo turn <skeleton> [<animation>]... [--yaw <degrees>]... [--pitch <degrees>]` puts the
 // animations into the skeleton again from other sides. The answer is the exit of the program (reddo_turn.c)
 int reddo_turned(const ReddoWordsCfg *args);
+// The word `rig`: `reddo rig <sheet> <body> <skeleton> [--front <x> <y>] [--side <x> <y>] [--back <x> <y>]` puts the
+// layers of a character sheet on the bones of a body. The answer is the exit of the program (reddo_rig.c)
+int reddo_rigged(const ReddoWordsCfg *args);
 // The word `measure`: `reddo measure <skeleton> [<animation>]... [--way <animation>] [--foot <bone>]... [--slide <n>]`
 // says how well each animation moves. The answer is the exit of the program (reddo_measure.c)
 int reddo_measured(const ReddoWordsCfg *args);

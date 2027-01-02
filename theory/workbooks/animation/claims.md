@@ -43,7 +43,10 @@
 | A view from above moves what is near down by the sine of its pitch | **proved** | two shoulders 20 units apart are 10 units apart in the view at 30 degrees |
 | A motion drawn from the front goes on a motion drawn from the side, from each side | **built** | the wave on the walk from 8 sides, one look at the frames |
 | One set of three drawings is enough for eight sides | **built** | the head and the coat of the person. The front stands for 45 degrees and the back for 135, and no drawing is between two others |
-| A character of a sheet, with its front, its side and its back, turns as the person does | **theory** | no sheet has its parts apart. The build plan has it as A14 |
+| A character sheet goes on the bones with one command, and its layers find their bones by their places alone | **built** | the ten warriors walk to eight sides. One look at the frames of each |
+| A layer along a limb parts at the joint, and no pixel of it goes | **proved** | the check of a sheet of 8 layers |
+| An image stands upright at its place on the sheet from each of the three sides | **proved** | 3 of 3 sides, within 0.02 units |
+| A limb that bends on the sheet goes on its bones | **refuted** | the arm of the legionary with the spear and that of the crossbowman stay on the trunk. The body has straight arms. The build plan has it as A14 |
 
 ## Motions that look right
 
