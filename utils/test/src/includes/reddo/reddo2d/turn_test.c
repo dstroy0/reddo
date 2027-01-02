@@ -411,6 +411,37 @@ static void depth_checked(void)
                "a motion from the side gives the draw order of its arms for the front and for the back");
 }
 
+// A hand of an arm that points ahead, which goes from a little under level to a little over it. From the front it
+// points at the viewer, and it does not jump from down to up
+static void hand_checked(void)
+{
+    static const char s_hand[] =
+        "skeleton body\nbone r\nbone r.spin y -60\nbone r.spin.hips y 10\nbone r.spin.hips.trunk rotation -90 length "
+        "40\n"
+        "bone r.spin.hips.trunk.near x 40 rotation 180 length 20 side 10\n"
+        "bone r.spin.hips.trunk.near.low x 20 length 20\nbone r.spin.hips.trunk.near.low.hand x 20 length 8\n"
+        "bone r.spin.hips.one rotation 90 length 25 side 4\nbone r.spin.hips.one.low x 25 length 25\nbone r.aim\n"
+        "ik a bones r.spin.hips.trunk.near r.spin.hips.trunk.near.low target r.aim mix 0\n"
+        "ik c bones r.spin.hips.one r.spin.hips.one.low target r.aim mix 0\n"
+        "animation rise yaw 90\ntime 0\nr.spin.hips.trunk.near.rotate(deg -75)\ntime 1\n"
+        "r.spin.hips.trunk.near.rotate(deg -105)\nend\n";
+    int keeps = reads(&s_skeleton, s_cell, s_hand);
+    const unsigned int hand = place_of("r.spin.hips.trunk.near.low.hand");
+    for (unsigned int view = 0u; view < 2u; view += 1u)
+    {
+        // from over his back the hand goes up on the page, and from over his face it goes down
+        const float side = (view == 0u) ? 1.0f : -1.0f;
+        keeps = keeps && start_turned(s_hand, "rise", 180.0 * (double)view, 20.0);
+        for (unsigned int step = 0u; keeps && (step <= 10u); step += 1u)
+        {
+            posed(&s_turned, &s_other, 0u, (double)step * 0.1);
+            const Reddo2dPoseBone *const own = &s_other.bones[hand];
+            keeps = (own->c * side) > (0.9f * arith_hypot_f32(own->a, own->c));
+        }
+    }
+    check_that(keeps, "a hand that points at the viewer keeps its side");
+}
+
 // A sword that points up and at the viewer by 60 degrees, one that lies to the right, and one that rolls a quarter
 static void thing_checked(void)
 {
@@ -466,5 +497,6 @@ int program_main(int word_count, char **words)
     hips_checked();
     thing_checked();
     depth_checked();
+    hand_checked();
     return check_ended();
 }

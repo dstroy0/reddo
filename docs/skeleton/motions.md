@@ -32,7 +32,7 @@ A motion of the body stays in its place. Its way is a motion of its own:
 
 | Body | Way | Pixels in one turn |
 |---|---|---|
-| `walk` | `walked` | 46.67 in 0.9 s |
+| `walk` | `walked` | 66 in 0.9 s |
 | `run` | `ran` | 111.11 in 0.56 s |
 | `sneak` | `sneaked` | 45.45 in 1.6 s |
 | `jump` | `hop` | 46 up in 0.9 s |
