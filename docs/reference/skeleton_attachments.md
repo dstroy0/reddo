@@ -52,7 +52,7 @@ selection.
 
 `path` names the image of a region or a mesh: a group of the SVG file, or a PNG file. A region or a mesh with no `path`
 has its own name for the image. A region with shapes draws its shapes and no image. `end` names the `slot` where a clip
-stops. A clip with no `end` stops after the last `slot`.
+stops. A clip with no `end` stops after the last `slot`, and so does a clip that names its own `slot`, as in Spine 4.3.
 
 A region, a mesh or a linked mesh with `count` has a sequence, as in Spine. `count` is the count of its images. The name
 of each image is `path` and a number, and the images have one size. `start` is the number of the first image, 1 where it
@@ -111,7 +111,7 @@ A dialog, a face, a picture of the screen and a light take their pixels from a p
 of them shows plays its baked frames in the whole game.
 
 The mask of a live sprite is its `boundingbox`. With none, it is the box of the pixels of the first frame of its animation,
-as a baked sprite has it.
+as a baked sprite has it. A live skeleton whose box is too large for a baked frame takes the box of the corners of its images.
 
 A `dot` or a `circle` must keep its shape in a live skeleton. Thus its bone, and each bone above it, has no shear. Its scale
 across is equal to its scale down, in the setup pose and in each key. A coin that turns by its `scaleX` alone does not play live,

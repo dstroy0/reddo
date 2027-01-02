@@ -64,7 +64,8 @@ unsigned int bake_scale(const Reddo2dBakeCfg *args);
 void bake_page_sized(unsigned int side, unsigned int width, unsigned int height, unsigned int *page);
 
 // The measure of a bake, which the bake takes once. It holds the side of a page, the size of a frame, the frames, and
-// the points of the largest clip. Then it holds the most vertices of an attachment that the bake
+// the points of the largest clip. `unframed` is 1 for a live skeleton whose frame is too large, and its frame has one
+// pixel. Then it holds the most vertices of an attachment that the bake
 // places, and the triangles of all the meshes. A bit for each kind of companion that the art gives follows, then the
 // count of the regions. Last it holds the bytes of each part of the cell, of the cell, of the text of the shapes, and
 // of the whole bake
@@ -73,6 +74,7 @@ typedef struct
     unsigned int side;
     unsigned int width;
     unsigned int height;
+    unsigned int unframed;
     unsigned int frames;
     unsigned int points;
     unsigned int vertices;

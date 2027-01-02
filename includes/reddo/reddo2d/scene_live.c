@@ -544,7 +544,10 @@ void scene_live_walked(const SceneView *view, const SceneLive *instance, SceneCa
     {
         const Reddo2dLiveJoint *const joint =
             &live->joints[((embed_word)instance->after.from * live->slots) + order[place]];
-        if (joint->count == REDDO2D_LIVE_CLIPPED)
+        // A clip ends at its end slot before the clip of that slot starts. A clip with its own slot as its end goes on
+        const int clips = joint->count == REDDO2D_LIVE_CLIPPED;
+        clip_end = (clips && (order[place] == clip_end)) ? REDDO2D_NONE : clip_end;
+        if (clips)
         {
             const Reddo2dLiveClip *const read = &live->clips[joint->first];
             if (clip_end == REDDO2D_NONE)
@@ -562,7 +565,7 @@ void scene_live_walked(const SceneView *view, const SceneLive *instance, SceneCa
         {
             live_joint(view, instance, bones, order[place], joint, put, context);
         }
-        clip_end = (order[place] == clip_end) ? REDDO2D_NONE : clip_end;
+        clip_end = (!clips && (order[place] == clip_end)) ? REDDO2D_NONE : clip_end;
     }
 }
 

@@ -132,6 +132,22 @@ A clip of five vertices on two bones cuts the large image. Its edge goes by whol
 share of a pixel. Thus about 450 pixels are apart, all of them on the edge. The count is near the same for the polygon,
 for its hull and for the outside of its hull.
 
+## The public skeletons of Spine
+
+`harness.py reddo2d looks <folder>` draws each skeleton of Spine under a folder live and from its baked frames. Each one
+of the examples of 4.2 that has its images plays live. The live picture of the alien has 1251 of 88807 pixels more than 24
+of 255 apart. Most of them are edges, as the live draw puts an image at a part of a pixel. The others lie past the box of
+the skeleton, where a baked frame ends.
+
+| The skeleton | The frames at 30 in a second | The box | The frames with no trim |
+|---|---|---|---|
+| hero-pro | 323 | 321 x 330 | 137 MB |
+| spineboy-pro | 456 | 418 x 686 | 524 MB |
+| raptor-pro | 191 | 1287 x 1039 | 1023 MB |
+| owl-pro | 362 | 1350 x 909 | 1779 MB |
+
+The bake refuses the last three in the pool of 770 MB. Live, they play.
+
 ## Hair on a chain
 
 | The chain of the hair | In a calm move | In a kick and a lunge |

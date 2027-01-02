@@ -103,6 +103,15 @@ unsigned int reddo2d_bake_frames(const Reddo2dBakeCfg *args)
     return frames;
 }
 
+// whether the frame of the measure `measure` is inside the bounds of a bake
+static int bake_frame_fits(const BakeMeasure *measure)
+{
+    const unsigned int most = BAKE_SIDE_MOST - REDDO2D_BAKE_PADDING;
+    // the width of a frame widens, and its product with the height cannot wrap
+    return (measure->width <= most) && (measure->height <= most) &&
+           (((unsigned long long)measure->width * measure->height) <= BAKE_FRAME_PIXELS);
+}
+
 // The measure of the bake of `args`, taken once: the size of a frame, the frames, and the bytes of each cell
 static void bake_measured(const Reddo2dBakeCfg *args, BakeMeasure *measure)
 {
@@ -111,6 +120,10 @@ static void bake_measured(const Reddo2dBakeCfg *args, BakeMeasure *measure)
     const Reddo2dBakeView *const view = args->view_read;
     measure->width = (view != EMBED_NULL) ? view->width : bake_frame_side(skeleton->width, bake_scale(args));
     measure->height = (view != EMBED_NULL) ? view->height : bake_frame_side(skeleton->height, bake_scale(args));
+    // A live skeleton paints no page of frames, and a frame past the bounds of a bake then paints nothing
+    measure->unframed = ((args->live != EMBED_NULL) && !bake_frame_fits(measure)) ? 1u : 0u;
+    measure->width = (measure->unframed != 0u) ? 1u : measure->width;
+    measure->height = (measure->unframed != 0u) ? 1u : measure->height;
     measure->frames = reddo2d_bake_frames(args);
     measure->points = bake_clip_points(skeleton);
     measure->vertices = bake_mesh_vertices(skeleton, &measure->triangles);
@@ -180,11 +193,7 @@ static unsigned int bake_sized(const Reddo2dSkeleton *skeleton, const BakeMeasur
 {
     const int some = (skeleton->width > 0.0) && (skeleton->height > 0.0) && (skeleton->fps > 0.0) &&
                      (measure->side <= BAKE_SIDE_MOST);
-    const unsigned int most = BAKE_SIDE_MOST - REDDO2D_BAKE_PADDING;
-    // the width of a frame widens, and its product with the height cannot wrap
-    const int fits = (measure->width <= most) && (measure->height <= most) &&
-                     (((unsigned long long)measure->width * measure->height) <= BAKE_FRAME_PIXELS);
-    return some ? (fits ? REDDO2D_READ : REDDO2D_FRAME_LARGE) : REDDO2D_RANGE;
+    return some ? (bake_frame_fits(measure) ? REDDO2D_READ : REDDO2D_FRAME_LARGE) : REDDO2D_RANGE;
 }
 
 // the scale and the move of `view` put on `bake`

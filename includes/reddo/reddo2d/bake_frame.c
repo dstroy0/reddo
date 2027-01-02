@@ -182,20 +182,25 @@ static void frame_clip_ended(Bake *bake)
     }
 }
 
-// the box of the vertices of the boundingbox of the `slot` `slot` added to the box of the frame
+// the place `x`, `y` in the pixels of the frame added to its box
+static void frame_point_boxed(BakeFrame *frame, float x, float y)
+{
+    const int first = frame->has_box == 0u;
+    frame->box[0] = first ? x : arith_min_f32(frame->box[0], x);
+    frame->box[1] = first ? y : arith_min_f32(frame->box[1], y);
+    frame->box[2] = first ? x : arith_max_f32(frame->box[2], x);
+    frame->box[3] = first ? y : arith_max_f32(frame->box[3], y);
+    frame->has_box = 1u;
+}
+
+// the box of the vertices of the attachment of the `slot` `slot` added to the box of the frame
 static void frame_box_added(Bake *bake, BakeFrame *frame, unsigned int slot)
 {
     float reach[4];
     const unsigned int points = frame_vertices(bake, slot, reach);
     for (unsigned int at = 0u; at < points; at += 1u)
     {
-        const VectorPoint point = {.x = bake->positions[2u * at], .y = bake->positions[(2u * at) + 1u]};
-        const int first = frame->has_box == 0u;
-        frame->box[0] = first ? point.x : arith_min_f32(frame->box[0], point.x);
-        frame->box[1] = first ? point.y : arith_min_f32(frame->box[1], point.y);
-        frame->box[2] = first ? point.x : arith_max_f32(frame->box[2], point.x);
-        frame->box[3] = first ? point.y : arith_max_f32(frame->box[3], point.y);
-        frame->has_box = 1u;
+        frame_point_boxed(frame, bake->positions[2u * at], bake->positions[(2u * at) + 1u]);
     }
 }
 
@@ -465,7 +470,15 @@ static unsigned int frame_slots_drawn(Bake *bake, BakeFrame *frame)
         const Reddo2dAttachment *const attachment = (at == REDDO2D_NONE) ? EMBED_NULL : &skeleton->attachments[at];
         const Reddo2dPoseBone *const bone = &bake->pose.bones[skeleton->slots[slot].bone];
         const unsigned int type = (attachment == EMBED_NULL) ? REDDO2D_NONE : attachment->type;
-        if ((type == REDDO2D_ATTACHMENT_CLIPPING) && (clip_end == REDDO2D_NONE) && (attachment->vertices >= 3u))
+        // A clip ends at its end `slot` before the clip of that `slot` starts. A clip that names its own `slot` as its
+        // end goes on to the last one, as in Spine
+        const int clips = (type == REDDO2D_ATTACHMENT_CLIPPING) && (attachment->vertices >= 3u);
+        if (clips && (slot == clip_end))
+        {
+            frame_clip_ended(bake);
+            clip_end = REDDO2D_NONE;
+        }
+        if (clips && (clip_end == REDDO2D_NONE))
         {
             frame_clip_filled(bake, slot);
             // a clip with no `end` goes up to the last `slot`
@@ -493,7 +506,7 @@ static unsigned int frame_slots_drawn(Bake *bake, BakeFrame *frame)
         {
             return answer;
         }
-        if (slot == clip_end)
+        if (!clips && (slot == clip_end))
         {
             frame_clip_ended(bake);
             clip_end = REDDO2D_NONE;
@@ -586,11 +599,50 @@ void bake_pose_stepped(Bake *bake, unsigned int animation, double time)
     }
 }
 
+// The box of the corners of the images in the pose onto the record `frame`: those of each region and the vertices of
+// each mesh. A live skeleton whose frame is past the bounds of a bake paints none, and its mask is this box
+static void frame_corners_boxed(Bake *bake, BakeFrame *frame)
+{
+    for (unsigned int slot = 0u; slot < bake->skeleton->count.slots; slot += 1u)
+    {
+        const unsigned int at = bake->pose.slots[slot].attachment;
+        const Reddo2dAttachment *const attachment =
+            (at == REDDO2D_NONE) ? EMBED_NULL : &bake->skeleton->attachments[at];
+        if ((attachment == EMBED_NULL) ||
+            ((attachment->type != REDDO2D_ATTACHMENT_REGION) && !bake_mesh_is(attachment)))
+        {
+            continue;
+        }
+        if (bake_mesh_is(attachment))
+        {
+            frame_box_added(bake, frame, slot);
+            continue;
+        }
+        const BakeRegion *const region = &bake->regions[bake_record_shown(bake, slot)];
+        const VectorTransform bone = bake_bone(bake, &bake->pose.bones[bake->skeleton->slots[slot].bone]);
+        for (unsigned int corner = 0u; corner < 4u; corner += 1u)
+        {
+            const float x = ((corner % 2u) == 0u) ? -region->reach[0] : region->reach[0];
+            const float y = (corner < 2u) ? -region->reach[1] : region->reach[1];
+            const VectorTransform *const local = &region->local;
+            const float across = (local->scale_x * x) + (local->skew_x * y) + local->move_x;
+            const float down = (local->skew_y * x) + (local->scale_y * y) + local->move_y;
+            frame_point_boxed(frame, (bone.scale_x * across) + (bone.skew_x * down) + bone.move_x,
+                              (bone.skew_y * across) + (bone.scale_y * down) + bone.move_y);
+        }
+    }
+}
+
 // The box of the pixels of the pose of a live skeleton onto the record `frame`, which has no `boundingbox`. The frame
 // paints for it and goes clear. A game takes the mask of a sprite from the first frame of its animation alone. The
 // answer is REDDO2D_READ, or the refusal of a paint
 static unsigned int frame_mask_boxed(Bake *bake, BakeFrame *frame)
 {
+    if (bake->measure->unframed != 0u)
+    {
+        frame_corners_boxed(bake, frame);
+        return REDDO2D_READ;
+    }
     // the draw puts its points on a record of its own
     BakeFrame drawn;
     EMBED_CALL(memor.set, MemoriaCfg, .dst = &drawn, .val = 0u, .bytes = EMBED_SIZEOF(BakeFrame));

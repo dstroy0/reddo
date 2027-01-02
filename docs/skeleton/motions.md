@@ -280,8 +280,8 @@ knight has the sword as the sheet draws it in his hand, for a walk.
 
 ![The crash test dummy walks, from eight sides](https://raw.githubusercontent.com/dstroy0/reddo/main/examples/art/dummy/walk.gif)
 
-A stick figure does not show which way a knee looks. The crash test dummy does. Each limb is white on its front and black on its back. The right limbs are
-red, and the left ones are blue. `examples/art/dummy` has him on the bones, and a motion goes on him as on each other body:
+A stick figure does not show which way a knee looks. The crash test dummy does. Each limb is white on its front and black on its back. The right limbs have
+the color red, and the left ones have blue. `examples/art/dummy` has him on the bones, and a motion goes on him as on each other body:
 
 ```sh
 reddo import stick.skeleton --merge crash_dummy.skeleton --animation stagger --replace

@@ -161,8 +161,11 @@ static void metrics_slots_counted(Metrics *metrics)
         const Reddo2dAttachment *const own = &skeleton->attachments[at];
         const Reddo2dBakeOutline *const outline =
             (found[slot] != REDDO2D_NONE) ? &args->outlines_read[found[slot]] : EMBED_NULL;
-        if ((own->type == REDDO2D_ATTACHMENT_CLIPPING) && (metrics->clip_end == REDDO2D_NONE) &&
-            (outline != EMBED_NULL) && (outline->count >= 3u))
+        // a clip ends at its end `slot` before the clip of that `slot` starts, as the bake ends it
+        const int clips =
+            (own->type == REDDO2D_ATTACHMENT_CLIPPING) && (outline != EMBED_NULL) && (outline->count >= 3u);
+        metrics->clip_end = (clips && (slot == metrics->clip_end)) ? REDDO2D_NONE : metrics->clip_end;
+        if (clips && (metrics->clip_end == REDDO2D_NONE))
         {
             metrics_clip_begun(metrics, own, outline);
             metrics->counts[REDDO2D_METRICS_CLIPPING_POLYGONS] += metrics->clip.parts;
@@ -170,7 +173,7 @@ static void metrics_slots_counted(Metrics *metrics)
             metrics->clip_end = (own->end_slot == REDDO2D_NONE) ? REDDO2D_SLOTS : own->end_slot;
         }
         metrics_attachment(metrics, slot, own, outline);
-        metrics->clip_end = (slot == metrics->clip_end) ? REDDO2D_NONE : metrics->clip_end;
+        metrics->clip_end = (!clips && (slot == metrics->clip_end)) ? REDDO2D_NONE : metrics->clip_end;
     }
 }
 

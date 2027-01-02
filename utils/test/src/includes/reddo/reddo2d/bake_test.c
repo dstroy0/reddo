@@ -478,6 +478,17 @@ static void clip_checked(void)
     check_that((read_of(s_clipped_on) == REDDO2D_READ) && (baked(0ULL, &refused) == REDDO2D_READ) &&
                    (s_regions[0].width == 4u) && (s_regions[0].height == 8u),
                "a clip with no `end` cuts each `slot` after it");
+    static char own[1024];
+    VerbaLinea line = mmgr_line_over(own, EMBED_SIZEOF(own));
+    const char *const key = EMBED_CALL(cellul.find, CatenaFinitaCfg, .src = s_clipped_on, .other = "half clipping",
+                                       .other_cap = 32u, .cap = EMBED_SIZEOF(s_clipped_on));
+    (void)mmgr_line_put_n(&line, s_clipped_on, (embed_word)(key - s_clipped_on) + 13u);
+    mmgr_line_put(&line, " end root.mask");
+    mmgr_line_put(&line, key + 13u);
+    (void)mmgr_line_finish(&line);
+    check_that((read_of(own) == REDDO2D_READ) && (baked(0ULL, &refused) == REDDO2D_READ) &&
+                   (s_regions[0].width == 4u) && (s_regions[0].height == 8u),
+               "a clip that names its own `slot` as its `end` cuts each `slot` after it too");
     check_that((read_of(CHECK_CUT("inverse true", CHECK_LEFT)) == REDDO2D_READ) &&
                    (baked(0ULL, &refused) == REDDO2D_READ) && (s_regions[0].width == 4u) &&
                    (s_regions[0].height == 8u) && (s_regions[0].offset_x == 8),

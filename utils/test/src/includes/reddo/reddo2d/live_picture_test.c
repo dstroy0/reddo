@@ -23,12 +23,16 @@
 #define LOOK_WIDTH 240u
 #define LOOK_HEIGHT 200u
 #define LOOK_SCALE 3u
+// the most pixels of a picture that the check compares
+#define LOOK_MOST (2048u * 2048u)
 // the most step of a channel between two pixels that count as the same
 #define LOOK_STEP 3
+// the same for two pictures that a person compares, where the rims of many small images lie on each other
+#define LOOK_LOOKED 24
 
 static Reddo2dRunner s_runner;
 static Color s_picture[LOOK_SIDE * LOOK_SIDE];
-static Color s_kept[LOOK_WIDTH * LOOK_HEIGHT * LOOK_SCALE * LOOK_SCALE];
+static Color s_kept[LOOK_MOST];
 static unsigned char s_png[32u << 20u];
 static char s_folder[PATH_MAX_LEN];
 
@@ -289,9 +293,60 @@ static void looks_compared(const LookPair *pair)
     check_that((shown > (pixels / 8u)) && ((apart * pair->least) < shown), text);
 }
 
+// The games `words[1]` and `words[2]` drawn with the sides `words[5]` and `words[6]` after `words[7]` steps, into the
+// PNG files `words[3]` and `words[4]`. A line says how the first one plays, and how many pixels of the two are apart.
+// It is for a person to read, and the answer is 1 where both draw
+static int words_compared(char **words)
+{
+    LookGame game = {words[1], word_number(words[5]), word_number(words[6]), 1u, word_number(words[7])};
+    const embed_word pixels = (embed_word)game.width * game.height;
+    check_that(pixels <= LOOK_MOST, "the sides are inside the most pixels of a comparison");
+    if ((pixels > LOOK_MOST) || !game_looked(&game))
+    {
+        return 0;
+    }
+    const Reddo2dLiveCounts counts = s_runner.play.lives[0].counts;
+    raster_put(words[3], s_runner.shown);
+    EMBED_CALL(memor.cpy, MemoriaCfg, .dst = s_kept, .src = s_runner.shown->pixels,
+               .bytes = pixels * EMBED_SIZEOF(Color));
+    EMBED_CALL(reddo2d_runner.ended, Reddo2dRunnerCfg, .runner = &s_runner);
+    char text[200];
+    VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
+    mmgr_line_put(&line, (counts.frames != 0u) ? "LOOK live, pictures " : "LOOK baked, pictures ");
+    mmgr_line_decimal(&line, counts.pictures, 1u);
+    mmgr_line_put(&line, " clips ");
+    mmgr_line_decimal(&line, counts.clips, 1u);
+    game.path = words[2];
+    const int second = game_looked(&game);
+    unsigned int shown = 0u;
+    unsigned int apart = 0u;
+    for (embed_word at = 0u; second && (at < pixels); at += 1u)
+    {
+        const Color other = s_runner.shown->pixels[at];
+        shown += (pixel_step(other, s_runner.shown->pixels[0]) > LOOK_STEP) ? 1u : 0u;
+        apart += (pixel_step(s_kept[at], other) > LOOK_LOOKED) ? 1u : 0u;
+    }
+    if (second)
+    {
+        raster_put(words[4], s_runner.shown);
+        mmgr_line_put(&line, " shown ");
+        mmgr_line_decimal(&line, shown, 1u);
+        mmgr_line_put(&line, " apart ");
+        mmgr_line_decimal(&line, apart, 1u);
+    }
+    (void)mmgr_line_finish(&line);
+    check_that(1, text);
+    return second;
+}
+
 int program_main(int word_count, char **words)
 {
     (void)pool_made(POOL_BYTES);
+    if (word_count == 8)
+    {
+        check_that(words_compared(words), "the two games draw");
+        return check_ended();
+    }
     if (word_count == 7)
     {
         // a game of the caller, for a person to look at: its path, the PNG file, the sides, the scale and the steps
