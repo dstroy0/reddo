@@ -291,22 +291,19 @@ WIDE_PLACES = (None, (542, 300, 954, 479), (961, 300, 1373, 479))
 
 # the row of the sword is this high, and the panels under it go down by it
 ROW = 272
-# The views of the sword, each with its turn round its long line in degrees. The top has none
-SWORD_VIEWS = (("FACE", 0), ("ANGLE", 45), ("EDGE", 90), ("TOP", None))
+# The views of the sword, each with its turn round its long line in degrees. The two from its ends have none
+SWORD_VIEWS = (("FACE", 0), ("ANGLE", 45), ("EDGE", 90), ("TOP", None), ("BOTTOM", None))
 # the places along the sword from the hand: its point, the start of the blade, the hand and the end of the handle
 SWORD_POINT, SWORD_GUARD, SWORD_END = 346, 46, -70
 MEASURE = "8a3b2e"
 
 
-def sword_seen(turn):
-    """The sword with the hand at (0, 0), and its point up. None is the sword from its point."""
+def sword_seen(word, turn):
+    """The sword with the hand at (0, 0), and its point up. The top is the sword from its point, and the bottom from its handle."""
     if turn is None:
-        ways = ((0, 0), (1, 0), (0, 1))
-    else:
-        ways = ((0, -1), (math.cos(math.radians(turn)), 0), (math.sin(math.radians(turn)), 0))
-    lines = void_knight.void_sword((0, 0), UP, seen=ways)
-    handle = lines.index("new-layer grip")
-    return lines[handle:] + lines[:handle] if turn is None else lines
+        return void_knight.sword_end(word == "BOTTOM")
+    ways = ((0, -1), (math.cos(math.radians(turn)), 0), (math.sin(math.radians(turn)), 0))
+    return void_knight.void_sword((0, 0), UP, seen=ways)
 
 
 def measured(start, end, word, left=None, top=None):
@@ -323,12 +320,12 @@ def measured(start, end, word, left=None, top=None):
 
 def sword_row():
     """The turnaround of the sword, as large as in his hand. One line goes through all of its views at each part of it."""
-    hand, places = 486, (330, 590, 820, 1090)
+    hand, places = 486, (330, 560, 770, 1070, 1260)
     rows = {along: hand - KNIGHT * along for along in (SWORD_POINT, SWORD_GUARD, 0, SWORD_END)}
-    out = ["new-layer lines of the sword"] + painted("b9ad90", *[line([(x, y), (x + 3, y)]) for y in rows.values() for x in range(112, 930, 8)])
+    out = ["new-layer lines of the sword"] + painted("b9ad90", *[line([(x, y), (x + 3, y)]) for y in rows.values() for x in range(112, 870, 8)])
     for (word, turn), place in zip(SWORD_VIEWS, places):
         middle = hand if turn is not None else (rows[SWORD_POINT] + rows[SWORD_END]) / 2
-        out += prefixed(moved(sword_seen(turn), lambda x, y: (place + KNIGHT * x, middle + KNIGHT * y)), "sword " + word.lower()) + label(word, place, 558)
+        out += prefixed(moved(sword_seen(word, turn), lambda x, y: (place + KNIGHT * x, middle + KNIGHT * y)), "sword " + word.lower()) + label(word, place, 558)
         # where the hand holds it. The sword turns round that place
         out += ["new-layer place of the hand"] + painted(MEASURE, line([(place - 5, middle), (place + 5, middle)]), line([(place, middle - 5), (place, middle + 5)]))
     out += ["new-layer measures"]
@@ -340,21 +337,25 @@ def sword_row():
     out += measured((places[0] + wide[1], 534), (places[0] + wide[0], 534), "WIDTH", top=541)
     out += measured((places[2] - deep, 534), (places[2] + deep, 534), "DEPTH", top=541)
     for along, word in ((SWORD_POINT, "POINT"), (SWORD_GUARD, "GUARD"), (0, "HAND"), (SWORD_END, "END")):
-        out += label(word, 956, round(rows[along]) - 3)
+        out += label(word, 900, round(rows[along]) - 3)
     return out
 
 
 def sword_atlas(macro, atlas):
     """The same views as an atlas: the macro of its image, and the text with the box and the place of the hand of each."""
     size, high, hand = 0.585, 264, 218
-    boxes = {"FACE": (92, high), "ANGLE": (92, high), "EDGE": (48, high), "TOP": (92, 32)}
-    left, lines = 0, ["; void_sword: drawn by rpx", "new-sprite %d %d" % (sum(wide for wide, _ in boxes.values()), high), "contour"]
-    words = ["void_sword.png", "size: %d, %d" % (sum(wide for wide, _ in boxes.values()), high)]
+    boxes = {"FACE": (92, high), "ANGLE": (92, high), "EDGE": (48, high), "TOP": (92, 32), "BOTTOM": (92, 32)}
+    # the bottom is under the top in the image
+    across = sum(boxes[word][0] for word in ("FACE", "ANGLE", "EDGE", "TOP"))
+    left, lines = 0, ["; void_sword: drawn by rpx", "new-sprite %d %d" % (across, high), "contour"]
+    words = ["void_sword.png", "size: %d, %d" % (across, high)]
     for word, turn in SWORD_VIEWS:
         wide, tall = boxes[word]
+        top = tall if word == "BOTTOM" else 0
+        left -= wide if word == "BOTTOM" else 0
         place, down = left + wide / 2, hand if turn is not None else tall / 2
-        lines += prefixed(moved(sword_seen(turn), lambda x, y: (place + size * x, down + size * y)), word.lower())
-        words += [word.lower(), "  bounds: %d, 0, %d, %d" % (left, wide, tall), "  pivot: %d, %d" % (wide // 2, down)]
+        lines += prefixed(moved(sword_seen(word, turn), lambda x, y: (place + size * x, top + down + size * y)), word.lower())
+        words += [word.lower(), "  bounds: %d, %d, %d, %d" % (left, top, wide, tall), "  pivot: %d, %d" % (wide // 2, down)]
         left += wide
     written(macro, lines)
     written(atlas, words)

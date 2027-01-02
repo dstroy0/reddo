@@ -12,3 +12,6 @@ edge
 top
   bounds: 232, 0, 92, 32
   pivot: 46, 16
+bottom
+  bounds: 232, 32, 92, 32
+  pivot: 46, 16

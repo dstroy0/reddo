@@ -233,6 +233,33 @@ def void_sword(hand, angle, side=1, t=0.0, away=1.0, seen=None):
                        + painted(VOID_WHITE, line([ring[int(step + 24 * t) % 24] for step in range(6)])) + painted(VOID, [(x + (px - x) * 0.73, y + (py - y) * 0.73) for px, py in ring[:24]]), EDGE)
 
 
+def sword_end(bottom):
+    """The sword from its end, with the line through it at (0, 0). From the bottom the pommel is the nearest part of it, and
+    from the top the point is."""
+    front, back = 42, -30
+    # the blade is thick in its middle and thin at its two edges
+    blade = [(back, 0), (-14, -BLADE_DEEP - 2), (10, -BLADE_DEEP - 2), (front, 0), (10, BLADE_DEEP + 2), (-14, BLADE_DEEP + 2)]
+    glow = light_round("light of the blade", [[(x * size, y * (size + 0.9)) for x, y in blade] for size in (1.35, 1.2)], VOID_MID, 46)
+    lines = painted(VOID_LIGHT, line(blade + blade[:1]))
+    if not bottom:
+        # four faces go up to the point, and the light is on the two at the top
+        lines = painted(VOID_DARK, [blade[0], blade[1], blade[2], blade[3], (2, 0)]) + lines
+        lines += painted(VOID_LIGHT, line([blade[0], (2, 0), blade[3]])) + painted(VOID_MID, line([blade[1], (2, 0), blade[5]]), line([blade[2], (2, 0), blade[4]])) + painted(VOID_WHITE, ellipse(2, 0, 3, 2.4, 10))
+    edge = layer("edge of the blade", shaded(painted(VOID, blade), lines), "2a0f55")
+    wing = curve([(-42, 0), (-34, -5), (-16, -8), (0, -11), (18, -8), (38, -5), (48, 0), (38, 5), (18, 8), (0, 11), (-16, 8), (-34, 5), (-42, 0)], 3)
+    shine = painted(PLATE_DARK, [(-44, 1), (50, 1), (38, 8), (0, 13), (-34, 8)]) + painted(PLATE_SHINE, line([(-34, -3), (-16, -6), (0, -9), (18, -6), (38, -3)]))
+    guard = layer("guard", shaded(painted(PLATE, wing), shine), EDGE)
+    if not bottom:
+        return glow + guard + edge
+    ring = [(13 * math.cos(step * math.pi / 12), 8 * math.sin(step * math.pi / 12)) for step in range(25)]
+    eye = layer("eye of the void", painted(VOID_MID, ribbon(ring, (3.2, 3.2))) + painted(VOID_LIGHT, line(ring)), EDGE)
+    ball = [(0, -13), (9, -9), (13, 0), (9, 9), (0, 13), (-9, 9), (-13, 0), (-9, -9)]
+    faces = painted(PLATE_DARK, [(0, 0), (13, 0), (9, 9), (0, 13), (-9, 9)]) + painted(PLATE_LIGHT, [(0, 0), (-13, 0), (-9, -9), (0, -13)])
+    faces += painted(PLATE_DEEP, *[line([(0, 0), each]) for each in ball[::2]]) + painted(PLATE_SHINE, line([(-11, -2), (-8, -8), (-1, -11)]))
+    pommel = layer("pommel", shaded(painted(PLATE, ball), faces) + painted(VOID_MID, ellipse(0, 0, 5, 5, 14)) + painted(VOID_LIGHT, ellipse(0, 0, 3.4, 3.4, 12)) + painted(VOID_WHITE, ellipse(-1, -1, 1.2, 1.2, 8)), EDGE)
+    return glow + edge + guard + eye + pommel
+
+
 def helmet_front(x, chin):
     """A tall helmet with a crown of points, a narrow opening, and two lights in it."""
     out = []

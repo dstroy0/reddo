@@ -36,6 +36,7 @@ attachment man.spin.hips.trunk.arm_left.fore.hand.hold.sword.face region path vo
 attachment man.spin.hips.trunk.arm_left.fore.hand.hold.sword.angle region path void_sword/angle x -86 y 0 rotation -90 width 92 height 264
 attachment man.spin.hips.trunk.arm_left.fore.hand.hold.sword.edge region path void_sword/edge x -86 y 0 rotation -90 width 48 height 264
 attachment man.spin.hips.trunk.arm_left.fore.hand.hold.sword.top region path void_sword/top x 0 y 0 rotation -90 width 92 height 32
+attachment man.spin.hips.trunk.arm_left.fore.hand.hold.sword.bottom region path void_sword/bottom x 0 y 0 rotation -90 width 92 height 32
 end
 ; The pose of each warrior on its sheet, from each side. The word rig of reddo reads them
 animation void_knight_front

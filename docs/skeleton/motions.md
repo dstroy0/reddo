@@ -217,10 +217,10 @@ side gives its depth. The front and the side then give the colors of the half th
 and `--front-left <x> <y>` and so on give their places. They take the place of the drawings that the command makes. A sheet with the left ones alone
 gives the right ones as their turn.
 
-![The sheet of the void knight, with seven views of the knight, and the sword from four sides with its measures](https://raw.githubusercontent.com/dstroy0/reddo/main/examples/art/warriors/void_knight_character.png)
+![The sheet of the void knight, with seven views of the knight, and the sword from five sides with its measures](https://raw.githubusercontent.com/dstroy0/reddo/main/examples/art/warriors/void_knight_character.png)
 
-**A weapon is an atlas.** The sheet above has the sword from four sides: its face, its angle, its edge and its top. One line goes through all of them at the
-point, the guard, the hand and the end, and the measures are in pixels of the sheet. `void_sword.atlas` has the same views, each with its box and with the
+**A weapon is an atlas.** The sheet above has the sword from five sides: its face, its angle, its edge, its top and its bottom. The bottom shows where the
+character faces away and points the sword ahead. One line goes through the long views at the point, the guard, the hand and the end, and the measures are in pixels of the sheet. `void_sword.atlas` has the same views, each with its box and with the
 place of the hand as its `pivot`. The unpacker makes an image of each one:
 
 ```sh
