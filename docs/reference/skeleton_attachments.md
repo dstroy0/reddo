@@ -77,14 +77,19 @@ The first frame has its root at 0, and the last frame goes on to the first.
 The region of each frame holds its root and the root of the next frame in its `root`, in 16.16. An animation with no point
 attachment has no `root`.
 
-A game plays a skeleton live where each region draws strokes or a small image. A stroke is a `line`, `quad` or `cubic`
-with a `stroke`, a `dot`, or a `circle` with no `stroke`. Each `slot` then blends `normal`, with no `dark`. The other
-attachments are a `boundingbox` or a `point`.
+A game plays a skeleton live where each region draws strokes or a small image, and each mesh moves a small image. A
+stroke is a `line`, `quad` or `cubic` with a `stroke`, a `dot`, or a `circle` with no `stroke`. Each `slot` then blends
+`normal`, with no `dark`. The other attachments are a `boundingbox` or a `point`.
 
 An image that plays live is a PNG file with no side past 64 pixels, and its pixels are square. A sequence of such images
 plays live too. The game draws each run of pixels of one color as a stroke. Thus the image turns, falls and takes light
 with its bone. The ragdoll takes the image as one circle in its middle. A skeleton of images with no stroke plays its
 baked frames.
+
+A mesh bends such an image by the weights of its vertices, and the image keeps the look of its pixels. Each run of pixels
+is then a stroke inside one triangle of the mesh, and its two ends go with the bones. The game plays the baked frames
+where a key deforms a mesh. It does the same for a mesh with a sequence, with a larger image, or with a group of an SVG
+file.
 
 A `dot`, a `circle` or an image must keep its shape in a live skeleton. Thus its bone, and each bone above it, has no shear. Its scale
 across is equal to its scale down, in the setup pose and in each key. A coin that turns by its `scaleX` alone does not play live,
@@ -101,6 +106,11 @@ game gives to `skeleton_bone_state_set`.
 A `physics` constraint with a `rotate` above 0 makes its bone loose in the ragdoll, as a scarf or a braid is. The strength of the
 body does not hold a loose bone. The body swings it, and it gives no push back to the body. A chain of short loose bones
 makes a curve, as each joint between two of them bends 0.6 radians at most.
+
+Hair is a chain of loose bones that moves a part of a mesh. The mesh joins it to the head, and thus it does not swing as
+a scarf does. The first bone of the chain keeps its place on the head, and it bends 0.6 radians at most from its place in
+the setup pose. Hair keeps its length also where the head moves fast. The bones of hair start 4 units or more from the
+origin of the head.
 
 The drive of a loose bone takes the `strength` over the `mass` as its spring. The `damping` is the share of its speed that the
 air leaves in each step. The gravity is the gravity of the instance. The other values move the drawn pose alone.

@@ -25,6 +25,8 @@
 #define DEMO_INTRO_STEPS 1810u
 // the width in 16.16 of the wall of solid tiles at each side of the stage of the demo, stage.tmx
 #define DEMO_WALL REDDO2D_FIXED(16)
+// the most in 16.16 that the root of hair lies past the points of the head that carries it
+#define DEMO_HAIR_PAST REDDO2D_FIXED(6)
 // the place of the variable state among the variables of a fighter, after its health
 #define DEMO_HEALTH 0u
 #define DEMO_STATE 1u
@@ -218,7 +220,9 @@ static void step_said(unsigned int step, unsigned int one, unsigned int other, e
                .length = mmgr_line_ok(&line) ? line.at : 0ULL);
 }
 
-// The place in 16.16 across of the row `row` or of a point of its ragdoll that is past a wall of the stage, else 0
+// The place in 16.16 across of the row `row` or of a point of its ragdoll that is past a wall of the stage, else 0. A
+// pinned point is a place on the picture of the head, which goes past the head by DEMO_HAIR_PAST at most. The walls
+// stop the points of the head, and thus a pinned point can go into a wall by that much
 static embed_i32 past_wall_of(unsigned int row)
 {
     const embed_i32 high = s_world.room_width - DEMO_WALL;
@@ -229,7 +233,8 @@ static embed_i32 past_wall_of(unsigned int row)
     for (unsigned int point = 0u; (past == 0) && (point < points); point += 1u)
     {
         const embed_i32 x = s_world.ragdolls[at].x[point];
-        past = ((x < DEMO_WALL) || (x > high)) ? x : 0;
+        const embed_i32 spare = (((s_world.ragdolls[at].pinned >> point) & 1u) != 0u) ? DEMO_HAIR_PAST : 0;
+        past = ((x < (DEMO_WALL - spare)) || (x > (high + spare))) ? x : 0;
     }
     return past;
 }

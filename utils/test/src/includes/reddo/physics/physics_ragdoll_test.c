@@ -919,6 +919,77 @@ static void cloth_checked(void)
                "the lanes and the scalar form swing a cloth alike");
 }
 
+// The cloth of the check before this one with its first point pinned to a bone of the body, as hair is to a head. The
+// point keeps its place on that bone in each step, strong and limp, and the body goes as a body with no cloth goes. The
+// joint of the next point is a loose one on the body. It has a range where the body holds it, and none else
+static void pinned_checked(void)
+{
+    limp_put(3.0, 0.1);
+    s_ragdoll.loose = 0x000e0000u;
+    s_ragdoll.pinned = 0x00010000u;
+    const unsigned int root = s_ragdoll.parent[CLOTH_FIRST];
+    const unsigned int tip = s_ragdoll.parent[root];
+    // a point is below PHYSICS_POINTS, which a byte holds
+    s_ragdoll.pin_tip[CLOTH_FIRST] = (unsigned char)tip;
+    for (unsigned int at = CLOTH_FIRST; at < CLOTH_COUNT; at += 1u)
+    {
+        s_ragdoll.mass[at] = 0;
+        s_ragdoll.swing[at] = PHYSICS_ONE / 40;
+        s_ragdoll.drag[at] = PHYSICS_ONE / 8;
+    }
+    PhysicsRagdoll bare = s_ragdoll;
+    bare.count = CLOTH_FIRST;
+    bare.loose = 0u;
+    bare.pinned = 0u;
+    bare.limited &= 0x0000ffffu;
+    EMBED_CALL(physics_ragdoll.batched, PhysicsCfg, .ragdoll = &s_ragdoll);
+    EMBED_CALL(physics_ragdoll.batched, PhysicsCfg, .ragdoll = &bare);
+    PhysicsRagdoll scalar = s_ragdoll;
+    int apart = 0;
+    double farthest = 0.0;
+    for (unsigned int step = 0u; step < 120u; step += 1u)
+    {
+        const embed_i32 stiffness = (step < 60u) ? PHYSICS_ONE : 0;
+        cloth_stepped(&s_ragdoll, stiffness, 0);
+        cloth_stepped(&scalar, stiffness, 1);
+        cloth_stepped(&bare, stiffness, 0);
+        for (unsigned int at = 0u; at < CLOTH_FIRST; at += 1u)
+        {
+            apart += (s_ragdoll.x[at] != bare.x[at]) || (s_ragdoll.y[at] != bare.y[at]);
+        }
+        // the place on the bone, as shares of its length along it and across it, in the targets and in the ragdoll
+        double share[2][2];
+        for (unsigned int kind = 0u; kind < 2u; kind += 1u)
+        {
+            const embed_i32 *const x = (kind == 0u) ? s_ragdoll.target_x : s_ragdoll.x;
+            const embed_i32 *const y = (kind == 0u) ? s_ragdoll.target_y : s_ragdoll.y;
+            const double way[2] = {(double)(x[tip] - x[root]), (double)(y[tip] - y[root])};
+            const double off[2] = {(double)(x[CLOTH_FIRST] - x[root]), (double)(y[CLOTH_FIRST] - y[root])};
+            const double square = (way[0] * way[0]) + (way[1] * way[1]);
+            share[kind][0] = ((off[0] * way[0]) + (off[1] * way[1])) / square;
+            share[kind][1] = ((off[1] * way[0]) - (off[0] * way[1])) / square;
+        }
+        farthest = arith_max(farthest, arith_abs(share[0][0] - share[1][0]) + arith_abs(share[0][1] - share[1][1]));
+    }
+    check_that(farthest < 0.01, "a pinned point keeps its place on its bone, strong or limp");
+    check_that(apart == 0, "a pinned point does not move the body that it rides on");
+    check_that(EMBED_CALL(memor.cmp, MemoriaCfg, .src = &s_ragdoll, .other = &scalar, .bytes = EMBED_SIZEOF(scalar)) ==
+                   0,
+               "the lanes and the scalar form move a pinned point alike");
+    embed_i32 pose[PHYSICS_POINTS * 2u] = {0};
+    for (unsigned int at = 0u; at < CLOTH_COUNT; at += 1u)
+    {
+        pose[2u * at] = s_ragdoll.target_x[at];
+        pose[(2u * at) + 1u] = s_ragdoll.target_y[at];
+    }
+    EMBED_CALL(physics_ragdoll.limited, PhysicsCfg, .ragdoll = &s_ragdoll, .poses = pose, .count = 1u, .margin = 0);
+    const embed_u32 free = s_ragdoll.limited;
+    s_ragdoll.held = 0x00020000u;
+    EMBED_CALL(physics_ragdoll.limited, PhysicsCfg, .ragdoll = &s_ragdoll, .poses = pose, .count = 1u, .margin = 0);
+    check_that(((free & 0x00020000u) == 0u) && ((s_ragdoll.limited & 0x00020000u) != 0u),
+               "a loose point on the body has a range where the body holds it");
+}
+
 int program_main(int word_count, char **words)
 {
     (void)word_count;
@@ -944,5 +1015,6 @@ int program_main(int word_count, char **words)
     reach_checked();
     reach_lanes_checked();
     cloth_checked();
+    pinned_checked();
     return check_ended();
 }

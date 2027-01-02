@@ -43,8 +43,9 @@ step.fighter self.health.below(1) self.strength.set(0)
 - `density` gives the mass. The same hit moves a heavy body less.
 - `falloff` says how loose the hands and the feet are.
 
-A ragdoll needs a skeleton that plays live: its regions draw with lines, curves and dots alone. A game has 16 ragdolls at
-most. The Scene draws the bones and the limits of the joints with the gizmos Bones and Joint Limits.
+A ragdoll needs a skeleton that plays live. Its regions draw with lines, curves, dots and small images, and a mesh can
+bend such an image. A game has 16 ragdolls at most. The Scene draws the bones and the limits of the joints with the
+gizmos Bones and Joint Limits.
 
 A blow that throws a fighter makes it limp and loose at once. The animation then gives the shape of the flight:
 

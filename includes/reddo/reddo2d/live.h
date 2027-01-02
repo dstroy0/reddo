@@ -12,6 +12,11 @@
 // cuts each row of it into runs of one color, and each run is a capsule. Thus an image turns, scales and falls with its
 // bone as a stroke does. A skeleton of images with no stroke bakes its frames.
 //
+// A mesh can move such an image, as hair moves on a head. Its capsules then have vertices at their ends, and a vertex
+// has weights. A weight is a place on a bone with its share of the vertex. Thus the image bends with the bones and
+// keeps the look of its pixels (bake_live_warp.c). Each frame holds the matrix of each bone that a weight names. A mesh
+// with a key of its vertices, with a sequence or with a larger image bakes its frames.
+//
 // A joint is the place of one `slot` in one frame: the matrix of its bone, the scale of its pen, and its light color.
 // The matrix takes a point of the bone to the units of the skeleton, from the root of the frame. The joints of a frame
 // go by `slot`, and the order of the frame gives the draw order. The frames go in the order of the bake, and the
@@ -30,7 +35,8 @@ typedef struct Reddo2dLiveCfg Reddo2dLiveCfg;
 // the most pixels of a side of an image that plays live
 #define REDDO2D_LIVE_SIDE 64u
 
-// A capsule: its ends and its radius in the units of its bone, and its color, BGRA multiplied by its alpha
+// A capsule: its ends and its radius in the units of its bone, and its color, BGRA multiplied by its alpha. `from` and
+// `to` are the places of its ends among the vertices plus 1, where a mesh moves it, or 0 (bake_live_warp.c)
 typedef struct
 {
     embed_i32 x0;
@@ -39,6 +45,8 @@ typedef struct
     embed_i32 y1;
     embed_i32 radius;
     embed_u32 color;
+    embed_u32 from;
+    embed_u32 to;
 } Reddo2dLiveCapsule;
 
 // A joint: the first of the capsules of its attachment and their count, 0 where it draws nothing. Then the matrix of
@@ -93,6 +101,12 @@ typedef struct
 // and the `mass` of the constraint. `drag` is the share of its speed that a step takes, from the `damping`. Each is in
 // 16.16.
 //
+// `held` holds a bit for each loose point whose bone moves a part of a mesh. The mesh joins it to the body, as it joins
+// hair to a head. Thus its joint has a range, and the joint of a scarf has none.
+//
+// `pinned` holds a bit for the point at the root of such a chain on the body. It rides on the bone of the body from its
+// parent to the point `pin_tip` (physics.h).
+//
 // Then come its reaches, one for each `ik` constraint of 1 or 2 bones whose bones have their own points. A rig keeps
 // REDDO2D_LIVE_REACHES at most, the first in the order of the constraints
 typedef struct
@@ -104,6 +118,9 @@ typedef struct
     embed_i32 local[REDDO2D_LIVE_POINTS][2];
     embed_i32 radius[REDDO2D_LIVE_POINTS];
     embed_u32 loose;
+    embed_u32 held;
+    embed_u32 pinned;
+    unsigned char pin_tip[REDDO2D_LIVE_POINTS];
     embed_i32 swing[REDDO2D_LIVE_POINTS];
     embed_i32 drag[REDDO2D_LIVE_POINTS];
     unsigned int reaches;
@@ -119,6 +136,42 @@ typedef struct
     unsigned char tip;
 } Reddo2dLiveBody;
 
+// A weight of a vertex. `bone` is the place of its bone among the bones of the meshes. Then come its place on that bone
+// in the units of the bone, and its share of the vertex, in 16.16
+typedef struct
+{
+    embed_u32 bone;
+    embed_i32 x;
+    embed_i32 y;
+    embed_i32 share;
+} Reddo2dLiveWeight;
+
+// A vertex at an end of a capsule: the first of its weights and their count
+typedef struct
+{
+    embed_u32 first;
+    embed_u32 count;
+} Reddo2dLiveVertex;
+
+// A bone that a weight names: its place among the bones of the skeleton, and its body in the ragdoll
+typedef struct
+{
+    embed_u32 bone;
+    Reddo2dLiveBody body;
+    embed_u16 spare;
+} Reddo2dLiveBone;
+
+// The counts of the records of each table
+typedef struct
+{
+    embed_u32 capsules;
+    embed_u32 frames;
+    embed_u32 slots;
+    embed_u32 vertices;
+    embed_u32 weights;
+    embed_u32 bones;
+} Reddo2dLiveCounts;
+
 // The live limbs of a skeleton: its capsules, and the joints and the draw order of each frame, `slots` of each. A
 // count of 0 frames is a skeleton that does not play live.
 //
@@ -127,11 +180,14 @@ typedef struct
 // holds REDDO2D_LIVE_POINTS of each, in 16.16.
 //
 // `ranges` has the range of each joint of the ragdoll over the frames, which each play of the same skeleton shares. It
-// is EMBED_NULL where nobody worked them out, and a ragdoll then reads the frames
+// is EMBED_NULL where nobody worked them out, and a ragdoll then reads the frames.
+//
+// Then come the vertices, the weights, and the bones that the weights name. `matrices` has the matrix of each of those
+// bones in each frame, six numbers each as a joint holds them
 typedef struct
 {
+    Reddo2dLiveCounts counts;
     Reddo2dLiveCapsule *capsules;
-    unsigned int capsules_count;
     Reddo2dLiveJoint *joints;
     unsigned char *order;
     unsigned int slots;
@@ -141,13 +197,18 @@ typedef struct
     embed_i32 *targets;
     embed_i32 *rests;
     const PhysicsRange *ranges;
+    Reddo2dLiveVertex *vertices;
+    Reddo2dLiveWeight *weights;
+    Reddo2dLiveBone *bones;
+    embed_i32 *matrices;
 } Reddo2dLive;
 
-// Whether `skeleton_read` plays live. Its capsules go into `capsules_out`, at most. The answer is 1 for a skeleton of
-// strokes and small images, and 0 for one that bakes its frames. The images are the `parts_count` parts at
-// `parts_read`, with the raster of each file at `rasters`. Without them, a region with an image does not play live
+// Whether `skeleton_read` plays live. Its counts go into `counts_out`, with its slots and no frames. The answer is 1
+// for a skeleton of strokes and small images, and 0 for one that bakes its frames. The images are the `parts_count`
+// parts at `parts_read`, with the raster of each file at `rasters`. Without them, a region with an image does not play
+// live
 unsigned int reddo2d_live_counted(const Reddo2dLiveCfg *args);
-// the bytes of the tables of a live skeleton of `capsules` capsules, `frames` frames and `slots` slots
+// the bytes of the tables of a live skeleton of the counts `counts_read`
 unsigned long long reddo2d_live_bytes(const Reddo2dLiveCfg *args);
 // The tables of `live` laid in `cell` of reddo2d_live_bytes, with its counts. The capsules stay for the bake to fill
 void reddo2d_live_laid(const Reddo2dLiveCfg *args);
@@ -158,10 +219,8 @@ struct Reddo2dLiveCfg
     const Reddo2dPngPart *parts_read;
     unsigned int parts_count;
     const Raster *const *rasters;
-    unsigned int *capsules_out;
-    unsigned int capsules;
-    unsigned int frames;
-    unsigned int slots;
+    Reddo2dLiveCounts *counts_out;
+    const Reddo2dLiveCounts *counts_read;
     Reddo2dLive *live;
     void *cell;
 };

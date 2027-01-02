@@ -415,7 +415,8 @@ static int play_skeleton_same(const Reddo2dPlay *play, unsigned int one, unsigne
     const Reddo2dLive *const live = &play->lives[one];
     const Reddo2dLive *const kept = &play->lives[other];
     if ((play->live_cells[other] == EMBED_NULL) || (live->frames != kept->frames) ||
-        (live->rig->points != kept->rig->points) || (live->rig->loose != kept->rig->loose))
+        (live->rig->points != kept->rig->points) || (live->rig->loose != kept->rig->loose) ||
+        (live->rig->held != kept->rig->held) || (live->rig->pinned != kept->rig->pinned))
     {
         return 0;
     }
@@ -441,7 +442,7 @@ static void play_ranges_made(Reddo2dPlay *play, unsigned int file)
         }
     }
     const Reddo2dLiveRig *const rig = live->rig;
-    PhysicsRagdoll ragdoll = {.count = rig->points, .loose = rig->loose};
+    PhysicsRagdoll ragdoll = {.count = rig->points, .loose = rig->loose, .held = rig->held, .pinned = rig->pinned};
     EMBED_CALL(memor.cpy, MemoriaCfg, .dst = ragdoll.parent, .src = rig->parent, .bytes = EMBED_SIZEOF(rig->parent));
     EMBED_CALL(memor.cpy, MemoriaCfg, .dst = ragdoll.upright, .src = rig->upright, .bytes = EMBED_SIZEOF(rig->upright));
     EMBED_CALL(physics_ragdoll.batched, PhysicsCfg, .ragdoll = &ragdoll);
@@ -459,8 +460,7 @@ static unsigned int play_live_kept(Reddo2dPlay *play, unsigned int file, const C
     {
         return REDDO2D_READ;
     }
-    const unsigned long long bytes = EMBED_CALL(reddo2d_live.bytes, Reddo2dLiveCfg, .capsules = live->capsules_count,
-                                                .frames = live->frames, .slots = live->slots);
+    const unsigned long long bytes = EMBED_CALL(reddo2d_live.bytes, Reddo2dLiveCfg, .counts_read = &live->counts);
     // The limbs last as long as the play, past this call: the persistent tier
     play->live_cells[file] = g_platform_guard->persistent_buf_alloc(bytes + 8ULL, owner);
     if (play->live_cells[file] == EMBED_NULL)
@@ -469,8 +469,8 @@ static unsigned int play_live_kept(Reddo2dPlay *play, unsigned int file, const C
     }
     // the tables lie in one cell, the capsules first, as reddo2d_live_laid lays them
     EMBED_CALL(memor.cpy, MemoriaCfg, .dst = play->live_cells[file], .src = live->capsules, .bytes = (embed_word)bytes);
-    EMBED_CALL(reddo2d_live.laid, Reddo2dLiveCfg, .capsules = live->capsules_count, .frames = live->frames,
-               .slots = live->slots, .live = &play->lives[file], .cell = play->live_cells[file]);
+    EMBED_CALL(reddo2d_live.laid, Reddo2dLiveCfg, .counts_read = &live->counts, .live = &play->lives[file],
+               .cell = play->live_cells[file]);
     play_ranges_made(play, file);
     return REDDO2D_READ;
 }

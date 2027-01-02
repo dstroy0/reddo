@@ -115,10 +115,8 @@ static unsigned long long play_summed(void)
         sum = summed(sum, atlas->regions, (unsigned long long)atlas->regions_count * EMBED_SIZEOF(atlas->regions[0]));
         sum = summed(sum, atlas->pages, (unsigned long long)atlas->pages_count * EMBED_SIZEOF(atlas->pages[0]));
         sum = summed(sum, live->capsules,
-                     (live->frames != 0u)
-                         ? EMBED_CALL(reddo2d_live.bytes, Reddo2dLiveCfg, .capsules = live->capsules_count,
-                                      .frames = live->frames, .slots = live->slots)
-                         : 0ULL);
+                     (live->frames != 0u) ? EMBED_CALL(reddo2d_live.bytes, Reddo2dLiveCfg, .counts_read = &live->counts)
+                                          : 0ULL);
     }
     for (unsigned int at = 0u; at < play->companions_count; at += 1u)
     {

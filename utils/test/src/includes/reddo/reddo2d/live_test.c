@@ -29,6 +29,7 @@ static Reddo2dAtlasPage s_atlas_pages[CHECK_ATLAS_PAGES];
 static Reddo2dAtlas s_atlas;
 static Reddo2dLive s_live;
 static unsigned int s_page_width;
+static Reddo2dLiveCounts s_counts;
 
 // An arm of a red line turns a quarter in a second. A head is a green dot at half alpha with a blue curve. The arm has
 // a longer and thicker line too, which the setup pose does not draw
@@ -149,9 +150,8 @@ static unsigned int coin_live(const char *setup, const char *key)
     mmgr_line_put(&line, key);
     mmgr_line_put(&line, "\nend\n");
     (void)mmgr_line_finish(&line);
-    unsigned int capsules = 0u;
     check_that(read_of(text) == REDDO2D_READ, "the coin reads");
-    return EMBED_CALL(reddo2d_live.counted, Reddo2dLiveCfg, .skeleton_read = &s_skeleton, .capsules_out = &capsules);
+    return EMBED_CALL(reddo2d_live.counted, Reddo2dLiveCfg, .skeleton_read = &s_skeleton, .counts_out = &s_counts);
 }
 
 // a circle that a scale or a shear makes an ellipse does not play live, as a live circle has one radius
@@ -168,15 +168,14 @@ static void uneven_checked(void)
 
 static void counted_checked(void)
 {
-    unsigned int capsules = 0u;
     check_that(read_of(s_filled) == REDDO2D_READ, "the skeleton with a fill reads");
     check_that(
-        EMBED_CALL(reddo2d_live.counted, Reddo2dLiveCfg, .skeleton_read = &s_skeleton, .capsules_out = &capsules) == 0u,
+        EMBED_CALL(reddo2d_live.counted, Reddo2dLiveCfg, .skeleton_read = &s_skeleton, .counts_out = &s_counts) == 0u,
         "a skeleton with a fill does not play live");
     check_that(read_of(s_stick) == REDDO2D_READ, "the skeleton of strokes reads");
     check_that((EMBED_CALL(reddo2d_live.counted, Reddo2dLiveCfg, .skeleton_read = &s_skeleton,
-                           .capsules_out = &capsules) == 1u) &&
-                   (capsules == (3u + REDDO2D_LIVE_STEPS)),
+                           .counts_out = &s_counts) == 1u) &&
+                   (s_counts.capsules == (3u + REDDO2D_LIVE_STEPS)) && (s_counts.vertices == 0u),
                "a skeleton of strokes plays live, with a capsule for each line and dot, and a run for a curve");
 }
 
@@ -198,14 +197,18 @@ static unsigned int image_live(const char *setup, const char *keys, int stroke, 
     mmgr_line_put(&line, "\nend\nanimation still\ntime 0\nend\n");
     (void)mmgr_line_finish(&line);
     check_that(read_of(text) == REDDO2D_READ, "the skeleton with an image reads");
-    return EMBED_CALL(reddo2d_live.counted, Reddo2dLiveCfg, .skeleton_read = &s_skeleton, .parts_read = s_parts,
-                      .parts_count = 4u, .rasters = s_rasters, .capsules_out = capsules_out);
+    const unsigned int answer =
+        EMBED_CALL(reddo2d_live.counted, Reddo2dLiveCfg, .skeleton_read = &s_skeleton, .parts_read = s_parts,
+                   .parts_count = 4u, .rasters = s_rasters, .counts_out = &s_counts);
+    *capsules_out = s_counts.capsules;
+    return answer;
 }
 
 // a small image with square pixels plays live next to a stroke, and another image does not
 static void images_counted_checked(void)
 {
     unsigned int capsules = 0u;
+    Reddo2dLiveCounts artless = {0};
     check_that((image_live("", "path eye count 2 start 1", 1, &capsules) == 1u) && (capsules == 4u),
                "a sequence plays live, with the capsules of its setup image and of each of its images");
     check_that(image_live("", "path face", 0, &capsules) == 0u, "a skeleton of images alone does not play live");
@@ -216,21 +219,19 @@ static void images_counted_checked(void)
     check_that(image_live(" scaleX 2", "path face", 1, &capsules) == 0u, "nor does one on a bone with two scales");
     check_that((image_live(" x 5", "path face x 10", 1, &capsules) == 1u) && (capsules == 4u),
                "an image plays live, with a capsule for each run of pixels of one color");
-    check_that(
-        EMBED_CALL(reddo2d_live.counted, Reddo2dLiveCfg, .skeleton_read = &s_skeleton, .capsules_out = &capsules) == 0u,
-        "an image with no art does not play live");
+    check_that(EMBED_CALL(reddo2d_live.counted, Reddo2dLiveCfg, .skeleton_read = &s_skeleton, .counts_out = &artless) ==
+                   0u,
+               "an image with no art does not play live");
 }
 
 // the skeleton with an image baked into the live limbs of the check
 static void image_baked(void)
 {
     const unsigned int frames = EMBED_CALL(reddo2d_bake.frames, Reddo2dBakeCfg, .skeleton_read = &s_skeleton);
-    const unsigned int slots = s_skeleton.count.slots;
-    const unsigned long long bytes =
-        EMBED_CALL(reddo2d_live.bytes, Reddo2dLiveCfg, .capsules = 4u, .frames = frames, .slots = slots);
+    s_counts.frames = frames;
+    const unsigned long long bytes = EMBED_CALL(reddo2d_live.bytes, Reddo2dLiveCfg, .counts_read = &s_counts);
     check_that(bytes <= EMBED_SIZEOF(s_live_cell), "the tables of the image fit the cell of the check");
-    EMBED_CALL(reddo2d_live.laid, Reddo2dLiveCfg, .capsules = 4u, .frames = frames, .slots = slots, .live = &s_live,
-               .cell = s_live_cell);
+    EMBED_CALL(reddo2d_live.laid, Reddo2dLiveCfg, .counts_read = &s_counts, .live = &s_live, .cell = s_live_cell);
     s_atlas = (Reddo2dAtlas){
         .pages = s_atlas_pages, .pages_room = CHECK_ATLAS_PAGES, .regions = s_regions, .regions_room = CHECK_REGIONS};
     unsigned int refused = 0u;
@@ -277,14 +278,85 @@ static void carried_checked(void)
                "a bone that no key turns goes with the body of its parent in the ragdoll");
 }
 
+// whether `value` is `expected` give or take a 256th of a unit, as the weights of an end round
+static int beside(embed_i32 value, embed_i32 expected)
+{
+    return (value >= (expected - 256)) && (value <= (expected + 256));
+}
+
+// The image `face` on a mesh of two triangles, whose right side hangs on a bone with a spring. A pixel is three units,
+// and the image goes from 4 to 13 across and from -3 to 3 down. The head has a stroke of its own, and thus it has an
+// end
+static const char s_hair[] = "skeleton hair\nx -16\ny -16\nsize 48 32\nfps 2\n"
+                             "bone root\nbone root.head x 5\nbone root.head.lock x 6 length 4\n"
+                             "slot root.neck attachment line\nslot root.head.skull attachment line\n"
+                             "slot root.head.art attachment look\n"
+                             "physics root.head.lock.swing bone root.head.lock rotate 1 strength 3600 damping 0.8\n"
+                             "skin default\n"
+                             "attachment root.neck.line region\nline 0 0 4 0 color ff0000ff stroke 2\nend\n"
+                             "attachment root.head.skull.line region\nline 0 0 0 -9 color ff0000ff stroke 2\nend\n"
+                             "attachment root.head.art.look mesh path face width 9 height 6\n"
+                             "uvs 0 0 1 0 0 1 1 1\ntriangles 0 1 2 2 1 3\n"
+                             "vertices 1 root.head 4 -3 1\nvertices 1 root.head.lock 7 -3 1\n"
+                             "vertices 1 root.head 4 3 1\nvertices 1 root.head.lock 7 3 1\nend\n"
+                             "end\nanimation still\ntime 0\n";
+
+// The image of `s_hair`. The setup pose puts each end where the image has it, and its weights are those of its place.
+// The bone of the right side swings as hair does. Its end is loose with a range, and its root rides on the head
+static void hair_checked(void)
+{
+    char text[2048];
+    VerbaLinea line = mmgr_line_over(text, EMBED_SIZEOF(text));
+    mmgr_line_put(&line, s_hair);
+    mmgr_line_put(&line, "end\n");
+    (void)mmgr_line_finish(&line);
+    check_that(read_of(text) == REDDO2D_READ, "the skeleton with hair reads");
+    check_that((EMBED_CALL(reddo2d_live.counted, Reddo2dLiveCfg, .skeleton_read = &s_skeleton, .parts_read = s_parts,
+                           .parts_count = 4u, .rasters = s_rasters, .counts_out = &s_counts) == 1u) &&
+                   (s_counts.capsules == 5u) && (s_counts.vertices == 6u) && (s_counts.weights == 12u) &&
+                   (s_counts.bones == 2u),
+               "a small image on a mesh plays live, with two ends for each run of its pixels");
+    image_baked();
+    const Reddo2dLiveCapsule *const run = &s_live.capsules[2];
+    check_that(beside(run[0].x0, 360448) && beside(run[0].x1, 557056) && beside(run[0].y0, -98304) &&
+                   beside(run[1].x0, 360448) && beside(run[2].x0, 557056) && beside(run[2].x1, 753664) &&
+                   beside(run[2].y1, 98304),
+               "each end of a run lies where the image has it in the setup pose");
+    check_that((run[0].color == 0xffff0000u) && (run[1].color == 0x80008000u) && (run[2].color == 0xff0000ffu) &&
+                   near(run[0].radius, 147456),
+               "a run keeps the color and the radius of its pixels");
+    const Reddo2dLiveVertex *const end = &s_live.vertices[run[0].from - 1u];
+    const Reddo2dLiveWeight *const weight = &s_live.weights[end->first];
+    check_that((end->count == 2u) && near(weight[0].share + weight[1].share, 65536) && near(weight[1].share, 10923) &&
+                   (s_live.bones[weight[1].bone].bone == 2u),
+               "the weights of an end are those of its place on the mesh");
+    const Reddo2dLiveRig *const rig = s_live.rig;
+    const unsigned int root = s_live.bones[weight[1].bone].body.origin;
+    const unsigned int tip = s_live.bones[weight[1].bone].body.tip;
+    check_that((tip < rig->points) && (((rig->loose >> tip) & 1u) != 0u) && (((rig->held >> tip) & 1u) != 0u),
+               "the end of a bone of hair swings, and its joint has a range");
+    check_that((root < rig->points) && (((rig->pinned >> root) & 1u) != 0u) && (rig->pin_tip[root] != root) &&
+                   (rig->pin_tip[root] == s_live.bodies[1].tip),
+               "the root of hair rides on the head, from its origin to its own end");
+    mmgr_line_put(&line, "");
+    line = mmgr_line_over(text, EMBED_SIZEOF(text));
+    mmgr_line_put(&line, s_hair);
+    mmgr_line_put(&line, "root.head.art.deform(look 0 1 1)\nend\n");
+    (void)mmgr_line_finish(&line);
+    check_that(
+        (read_of(text) != REDDO2D_READ) ||
+            (EMBED_CALL(reddo2d_live.counted, Reddo2dLiveCfg, .skeleton_read = &s_skeleton, .parts_read = s_parts,
+                        .parts_count = 4u, .rasters = s_rasters, .counts_out = &s_counts) == 0u),
+        "a mesh whose vertices have a key does not play live");
+}
+
 static void baked_checked(void)
 {
     const unsigned int frames = EMBED_CALL(reddo2d_bake.frames, Reddo2dBakeCfg, .skeleton_read = &s_skeleton);
-    const unsigned long long bytes = EMBED_CALL(reddo2d_live.bytes, Reddo2dLiveCfg, .capsules = 3u + REDDO2D_LIVE_STEPS,
-                                                .frames = frames, .slots = s_skeleton.count.slots);
+    s_counts.frames = frames;
+    const unsigned long long bytes = EMBED_CALL(reddo2d_live.bytes, Reddo2dLiveCfg, .counts_read = &s_counts);
     check_that(bytes <= EMBED_SIZEOF(s_live_cell), "the tables of the live limbs fit the cell of the check");
-    EMBED_CALL(reddo2d_live.laid, Reddo2dLiveCfg, .capsules = 3u + REDDO2D_LIVE_STEPS, .frames = frames,
-               .slots = s_skeleton.count.slots, .live = &s_live, .cell = s_live_cell);
+    EMBED_CALL(reddo2d_live.laid, Reddo2dLiveCfg, .counts_read = &s_counts, .live = &s_live, .cell = s_live_cell);
     s_atlas = (Reddo2dAtlas){
         .pages = s_atlas_pages, .pages_room = CHECK_ATLAS_PAGES, .regions = s_regions, .regions_room = CHECK_REGIONS};
     unsigned int refused = 0u;
@@ -402,5 +474,6 @@ int program_main(int word_count, char **words)
     images_counted_checked();
     image_baked_checked();
     carried_checked();
+    hair_checked();
     return check_ended();
 }

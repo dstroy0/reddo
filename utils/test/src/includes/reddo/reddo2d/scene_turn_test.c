@@ -482,8 +482,16 @@ static unsigned char s_limb_order[1] = {0u};
 static Reddo2dLiveRig s_limb_rig = {.points = 3u, .parent = {REDDO2D_LIVE_NO_POINT, 0u, 0u}};
 static Reddo2dLiveBody s_limb_body[1] = {{0u, 1u}};
 static embed_i32 s_limb_targets[REDDO2D_LIVE_POINTS * 2u] = {0, 0, REDDO2D_FIXED(4), 0, 0, REDDO2D_FIXED(2)};
-static const Reddo2dLive s_limbs = {&s_limb, 1u,          &s_limb_joint, s_limb_order,   1u,
-                                    1u,      &s_limb_rig, s_limb_body,   s_limb_targets, s_limb_targets};
+static const Reddo2dLive s_limbs = {.counts = {.capsules = 1u, .frames = 1u, .slots = 1u},
+                                    .capsules = &s_limb,
+                                    .joints = &s_limb_joint,
+                                    .order = s_limb_order,
+                                    .slots = 1u,
+                                    .frames = 1u,
+                                    .rig = &s_limb_rig,
+                                    .bodies = s_limb_body,
+                                    .targets = s_limb_targets,
+                                    .rests = s_limb_targets};
 
 // The game `text` shown with the live limbs of the check as the sprite of the hero: the answer. The torch reaches them
 static int limbs_shown(const char *text)

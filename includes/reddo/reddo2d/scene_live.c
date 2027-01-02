@@ -8,7 +8,10 @@
 // the radius takes the greater scale. An instance with a ragdoll takes the mirror alone.
 //
 // A slot with a body in the ragdoll of the instance turns its capsules onto the bone of the ragdoll. The draw records
-// each capsule (scene_draw.c), and the casters take their shapes from the same places (scene_light.c)
+// each capsule (scene_draw.c), and the casters take their shapes from the same places (scene_light.c).
+//
+// A mesh can move the ends of a capsule. Each end goes through each bone that its weights name, and the shares of the
+// weights mix those places. Each bone goes as a slot on it goes, onto its body where it has one
 #include "base/arith/arith.h"
 #include "scene_internal.h"
 
@@ -158,13 +161,12 @@ typedef struct
     int held;
 } LiveBody;
 
-// The body of the joint `slot` of a live instance. The turn takes the bone from its origin to its end in the pose
-// that its capsules draw onto the same bone in the ragdoll. A reach moves the targets of the ragdoll and not that
+// The body `body` of a slot or of a bone of a live instance. The turn takes the bone from its origin to its end in the
+// pose that its capsules draw onto the same bone in the ragdoll. A reach moves the targets of the ragdoll and not that
 // pose, and so the turn holds the turn of the reach too. A body with no end does not turn, and its end is its origin
-static LiveBody live_body(const SceneView *view, const SceneLive *instance, unsigned int slot)
+static LiveBody live_body(const SceneView *view, const SceneLive *instance, Reddo2dLiveBody body)
 {
     const PhysicsRagdoll *const ragdoll = instance->ragdoll;
-    const Reddo2dLiveBody body = instance->live->bodies[slot];
     if ((ragdoll == EMBED_NULL) || (body.origin >= ragdoll->count))
     {
         return (LiveBody){0, 0, 0, 0, 1.0f, 0.0f, 0};
@@ -197,11 +199,89 @@ static LiveBody live_body(const SceneView *view, const SceneLive *instance, unsi
                       1};
 }
 
+// The way of a bone of the meshes to the view. A place x, y on the bone goes to 0 x + 1 y + 4 across and 2 x + 3 y + 5
+// down, in the pixels of the view
+typedef struct
+{
+    double way[6];
+} LiveBone;
+
+// the value `at` of the matrix of the bone `bone` of the meshes in the pose `pose`
+static embed_i32 live_matrix_value(const Reddo2dLive *live, const ScenePose *pose, unsigned int bone, unsigned int at)
+{
+    const embed_word width = (embed_word)live->counts.bones * 6u;
+    const embed_word place = ((embed_word)bone * 6u) + at;
+    return scene_between(live->matrices[(pose->from * width) + place], live->matrices[(pose->to * width) + place],
+                         pose->share);
+}
+
+// The bone `bone` of the meshes of a live instance in its place. Its matrix is the share of the way between the two
+// steps, and then the share of the blend, as that of a joint is. Then it goes through the matrix of the instance, or
+// through the mirror and the turn of its body
+static LiveBone live_bone_placed(const SceneView *view, const SceneLive *instance, unsigned int bone)
+{
+    const Reddo2dLive *const live = instance->live;
+    double value[6];
+    for (unsigned int at = 0u; at < 6u; at += 1u)
+    {
+        const embed_i32 target = scene_between(live_matrix_value(live, &instance->before, bone, at),
+                                               live_matrix_value(live, &instance->after, bone, at), view->alpha);
+        // a double holds each value whole
+        value[at] =
+            (double)scene_between(live_matrix_value(live, &instance->start, bone, at), target, instance->blend) /
+            (double)SCENE_WHOLE;
+    }
+    const LiveBody body = live_body(view, instance, live->bones[bone].body);
+    const double whole = (double)SCENE_WHOLE;
+    // A bone that swings from a mesh turns and keeps its length. Its link is longer for a moment where the body moves
+    // fast
+    const unsigned int tip = live->bones[bone].body.tip;
+    const int firm = (tip < REDDO2D_LIVE_POINTS) && (((live->rig->held >> tip) & 1u) != 0u);
+    const double length =
+        arith_root(((double)body.cosine * (double)body.cosine) + ((double)body.sine * (double)body.sine));
+    const double kept = (firm && (length > 1.0)) ? (1.0 / length) : 1.0;
+    const double across = (double)instance->across;
+    const double down = (double)instance->down;
+    const double cosine = (double)body.cosine * kept;
+    const double sine = (double)body.sine * kept;
+    const double turned[4] = {cosine * across, -sine * down, sine * across, cosine * down};
+    const double placed[4] = {(double)instance->matrix[0] / whole, (double)instance->matrix[1] / whole,
+                              (double)instance->matrix[2] / whole, (double)instance->matrix[3] / whole};
+    const double *const way = body.held ? turned : placed;
+    const double origin[2] = {(double)(body.held ? body.x : instance->x) / whole,
+                              (double)(body.held ? body.y : instance->y) / whole};
+    // a body holds the place of the origin of its bone, and the matrix of an instance takes that of the pose
+    const double move[2] = {body.held ? 0.0 : value[4], body.held ? 0.0 : value[5]};
+    return (LiveBone){{(way[0] * value[0]) + (way[1] * value[2]), (way[0] * value[1]) + (way[1] * value[3]),
+                       (way[2] * value[0]) + (way[3] * value[2]), (way[2] * value[1]) + (way[3] * value[3]),
+                       (way[0] * move[0]) + (way[1] * move[1]) + origin[0],
+                       (way[2] * move[0]) + (way[3] * move[1]) + origin[1]}};
+}
+
+// the vertex `vertex` of the meshes of `live` through the placed bones `bones`, across and down into `place`
+static void live_vertex_placed(const Reddo2dLive *live, const LiveBone *bones, const Reddo2dLiveVertex *vertex,
+                               double place[2])
+{
+    place[0] = 0.0;
+    place[1] = 0.0;
+    for (unsigned int at = vertex->first; at < (vertex->first + vertex->count); at += 1u)
+    {
+        const Reddo2dLiveWeight *const weight = &live->weights[at];
+        const double *const way = bones[weight->bone].way;
+        // a double holds a value in 16.16 whole
+        const double x = (double)weight->x / (double)SCENE_WHOLE;
+        const double y = (double)weight->y / (double)SCENE_WHOLE;
+        const double share = (double)weight->share / (double)SCENE_WHOLE;
+        place[0] += share * ((way[0] * x) + (way[1] * y) + way[4]);
+        place[1] += share * ((way[2] * x) + (way[3] * y) + way[5]);
+    }
+}
+
 // The capsules of the joint `slot` of a live instance, each to `put`. Its matrix is the share of the way between the
 // two steps, and then the share of the blend from the start of the blend. A joint with no body goes through the matrix
 // of the instance. A scale can take an end of it past 32 bits. Then the capsule keeps the part of its line inside them,
 // and a line with no such part gives none. A joint with a body takes the mirror, and then the turn of its body
-static void live_joint(const SceneView *view, const SceneLive *instance, unsigned int slot,
+static void live_joint(const SceneView *view, const SceneLive *instance, const LiveBone *bones, unsigned int slot,
                        const Reddo2dLiveJoint *joint, SceneCapsulePut put, void *context)
 {
     embed_i32 value[7];
@@ -213,13 +293,23 @@ static void live_joint(const SceneView *view, const SceneLive *instance, unsigne
         value[at] =
             scene_between(live_joint_value(instance->live, &instance->start, slot, at), target, instance->blend);
     }
-    const LiveBody body = live_body(view, instance, slot);
+    const LiveBody body = live_body(view, instance, instance->live->bodies[slot]);
     for (unsigned int at = joint->first; at < (joint->first + joint->count); at += 1u)
     {
         const Reddo2dLiveCapsule *const capsule = &instance->live->capsules[at];
         embed_i64 end[4];
         for (unsigned int point = 0u; point < 2u; point += 1u)
         {
+            const embed_u32 vertex = (point == 0u) ? capsule->from : capsule->to;
+            if (vertex != 0u)
+            {
+                double place[2];
+                live_vertex_placed(instance->live, bones, &instance->live->vertices[vertex - 1u], place);
+                // a place of a mesh in the pixels of the view holds in the 64 bits of its end
+                end[2u * point] = (embed_i64)arith_floor((place[0] * (double)SCENE_WHOLE) + 0.5);
+                end[(2u * point) + 1u] = (embed_i64)arith_floor((place[1] * (double)SCENE_WHOLE) + 0.5);
+                continue;
+            }
             const embed_i64 x = (point == 0u) ? capsule->x0 : capsule->x1;
             const embed_i64 y = (point == 0u) ? capsule->y0 : capsule->y1;
             // a place of a limb lies inside 32767 units of the skeleton, and its matrix holds small scales
@@ -239,7 +329,7 @@ static void live_joint(const SceneView *view, const SceneLive *instance, unsigne
             end[2u * point] = body.x + (embed_i32)((body.cosine * (float)bone_x) - (body.sine * (float)bone_y));
             end[(2u * point) + 1u] = body.y + (embed_i32)((body.sine * (float)bone_x) + (body.cosine * (float)bone_y));
         }
-        if (!body.held && !scene_line_cut(end, LIVE_MOST))
+        if ((!body.held || (capsule->from != 0u)) && !scene_line_cut(end, LIVE_MOST))
         {
             continue;
         }
@@ -305,6 +395,11 @@ SceneLive scene_live_made(const SceneView *view, unsigned int row, unsigned int 
 void scene_live_walked(const SceneView *view, const SceneLive *instance, SceneCapsulePut put, void *context)
 {
     const Reddo2dLive *const live = instance->live;
+    LiveBone bones[REDDO2D_BONES];
+    for (unsigned int bone = 0u; (instance->size != 0) && (bone < live->counts.bones); bone += 1u)
+    {
+        bones[bone] = live_bone_placed(view, instance, bone);
+    }
     const unsigned char *const order = &live->order[(embed_word)instance->after.from * live->slots];
     for (unsigned int place = 0u; (instance->size != 0) && (place < live->slots); place += 1u)
     {
@@ -312,7 +407,7 @@ void scene_live_walked(const SceneView *view, const SceneLive *instance, SceneCa
             &live->joints[((embed_word)instance->after.from * live->slots) + order[place]];
         if (joint->count != 0u)
         {
-            live_joint(view, instance, order[place], joint, put, context);
+            live_joint(view, instance, bones, order[place], joint, put, context);
         }
     }
 }

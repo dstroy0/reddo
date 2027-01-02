@@ -116,16 +116,15 @@ static unsigned int sheet_art_read(const Reddo2dSheetCfg *args, unsigned int per
 static unsigned int sheet_live_laid(const Reddo2dSheetCfg *args, unsigned int frames)
 {
     Reddo2dSheet *const sheet = args->sheet;
-    unsigned int capsules = 0u;
+    Reddo2dLiveCounts counts = {0};
     if ((args->live == 0u) || (EMBED_CALL(reddo2d_live.counted, Reddo2dLiveCfg, .skeleton_read = &sheet->skeleton,
                                           .parts_read = sheet->art.parts, .parts_count = sheet->art.parts_count,
-                                          .rasters = sheet->art.raster_list, .capsules_out = &capsules) == 0u))
+                                          .rasters = sheet->art.raster_list, .counts_out = &counts) == 0u))
     {
         return REDDO2D_READ;
     }
-    const unsigned int slots = sheet->skeleton.count.slots;
-    const unsigned long long bytes =
-        EMBED_CALL(reddo2d_live.bytes, Reddo2dLiveCfg, .capsules = capsules, .frames = frames, .slots = slots);
+    counts.frames = frames;
+    const unsigned long long bytes = EMBED_CALL(reddo2d_live.bytes, Reddo2dLiveCfg, .counts_read = &counts);
     // the tables of a skeleton inside its bounds fit a size
     sheet->live_cell = g_platform_guard->temporary_buf_alloc((embed_word)bytes + 8u, args->owner);
     if (sheet->live_cell == EMBED_NULL)
@@ -134,8 +133,8 @@ static unsigned int sheet_live_laid(const Reddo2dSheetCfg *args, unsigned int fr
     }
     // a joint with no point leaves its bytes as they are, and a pack takes the whole cell (play_pack.c)
     EMBED_CALL(memor.set, MemoriaCfg, .dst = sheet->live_cell, .val = 0u, .bytes = (embed_word)bytes + 8u);
-    EMBED_CALL(reddo2d_live.laid, Reddo2dLiveCfg, .capsules = capsules, .frames = frames, .slots = slots,
-               .live = &sheet->live, .cell = sheet->live_cell);
+    EMBED_CALL(reddo2d_live.laid, Reddo2dLiveCfg, .counts_read = &counts, .live = &sheet->live,
+               .cell = sheet->live_cell);
     return REDDO2D_READ;
 }
 

@@ -24,7 +24,7 @@
 _Static_assert(REDDO2D_PAGES <= PACK_PART_KIND, "each page of a sheet has a part of its own");
 
 // The head of the table of a sheet: the bytes of a region, of a page and of the live limbs. Then come the counts of the
-// regions, the pages, the capsules, the frames and the slots
+// regions, of the pages and of the tables of the live limbs
 typedef struct
 {
     embed_u32 region_bytes;
@@ -32,19 +32,15 @@ typedef struct
     embed_u64 live_bytes;
     embed_u32 regions;
     embed_u32 pages;
-    embed_u32 capsules;
-    embed_u32 frames;
-    embed_u32 slots;
-    embed_u32 spare;
+    Reddo2dLiveCounts live;
 } PackSheet;
 _Static_assert((EMBED_SIZEOF(PackSheet) % 8u) == 0u, "the records after the head start at a multiple of 8 bytes");
 
 // the bytes of the live limbs that `sheet` counts, 0 for a skeleton that does not play live
 static unsigned long long pack_live_bytes(const PackSheet *sheet)
 {
-    return (sheet->frames == 0u) ? 0ULL
-                                 : EMBED_CALL(reddo2d_live.bytes, Reddo2dLiveCfg, .capsules = sheet->capsules,
-                                              .frames = sheet->frames, .slots = sheet->slots);
+    return (sheet->live.frames == 0u) ? 0ULL
+                                      : EMBED_CALL(reddo2d_live.bytes, Reddo2dLiveCfg, .counts_read = &sheet->live);
 }
 
 // the part of the page `page` of the companion `kind`
@@ -64,9 +60,7 @@ void play_pack_sheet_put(const PlayPackCfg *args)
                       .page_bytes = EMBED_SIZEOF(Reddo2dAtlasPage),
                       .regions = sheet->atlas.regions_count,
                       .pages = sheet->atlas.pages_count,
-                      .capsules = sheet->live.capsules_count,
-                      .frames = (sheet->live_cell != EMBED_NULL) ? sheet->live.frames : 0u,
-                      .slots = sheet->live.slots};
+                      .live = (sheet->live_cell != EMBED_NULL) ? sheet->live.counts : (Reddo2dLiveCounts){0}};
     head.live_bytes = pack_live_bytes(&head);
     const embed_word regions = (embed_word)head.regions * EMBED_SIZEOF(Reddo2dAtlasRegion);
     const embed_word pages = (embed_word)head.pages * EMBED_SIZEOF(Reddo2dAtlasPage);
@@ -166,8 +160,8 @@ static unsigned int pack_table_laid(const PlayPackCfg *args, unsigned char *cell
         {
             return REDDO2D_NO_CELL;
         }
-        EMBED_CALL(reddo2d_live.laid, Reddo2dLiveCfg, .capsules = head.capsules, .frames = head.frames,
-                   .slots = head.slots, .live = &sheet->live, .cell = sheet->live_cell);
+        EMBED_CALL(reddo2d_live.laid, Reddo2dLiveCfg, .counts_read = &head.live, .live = &sheet->live,
+                   .cell = sheet->live_cell);
         EMBED_CALL(memor.cpy, MemoriaCfg, .dst = sheet->live.capsules, .src = cell + tables,
                    .bytes = (embed_word)head.live_bytes);
     }

@@ -56,9 +56,10 @@ unsigned int bake_scale(const Reddo2dBakeCfg *args);
 // The most pixels of a side of a frame, and of a frame. The skyline of a page counts a side in 16 bits
 #define BAKE_SIDE_MOST 65535u
 #define BAKE_FRAME_PIXELS (1ULL << 26u)
-// The width and the height of the pages of a bake of `side` pixels a page into `page`, for a largest frame of `width` by
-// `height`. Each is `side`, or `side` doubled until the frame fits with its padding, BAKE_SIDE_MOST at most. Where one of
-// them grew, the shorter one doubles too while the page stays inside BAKE_PAGE_PIXELS. Thus more frames share a page
+// The width and the height of the pages of a bake of `side` pixels a page into `page`, for a largest frame of `width`
+// by `height`. Each is `side`, or `side` doubled until the frame fits with its padding, BAKE_SIDE_MOST at most. Where
+// one of them grew, the shorter one doubles too while the page stays inside BAKE_PAGE_PIXELS. Thus more frames share a
+// page
 #define BAKE_PAGE_PIXELS (1ULL << 24u)
 void bake_page_sized(unsigned int side, unsigned int width, unsigned int height, unsigned int *page);
 
@@ -270,8 +271,8 @@ struct Bake
 void bake_kept_begun(Bake *bake);
 // the pixels of the box of `frame` from the frame of its lane `bake` into a cell, where the lane has the bytes for them
 void bake_frame_kept(Bake *bake, BakeFrame *frame);
-// The frames of the page `page` put on `raster` from their cells. The answer is 1, or 0 with no pixel put, where a frame
-// of the page has no cell
+// The frames of the page `page` put on `raster` from their cells. The answer is 1, or 0 with no pixel put, where a
+// frame of the page has no cell
 int bake_page_kept(const Bake *bake, unsigned int page, Raster *raster);
 // Each cell of the frames of `bake` given back, and no draw after it keeps its pixels. 1 where a frame had one, else 0
 int bake_kept_ended(Bake *bake);
@@ -417,8 +418,32 @@ void bake_image_size(const Reddo2dAttachment *attachment, const Raster *raster, 
 // count (bake_live.c)
 unsigned int bake_live_image(Reddo2dLiveCapsule *capsules, const Raster *image, const float *size,
                              const VectorTransform *local);
-// The capsules of each attachment of a live skeleton, through the place of its keys (bake_live.c)
+// The capsules of each attachment of a live skeleton, through the place of its keys, then its rig (bake_live.c)
 void bake_live_made(Bake *bake);
+// the color 0xRRGGBBAA of a shape as BGRA multiplied by its alpha (bake_live.c)
+embed_u32 bake_live_color(embed_u32 color);
+
+// A small image that a mesh moves. It holds the skeleton, the mesh, the bone of its `slot` and the image. Then come the
+// tables and the place of each bone of the skeleton among their bones, or EMBED_NULL for a count alone. The records go
+// from the counts `counts` on, which move past them. `weighed` takes a mark for
+// each bone that a weight names
+typedef struct
+{
+    const Reddo2dSkeleton *skeleton;
+    const Reddo2dAttachment *mesh;
+    unsigned int bone;
+    const Raster *image;
+    const Reddo2dLive *live;
+    const unsigned int *places;
+    Reddo2dLiveCounts *counts;
+    unsigned char *weighed;
+} BakeWarp;
+// The capsules of the image of a warp, with the vertices and the weights of their ends (bake_live_warp.c)
+void bake_live_warped(const BakeWarp *warp);
+
+// The matrix of each bone of the weights of a live skeleton in the pose, into the frame `frame` of its tables
+// (bake_live_warp.c)
+void bake_live_matrices_put(const Bake *bake, unsigned int frame);
 // The joint of each `slot` of the pose of a live skeleton, and the draw order, into the frame `frame` of its tables
 void bake_live_posed(Bake *bake, unsigned int frame);
 // The frames packed on pages, each page given to the caller, and the atlas made (bake_pack.c). The answer is

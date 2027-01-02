@@ -77,8 +77,8 @@ static int limit_swings(const PhysicsRagdoll *ragdoll, unsigned int at)
     return ((ragdoll->loose >> at) & 1u) != 0u;
 }
 
-// The range of the joint of `at` over the `count` poses at `poses`. A loose point has its first angle alone, and the
-// joint of a loose point on the body has no range
+// The range of the joint of `at` over the `count` poses at `poses`. A loose point has its first angle alone. The
+// joint of a loose point on the body has a range where its bit is in `held`, and else none
 static PhysicsRange limit_ranged(const PhysicsRagdoll *ragdoll, unsigned int at, const embed_i32 *poses,
                                  unsigned int count)
 {
@@ -86,7 +86,8 @@ static PhysicsRange limit_ranged(const PhysicsRagdoll *ragdoll, unsigned int at,
     const int jointed = parent < at;
     const int swings = limit_swings(ragdoll, at);
     const int chained = swings && jointed && limit_swings(ragdoll, parent);
-    const int based = jointed && (ragdoll->base[at] < PHYSICS_POINTS) && (!swings || chained);
+    const int held = ((ragdoll->held >> at) & 1u) != 0u;
+    const int based = jointed && (ragdoll->base[at] < PHYSICS_POINTS) && (!swings || chained || held);
     embed_i64 center = 0;
     embed_i64 least = 0;
     embed_i64 most = 0;

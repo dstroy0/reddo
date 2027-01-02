@@ -214,7 +214,12 @@ typedef struct
 // trails. Each is in 16.16, and only a loose point reads them.
 //
 // The joint between two loose points bends at most PHYSICS_LOOSE_BEND from its first pose. Thus a chain of them makes a
-// curve and no fold. The joint of a loose point on the body has no limit.
+// curve and no fold. The joint of a loose point on the body has no limit, but for a point with its bit in `held`. Such
+// a point bends as one between two loose points does.
+//
+// `pinned` holds a bit for each point that rides on a bone of the body, such as the root of hair on a head. The bone
+// goes from the parent of the point to the point `pin_tip`. Each substep puts the point at its place on that bone, as
+// the targets have it. No joint solves such a point, and it pulls on nothing.
 //
 // Last are the limits of the joints. `low` and `high` are the least and the most angle of the bone of a point from
 // its reference bone, in radians in 16.16. A positive angle turns from x toward y. The angles go from low up to high,
@@ -235,6 +240,9 @@ typedef struct
     unsigned char parent[PHYSICS_POINTS];
     unsigned char upright[PHYSICS_POINTS];
     embed_u32 loose;
+    embed_u32 held;
+    embed_u32 pinned;
+    unsigned char pin_tip[PHYSICS_POINTS];
     embed_i32 swing[PHYSICS_POINTS];
     embed_i32 drag[PHYSICS_POINTS];
     unsigned int count;

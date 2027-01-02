@@ -573,6 +573,36 @@ static void ragdoll_pass(PhysicsRagdoll *ragdoll, const RagdollStep *step, unsig
     }
 }
 
+// Each pinned point of `ragdoll` put at its place on its bone. The targets give the place along the bone and across it,
+// as shares of the length of the bone. A bone with no length in the pose keeps the way of the pose
+static void ragdoll_pinned(PhysicsRagdoll *ragdoll, unsigned int count)
+{
+    for (unsigned int at = 0u; (ragdoll->pinned != 0u) && (at < count); at += 1u)
+    {
+        const unsigned int root = ragdoll->parent[at];
+        const unsigned int tip = ragdoll->pin_tip[at];
+        if ((((ragdoll->pinned >> at) & 1u) == 0u) || (root >= count) || (tip >= count))
+        {
+            continue;
+        }
+        // a part of a ragdoll stays inside 2 to the power 23, and a 256th of it inside 15 bits
+        const embed_i64 way_x = ((embed_i64)ragdoll->target_x[tip] - ragdoll->target_x[root]) / 256;
+        const embed_i64 way_y = ((embed_i64)ragdoll->target_y[tip] - ragdoll->target_y[root]) / 256;
+        const embed_i64 off_x = ((embed_i64)ragdoll->target_x[at] - ragdoll->target_x[root]) / 256;
+        const embed_i64 off_y = ((embed_i64)ragdoll->target_y[at] - ragdoll->target_y[root]) / 256;
+        const embed_i64 square = (way_x * way_x) + (way_y * way_y);
+        const embed_i64 along = (square != 0) ? ((((off_x * way_x) + (off_y * way_y)) * PHYSICS_ONE) / square) : 0;
+        const embed_i64 across = (square != 0) ? ((((off_y * way_x) - (off_x * way_y)) * PHYSICS_ONE) / square) : 0;
+        const embed_i64 bone_x = (embed_i64)ragdoll->x[tip] - ragdoll->x[root];
+        const embed_i64 bone_y = (embed_i64)ragdoll->y[tip] - ragdoll->y[root];
+        const embed_i64 placed_x = ((bone_x * along) - (bone_y * across)) / PHYSICS_ONE;
+        const embed_i64 placed_y = ((bone_y * along) + (bone_x * across)) / PHYSICS_ONE;
+        // the place lies on a bone of the ragdoll, whose places have 32 bits
+        ragdoll->x[at] = (embed_i32)(ragdoll->x[root] + ((square != 0) ? placed_x : (off_x * 256)));
+        ragdoll->y[at] = (embed_i32)(ragdoll->y[root] + ((square != 0) ? placed_y : (off_y * 256)));
+    }
+}
+
 // One substep `substep`, from 1, of the ragdoll of `args` with `count` points and `batches` batches
 static void ragdoll_substep(const PhysicsCfg *args, RagdollStep *step, unsigned int count, unsigned int batches,
                             int vector, unsigned int substep)
@@ -589,7 +619,9 @@ static void ragdoll_substep(const PhysicsCfg *args, RagdollStep *step, unsigned 
     {
         ragdoll_moved(ragdoll, step, at, substep);
     }
+    ragdoll_pinned(ragdoll, count);
     ragdoll_pass(ragdoll, step, batches, vector, RAGDOLL_BENT);
+    ragdoll_pinned(ragdoll, count);
     ragdoll_pass(ragdoll, step, batches, vector, RAGDOLL_LIMITED);
     ragdoll_pass(ragdoll, step, batches, vector, RAGDOLL_LINKED);
     for (unsigned int point = 0u; point < count; point += 1u)
@@ -624,6 +656,7 @@ static void ragdoll_substep(const PhysicsCfg *args, RagdollStep *step, unsigned 
     {
         ragdoll_relinked(ragdoll, step, point, args->tiles);
     }
+    ragdoll_pinned(ragdoll, count);
     at = 0u;
 #if RAGDOLL_VECTOR
     for (; vector && ((at + PHYSICS_LANES) <= count); at += PHYSICS_LANES)

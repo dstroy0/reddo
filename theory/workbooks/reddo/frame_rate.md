@@ -57,9 +57,43 @@ are in thousand million cycles.
 | A pool tile of a kept layer says whether its pixels are all clear or all opaque. A clear one takes no blend, and an opaque one at the bottom takes no clear tile and no blend | 184 to 192 | 178 to 182 | kept. The pixels are those of the commands of the layer |
 | The margin that sends a pixel of a capsule to the exact check comes from the length of its row, in place of 64 pixels. Each row of bytes is one part again, with no core | 170 to 191 | 179 to 191 | kept. The game shows no gain. The draw of 24 capsules alone takes 1 to 3 % fewer cycles, and the file has 66 fewer lines |
 | The cut of a line to the window tests the four ends at once. A line inside takes no division | the cut takes 3.0 % of the samples of all threads | 0.6 %. The count is 188 to 192, and shows no gain | kept. The parts of the lines are the same |
+| The numbers of a capsule come once, and a row of it takes three products in place of a new run | 172 to 180. The capsules take 39 % of the samples | 172 to 176, and 37 % | kept. The pixels are those of the scalar row |
 
 A count of 12.9 million rows of capsules in the demo gives the reason. Of them, 85 % are 4 to 12 pixels wide. Of their
 parts of four pixels, 17 % are whole and 13 % are clear. Thus a short way for the whole part of a row gains nothing.
+
+## An image of a live skeleton as a mesh
+
+An image of a live skeleton is a capsule for each run of pixels of one color. The heads, the hair and the hands of the
+fighters are such images. The other way to draw one is two textured triangles. The demo draws the same steps in each
+way, and the count is that of the section before this one.
+
+| The draw of an image | The count | The look |
+|---|---|---|
+| A capsule for each run of pixels | 177 to 178 | each line of ink is whole, as a capsule goes past the half of a pixel |
+| Triangles with the nearest texel | 165 to 174 | the sides are jagged |
+| Triangles with the mix of four texels | 181 to 182 | the pixels blur |
+| Triangles with whole texels and smooth sides | 181 to 183 | a line of ink that goes from corner to corner breaks into dots |
+
+The capsules stay. With each image drawn as triangles, the capsules still take 39 % of the samples. Thus the strokes of
+the limbs are the cost, and the images are not.
+
+A mesh can move the capsules in place of triangles (`bake_live_warp.c`). Each end of a run takes the weights of its place
+on the mesh. The image then bends and keeps its look.
+
+## Hair on a chain
+
+| The chain of the hair | In a calm move | In a kick and a lunge |
+|---|---|---|
+| The springs and the gravity of the scarf | the hair hangs off its drawing | the hair goes over the face and tears |
+| Stiffer springs, no gravity, and a longer bend | right | the hair goes over the face and tears |
+| A range of 0.6 radians at the first joint too | right | the same |
+| The first point rides on the head, in place of a drive of its own | right | right, but the strands become two times as long and show gaps |
+| The bones of the hair turn and keep their length | right | right |
+
+The six fighters have 18 images of hair, each on four chains. The intro takes 164 to 166 with them, at 143.5 frames in a
+second. The most memory that the check of the digests holds goes from 119 to 146 million bytes. The longer command of the
+compositor takes 6 of them. The tables of the hair take 6 more, and the other 15 have no measure yet.
 
 ## The start of a game
 

@@ -88,7 +88,8 @@ void physics_ragdoll_batched(const PhysicsCfg *args)
         const int swings = ((ragdoll->loose >> at) & 1u) != 0u;
         const int second = turn >= count;
         body = (turn == count) ? batches : body;
-        if ((parent >= at) || (swings != second))
+        const int pinned = ((ragdoll->pinned >> at) & 1u) != 0u;
+        if ((parent >= at) || (swings != second) || pinned)
         {
             continue;
         }
@@ -117,7 +118,8 @@ void physics_ragdoll_batched(const PhysicsCfg *args)
     {
         for (unsigned int at = 0u; at < count; at += 1u)
         {
-            const int joins = (ragdoll->parent[at] < at) && (batch_of[at] == batch);
+            const int pinned = ((ragdoll->pinned >> at) & 1u) != 0u;
+            const int joins = (ragdoll->parent[at] < at) && (batch_of[at] == batch) && !pinned;
             // a point is below PHYSICS_POINTS, which fits a byte
             ragdoll->order[end] = (unsigned char)at;
             end += joins ? 1u : 0u;
