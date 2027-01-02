@@ -8,6 +8,7 @@
 #define REDDO2D_MAP_LEVEL_INTERNAL_H
 #include "map_level.h"
 #include "map_room_internal.h"
+#include "rules_template.h"
 
 // the files that a map names at most, and the bodies inside each other
 #define LEVEL_SOURCES 64u
@@ -139,6 +140,8 @@ typedef struct
 {
     const Reddo2dMapLevelCfg *args;
     VerbaLinea *out;
+    // the templates of the project, while they go out
+    const RulesTemplates *made;
     Room reader;
     LevelSource sources[LEVEL_SOURCES];
     unsigned int sources_count;

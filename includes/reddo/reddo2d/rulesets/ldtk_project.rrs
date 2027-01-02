@@ -1,0 +1,251 @@
+rrs 1
+# A new project of LDtk 1.5.3 from a map of Tiled, as the statements of the ruleset ldtk. Each record has a template
+# (rules_template.h), and the code gives a value for each `{name}` of it. The word after a `|` stands where the code has
+# no value. What has no name here is what each new project has: the version, the colors, and the settings of the editor.
+#
+# A project for another version has a ruleset of its own. Its first two tables have the same words, and only its
+# templates and its words for a field differ
+ruleset ldtk_project
+version 1.5.3
+
+# the templates, in the order of the code (map_level_put.c)
+record words at template
+code project 0
+code layer_definition 1
+code entity_definition 2
+code tileset_definition 3
+code tile_data 4
+code field_definition 5
+code end 6
+code level 7
+code layer 8
+code tile 9
+code entity 10
+code field_none 11
+code field_number 12
+code field_text 13
+code field_tile 14
+code field_reference 15
+
+# the names of the values
+record words at value
+code name 0
+code doc 1
+code type 2
+code uid 3
+code next 4
+code size 5
+code x 6
+code y 7
+code width 8
+code height 9
+code columns 10
+code rows 11
+code opacity 12
+code across 13
+code down 14
+code pivot 15
+code tileset 16
+code image 17
+code spacing 18
+code margin 19
+code tile 20
+code data 21
+code definition 22
+code display 23
+code link 24
+code allowed 25
+code editor 26
+code color 27
+code visible 28
+code level_uid 29
+code left 30
+code top 31
+code flip 32
+code place 33
+code value 34
+code number 35
+code project 36
+code world 37
+code level 38
+code layer 39
+code entity 40
+
+# What an id belongs to. An id is a hash of the name of the level, of one of these words and of a number. Thus another
+# word here gives each project other ids
+record words at owner
+code project 0
+code world 1
+code level 2
+code layer 3
+code entity 4
+
+# The kinds of a field, in the order of map_level_internal.h: its type, and the type of its definition. Then come the
+# way that the editor shows it, its line to another entity, the entities that it can name, and its value in the editor
+record words at type
+code Int 0
+code Float 1
+code Bool 2
+code Color 3
+code String 4
+code FilePath 5
+code EntityRef 6
+code Tile 7
+
+record words at definition
+code F_Int 0
+code F_Float 1
+code F_Bool 2
+code F_Color 3
+code F_Text 4
+code F_Path 5
+code F_EntityRef 6
+code F_Tile 7
+
+record words at display
+code Hidden 0
+code Hidden 1
+code Hidden 2
+code Hidden 3
+code Hidden 4
+code Hidden 5
+code RefLinkBetweenCenters 6
+code EntityTile 7
+
+record words at link
+code StraightArrow 0
+code StraightArrow 1
+code StraightArrow 2
+code StraightArrow 3
+code StraightArrow 4
+code StraightArrow 5
+code CurvedArrow 6
+code StraightArrow 7
+
+record words at allowed
+code OnlySame 0
+code OnlySame 1
+code OnlySame 2
+code OnlySame 3
+code OnlySame 4
+code OnlySame 5
+code Any 6
+code OnlySame 7
+
+record words at editor
+code V_Int 0
+code V_Float 1
+code V_Bool 2
+code V_Int 3
+code V_String 4
+code V_String 5
+code V_String 6
+code V_String 7
+
+record project
+begin
+    format ldtk
+    map iid "{project}" jsonVersion "1.5.3" appBuildId 473702 nextUid {next} identifierStyle Free worldLayout Free worldGridWidth 256 worldGridHeight 256 defaultGridSize {size} bgColor #40465B defaultLevelBgColor #808080 tutorialDesc null flags [] dummyWorldIid "{world}" :
+    __header__ object fileType "LDtk Project JSON" app LDtk doc "https://ldtk.io/json" schema "https://ldtk.io/files/JSON_SCHEMA.json" appAuthor "Sebastien 'deepnight' Benard" appVersion "1.5.3" url "https://ldtk.io"
+    defs :
+end
+
+record layer_definition
+begin
+    layerdef __type {type} identifier {name} doc {doc|null} type {type} uid {uid} uiColor null gridSize {size} displayOpacity {opacity} pxOffsetX {x} pxOffsetY {y} parallaxFactorX {across} parallaxFactorY {down} parallaxScaling false useAsyncRender false tilePivotY {pivot|0} tilesetDefUid {tileset|null}
+end
+
+record entity_definition
+begin
+    entitydef identifier {name} uid {uid} tags [] doc {doc|null} width {width} height {height} allowOutOfBounds true resizableX true resizableY true fillOpacity 0.2 lineOpacity 1 color #A0A0A4 renderMode Rectangle tilesetId null pivotX 0 pivotY 0 :
+end
+
+record tileset_definition
+begin
+    tilesetdef columns {columns} rows {rows} name {name} uid {uid} image {image} imagewidth {width} imageheight {height} tilewidth {size} spacing {spacing} margin {margin} cachedPixelData null :
+end
+
+record tile_data
+begin
+    customdata tileId {tile} data "{data}"
+end
+
+record field_definition
+begin
+    fielddef identifier {name} doc {doc|null} __type {type} uid {uid} type {definition} canBeNull true editorDisplayMode {display} editorLinkStyle {link} allowedRefs {allowed} tilesetUid {tileset|null}
+end
+
+record end
+begin
+    end
+end
+
+record level
+begin
+    level name {name} iid "{level}" uid {uid} x 0 y 0 width {width} height {height} backgroundcolor {color|#808080} bgColor {color|null} __smartColor {color|#808080} :
+end
+
+record layer
+begin
+    layer name {name} type {type} width {columns} height {rows} tilewidth {size} opacity {opacity} offsetx {x} offsety {y} tileset {tileset|null} __tilesetRelPath {image|null} iid "{layer}" levelId {level_uid} layerDefUid {uid} visible {visible} seed {uid} :
+end
+
+record tile
+begin
+    tile at [{x},{y}] src [{left},{top}] flip {flip} tile {tile} d [{place}]
+end
+
+record entity
+begin
+    object name {name} __grid [{across},{down}] pivot [0,0] __tags [] __smartColor #A0A0A4 iid "{entity}" width {width} height {height} defUid {uid} at [{x},{y}] __worldX {x} __worldY {y} :
+end
+
+# The value of a field of an entity or of the level. A field with no value tells an object that does not have the
+# property
+record field_none
+begin
+    field name {name} type {type} value null defUid {uid}
+end
+
+record field_number
+begin
+    field name {name} type {type} value {value} defUid {uid} :
+    editorvalue id {editor} params [{number}]
+    end
+end
+
+record field_text
+begin
+    field name {name} type {type} value {value} defUid {uid} :
+    editorvalue id {editor} :
+    params list :
+    item {value}
+    end
+    end
+    end
+end
+
+record field_tile
+begin
+    field name {name} type {type} defUid {uid} :
+    value object tilesetUid {tileset} x {x} y {y} w {width} h {height}
+    tilepart tilesetUid {tileset} x {x} y {y} w {width} h {height}
+    editorvalue id {editor} :
+    params list :
+    item "{x},{y},{width},{height}"
+    end
+    end
+    end
+end
+
+record field_reference
+begin
+    field name {name} type {type} defUid {uid} :
+    value object entityIid "{entity}" layerIid "{layer}" levelIid "{level}" worldIid "{world}"
+    editorvalue id {editor} :
+    params list :
+    item "{entity}"
+    end
+    end
+    end
+end
