@@ -273,14 +273,14 @@ static void held_checked(void)
     s_hold = EMBED_NULL;
 }
 
-// Two arms on the ends of a bar: from the front they are as far apart as the bar is long. From the side,
-// one is before the other. The bar does not move them in the plane of the animation
+// Two arms on the ends of a bar, which turns round the body: from the front they are as far apart as the bar is long.
+// From the side, one is before the other. The bar does not move them in the plane of the animation
 static void bar_checked(void)
 {
     static const char s_bar[] =
         "skeleton body\nbone r\nbone r.spin y -60\nbone r.spin.hips y 10\nbone r.spin.hips.trunk rotation -90 length "
         "40\n"
-        "bone r.spin.hips.trunk.bar x 40 rotation 90 length 10 bar true\n"
+        "bone r.spin.hips.trunk.bar x 40 rotation 90 length 10 bar true\nbone r.spin.hips.trunk.bar.twist bar true\n"
         "bone r.spin.hips.trunk.bar.near x 10 rotation 90 length 20\nbone r.spin.hips.trunk.bar.near.low x 20 length "
         "20\n"
         "bone r.spin.hips.trunk.bar.far x -10 rotation 90 length 20\nbone r.spin.hips.trunk.bar.far.low x 20 length "
@@ -293,20 +293,22 @@ static void bar_checked(void)
         "ik c bones r.spin.hips.bar.one r.spin.hips.bar.one.low target r.aim mix 0\n"
         "ik d bones r.spin.hips.bar.two r.spin.hips.bar.two.low target r.aim mix 0\n"
         "animation go yaw 90\ntime 0\nr.spin.hips.trunk.bar.near.rotate(deg -90)\nr.spin.hips.trunk.rotate(deg "
-        "10)\nend\n";
-    const char *const name = "go";
-    static const double s_yaws[2] = {0.0, 90.0};
-    static const float s_apart[2] = {20.0f, 0.0f};
+        "10)\nend\n"
+        "animation round yaw 90\ntime 0\nr.spin.hips.trunk.bar.twist.rotate(deg 30)\nend\n";
+    // with a turn of 30 degrees, the ends are 20 cos 30 apart from the front and 20 sin 30 from the side
+    static const char *const s_names[4] = {"go", "go", "round", "round"};
+    static const double s_yaws[4] = {0.0, 90.0, 0.0, 90.0};
+    static const float s_apart[4] = {20.0f, 0.0f, 17.32f, 10.0f};
     int keeps = reads(&s_skeleton, s_cell, s_bar);
     const unsigned int near = place_of("r.spin.hips.trunk.bar.near");
     const unsigned int far = place_of("r.spin.hips.trunk.bar.far");
-    for (unsigned int yaw = 0u; keeps && (yaw < 2u); yaw += 1u)
+    for (unsigned int yaw = 0u; keeps && (yaw < 4u); yaw += 1u)
     {
         PlatformText text;
         platform_text_begun(&text, CHECK_BYTES, platform_owner_place(g_view_owner), PLATFORM_TIER_MOVABLE);
         const unsigned int answer =
             EMBED_CALL(reddo2d_turn.turned, Reddo2dTurnCfg, .skeleton_read = &s_skeleton, .text = s_bar,
-                       .length = length_of(s_bar), .names_read = &name, .names = 1u, .yaws_read = &s_yaws[yaw],
+                       .length = length_of(s_bar), .names_read = &s_names[yaw], .names = 1u, .yaws_read = &s_yaws[yaw],
                        .yaws = 1u, .text_out = &text, .owner = g_view_owner);
         const char *const bytes = platform_text_bytes(&text);
         EMBED_CALL(cellul.copy, CatenaFinitaCfg, .dst = s_out, .src = (bytes != EMBED_NULL) ? bytes : "",
@@ -321,8 +323,7 @@ static void bar_checked(void)
             keeps = (arith_abs_f32(apart - s_apart[yaw]) < 0.2f) && (arith_abs_f32(down) < 0.2f);
         }
     }
-    check_that(keeps,
-               "the arms on the ends of a bar are apart from the front, and one is before the other from the side");
+    check_that(keeps, "the arms on the ends of a bar go in a circle round the body as the bar turns");
 }
 
 int program_main(int word_count, char **words)

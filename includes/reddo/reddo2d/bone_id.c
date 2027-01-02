@@ -143,6 +143,24 @@ static void id_kept(Reddo2dBoneIds *ids, unsigned int bone, embed_u32 id)
     }
 }
 
+// The bars of the hips and of the shoulders, and the bar on each of them
+static void id_bars_found(const Reddo2dSkeleton *skeleton, Reddo2dBoneIds *ids)
+{
+    for (unsigned int level = 0u; level < 2u; level += 1u)
+    {
+        const unsigned int base = (level == 0u) ? ids->move[REDDO2D_MOVE_BODY] : ids->top;
+        ids->bar[level] = REDDO2D_NONE;
+        ids->twist[level] = REDDO2D_NONE;
+        for (unsigned int bone = 0u; (base != REDDO2D_NONE) && (bone < skeleton->count.bones); bone += 1u)
+        {
+            const unsigned int parent = skeleton->bones[bone].parent;
+            const int bar = (skeleton->bones[bone].value[REDDO2D_BONE_BAR] != 0.0) && (parent != REDDO2D_NONE);
+            ids->bar[level] = (bar && (parent == base) && (ids->bar[level] == REDDO2D_NONE)) ? bone : ids->bar[level];
+            ids->twist[level] = (bar && (parent == ids->bar[level])) ? bone : ids->twist[level];
+        }
+    }
+}
+
 unsigned int reddo2d_bone_id_found(const Reddo2dBoneIdCfg *args)
 {
     const Reddo2dSkeleton *const skeleton = args->skeleton_read;
@@ -165,6 +183,7 @@ unsigned int reddo2d_bone_id_found(const Reddo2dBoneIdCfg *args)
     ids->top = (upper != REDDO2D_NONE) ? upper : body;
     ids->move[REDDO2D_MOVE_ALL] = all;
     ids->move[REDDO2D_MOVE_BODY] = body;
+    id_bars_found(skeleton, ids);
     ids->turn[REDDO2D_TURN_BODY] = turns;
     ids->turn[REDDO2D_TURN_HEAD] = id_child(skeleton, ids, ids->top, REDDO2D_NONE);
     ids->move[REDDO2D_MOVE_FACE] = id_child(skeleton, ids, ids->turn[REDDO2D_TURN_HEAD], REDDO2D_NONE);

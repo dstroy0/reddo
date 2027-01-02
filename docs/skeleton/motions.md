@@ -115,6 +115,8 @@ motion, and its feet stand still on the ground. A foot that `stick.skeleton` doe
 - A bone between the trunk and an arm, as a bar for the shoulders, changes no identity. Each arm of the bar is the arm that it was.
 - A body with a width needs bars. The warriors have one for the shoulders and one for the hips, each with `bar true`, and the limbs are at their ends. An
   arm then swings from its shoulder and not from the neck, and `reddo turn` reads how wide the body is from the bar.
+- A bar goes two ways. `shoulders.rotate` tilts it, and `shoulders.twist.rotate` turns it round the body: over 0, the left side goes to the front. The
+  bar `hipline` does the same for the hips. In a walk the two turn against each other, and in a cut the hips go first.
 - The limbs of a level go in the order of their bones. Thus the first arm of one is the first arm of the other.
 - The motions that add have `additive true`. They give the change of each turn alone.
 
@@ -248,7 +250,8 @@ the other part, and a mix plays both:
 ```sh
 reddo import void_sword.skeleton --merge void_knight.skeleton --onto man.spin.hips.trunk.shoulders.arm_left.fore.hand.hold
 reddo import stick.skeleton --merge void_knight.skeleton --animation cut
-reddo mix void_knight.skeleton slash stand cut sword_slash
+reddo turn void_knight.skeleton cut --pitch 20
+reddo mix void_knight.skeleton slash_0 stand_0 cut_0 sword_slash
 ```
 
 ![The void knight cuts with the sword, from over the shoulder to the other side](https://raw.githubusercontent.com/dstroy0/reddo/main/examples/art/warriors/rigged/void_knight_slash.gif)

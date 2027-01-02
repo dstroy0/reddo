@@ -38,13 +38,16 @@ typedef struct
 
 // The identities of the bones of a skeleton. `id` has the identity of each bone, 0 for a bone with none. Then come the
 // bones that move and turn, by their levels, REDDO2D_NONE for none. `top` is the bone that the chains of the second
-// level share. Last are the chains with their count
+// level share. `bar` has the bars of the hips and of the shoulders, and `twist` the bar on each of them, whose turn is
+// the turn of that bar round the body as one sees it from above. Last are the chains with their count
 typedef struct
 {
     embed_u32 id[REDDO2D_BONES];
     unsigned int move[REDDO2D_MOVE_FACE + 1u];
     unsigned int turn[REDDO2D_TURN_HEAD + 1u];
     unsigned int top;
+    unsigned int bar[2];
+    unsigned int twist[2];
     Reddo2dReachChain reach[REDDO2D_CONSTRAINTS];
     unsigned int reaches;
 } Reddo2dBoneIds;

@@ -24,7 +24,9 @@
 #define CARRY_TURN 2u
 #define CARRY_HEAD 3u
 #define CARRY_FACE 4u
-#define CARRY_CHAIN 5u
+// the two bars, and then the two bars on them
+#define CARRY_BAR 5u
+#define CARRY_CHAIN 9u
 #define CARRY_GROUPS (CARRY_CHAIN + REDDO2D_CONSTRAINTS)
 #define CARRY_LOST 255u
 // the kinds of the keys of a group as bits
@@ -339,6 +341,15 @@ static unsigned int carry_group(const CarryRoom *room, unsigned int bone)
     {
         return CARRY_LOST;
     }
+    for (unsigned int level = 0u; level < 2u; level += 1u)
+    {
+        if ((bone == ids->bar[level]) || (bone == ids->twist[level]))
+        {
+            const int twists = bone == ids->twist[level];
+            const unsigned int other = twists ? into->twist[level] : into->bar[level];
+            return (other != REDDO2D_NONE) ? (CARRY_BAR + level + (twists ? 2u : 0u)) : CARRY_LOST;
+        }
+    }
     if ((bone == all) && (all != body))
     {
         return CARRY_ALL;
@@ -531,6 +542,18 @@ static void carry_turns_put(const Carry *carry, unsigned int group)
     carry_rotate_put(carry, room->into.ids.turn[REDDO2D_TURN_HEAD], carry_goes_on(&room->group[group], turn));
 }
 
+// the key of a bar, or of the bar on it, at the pose of the room. Its turn is against the bone that it is on
+static void carry_bar_put(const Carry *carry, unsigned int group)
+{
+    CarryRoom *const room = carry->room;
+    const unsigned int level = (group - CARRY_BAR) % 2u;
+    const int twists = (group - CARRY_BAR) >= 2u;
+    const unsigned int bone = twists ? room->from.ids.twist[level] : room->from.ids.bar[level];
+    const unsigned int other = twists ? room->into.ids.twist[level] : room->into.ids.bar[level];
+    const float turn = room->pose.bones[bone].local.rotation - room->from.setup.bones[bone].local.rotation;
+    carry_rotate_put(carry, other, carry_goes_on(&room->group[group], turn));
+}
+
 // The two turns of the chain `chain` that put its end at the way `way` from its start, into `turns`, in degrees. `bend`
 // is the side of the bend, 1 or -1. A place that is too far or too near gives the nearest one
 static void carry_solved(const CarryChain *chain, const float *way, float bend, float *turns)
@@ -660,6 +683,15 @@ static void carry_time_put(const Carry *carry, const Reddo2dAnimation *animation
         case CARRY_FACE:
             carry_move_put(carry, group, REDDO2D_MOVE_FACE, ids->turn[REDDO2D_TURN_HEAD],
                            (room->from.tall > 0.0f) ? (room->into.tall / room->from.tall) : room->legs);
+            break;
+        case CARRY_BAR:
+        case CARRY_BAR + 1u:
+        case CARRY_BAR + 2u:
+        case CARRY_BAR + 3u:
+            if (room->group[group].kinds & CARRY_TURNS)
+            {
+                carry_bar_put(carry, group);
+            }
             break;
         default:
             carry_chain_put(carry, group - CARRY_CHAIN);
